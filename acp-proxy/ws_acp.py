@@ -867,6 +867,22 @@ async def ws_acp_endpoint(client_ws: WebSocket):
 agents_router = APIRouter()
 
 
+def _agent_display_name(aid: str, route: dict) -> str:
+    """列表显示名=身份真相：自动挑模型的路由把模型亮出来（如 Ollama 跑的是
+    deepseek-r1 就写明，防"问它是谁它说自己是 DeepSeek"的标签冒名误导，
+    2026-11-20 用户质询根修）。"""
+    base = route.get("name", aid)
+    if aid == "ollama":
+        try:
+            from agent.ollama_acp import _pick_model
+            model = _pick_model()
+            if model:
+                return f"{base}（{model}）"
+        except Exception:
+            pass
+    return base
+
+
 @agents_router.get("/agents")
 async def list_agents():
     """注册表=唯一真源：返回已注册agent及其二进制安装状态。"""
@@ -881,7 +897,7 @@ async def list_agents():
         else:
             installed = bool(_sh.which(first)) or first == sys.executable
         out.append({"id": aid, "cmd": cmd, "installed": installed,
-                    "name": route.get("name", aid), "icon": route.get("icon"),
+                    "name": _agent_display_name(aid, route), "icon": route.get("icon"),
                     "description": route.get("description", ""),
                     "custom": bool(route.get("custom")),
                     "transport": route.get("transport", "stdio")})
