@@ -41,10 +41,28 @@ def _reply(id_, result=None, error=None) -> None:
 
 
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
+# TUI 框线/装饰（aider 等 CLI 会输出 ──── 分隔线，污染气泡——2026-11-21 用户报障）
+_BOX = re.compile(r"[\u2500-\u257f\u2550-\u256c\u2580-\u259f\u2e0e\u2e10\u2015\uff0d=\-*_~#\s]")
+_DECOR_LINE = re.compile(r"^[\s\u2500-\u257f\u2550-\u256c=\-*_~#\u2015\uff0d]{8,}$")
+_HEADER_LINE = re.compile(r"^[►▸●]\s*[A-Z][A-Z ]{2,}\s*$")
 
 
 def _clean(text: str) -> str:
-    return _ANSI.sub("", text).strip()
+    text = _ANSI.sub("", text)
+    out_lines = []
+    for line in text.splitlines():
+        # 丢纯装饰行（长分隔线/框线行）
+        if _DECOR_LINE.match(line):
+            continue
+        # 丢 TUI 头行（► ANSWER 之类）
+        if _HEADER_LINE.match(line.strip()):
+            continue
+        # 剥行首行尾框线毛边
+        stripped = line.strip()
+        if stripped and all(_BOX.match(c) for c in stripped):
+            continue
+        out_lines.append(line)
+    return "\n".join(out_lines).strip()
 
 
 def _child_env() -> dict:
