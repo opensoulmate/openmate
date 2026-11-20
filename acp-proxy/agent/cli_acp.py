@@ -132,7 +132,10 @@ def _build_cmd(profile: str, prompt: str) -> list[str]:
                 "--model", model, "--message", prompt]
     if profile == "qwen":
         bin_ = shutil.which("qwen") or os.path.expanduser("~/.npm-global/bin/qwen")
-        return [bin_, "-m", _OLLAMA_MODEL, prompt]
+        # mimo 当大脑（~/.qwen/settings.json 已挂 xiaomi-mimo provider）；
+        # 0.5b 本地小模型=48s 首响"不好使"根因，2026-11-20 换脑
+        model = os.environ.get("CLI_ACP_QWEN_MODEL", "mimo-v2.6-pro")
+        return [bin_, "-m", model, prompt]
     if profile == "gemini":
         bin_ = shutil.which("gemini") or os.path.expanduser("~/.npm-global/bin/gemini")
         return [bin_, "-p", prompt]
