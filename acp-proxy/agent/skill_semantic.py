@@ -266,11 +266,14 @@ class SkillEmbedder:
             for chunk_start in range(0, len(missing_texts), MAX_BATCH):
                 chunk = missing_texts[chunk_start:chunk_start + MAX_BATCH]
                 batch = fn(chunk)
-                if batch is None:
+                # 长度契约（2026-11-21 根修）：供应商部分响应（向量数≠输入数）必须
+                # 判失败走下一链/兜底——缺斤短两的 batch 流到索引处=IndexError 直接
+                # 打死用户回合（skill_semantic.embed 曾因此连环 -32603 实证）。
+                if batch is None or len(batch) != len(chunk):
                     batch_all = None
                     break
                 batch_all = (batch_all or []) + batch
-            if batch_all is not None:
+            if batch_all is not None and len(batch_all) == len(missing_texts):
                 return batch_all, chain_tag, tried
             tried.append(chain_tag)
         return self._embed_hash(missing_texts), "hash", tried
@@ -325,12 +328,22 @@ class SkillEmbedder:
         elif tried:
             self.stats["degrades"] += 1
             degraded_reason = "fell_back_past:" + "+".join(tried)
+        # 终极长度守卫（2026-11-21 根修）：embed 契约"永不 raise"——任何上游缺斤短两
+        # 都不得把 IndexError 抛进用户回合（曾连环 -32603 打死 soulmate tool/file/
+        # interrupt 全部回合）。理论不可达；真到此=整批换 hash 口径（不混向量空间）。
+        if len(got) != len(missing_texts):
+            got = self._embed_hash(missing_texts)
+            used_tag = "hash"
+            degraded_reason = "length_mismatch_fallback"
+            self.stats["degrades"] += 1
         if used_tag != "hash":
             self._provider_tag = used_tag
             with self._lock:
                 cache = self._load_cache()
-                for i, text in zip(missing_idx, missing_texts):
-                    cache[self._cache_key(used_tag, text)] = got[i]
+                # got 按 missing 序号对位（j=batch 内序号，i=全局序号）：
+                # 曾误用 got[i]——缓存部分命中时 i>j 直接 IndexError（暖缓存必炸）
+                for j, i in enumerate(missing_idx):
+                    cache[self._cache_key(used_tag, texts[i])] = got[j]
                 self._save_cache()
         for j, i in enumerate(missing_idx):
             vectors[i] = got[j]
