@@ -24,28 +24,11 @@ const TIER_LABEL: Record<string, { text: string; cls: string }> = {
   'catalog-only': { text: '目录项·非对话Agent', cls: 'bg-muted text-muted-foreground border-border' },
 };
 
-// ── 概念归位分区（2026-11-20 用户拍板：agent 区零非 agent；终版三分区）──
-// 分区只是视觉分组，条目一条不少：真 Agent 区 / 运行框架区 / 运维工具区。
-// kind 真源=opensoul AGENT_KIND（/api/agents/detect 下发）；非 agent 全部挪出 agent 区。
-// 运行框架区收纳一切非 agent 非运维（模型运行框架/裸模型/开发框架库/工具平台）。
-const SECTION_OF_KIND: Record<string, string> = {
-  'agent': 'agent',
-  'model-direct': 'runner', 'model-runner': 'runner', 'framework': 'runner', 'tool': 'runner',
-  'ops-tool': 'ops',
-};
-const KIND_SECTIONS: Array<{ key: string; title: string; hint: string; cls: string }> = [
-  { key: 'agent', title: '真 Agent 区', hint: '对话式/自治式 AI 代理', cls: 'text-green-600 border-green-500/30 bg-green-500/5' },
-  { key: 'runner', title: '运行框架区', hint: '模型运行框架/裸模型/开发框架库/工具平台（非 Agent）', cls: 'text-violet-600 border-violet-500/30 bg-violet-500/5' },
-  { key: 'ops', title: '运维工具区', hint: '非 AI 运维工具（非 Agent）', cls: 'text-amber-600 border-amber-500/30 bg-amber-500/5' },
-];
-
-const kindOf = (a: { kind?: string }): string => a.kind || 'agent';
-
-// catalog-only 徽章随 kind 归位：非 agent 条目不再顶着"Agent"字样（禁虚标）
-const tierText = (agent: AgentInfo): string => {
-  if (agent.support_tier === 'catalog-only' && kindOf(agent) !== 'agent') return '目录项·非Agent';
-  return TIER_LABEL[agent.support_tier || '']?.text || '未实测（目录项）';
-};
+// ── 本页只列 Agent（2026-11-20 用户终版拍板：不分类不解释不贴标签）──
+// 不是 agent 的不上本页（Ollama 模型运行框架→监控页"模型运行器"状态块；
+// k9s/lazydocker/terraform/ansible 等运维工具→本页消失）；是 agent 就列在这。
+// kind 真源=opensoul AGENT_KIND（detect 下发），仅作过滤依据，不在 UI 露任何分类字样。
+const isAgentRow = (a: { kind?: string }): boolean => (a.kind || 'agent') === 'agent';
 
 interface InstallState {
   status: 'idle' | 'starting' | 'running' | 'done' | 'error';
@@ -84,7 +67,8 @@ export function AgentsClient() {
       if (res.ok) {
         const data = await res.json();
         setOs(data.os || 'linux');
-        setAgents(data.agents || []);
+        // 本页只列 Agent（用户终版拍板）：非 agent（Ollama 运行框架/运维工具等）不上本页
+        setAgents((data.agents || []).filter(isAgentRow));
       }
     } catch (e) { console.error('Agent detection failed:', e); }
     setLoading(false);
@@ -236,9 +220,6 @@ export function AgentsClient() {
     return true;
   });
   const availableCount = agents.filter(a => a.available).length;
-  // 概念归位：页徽章只把真 agent 叫"Agent"，非 agent 如实计数（禁虚标）
-  const agentAreaCount = agents.filter(a => kindOf(a) === 'agent').length;
-  const nonAgentCount = agents.length - agentAreaCount;
 
   // 测试连接：真 ACP 探测（POST /api/agents/probe）——检测成功=真握手，禁一刀切判定
   const [testing, setTesting] = useState<Record<string, 'running' | 'ok' | 'fail'>>({});
@@ -319,7 +300,8 @@ export function AgentsClient() {
             { label: '操作系统', value: detailItem.data.os || 'N/A' },
             {
               label: '实测状态',
-              value: tierText(detailItem.data as AgentInfo),
+              value: TIER_LABEL[(detailItem.data as AgentInfo).support_tier || '']?.text
+                || '未实测（目录项）',
             },
           ],
         },
@@ -338,7 +320,7 @@ export function AgentsClient() {
     <PageLayout
       title={t('agents.title')}
       icon={<Bot className="w-5 h-5" />}
-      badge={`${agentAreaCount} 个真Agent · ${nonAgentCount} 项目录工具`}
+      badge={agents.length + " 个Agent"}
       workspace={workspaceContent}
       headerActions={
         <>
@@ -402,21 +384,10 @@ export function AgentsClient() {
         </button>
       </div>
 
-      {/* Agent Grid —— 概念归位分区渲染（agent 区零非 agent；每区带分区条） */}
-      <div className="flex flex-col gap-4">
-        {KIND_SECTIONS.map(sec => {
-          const rows = filtered.filter(a => (SECTION_OF_KIND[kindOf(a)] || 'agent') === sec.key);
-          if (rows.length === 0) return null;
-          return (
-            <div key={sec.key} data-testid={`catalog-section-${sec.key}`}>
-              <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${sec.cls}`}>
-                <span className="text-xs font-semibold">{sec.title}</span>
-                <span className="text-[10px] text-muted-foreground truncate">{sec.hint}</span>
-                <span className="flex-1 h-px bg-border/60" />
-                <span className="text-[10px] text-muted-foreground shrink-0">{rows.length}</span>
-              </div>
-              <div className="flex flex-col gap-2 mt-2">
-        {rows.map(agent => {
+      {/* Agent 列表——纯 Agent，一条不少（含 DeepSeek Harness）；不分类不贴标签。
+          不是 agent 的不上本页（Ollama→监控页"模型运行器"；运维工具等→消失） */}
+      <div className="flex flex-col gap-2">
+        {filtered.map(agent => {
           const install = installs[agent.id];
           const isInstalling = install && (install.status === 'running' || install.status === 'starting');
           const isExpanded = expanded[agent.id];
@@ -442,7 +413,7 @@ export function AgentsClient() {
                     )}
                     {agent.support_tier && (
                       <span className={`px-1.5 py-0.5 rounded-full text-[10px] border shrink-0 ${TIER_LABEL[agent.support_tier]?.cls || ''}`}>
-                        {tierText(agent)}
+                        {TIER_LABEL[agent.support_tier]?.text || agent.support_tier}
                       </span>
                     )}
                   </div>
@@ -591,10 +562,6 @@ export function AgentsClient() {
                   </div>
                 </div>
               )}
-            </div>
-          );
-        })}
-              </div>
             </div>
           );
         })}
