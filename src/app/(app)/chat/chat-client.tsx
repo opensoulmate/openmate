@@ -350,7 +350,7 @@ function useAcpWebSocket(params: {
     if (state.acpReady) await state.acpReady;
     const sid = state.acpSessionId;
     const ws = wsMapRef.current.get(sessionId) || state.ws;
-    if (!sid || !ws || ws.readyState !== WebSocket.OPEN) {
+    if (!sid || !ws || ws.readyState !== 1 /* WS_OPEN */) {
       // 竞态自愈（2026-11-20 会话恢复验收"点记录能续聊"）：重连/建连途中发送不再
       // 报错丢弃——转 waitForConnection 队列，WS 就绪后自动送出；只重试一次防循环。
       if (!opts?._retried && waitForConnectionRef.current) {
@@ -377,6 +377,23 @@ function useAcpWebSocket(params: {
       state.promptRpcId = id;
     }
     state.pendingRequests.set(id, { resolve: () => {}, reject: () => {} });
+    // 无响应哨兵（2026-11-20 用户铁律"绝不许气泡渲染零网络进虚空"）：prompt
+    // 发出后 25s 内零响应帧（promptRpcId 未被清=死会话/子进程瞬死黑洞）→
+    // 可见报错+停转圈，"未确认送达"绝不静默。响应帧到达（836 行清 id）自动失效。
+    if (!opts?.steer) {
+      setTimeout(() => {
+        if (state.promptRpcId === id) {
+          state.promptRpcId = null;
+          setLoading(false);
+          updateSessionMessages(sessionId, prev => [...prev, {
+            id: `err-${Date.now()}`,
+            role: 'agent',
+            parts: [{ type: 'text', text: '⚠️ Agent 无响应（会话管道可能已断），消息未确认送达，请重试。' }],
+            timestamp: new Date(),
+          }]);
+        }
+      }, 25000);
+    }
     // 构建多模态 prompt 内容（文本 + 图片 + 文件）
     const promptParts: Array<Record<string, unknown>> = [{ type: 'text', text }];
     if (attachments && attachments.length > 0) {
@@ -598,7 +615,7 @@ function useAcpWebSocket(params: {
     const existingWs = wsMapRef.current.get(sessionId);
     console.debug(`[ACP-DEBUG] connectSession(${sessionId}) existing=${existingWs ? existingWs.readyState : 'none'}`);
     // 同一会话=一条连接（函数复用原则）：已连接/建握手中一律复用，绝不重复建
-    if (existingWs && (existingWs.readyState === WebSocket.OPEN || existingWs.readyState === WebSocket.CONNECTING)) return;
+    if (existingWs && (existingWs.readyState === 1 /* WS_OPEN */ || existingWs.readyState === 0 /* WS_CONNECTING */)) return;
     if (existingWs) { existingWs.close(); wsMapRef.current.delete(sessionId); } // 清理已死的WS
 
     const state = getSessionState(sessionId);
@@ -606,7 +623,7 @@ function useAcpWebSocket(params: {
 
     const sendRpcRequest = (ws: WebSocket, method: string, params: Record<string, unknown> = {}): Promise<unknown> => {
       return new Promise((resolve, reject) => {
-        if (ws.readyState !== WebSocket.OPEN) {
+        if (ws.readyState !== 1 /* WS_OPEN */) {
           reject(new Error('WebSocket 未连接'));
           return;
         }
@@ -1011,7 +1028,7 @@ function useAcpWebSocket(params: {
     // WebSocket心跳：每30秒发一次ping防止NAT/路由器断开空闲连接
     const heartbeatTimer = setInterval(() => {
       const ws = wsMapRef.current.get(sessionId);
-      if (ws && ws.readyState === WebSocket.OPEN) {
+      if (ws && ws.readyState === 1 /* WS_OPEN */) {
         try { ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'ping' })); } catch { /* ignore */ }
       }
     }, 30000);
@@ -1094,7 +1111,7 @@ function useAcpWebSocket(params: {
     const ws = wsMapRef.current.get(currentActiveSessionId);
     const state = getSessionState(currentActiveSessionId);
     const sid = state.acpSessionId;
-    if (!ws || ws.readyState !== WebSocket.OPEN || !sid) {
+    if (!ws || ws.readyState !== 1 /* WS_OPEN */ || !sid) {
       console.error('[ACP] 无法发送审批决议：WebSocket未连接或无会话');
       return;
     }
@@ -1779,7 +1796,7 @@ export function ChatClient() {
     const timer = setInterval(() => {
       tries += 1;
       const ws = wsMapRef.current.get(sid);
-      if (ws && ws.readyState === WebSocket.OPEN) {
+      if (ws && ws.readyState === 1 /* WS_OPEN */) {
         clearInterval(timer);
         autoSendPendingRef.current = '';
         sendAcpPrompt(sid, text);
@@ -1919,7 +1936,7 @@ export function ChatClient() {
       // WS 可能被迁移到新 sessionId（temp→real），两个都检查
       const ws2 = wsMapRef.current.get(sessionId) || wsMapRef.current.get(useAppStore.getState().activeSessionId || '');
       console.debug(`[ACP-DEBUG] waitForConnection(${sessionId}) poll#${spWaited / 500} active=${useAppStore.getState().activeSessionId} found=${ws2 ? ws2.readyState : 'none'}`);
-      if (ws2?.readyState === WebSocket.OPEN) {
+      if (ws2?.readyState === 1 /* WS_OPEN */) {
         clearInterval(spWaitConnect);
         // 用迁移后的 sessionId 发送
         const activeSid = useAppStore.getState().activeSessionId;
