@@ -99,6 +99,14 @@ export function LoginAccountField({
             setActive(-1);
           }
         }}
+        onClick={() => {
+          // 点输入框必弹历史列表（QQ 式）：焦点已在输入框时 onFocus 不再触发，
+          // 选完账号后想切另一个账号必须点得开——补显式 onClick 兜底
+          if (hasHistory && !open) {
+            setOpen(true);
+            setActive(-1);
+          }
+        }}
         onBlur={(e) => {
           // 焦点离开整个容器才收起（点下拉行不触发）
           if (!wrapRef.current?.contains(e.relatedTarget as Node)) setOpen(false);

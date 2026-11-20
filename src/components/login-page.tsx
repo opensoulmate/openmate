@@ -296,7 +296,7 @@ export function LoginPage() {
             <div className="text-sm text-muted-foreground mb-1">{t('login.verifyTip', '验证码已发送至你的邮箱（10 分钟内有效）')}</div>
             <div className="text-xs text-muted-foreground mb-3">
               {resendIn > 0 ? (
-                <span>{resendIn} 秒后可重新发送</span>
+                <span>{t('login.resendCountdown', { n: resendIn, defaultValue: '{{n}} 秒后可重新发送' })}</span>
               ) : (
                 <button onClick={handleResend} className="inline-flex items-center min-h-[44px] px-3 rounded-md text-primary hover:bg-primary/10 transition-colors">
                   {t('login.resendCode', '重新发送验证码')}

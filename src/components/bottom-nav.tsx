@@ -163,7 +163,8 @@ export function BottomNav({ totalUnread = 0, onOpenConversations }: BottomNavPro
   function handleLogout() {
     clearUser();
     clearAutoLogin(); // 显式登出=关自动登录（401 过期接管不走这里，自动登录仍可救过期）
-    localStorage.removeItem("openmate-api-url");
+    // 服务器地址是用户配置不是会话状态：登出绝不抹掉（LAN/手机端自定义地址被抹
+    // → 下次登录串回默认服务器）；要换服务器走登录页底部服务器设置。
     window.location.href = "/login";
   }
 

@@ -40,9 +40,12 @@ function writeAccounts(accounts: SavedAccount[]) {
   localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
 }
 
-/** 登录成功后记录账号；记住密码勾选才存（加密），未勾选=清除该账号已存密码。 */
-export async function saveLoginAccount(username: string, password: string | null): Promise<void> {
+/** 登录成功后记录账号；记住密码勾选才存（加密），未勾选=清除该账号已存密码。
+ * keepExistingPassword：扫码登录等「无密码可交」的登录方式——只记账号不动已存密码
+ * （QR 登录不该把同账号此前记住的密码抹掉），显式密码登录不传=保持清空语义。 */
+export async function saveLoginAccount(username: string, password: string | null, opts?: { keepExistingPassword?: boolean }): Promise<void> {
   if (typeof window === 'undefined') return;
+  const prev = listAccounts().find((a) => a.username === username);
   const accounts = listAccounts().filter((a) => a.username !== username);
   let encPassword: string | undefined;
   let hasPassword = false;
@@ -53,6 +56,9 @@ export async function saveLoginAccount(username: string, password: string | null
       hasPassword = true;
     }
     // 保险箱不可用 → 不存密码（fail-closed，明文禁令），账号仍记录
+  } else if (opts?.keepExistingPassword && prev?.encPassword) {
+    encPassword = prev.encPassword;
+    hasPassword = prev.hasPassword;
   }
   accounts.unshift({ username, hasPassword, encPassword, lastLogin: Date.now() });
   writeAccounts(accounts.slice(0, 20));

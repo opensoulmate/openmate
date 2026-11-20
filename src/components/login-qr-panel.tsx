@@ -80,8 +80,8 @@ export function LoginQrPanel() {
           setUserId(d.user_id);
           setToken(d.access_token);
           setUserName(d.username);
-          // 扫码登录只记账号（无密码可记）
-          await saveLoginAccount(d.username, null);
+          // 扫码登录只记账号（无密码可记）；同账号已记住的密码不许被扫码抹掉
+          await saveLoginAccount(d.username, null, { keepExistingPassword: true });
           window.location.href = consumeLoginNext();
         }
       } catch {
