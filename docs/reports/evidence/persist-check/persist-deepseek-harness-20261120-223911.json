@@ -1,0 +1,19 @@
+{
+  "agent": "deepseek-harness",
+  "ts": "20261120-223852",
+  "steps": {
+    "new_sid": "429df144-8d07-4895-a4d2-615c45b1860a",
+    "turn_a_ok": true,
+    "load_ok": true,
+    "turn_b_ok": true,
+    "messages_http": 200,
+    "msg_count": 3,
+    "user_a_readback": true,
+    "user_b_readback": true,
+    "assistant_rows": 1,
+    "last_active_is_this": true,
+    "session_row": true,
+    "agent_tag": true
+  },
+  "pass": true
+}

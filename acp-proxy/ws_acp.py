@@ -120,11 +120,18 @@ AGENT_ROUTES = {
     "gemini":      {"cmd": [sys.executable, "-m", "agent.cli_acp", "gemini"], "cwd": _ACPPROXY_DIR, "probe_timeout": 15},
     "interpreter": {"cmd": [sys.executable, "-m", "agent.cli_acp", "interpreter"], "cwd": _ACPPROXY_DIR, "probe_timeout": 15},
     "copilot":     {"cmd": [sys.executable, "-m", "agent.cli_acp", "copilot"], "cwd": _ACPPROXY_DIR, "probe_timeout": 15},
-    # DeepSeek 无官方 CLI（真装真测证伪过 pip deepseek-cli）；deepseek 条目按
-    # "deepseek-r1 模型经本地 ollama 已可用"归位：路由指向 ollama_acp + 显式指定
-    # deepseek-r1 蒸馏模型（2026-11-20 实拉取真对话）。
-    "deepseek":    {"cmd": [sys.executable, "-m", "agent.ollama_acp"], "cwd": _ACPPROXY_DIR,
-                    "env": {"OLLAMA_MODEL": "deepseek-r1:1.5b"}, "probe_timeout": 15},
+    # DeepSeek 真货（2026-11-20 换装）：DeepSeek Harness（dsh，npm @deepseek-ai/dsh）
+    # `dsh --profile acp` 原生 ACP stdio。agent.dsh_acp 薄桥只翻译 session/load →
+    # session/resume（dsh 无 load），其余零改动透传；provider=xiaomi-mimo（mimo 兼容
+    # 端点，~/.dsh/profiles/acp/cordis.patch.yml，凭据走 XIAOMI_API_KEY env 引用）。
+    # 独立 id 不冒名：真 Harness 只叫 deepseek-harness。
+    "deepseek-harness": {"cmd": [sys.executable, "-m", "agent.dsh_acp"], "cwd": _USER_HOME,
+                         "env": {"PYTHONPATH": _ACPPROXY_DIR}, "probe_timeout": 30},
+    # 旧 ollama 路径改名明示（原"deepseek"冒名条目，2026-11-20 下架该 id）：
+    # 本路由=本地 ollama 的 deepseek-r1:1.5b 蒸馏模型，不是 DeepSeek 官方产品，
+    # id 必须自曝家门（deepseek-ollama），与 deepseek-harness 两不相认。
+    "deepseek-ollama": {"cmd": [sys.executable, "-m", "agent.ollama_acp"], "cwd": _ACPPROXY_DIR,
+                        "env": {"OLLAMA_MODEL": "deepseek-r1:1.5b"}, "probe_timeout": 15},
     # 生态标准 ACP 桥包（AionUi 同款姿势：不逐一自写，用官方/社区桥）
     "codex":       {"cmd": ["npx", "-y", "@zed-industries/codex-acp@0.16.0"], "cwd": _USER_HOME, "probe_timeout": 30},
     # pi-acp 桥：pi 命令必须钉死绝对路径——/home/climbing/node_modules/.bin/pi 是

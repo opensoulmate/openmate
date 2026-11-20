@@ -47,7 +47,10 @@ PROC_MARKER = {
     "mimo": "mimo acp",
     "opencode": "opencode acp",
     "ollama": "agent.ollama_acp",
-    "deepseek": "agent.ollama_acp",
+    "deepseek-ollama": "agent.ollama_acp",
+    # deepseek-harness：杀大脑=dsh node 进程（--profile acp）；agent.dsh_acp 桥
+    # 自带大脑自愈（重启+会话重放+队列放行），杀桥自身则由 ws_acp respawn 兜底
+    "deepseek-harness": "--profile acp",
     "aider": "agent.cli_acp aider",
     "qwen": "agent.cli_acp qwen",
     "interpreter": "agent.cli_acp interpreter",

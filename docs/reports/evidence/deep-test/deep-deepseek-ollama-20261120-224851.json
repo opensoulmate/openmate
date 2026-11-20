@@ -1,0 +1,38 @@
+{
+  "agent": "deepseek-ollama",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=ollama-06915a5b7784",
+      "evidence": {
+        "route": "deepseek-ollama"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=130, first_token=5.573509693145752, stop=endTurn, err=None",
+      "evidence": {
+        "reply_head": "\n\n**解答：**\n\n计算 \\(26 + 16\\) 的过程如下：\n\n1. **个位数相加**：  \n   \\(6 + 6 = 12\\)，个位数是 **2**，进位 **1**。\n\n2. **十位数相加**：  \n   \\(2 + 1 + 1"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "pass",
+      "detail": "长回复轮 agent_message_chunk 数=27, 首token延迟=14.234280347824097",
+      "evidence": {
+        "chunks": 27,
+        "reply_head": "\n\n1,2,3,4,5,6,7,8,9,10,11,12"
+      }
+    },
+    {
+      "name": "multiturn 多轮上下文",
+      "status": "fail",
+      "detail": "第2轮回复含暗号'榛子77'=False；第1轮='\\n\\n已记'，第2轮='\\n\\n刚才的暗号是“小陈”。'",
+      "evidence": {}
+    }
+  ],
+  "finished": true,
+  "bad": 1
+}
