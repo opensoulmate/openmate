@@ -639,18 +639,23 @@ function useAcpWebSocket(params: {
             : await sendRpcRequest(ws, 'session/new', { cwd: '/', mcpServers: [], agent_id: agentId, _meta: { session_id: sessionId } })
           ) as { session_id?: string; sessionId?: string };
         } catch (rpcErr) {
-          // 会话创建失败必须可见（2026-11-20 静默丢消息=最严重级）：修前 RPC error
-          // 只进 console，用户看到"已发送"气泡但消息哪都没去。当场弹错误气泡。
+          // 失败分级可见（2026-11-20 病灶类全排查）：session/load 失败≠会话创建
+          // 失败——load 仅恢复记忆，实证失败后对话/落库照常，降级 warn 不吓用户；
+          // session/new 失败才是致命（消息发不出），当场弹气泡禁静默丢消息。
           const emsg = (rpcErr as Error)?.message || String(rpcErr);
           console.error('[ACP][persist] session/new|load 失败:', emsg);
-          updateSessionMessages(sessionId, prev => [...prev, {
-            id: `err-${Date.now()}`,
-            role: 'agent',
-            parts: [{ type: 'text', text: `⚠️ 会话创建失败：${emsg}。消息未发出，请重试。` }],
-            timestamp: new Date(),
-          }]);
-          setLoading(false);
-          throw rpcErr;
+          if (existingAcpSid) {
+            console.warn('[ACP] session/load 降级继续（记忆恢复失败，对话不受影响）:', emsg);
+          } else {
+            updateSessionMessages(sessionId, prev => [...prev, {
+              id: `err-${Date.now()}`,
+              role: 'agent',
+              parts: [{ type: 'text', text: `⚠️ 会话创建失败：${emsg}。消息未发出，请重试。` }],
+              timestamp: new Date(),
+            }]);
+            setLoading(false);
+            throw rpcErr;
+          }
         }
         // 根因修复（2026-11-03）：ACP v1.0 的 session/load 响应=空 LoadSessionResponse，
         // 不回带 id（只有 session/new 回带）。此前只认响应里的 id → 老会话 acpSessionId
@@ -1632,13 +1637,40 @@ export function ChatClient() {
         const localData = sessionDataMap.get(sessionId);
         const streamingHere = !!localData?.loading;
         if (!streamingHere) {
-          updateCurrentSessionMessages(() => msgs);
+          updateSessionMessages(sessionId, () => msgs);
         } else if (msgs.length >= (localData?.messages.length || 0)) {
-          updateCurrentSessionMessages(() => msgs);
+          updateSessionMessages(sessionId, () => msgs);
+        }
+      } else {
+        // 读回失败必须可见（2026-11-20 病灶类全排查）：404=会话未持久化/已删，
+        // 修前静默空列表=用户以为"消息丢了"却零线索。本地无缓存才提示（有缓存
+        // 显示缓存即可，不打扰）。
+        console.error('[loadHistory] 读回失败:', r.status, sessionId);
+        const localOnly = sessionDataMap.get(sessionId);
+        if (!localOnly || localOnly.messages.length === 0) {
+          updateSessionMessages(sessionId, () => [{
+            id: `hist-err-${Date.now()}`,
+            role: 'agent',
+            parts: [{ type: 'text', text: `⚠️ 历史记录加载失败（HTTP ${r.status}）：会话可能未保存或已删除，当前消息区为空。` }],
+            timestamp: new Date(),
+          }]);
         }
       }
-    } catch (e) { console.error('[loadHistory] error:', e); }
-  }, []);
+    } catch (e) {
+      console.error('[loadHistory] error:', e);
+      const localOnly = sessionDataMap.get(sessionId);
+      if (!localOnly || localOnly.messages.length === 0) {
+        updateSessionMessages(sessionId, () => [{
+          id: `hist-err-${Date.now()}`,
+          role: 'agent',
+          parts: [{ type: 'text', text: '⚠️ 历史记录加载失败（网络错误），当前消息区为空。' }],
+          timestamp: new Date(),
+        }]);
+      }
+    }
+    // deps 补 sessionDataMap：原 [] 闭包永远读到首个空 Map——
+    // "本地已有消息先显示"从未生效（2026-11-20 全类审计洞⑤陈旧闭包）
+  }, [sessionDataMap]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });

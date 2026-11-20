@@ -355,10 +355,23 @@ async def ws_acp_endpoint(client_ws: WebSocket):
         if not _cwd or _cwd == "/" or not os.path.isdir(_cwd):
             _sparams["cwd"] = route.get("cwd", _USER_HOME)
             logger.info(f"[ACP] cwd 归一 → {_sparams['cwd']!r}（原值={_cwd!r} 缺失/根/不存在）")
+        # load 补齐 mcpServers（mimo 等 session/load schema 与 new 同=要 cwd+
+        # mcpServers，缺则 -32602 → UI 切回重连弹可见报错；未知字段忽略，无害）
+        if "mcpServers" not in _sparams:
+            _sparams["mcpServers"] = []
 
     # ACP sessionId捕获 + 重启重放过滤（子进程重启session/load恢复用）
     session_new_id = session_msg.get("id")
     acp_state: dict = {"acp_sid": None}
+    # session/load 续用路径的 acp_sid 捕获（2026-11-20 根修"切页回来消息消失"）：
+    # _extract_acp_session_id 只认 session/new 响应，load 路径 acp_sid 恒 None →
+    # relay 记账 observe 的 sid 空直接 return → 切回重连后新消息零落库（pi 早发、
+    # hermes 复发的病灶类）。load 的入参 session_id 本来就是 ACP sid，直接补记。
+    if (session_msg.get("method") or "") == "session/load":
+        _load_sid = str((session_msg.get("params") or {}).get("session_id") or "")
+        if _load_sid:
+            acp_state["acp_sid"] = _load_sid
+            logger.info(f"[ACP] session/load acp_sid 捕获 → {_load_sid}")
     extra_filter_ids: set = set()  # 重放initialize的响应id，不透传给客户端
 
     # relay轨迹观察者（04:20轮遗留#4销账）：非soulmate引擎（hermes/openclaw/
@@ -504,6 +517,12 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                     p["cwd"] = route.get("cwd", _USER_HOME)
                 if "mcpServers" not in p:
                     p["mcpServers"] = []
+                if msg.get("method") == "session/load":
+                    # sessionId 别名镜像（同 ws_to_stdin 口径）
+                    _sid_v = p.get("sessionId") or p.get("session_id") or ""
+                    if _sid_v:
+                        p["sessionId"] = _sid_v
+                        p["session_id"] = _sid_v
             _msg = json.dumps(msg, ensure_ascii=False)
             if use_pty:
                 os.write(master_fd, (_msg + "\n").encode())
@@ -547,6 +566,29 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                 # ⚡Reflex 事件源：用户动作/快捷键/窗口变化/Electron 上报即时捕获
                 _reflex_observe("in", raw)
                 logger.info(f"[{user_id}] ws_to_stdin: forwarding {len(raw)} chars")
+                # session/new|load 统一补齐（2026-11-20：load 走本通道原文直转，
+                # buffered 的补齐不覆盖——mimo 的 load schema 要 cwd+mcpServers，
+                # 缺则 -32602。与 buffered_msgs 转发同一口径：去 agent_id+补必填）
+                try:
+                    _m = json.loads(raw)
+                    if _m.get("method") in ("session/new", "session/load"):
+                        _p = _m.setdefault("params", {})
+                        _p.pop("agent_id", None)
+                        _p.pop("agentId", None)
+                        if "cwd" not in _p:
+                            _p["cwd"] = route.get("cwd", _USER_HOME)
+                        if "mcpServers" not in _p:
+                            _p["mcpServers"] = []
+                        if _m.get("method") == "session/load":
+                            # sessionId 别名镜像（mimo 等 ACP 标准 LoadSessionParams
+                            # = {sessionId: string}，客户端发 snake session_id 必 -32602）
+                            _sid_v = _p.get("sessionId") or _p.get("session_id") or ""
+                            if _sid_v:
+                                _p["sessionId"] = _sid_v
+                                _p["session_id"] = _sid_v
+                        raw = json.dumps(_m, ensure_ascii=False)
+                except (json.JSONDecodeError, ValueError):
+                    pass
                 if traj_relay is not None:
                     # relay轨迹观察（旁路，never-raise）：session/prompt=回合起点
                     try:

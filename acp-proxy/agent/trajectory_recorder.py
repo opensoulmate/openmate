@@ -366,7 +366,14 @@ class TrajectoryRecorder:
             {"agent_id": agent_id, "messages": messages},
             allow_404=True,
         )
-        return bool((data or {}).get("ok"))
+        ok = bool((data or {}).get("ok"))
+        if data is not None and not ok:
+            # HTTP 200 但业务失败（如 locked 重试耗尽）——必须可见，禁假绿静默丢
+            logger.warning(
+                "[chat-persist] 消息记账业务失败(可见丢弃) sid=%s n=%d detail=%s",
+                session_id, len(messages), (data or {}).get("detail"),
+            )
+        return ok
 
     @_fail_safe("")
     async def start_turn(
