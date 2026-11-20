@@ -8,7 +8,6 @@ import {
   RotateCcw,
   ChevronUp,
   ChevronDown,
-  Mic,
   Smile,
   Star,
   Paperclip,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react';
 import { CodeMirrorEditor } from '@/components/codemirror-editor';
 import { ContextRing } from '@/components/context-ring';
+import { MicWaveButton } from '@/components/mic-wave-button';
 import { useVoiceInput } from '@/hooks/use-voice-input';
 
 // ── Types ────────────────────────────────────────────────────────
@@ -576,35 +576,12 @@ export function SmartPrompt({
         {statsText && (
           <span className="text-[9px] text-muted-foreground/30 whitespace-nowrap">{statsText}</span>
         )}
-        {/* 语音输入按钮（原发送按钮键位不变：Enter 发送；按钮=录音开关，转写文字进输入框） */}
+        {/* 语音输入按钮（原发送按钮键位不变：Enter 发送；按钮=录音开关，转写文字进输入框）。
+            状态纯视觉语言（微信语音式波浪纹），不出文字提示；录音/转写波纹转速+底色区分 */}
         {voice.error && (
           <span className="text-[10px] text-red-500 max-w-[320px] truncate" title={voice.error}>{voice.error}</span>
         )}
-        <button
-          onClick={voice.dictate}
-          title={voice.status === 'recording' ? '结束录音并转文字' : voice.status === 'transcribing' ? '正在转写语音' : '语音输入（点击开始说话，转文字进输入框后回车发送）'}
-          className={`flex items-center justify-center h-9 rounded-full transition-colors ${
-            voice.status === 'idle'
-              ? 'w-9 bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80'
-              : voice.status === 'recording'
-                ? 'w-auto px-2 gap-1 border border-red-500/25 bg-red-500/15 text-red-500 hover:bg-red-500/25'
-                : 'w-auto px-2 gap-1 border border-transparent bg-primary text-primary-foreground hover:bg-primary/90'
-          }`}
-        >
-          {voice.status === 'transcribing' ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span className="text-[10px]">转写中</span>
-            </>
-          ) : (
-            <>
-              <Mic className={`w-4 h-4 ${voice.status === 'recording' ? 'animate-pulse' : ''}`} />
-              {voice.status === 'recording' && (
-                <span className="text-[10px] tabular-nums">录音中 {Math.round(voice.elapsedSeconds)}s</span>
-              )}
-            </>
-          )}
-        </button>
+        <MicWaveButton status={voice.status} onClick={voice.dictate} />
       </div>
 
     </div>

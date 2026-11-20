@@ -1227,3 +1227,32 @@ html.tauri-shell.tauri-maximized body { border-radius: 0; }
   border-radius: var(--radius-xs);
 }
 
+/* ── 语音按钮波浪纹（录音/转写态，MicWaveButton）：只动 transform（GPU 合成，流畅） ── */
+/* 波纹/图标前景：暗主题族深墨、亮主题族纯白（16 主题逐一实算≥3:1，明细见 mic-wave-button.tsx）。
+   选型注意：dark: 变体跟随系统偏好非主题类，不可用；SSR html 硬编码 class="dark" 且亮主题
+   bootstrap 只追加 light 不删 dark（html 常驻 "dark light"），故亮族判定必须用 html.light
+   （0,1,1 压过 :root）+ 亮族 theme 类（同特异度靠本块在文件末尾后发胜出） */
+:root {
+  --voice-wave-fg: #1e1e2e;
+}
+html.light,
+.theme-deep-abyss-light,
+.theme-cream-mocha-light,
+.theme-nord-night-light,
+.theme-obsidian-cyan-light,
+.theme-twilight-violet-light,
+.theme-dune-sand-light {
+  --voice-wave-fg: #ffffff;
+}
+@keyframes mic-wave {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+.mic-wave-bar {
+  transform-origin: center;
+  animation: mic-wave 1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-wave-bar { animation: none; transform: scaleY(0.6); }
+}
+

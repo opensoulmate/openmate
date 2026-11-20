@@ -15,6 +15,8 @@ export interface VoiceInputOptions {
   onTranscript: (text: string) => void;
   /** 单次录音上限（秒），到时自动停止并转写 */
   maxSeconds?: number;
+  /** 转写请求超时（毫秒）：超时给明确报错，绝不无限卡「转写中」 */
+  timeoutMs?: number;
 }
 
 const MIC_ERROR_COPY: Record<string, string> = {
@@ -50,7 +52,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-export function useVoiceInput({ onTranscript, maxSeconds = 120 }: VoiceInputOptions) {
+export function useVoiceInput({ onTranscript, maxSeconds = 60, timeoutMs = 150_000 }: VoiceInputOptions) {
   const [status, setStatus] = useState<VoiceInputStatus>('idle');
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +97,8 @@ export function useVoiceInput({ onTranscript, maxSeconds = 120 }: VoiceInputOpti
       return;
     }
     setStatus('transcribing');
+    const ctrl = new AbortController();
+    const timeoutTimer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
       const blob = new Blob(chunks, { type: mimeType });
       const dataUrl = await blobToDataUrl(blob);
@@ -105,6 +109,7 @@ export function useVoiceInput({ onTranscript, maxSeconds = 120 }: VoiceInputOpti
         method: 'POST',
         headers,
         body: JSON.stringify({ data_url: dataUrl, mime_type: mimeType }),
+        signal: ctrl.signal,
       });
       if (!res.ok) throw new Error(`语音转写失败（${res.status}）`);
       const data = await res.json();
@@ -116,11 +121,16 @@ export function useVoiceInput({ onTranscript, maxSeconds = 120 }: VoiceInputOpti
         onTranscriptRef.current(transcript);
       }
     } catch (e) {
-      setError(`语音转写失败：${(e as Error)?.message || e}`);
+      if ((e as Error)?.name === 'AbortError') {
+        setError('语音转写超时：本地转写服务响应过久，请缩短说话时长后重试');
+      } else {
+        setError(`语音转写失败：${(e as Error)?.message || e}`);
+      }
     } finally {
+      clearTimeout(timeoutTimer);
       setStatus('idle');
     }
-  }, []);
+  }, [timeoutMs]);
 
   const start = useCallback(async () => {
     setError(null);
