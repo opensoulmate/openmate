@@ -135,6 +135,13 @@ async def run_agent(agent_id: str, token: str) -> dict:
     result["steps"]["user_b_readback"] = nonce_b in joined          # ← 病灶回归钉核心
     result["steps"]["assistant_rows"] = sum(1 for m in msgs if m.get("role") == "assistant")
 
+    # ④b UI 路径等价钉（2026-11-20 用户亲测病灶）：新会话首条+迁移后 read 戳
+    # 必须盖上（GET messages 即盖）→ last-active 必须指向本会话——否则 F5/切页
+    # 兜底恢复到旧会话="消息不见了"。此前脚本只验读回不验"恢复到正确会话"。
+    st_la, la = _get("/api/sessions/last-active", token)
+    la_id = (la.get("session") or {}).get("id") if isinstance(la, dict) else None
+    result["steps"]["last_active_is_this"] = (la_id == sid)
+
     # ④ 会话行 + tag
     st2, sess = _get(f"/api/sessions?limit=500", token)
     rows = (sess.get("sessions") or []) if isinstance(sess, dict) else []
@@ -158,6 +165,7 @@ async def run_agent(agent_id: str, token: str) -> dict:
         result["steps"].get("assistant_rows", 0) >= 1,
         result["steps"]["session_row"],
         result["steps"]["agent_tag"],
+        result["steps"].get("last_active_is_this"),
     ])
     return result
 

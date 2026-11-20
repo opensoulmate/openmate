@@ -692,6 +692,12 @@ function useAcpWebSocket(params: {
               console.log('[ACP][persist] POST /api/sessions →', saveResp.status, 'id:', acpSid);
               if (!saveResp.ok) {
                 console.error('[ACP][persist] 会话落库HTTP失败:', saveResp.status, (await saveResp.text().catch(() => '')).slice(0, 200));
+              } else {
+                // 迁移落库即盖 read 戳（2026-11-20 病灶终环）：新会话此前从不走
+                // loadHistory→session_reads 无戳→last-active 滞后旧会话→F5/切页
+                // 兜底全恢复到旧会话="消息不见了"。GET messages 即盖戳
+                // （_guard_session 的 INSERT OR IGNORE session_reads）。
+                fetch(`${apiBase}/api/sessions/${acpSid}/messages`, { headers: { Authorization: `Bearer ${getToken()}` } }).catch(() => {});
               }
             } catch (saveErr) {
               console.error('[ACP][persist] 保存session到OpenSoul失败:', saveErr);
