@@ -310,6 +310,7 @@ function useAcpWebSocket(params: {
     retryDelay: number;
     ws: WebSocket | null;
     promptRpcId: number | null; // 记录 session/prompt 的 RPC id
+    promptLastActivity: number; // 无响应哨兵活动戳：任一响应帧到达即续命（2026-11-21 根修③慢模型误报）
     steerRpcIds: Set<number>; // P1插话：运行中消息的RPC id集合（其响应≠任务完成）
   }>>(new Map());
   const [wsConnected, setWsConnected] = useState(false);
@@ -339,6 +340,7 @@ function useAcpWebSocket(params: {
         retryDelay: 1000,
         ws: null as WebSocket | null,
         promptRpcId: null, // 记录 session/prompt 的 RPC id
+        promptLastActivity: 0, // 无响应哨兵活动戳（2026-11-21 根修③）
         steerRpcIds: new Set<number>(), // P1插话：运行中消息的RPC id（响应只代表已排队）
       };
       sessionStateMapRef.current.set(sessionId, state);
@@ -382,11 +384,26 @@ function useAcpWebSocket(params: {
     }
     state.pendingRequests.set(id, { resolve: () => {}, reject: () => {} });
     // 无响应哨兵（2026-11-20 用户铁律"绝不许气泡渲染零网络进虚空"）：prompt
-    // 发出后 25s 内零响应帧（promptRpcId 未被清=死会话/子进程瞬死黑洞）→
+    // 发出后零响应帧（promptRpcId 未被清=死会话/子进程瞬死黑洞）→
     // 可见报错+停转圈，"未确认送达"绝不静默。响应帧到达（836 行清 id）自动失效。
+    // 误报根修（2026-11-21 根修③，PLAN MODE 慢模型实证）：固定 25s 一刀切在慢
+    // 首 token（实测 58-99s）下必然误报"未确认送达"——改活动滑窗：
+    // ①任一响应帧到达=会话活着，哨兵从最后活动戳重新计 25s（流式期间永不误报）
+    // ②零帧首响预算放宽到 90s（慢模型/思考模式首 token 真实可达 60s+），
+    //   超过仍零帧才判死会话。
     if (!opts?.steer) {
-      setTimeout(() => {
-        if (state.promptRpcId === id) {
+      const tSend = Date.now();
+      state.promptLastActivity = tSend;
+      const armSentinel = (ms: number) => {
+        setTimeout(() => {
+          if (state.promptRpcId !== id) return; // 响应已到（清 id 处自动失效）
+          const last = state.promptLastActivity || tSend;
+          const budget = last > tSend ? 25000 : 90000;
+          const remain = last + budget - Date.now();
+          if (remain > 0) {
+            armSentinel(remain); // 活动续命，不误报
+            return;
+          }
           state.promptRpcId = null;
           setLoading(false);
           updateSessionMessages(sessionId, prev => [...prev, {
@@ -395,8 +412,9 @@ function useAcpWebSocket(params: {
             parts: [{ type: 'text', text: '⚠️ Agent 无响应（会话管道可能已断），消息未确认送达，请重试。' }],
             timestamp: new Date(),
           }]);
-        }
-      }, 25000);
+        }, ms);
+      };
+      armSentinel(25000);
     }
     // 构建多模态 prompt 内容（文本 + 图片 + 文件）
     const promptParts: Array<Record<string, unknown>> = [{ type: 'text', text }];
@@ -814,6 +832,11 @@ function useAcpWebSocket(params: {
       ws.onmessage = (e) => {
         try {
           const data = JSON.parse(e.data);
+          // 哨兵活动戳（2026-11-21 根修③）：任一服务端帧到达=会话管道活着，
+          // 无响应哨兵按活动滑窗续命（流式期间绝不误报"未确认送达"）
+          if (state.promptRpcId != null) {
+            state.promptLastActivity = Date.now();
+          }
 
           // Token invalid detection
           if (data.id === null && data.error) {
