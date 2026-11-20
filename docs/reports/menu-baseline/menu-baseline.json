@@ -1,10 +1,10 @@
 {
  "meta": {
-  "generated_at": "2026-11-20T20:55:52+08:00",
+  "generated_at": "2026-11-21T00:17:57+08:00",
   "base_url": "http://localhost:3000",
   "role": "user",
   "language": "zh",
-  "build_id": "pPeDRqd1dUgNF4AfJ_-32"
+  "build_id": "RIig_xFCGwxSmuG0wtU4w"
  },
  "desktop": {
   "topbar": [
@@ -182,10 +182,10 @@
     "tag": "",
     "kbd": false,
     "rect": {
-     "x": 7.200000762939453,
-     "y": 859.7000122070312,
-     "w": 33.599998474121094,
-     "h": 33.5999755859375
+     "x": 8,
+     "y": 860.5,
+     "w": 32,
+     "h": 32
     },
     "visible": true,
     "menu": false
