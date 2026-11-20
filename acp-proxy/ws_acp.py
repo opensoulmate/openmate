@@ -225,6 +225,71 @@ def _extract_acp_session_id(parsed: dict, session_new_id) -> str | None:
     return result.get("sessionId") or result.get("session_id") or None
 
 
+class _StdinDead(Exception):
+    """子进程写管道死亡信号：帧已抢救进防丢账本，主循环必须走 respawn 重放，
+    绝不能误判成 WS 摘除（旧代码兜底 except 吞掉写异常 → t1 正常结束 →
+    被当成"页面切走"直接 break → 客户端挂死等响应，deep-test degrade 240s 实证）。"""
+
+
+class _InflightLedger:
+    """客户端→子进程写路径防丢帧账本（2026-11-21 根修"死亡缝隙约300ms丢帧"）。
+
+    病灶（deepseek-harness 路实证并移交）：子进程死亡→respawn 窗口内写入的帧
+    死在旧管道里静默丢失（written-but-unanswered）；写失败的帧还被 ws_to_stdin
+    兜底 except 直接吞掉。dsh_acp 桥已用在途对账闭环，本账本把同款语义落到
+    ws_acp 写路径真源（全部路由/CLI agent 受益）：
+
+    - 请求帧（带 id）：写前记账，收到同 id 纯应答（result/error 且无 method）销账；
+      子进程死亡时未销账帧按原序重放给新子进程（消费与否不可知也重放，
+      已应答帧按 id 销账去重——dsh_acp._outstanding 同款语义）。
+    - 通知帧（无 id）：写入成功即销账；写失败/被取消留账本随重放。
+    - agent→客户端请求（带 method 的帧）与客户端请求是两个 id 命名空间，
+      绝不能互相销账——销账只认纯应答帧。
+    """
+
+    def __init__(self) -> None:
+        self._seq = 0
+        self._frames: dict[int, dict] = {}  # seq → {"id": rid|None, "raw": str}（插入序=发送序）
+        self._by_id: dict = {}              # id → seq（销账定位；id 可 int/str）
+
+    def record(self, rid, raw: str) -> int:
+        """写前记账。返回 seq（通知帧写成功后用 drop 销账）。"""
+        self._seq += 1
+        self._frames[self._seq] = {"id": rid, "raw": raw}
+        if rid is not None:
+            self._by_id[rid] = self._seq
+        return self._seq
+
+    def drop(self, seq: int) -> None:
+        e = self._frames.pop(seq, None)
+        if e and e.get("id") is not None and self._by_id.get(e["id"]) == seq:
+            self._by_id.pop(e["id"], None)
+
+    def ack(self, parsed: dict) -> None:
+        """纯应答帧销账。带 method 的帧（agent→客户端请求）绝不销账。"""
+        rid = parsed.get("id")
+        if rid is None or "method" in parsed:
+            return
+        if "result" not in parsed and "error" not in parsed:
+            return
+        seq = self._by_id.pop(rid, None)
+        if seq is not None:
+            self._frames.pop(seq, None)
+
+    def replay_raws(self) -> list[str]:
+        """死亡重放集：全部未销账帧按发送原序。"""
+        return [e["raw"] for e in self._frames.values()]
+
+    def settle_replayed_notifications(self) -> None:
+        """重放投递成功后清理通知帧（已重投，继续挂账只会在下次死亡时二次重放）；
+        请求帧留账等新子进程应答。"""
+        for seq in [s for s, e in self._frames.items() if e.get("id") is None]:
+            self._frames.pop(seq, None)
+
+    def __len__(self) -> int:
+        return len(self._frames)
+
+
 # ───会话级常驻子进程注册表（2026-10-09 观察窗解耦）───
 # 语义：生成任务归系统生命周期，页面只是观察窗。WS断开=摘除观察窗，子进程
 # 继续在后台生成并落库；新WS连同一会话=接回观察窗，流式继续。系统没退出
@@ -245,6 +310,13 @@ async def _reap_detached(reg_key: str, entry: dict) -> None:
             return
         logger.info(f"[ACP] reap idle detached subprocess pid={proc.pid} key={reg_key}")
         proc.terminate()
+        # 会话真正终结才收口 relay（观察窗早已摘除但后台回合可能仍在记账）
+        _tr = entry.get("traj_relay")
+        if _tr is not None:
+            try:
+                asyncio.create_task(_tr.close())
+            except Exception:
+                pass
     except Exception as e:
         logger.debug(f"[ACP] reap failed (非致命): {e}")
 
@@ -432,6 +504,12 @@ async def ws_acp_endpoint(client_ws: WebSocket):
         proc = entry["proc"]
         use_pty = entry["use_pty"]
         master_fd = entry.get("master_fd")
+        # 回合观察者随会话不随观察窗（2026-11-21 根修①"断tab回复丢"）：
+        # 复用会话级 traj_relay，turn 状态跨观察窗连续，回复落库不依赖客户端在线
+        if entry.get("traj_relay") is not None:
+            traj_relay = entry["traj_relay"]
+        elif traj_relay is not None:
+            entry["traj_relay"] = traj_relay
         # 单观察窗替换语义（2026-10-22 双通道清理）：同一会话新 WS=顶替旧观察窗，
         # 绝不并存——双观察窗把同一生成流各推一份，前端逐块交错双写（表格语法被
         # 搅烂、回复复读）。被顶替方以 close 4000 'superseded' 退场，客户端见 4000
@@ -507,11 +585,18 @@ async def ws_acp_endpoint(client_ws: WebSocket):
     if entry is None:
         entry = {"proc": proc, "use_pty": use_pty,
                  "master_fd": master_fd if use_pty else None,
-                 "subs": {client_ws}, "last": time.time(), "keys": set()}
+                 "subs": {client_ws}, "last": time.time(), "keys": set(),
+                 "traj_relay": traj_relay}
     if reg_key:
         entry["keys"].add(reg_key)
         _LIVE[reg_key] = entry
     keep_running = False
+
+    # 写路径防丢帧账本（2026-11-21 根修死亡缝隙丢帧）：本连接所有客户端→子进程
+    # 帧的在途对账（详见 _InflightLedger）。初始缓冲帧也入账——子进程若死在
+    # session/new 应答之前，原 initialize/session/new 随重放补投，客户端照样拿到
+    # 应答（acp_sid 未捕获时合成 session/load 重放自动跳过，两者不冲突）。
+    ledger = _InflightLedger()
 
     # 转发所有缓冲消息到子进程（initialize + session/new）
     # 注意：子进程（ACP SDK）期望 initialize params 里有 protocolVersion
@@ -537,6 +622,7 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                         p["sessionId"] = _sid_v
                         p["session_id"] = _sid_v
             _msg = json.dumps(msg, ensure_ascii=False)
+            ledger.record(msg.get("id"), _msg)  # 防丢账本：初始帧同样在途对账
             if use_pty:
                 os.write(master_fd, (_msg + "\n").encode())
             else:
@@ -582,6 +668,7 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                 # session/new|load 统一补齐（2026-11-20：load 走本通道原文直转，
                 # buffered 的补齐不覆盖——mimo 的 load schema 要 cwd+mcpServers，
                 # 缺则 -32602。与 buffered_msgs 转发同一口径：去 agent_id+补必填）
+                _m = None
                 try:
                     _m = json.loads(raw)
                     if _m.get("method") in ("session/new", "session/load"):
@@ -608,11 +695,30 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                         traj_relay.observe_client(json.loads(raw))
                     except (json.JSONDecodeError, ValueError):
                         pass
-                if use_pty:
-                    os.write(master_fd, (raw + "\n").encode())
-                else:
-                    proc.stdin.write((raw + "\n").encode())
-                    await proc.stdin.drain()
+                # ── 防丢帧写路径（2026-11-21 根修死亡缝隙丢帧）──
+                # 写前记账（消费与否不可知也保在途），写失败/被取消帧绝不静默丢：
+                # 留账本随 respawn 重放；写管道死亡抛 _StdinDead 让主循环走重启
+                # 重放（旧代码兜底 except 吞帧+误判 WS 摘除=挂死 240s 实证）。
+                _rid = _m.get("id") if isinstance(_m, dict) else None
+                _seq = ledger.record(_rid, raw)
+                try:
+                    if use_pty:
+                        os.write(master_fd, (raw + "\n").encode())
+                    else:
+                        proc.stdin.write((raw + "\n").encode())
+                        await proc.stdin.drain()
+                except asyncio.CancelledError:
+                    # 重启环取消本泵：帧已收、写入与否不可知→留账本随重放
+                    logger.warning(f"[ACP] ws_to_stdin 写路径被取消，帧入防丢账本待重放 id={_rid}")
+                    raise
+                except (BrokenPipeError, ConnectionResetError, OSError, ValueError) as e:
+                    # 死亡缝隙：帧死在旧管道→留账本随重放，并报告子进程死亡
+                    logger.warning(f"[ACP] 子进程写路径死亡，帧入防丢账本待重放 id={_rid}: {e!r}")
+                    raise _StdinDead(str(e)) from e
+                if _rid is None:
+                    ledger.drop(_seq)  # 通知帧写入成功即销账（请求帧留账等应答）
+        except _StdinDead:
+            raise  # 写路径死亡必须传给主循环走 respawn 重放，不得吞掉
         except (WebSocketDisconnect, ConnectionError):
             pass
         except Exception as e:
@@ -649,16 +755,29 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                 logger.info(f"[{agent_id}] captured ACP sessionId: {_sid}")
         # 记录并转发给客户端
         logger.info(f"[{agent_id}] → client: id={parsed.get('id')} method={parsed.get('method')} has_result={'result' in parsed}")
-        if traj_relay is not None:
-            # relay轨迹观察（旁路，never-raise）：prompt响应=回合收口，
-            # session/update增量（agent_message_chunk/tool_call[_update]）入账
-            traj_relay.observe_agent(parsed)
+        # relay观察已上移到 _pump_line（会话级恰一次，2026-11-21 根修①）——
+        # 此处曾按观察窗重复 observe_agent（多窗双记账），且无窗整个跳过。
         await ws.send_text(msg)
 
     async def _pump_line(msg: str, init_ids: set, agent_id: str, entry: dict):
         """输出泵单行处理：投递到当前观察窗（entry["ws"]）；窗不在只排空不投递。
         投递失败不断排空（管道不堵塞，后台生成不中断）。"""
         entry["last"] = time.time()
+        # 防丢账本销账：纯应答帧到达即销账（无观察窗的后台应答同样销账——
+        # 否则已应答帧会在下次死亡时被误重放）
+        try:
+            ledger.ack(json.loads(msg))
+        except (json.JSONDecodeError, ValueError):
+            pass
+        # 回合观察与观察窗解耦（2026-11-21 根修①"断tab回复丢"）：observe_agent
+        # 曾挂在 _process_line（每观察窗一条、无窗早退整个跳过）→ tab 切走后
+        # assistant 增量零观察、回合收口空文本、agent 回复不落库（user 落了回复丢）。
+        # 现在每帧恰观察一次，落库只看会话（子进程）生命周期，不看客户端在不在线。
+        if traj_relay is not None:
+            try:
+                traj_relay.observe_agent(json.loads(msg))
+            except (json.JSONDecodeError, ValueError):
+                pass
         _sid = acp_state.get("acp_sid")
         if _sid and _sid not in entry["keys"]:
             entry["keys"].add(_sid)
@@ -747,7 +866,11 @@ async def ws_acp_endpoint(client_ws: WebSocket):
             done, pending = await asyncio.wait(
                 [t1, t2], return_when=asyncio.FIRST_COMPLETED
             )
-            ws_disconnected = t1 in done and not t2.done()
+            # 写管道死亡≠WS断开（2026-11-21 根修）：t1 因 _StdinDead 结束时必须
+            # 走 respawn 重放，误判 WS 摘除会 break 掉主循环让客户端挂死等响应
+            _t1_exc = t1.exception() if (t1.done() and not t1.cancelled()) else None
+            stdin_dead = t1 in done and isinstance(_t1_exc, _StdinDead)
+            ws_disconnected = t1 in done and not t2.done() and not stdin_dead
 
             if ws_disconnected:
                 # 观察窗摘除：页面切走≠会话终止（系统没退出就不中断会话）。
@@ -788,19 +911,44 @@ async def ws_acp_endpoint(client_ws: WebSocket):
             )
             _restart_env = _inject_cred_env(dict(os.environ))
             _restart_env.update(route.get("env") or {})
-            new_proc = await asyncio.create_subprocess_exec(
-                *route["cmd"],
-                cwd=str(route["cwd"]),  # 所有route都定义了cwd
-                stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                env=_restart_env,
-            )
+            if use_pty:
+                # pty 路由 respawn 必须重开 pty（旧代码重启用 PIPE 起进程却继续往
+                # 旧 master_fd 写=写进死 pty 静默丢帧，hermes 路 respawn 全坏）
+                import pty, termios
+                master_fd, slave_fd = pty.openpty()
+                _attrs = termios.tcgetattr(slave_fd)
+                _attrs[3] &= ~termios.ECHO & ~termios.ICANON
+                termios.tcsetattr(slave_fd, termios.TCSANOW, _attrs)
+                new_proc = await asyncio.create_subprocess_exec(
+                    *route["cmd"],
+                    stdin=slave_fd,
+                    stdout=slave_fd,
+                    stderr=slave_fd,
+                    cwd=str(route["cwd"]),
+                    env=_restart_env,
+                )
+                os.close(slave_fd)
+            else:
+                new_proc = await asyncio.create_subprocess_exec(
+                    *route["cmd"],
+                    cwd=str(route["cwd"]),  # 所有route都定义了cwd
+                    stdin=asyncio.subprocess.PIPE,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                    env=_restart_env,
+                )
             if new_proc.returncode is not None:
                 err = await new_proc.stderr.read() if new_proc.stderr else b""
                 logger.error(f"[ACP] subprocess failed to restart: {err.decode()[:500]}")
                 break
             proc = new_proc
+            if not use_pty:
+                proc.stdout._limit = 1024 * 1024  # 与初始 spawn 同款（opencode 超长单行）
+            # 注册表同步新进程（不更新的话 _reap_detached/新 WS 重连看到的是死进程，
+            # 会误判"无后台进程"再造一个=双生成器）
+            entry["proc"] = proc
+            if use_pty:
+                entry["master_fd"] = master_fd
             logger.info(f"[ACP] subprocess restarted: {agent_id}, pid={proc.pid}")
             if sid_for_restart:
                 try:
@@ -823,6 +971,23 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                     logger.warning(f"[ACP] session/load replay failed after respawn: {_e}")
             else:
                 logger.info("[ACP] no ACP sessionId captured yet, skip session replay (prompt侧仍可自愈)")
+            # 防丢帧重放（2026-11-21 根修死亡缝隙丢帧）：在途未应答请求+写失败
+            # 抢救帧按发送原序补投给新子进程（已应答帧销账时剔除=按 id 去重）。
+            # 顺序纪律：先 initialize/session/load 恢复会话连续性，再重放用户帧。
+            _replay = ledger.replay_raws()
+            if _replay:
+                try:
+                    for _raw in _replay:
+                        if use_pty:
+                            os.write(master_fd, (_raw + "\n").encode())
+                        else:
+                            proc.stdin.write((_raw + "\n").encode())
+                    if not use_pty:
+                        await proc.stdin.drain()
+                    ledger.settle_replayed_notifications()
+                    logger.info(f"[ACP] 防丢帧重放 {len(_replay)} 帧（死亡缝隙写入未应答/写失败）")
+                except Exception as _e:
+                    logger.warning(f"[ACP] 防丢帧重放失败（帧保留账本，下次重启续放）: {_e}")
             # 循环继续，重新创建t1/t2/t3
         except Exception as e:
             logger.error(f"[ACP] restart loop error: {e}")
@@ -836,8 +1001,10 @@ async def ws_acp_endpoint(client_ws: WebSocket):
             pass
     if relay_task is not None:
         relay_task.cancel()
-    if traj_relay is not None:
-        # relay轨迹收尾：未收口回合判error落账（失败必须可见）后停worker
+    if traj_relay is not None and not keep_running:
+        # relay轨迹收尾：未收口回合判error落账（失败必须可见）后停worker。
+        # keep_running（观察窗摘除、后台生成继续）绝不收口（2026-11-21 根修①）：
+        # 旧代码断 tab 即 close→turn 状态销毁→后台回复流零落库（user 落了回复丢）。
         try:
             await traj_relay.close()
         except Exception as e:

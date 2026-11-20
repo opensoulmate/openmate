@@ -326,14 +326,18 @@ def test_ws_acp_wiring_pins():
     assert 'route["cmd"] != DEFAULT_ROUTE["cmd"]' in src
     # 三个调用点在透传真实路径上（调用语法而非注释提及）
     assert re.search(r"traj_relay\.observe_client\(json\.loads\(raw\)\)", src)
-    assert re.search(r"traj_relay\.observe_agent\(parsed\)", src)
+    assert re.search(r"traj_relay\.observe_agent\(json\.loads\(msg\)\)", src)
     assert re.search(r"await traj_relay\.close\(\)", src)
-    # 调用点位置纪律：observe_client在ws_to_stdin（客户端→子进程）内、
-    # observe_agent在_process_line（子进程→客户端）内
+    # 调用点位置纪律（2026-11-21 根修①"断tab回复丢"后口径）：observe_client
+    # 在 ws_to_stdin（客户端→子进程）内；observe_agent 在 _pump_line（会话级
+    # 恰一次）且必须在"无观察窗只排空"早退之前——曾挂 _process_line 按窗调用，
+    # 无窗整个跳过=断 tab 回复零落库。
     ws_pos = src.index("async def ws_to_stdin")
-    pl_pos = src.index("async def _process_line")
+    pump_pos = src.index("async def _pump_line")
     assert src.index("traj_relay.observe_client") > ws_pos
-    assert src.index("traj_relay.observe_agent") > pl_pos
+    obs_pos = src.index("traj_relay.observe_agent")
+    assert obs_pos > pump_pos
+    assert obs_pos < src.index("ws_targets = entry.get", pump_pos)
     # 双记防护钉：soulmate路由cmd与DEFAULT_ROUTE相同（引擎内深记录负责），
     # hermes路由不同（relay浅记录负责）
     assert ws_acp.AGENT_ROUTES["soulmate"]["cmd"] == ws_acp.DEFAULT_ROUTE["cmd"]
