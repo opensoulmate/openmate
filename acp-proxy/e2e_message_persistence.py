@@ -1,6 +1,14 @@
 #!/usr/bin/env python3
 """e2e_message_persistence.py — 消息持久化回归钉（病灶类："切页回来消息消失"防复发）。
 
+裸路径四态映射（2026-11-20 用户令"回归钉加裸路径四态"）：
+  ① 点 agent 行/新会话首条（temp→迁移）= 本钉 session/new+turn_a（nonce-A 读回）
+  ② 点 New Session = 同①（同链：temp 创建→session/new→迁移）
+  ③ 既有会话续聊 = 本钉 session/load+turn_b（nonce-B 读回=病灶场景）
+  ④ 空列表态首条 = 同①（无会话可选必走新建链）
+  恢复断言 last_active_is_this = F5/切页必须落消息所在会话。
+  第五态"死会话/无响应"由客户端 25s 无响应哨兵兜（可见气泡，API 钉不适用）。
+
 病灶链（2026-11-20 全类审计根因）：session/load 续用路径 acp_sid 恒 None →
 relay 记账全哑 → 重连后新消息零落库 → UI 切页回来=消失（pi 早发、hermes 复发）。
 本脚本把"新会话(session/new) + 续用(session/load) 双路径消息均可读回"钉死：
@@ -11,7 +19,7 @@ relay 记账全哑 → 重连后新消息零落库 → UI 切页回来=消失（
 内容级证据（nonce 命中，不以"有回复"当通过）；每测完立即写盘 JSON；退出码 0=全过。
 
 用法: python3 e2e_message_persistence.py [agent_id ...]
-      默认抽查: soulmate mimo codex claude-code pi deepseek
+      默认抽查: soulmate mimo codex claude-code pi deepseek-harness
 """
 from __future__ import annotations
 
@@ -33,7 +41,7 @@ EVID_DIR = Path.home() / "openmate" / "docs" / "reports" / "evidence" / "persist
 LOGIN_USER = os.environ.get("PERSIST_USER", "e2e_spot_1120")
 LOGIN_PASS = os.environ.get("PERSIST_PASS", "SpotVerify2026")
 TURN_TIMEOUT = float(os.environ.get("PERSIST_TURN_TIMEOUT", "180"))
-DEFAULT_AGENTS = ["soulmate", "mimo", "codex", "claude-code", "pi", "deepseek"]
+DEFAULT_AGENTS = ["soulmate", "mimo", "codex", "claude-code", "pi", "deepseek-harness"]
 
 
 def _login() -> str:
