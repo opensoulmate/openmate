@@ -549,6 +549,11 @@ async def test_degrade(sess: Session, agent: str, proxy_pid: int | None,
 # ─────────────────────────────── 主流程 ───────────────────────────────
 
 ALL_TESTS = ["basic", "multiturn", "tool", "file", "skill", "interrupt", "concurrency", "degrade"]
+# 交接文档口径别名（--tests basic,multiturn,session,cancel,degrade）：cancel=interrupt
+# （session/cancel 就是中断机制）；session=会话四态（切走回来/F5）由
+# e2e_message_persistence.py 专职钉，本脚本不重复建轮子——未知名字必须响亮提示，
+# 绝不静默吞掉（静默忽略=用户以为测了其实没测）。
+ALIASES = {"cancel": "interrupt"}
 
 
 async def run(agent: str, only: set[str]) -> int:
@@ -617,7 +622,22 @@ def main() -> int:
         return 2
     only = set(ALL_TESTS)
     if len(sys.argv) > 3 and sys.argv[2] == "--tests":
-        only = set(x.strip() for x in sys.argv[3].split(",") if x.strip())
+        raw = [x.strip() for x in sys.argv[3].split(",") if x.strip()]
+        only = set()
+        for name in raw:
+            name = ALIASES.get(name, name)
+            if name == "session":
+                print("[warn] --tests session 会话四态（切走回来/F5/消息四项）请用 "
+                      "e2e_message_persistence.py 专职钉，本项跳过", flush=True)
+                continue
+            if name not in ALL_TESTS:
+                print(f"[warn] 未知测试项 {name!r}——忽略（可用: {ALL_TESTS}；"
+                      f"别名: {ALIASES}；session → e2e_message_persistence.py）", flush=True)
+                continue
+            only.add(name)
+        if not only:
+            print("[fail] --tests 无有效测试项")
+            return 2
     return asyncio.run(run(agent, only))
 
 
