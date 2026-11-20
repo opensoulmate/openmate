@@ -14,12 +14,34 @@ interface AgentInfo {
   provider?: string; model?: string;
   /** 实测支持分级（与 docs/reports/agent-support-matrix.md 同源，禁虚标） */
   support_tier?: 'e2e-ok' | 'needs-credentials' | 'catalog-only';
+  /** 产品本体分类（概念归位 2026-11-20）：agent / model-direct / model-runner / ops-tool / framework / tool */
+  kind?: string;
 }
 
 const TIER_LABEL: Record<string, { text: string; cls: string }> = {
   'e2e-ok': { text: '端到端好使', cls: 'bg-green-500/15 text-green-500 border-green-500/30' },
   'needs-credentials': { text: '缺凭据', cls: 'bg-amber-500/15 text-amber-500 border-amber-500/30' },
   'catalog-only': { text: '目录项·非对话Agent', cls: 'bg-muted text-muted-foreground border-border' },
+};
+
+// ── 概念归位分区（2026-11-20 用户拍板"agent 区零非 agent"）：按产品本体 kind 分区 ──
+// 真 agent=对话式/自治式 AI 代理；非 agent（裸模型/模型运行框架/运维工具/开发框架库/
+// 普通工具）全部挪出 agent 区归位各分区。kind 真源=opensoul AGENT_KIND（detect 下发）。
+const KIND_SECTIONS: Array<{ kind: string; title: string; hint: string; cls: string }> = [
+  { kind: 'agent', title: '真 Agent 区', hint: '对话式/自治式 AI 代理', cls: 'text-green-600 border-green-500/30 bg-green-500/5' },
+  { kind: 'model-direct', title: '模型直连区（裸模型）', hint: '裸模型直聊 · 非 Agent', cls: 'text-sky-600 border-sky-500/30 bg-sky-500/5' },
+  { kind: 'model-runner', title: '模型运行框架区', hint: '本地模型运行器 · 非 Agent（Ollama 归位监控页）', cls: 'text-violet-600 border-violet-500/30 bg-violet-500/5' },
+  { kind: 'ops-tool', title: '运维工具区', hint: '非 AI 运维工具 · 非 Agent', cls: 'text-amber-600 border-amber-500/30 bg-amber-500/5' },
+  { kind: 'framework', title: '开发框架库区', hint: 'SDK/框架/脚手架 · 非可对话 Agent', cls: 'text-muted-foreground border-border bg-muted/30' },
+  { kind: 'tool', title: '工具与平台区', hint: 'GUI/前端/补全/搜索/工作流 · 普通工具', cls: 'text-muted-foreground border-border bg-muted/30' },
+];
+
+const kindOf = (a: { kind?: string }): string => a.kind || 'agent';
+
+// catalog-only 徽章随 kind 归位：非 agent 条目不再顶着"Agent"字样（禁虚标）
+const tierText = (agent: AgentInfo): string => {
+  if (agent.support_tier === 'catalog-only' && kindOf(agent) !== 'agent') return '目录项·非Agent';
+  return TIER_LABEL[agent.support_tier || '']?.text || '未实测（目录项）';
 };
 
 interface InstallState {
@@ -211,6 +233,9 @@ export function AgentsClient() {
     return true;
   });
   const availableCount = agents.filter(a => a.available).length;
+  // 概念归位：页徽章只把真 agent 叫"Agent"，非 agent 如实计数（禁虚标）
+  const agentAreaCount = agents.filter(a => kindOf(a) === 'agent').length;
+  const nonAgentCount = agents.length - agentAreaCount;
 
   // 测试连接：真 ACP 探测（POST /api/agents/probe）——检测成功=真握手，禁一刀切判定
   const [testing, setTesting] = useState<Record<string, 'running' | 'ok' | 'fail'>>({});
@@ -291,8 +316,7 @@ export function AgentsClient() {
             { label: '操作系统', value: detailItem.data.os || 'N/A' },
             {
               label: '实测状态',
-              value: TIER_LABEL[(detailItem.data as AgentInfo).support_tier || '']?.text
-                || '未实测（目录项）',
+              value: tierText(detailItem.data as AgentInfo),
             },
           ],
         },
@@ -311,7 +335,7 @@ export function AgentsClient() {
     <PageLayout
       title={t('agents.title')}
       icon={<Bot className="w-5 h-5" />}
-      badge={agents.length + " 个Agent"}
+      badge={`${agentAreaCount} 个真Agent · ${nonAgentCount} 项目录工具`}
       workspace={workspaceContent}
       headerActions={
         <>
@@ -375,9 +399,21 @@ export function AgentsClient() {
         </button>
       </div>
 
-      {/* Agent Grid */}
-      <div className="flex flex-col gap-2">
-        {filtered.map(agent => {
+      {/* Agent Grid —— 概念归位分区渲染（agent 区零非 agent；每区带分区条） */}
+      <div className="flex flex-col gap-4">
+        {KIND_SECTIONS.map(sec => {
+          const rows = filtered.filter(a => kindOf(a) === sec.kind);
+          if (rows.length === 0) return null;
+          return (
+            <div key={sec.kind} data-testid={`catalog-section-${sec.kind}`}>
+              <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${sec.cls}`}>
+                <span className="text-xs font-semibold">{sec.title}</span>
+                <span className="text-[10px] text-muted-foreground truncate">{sec.hint}</span>
+                <span className="flex-1 h-px bg-border/60" />
+                <span className="text-[10px] text-muted-foreground shrink-0">{rows.length}</span>
+              </div>
+              <div className="flex flex-col gap-2 mt-2">
+        {rows.map(agent => {
           const install = installs[agent.id];
           const isInstalling = install && (install.status === 'running' || install.status === 'starting');
           const isExpanded = expanded[agent.id];
@@ -403,7 +439,7 @@ export function AgentsClient() {
                     )}
                     {agent.support_tier && (
                       <span className={`px-1.5 py-0.5 rounded-full text-[10px] border shrink-0 ${TIER_LABEL[agent.support_tier]?.cls || ''}`}>
-                        {TIER_LABEL[agent.support_tier]?.text || agent.support_tier}
+                        {tierText(agent)}
                       </span>
                     )}
                   </div>
@@ -552,6 +588,10 @@ export function AgentsClient() {
                   </div>
                 </div>
               )}
+            </div>
+          );
+        })}
+              </div>
             </div>
           );
         })}

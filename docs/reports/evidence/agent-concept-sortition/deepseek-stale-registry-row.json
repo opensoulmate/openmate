@@ -1,0 +1,12 @@
+{
+  "agent_id": "deepseek",
+  "cmd": "[\"/home/climbing/.hermes/hermes-agent/venv/bin/python\", \"-m\", \"agent.ollama_acp\"]",
+  "registered": 1,
+  "session_ready": 1,
+  "probe_ok": 1,
+  "probe_detail": "L1握手: ACP handshake OK | L2会话: session/new OK",
+  "session_id": "ollama-3430930bd906",
+  "last_probe_at": "2026-11-20T16:55:23",
+  "probe_count": 1,
+  "tenant_id": "default"
+}

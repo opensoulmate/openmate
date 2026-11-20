@@ -268,7 +268,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
     // 1. Detect agents
-    let detectedAgents: Array<{ id: string; name: string; icon: string; description: string; available: boolean; logo?: string; acp_id?: string; support_tier?: string }> = [];
+    let detectedAgents: Array<{ id: string; name: string; icon: string; description: string; available: boolean; logo?: string; acp_id?: string; support_tier?: string; kind?: string }> = [];
     // Check store cache first
     const cachedAgents = useAppStore.getState().cachedAgents;
     if (cachedAgents && cachedAgents.length > 0) {
@@ -360,6 +360,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       id: 'soulmate', name: 'SoulMate', icon: SOULMATE_ICON, logo: SOULMATE_LOGO, description: 'OpenMate Platform',
       installed: true, available: true, sessions: soulmateSessions,
       expanded: false, sourceGroups: buildSourceGroups(soulmateSessions, 'soulmate'),
+      kind: 'agent',
     });
 
     // Only add REGISTERED (installed+connected) agents — 未注册不进列表
@@ -373,6 +374,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         logo: detected?.logo, description: detected?.description || key,
         installed: detected?.available || false, available: detected?.available || false,
         sessions, expanded: false, sourceGroups: buildSourceGroups(sessions, key),
+        // 概念归位：非 agent（裸模型/运行框架）→ 会话树"模型直连"独立分节
+        kind: detected?.kind || 'agent',
       });
     }
 
@@ -387,6 +390,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         logo: detected.logo, description: detected.description || did,
         installed: detected.available || false, available: detected.available || false,
         sessions: [], expanded: false, sourceGroups: undefined,
+        kind: detected.kind || 'agent',
       });
     }
 
@@ -404,6 +408,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         installed: detected.available || false, available: false,
         sessions: [], expanded: false, sourceGroups: undefined,
         needsCredentials: true,
+        kind: detected.kind || 'agent',
       });
     }
 
@@ -415,6 +420,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         id: rid, name: rid, icon: AGENT_ICONS[rid] || '🤖', description: rid,
         installed: true, available: true,
         sessions, expanded: false, sourceGroups: buildSourceGroups(sessions, rid),
+        kind: 'agent',
       });
     }
 

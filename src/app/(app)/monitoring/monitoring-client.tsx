@@ -365,6 +365,17 @@ interface WakeupFoldedItem {
   ts?: number;
 }
 
+// ── 模型运行器（概念归位 2026-11-20 用户拍板"它是 agent 吗"）────────────
+// Ollama=模型运行框架，不是 agent——归位监控页"模型运行器"面板（服务状态+当前加载模型）。
+interface OllamaRunner {
+  online: boolean;
+  endpoint: string;
+  version?: string | null;
+  loaded_models: Array<{ name?: string; size_gb?: number; expires?: string }>;
+  installed_models: string[];
+  installed_count: number;
+}
+
 // ── Constants ────────────────────────────────────────────────
 
 type MonitoringTab = 'overview' | 'system' | 'benchmark' | 'activity' | 'agents' | 'architecture';
@@ -795,6 +806,20 @@ export function MonitoringClient() {
     const interval = setInterval(runDiagnostics, 60000);
     return () => clearInterval(interval);
   }, [runDiagnostics]);
+
+  // ── 模型运行器状态（Ollama 归位：服务状态+当前加载模型）──────────
+  const [ollama, setOllama] = useState<OllamaRunner | null>(null);
+  const fetchOllama = useCallback(async () => {
+    try {
+      const res = await fetch(`${apiBase}/api/agents/ollama-status`, { signal: AbortSignal.timeout(8000) });
+      if (res.ok) setOllama(await res.json());
+    } catch { /* 不在线由后端如实上报，前端不假造 */ }
+  }, [apiBase]);
+  useEffect(() => {
+    fetchOllama();
+    const interval = setInterval(fetchOllama, 30000);
+    return () => clearInterval(interval);
+  }, [fetchOllama]);
 
   // ── Metrics data fetching ──────────────────────────────────
 
@@ -1482,6 +1507,35 @@ export function MonitoringClient() {
                   <GaugeBar value={diagData.system.cpu_percent} max={100} label="CPU" />
                   <GaugeBar value={diagData.system.memory_percent} max={100} label={`${t('diagnostics.memory') || 'Memory'} (${diagData.system.memory_used_gb}G / ${diagData.system.memory_total_gb}G)`} />
                   <GaugeBar value={diagData.system.disk_percent} max={100} label={`${t('diagnostics.disk') || 'Disk'} (${diagData.system.disk_used_gb}G / ${diagData.system.disk_total_gb}G)`} />
+                </div>
+
+                {/* 模型运行器（Ollama 归位，2026-11-20 用户拍板：模型运行框架不是 agent）：
+                    服务状态+当前加载模型——改既有组件放既有概览区，不建新页 */}
+                <div data-testid="ollama-runner-panel" className="rounded-xl border border-border bg-card p-5 space-y-3">
+                  <h3 className="text-xs lg:text-sm font-semibold flex items-center gap-2">
+                    <Cpu size={14} className="text-violet-500" />
+                    模型运行器（Ollama）
+                    <span className={`ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ${ollama?.online ? 'text-emerald-500 bg-emerald-500/10' : 'text-red-500 bg-red-500/10'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${ollama?.online ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                      {ollama?.online ? '在线' : '离线'}
+                    </span>
+                  </h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 lg:gap-4 text-xs lg:text-sm">
+                    <div><span className="text-muted-foreground">服务端点: </span><span className="font-mono">{ollama?.endpoint || 'http://127.0.0.1:11434'}</span></div>
+                    <div><span className="text-muted-foreground">版本: </span><span className="font-mono">{ollama?.version || '—'}</span></div>
+                    <div>
+                      <span className="text-muted-foreground">当前加载模型: </span>
+                      {ollama?.online ? (
+                        ollama.loaded_models.length > 0
+                          ? <span className="font-mono">{ollama.loaded_models.map(m => `${m.name}${m.size_gb ? `（${m.size_gb}GB）` : ''}`).join('、')}</span>
+                          : <span className="text-muted-foreground">未加载（空闲）</span>
+                      ) : <span className="text-muted-foreground">—</span>}
+                    </div>
+                    <div><span className="text-muted-foreground">模型库: </span><span className="font-mono">{ollama?.online ? `${ollama.installed_count} 个` : '—'}</span></div>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">
+                    Ollama=模型运行框架（非 Agent）；其上裸模型直聊在会话树「模型直连」分节，功能零删减。
+                  </p>
                 </div>
 
                 {/* ECharts */}

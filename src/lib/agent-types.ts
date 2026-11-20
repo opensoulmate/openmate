@@ -35,6 +35,8 @@ export interface DetectedAgent {
   installCommand?: string;
   detectedAt?: number;
   taskTypes?: string[];
+  /** 产品本体分类（概念归位 2026-11-20）：真源=opensoul AGENT_KIND；agent/model-direct/model-runner/ops-tool/framework/tool */
+  kind?: string;
 }
 
 // ─── Predefined Agent Definitions ───────────────────────────────────────────
@@ -99,6 +101,8 @@ export const LOCAL_AGENT_DEFS: Omit<DetectedAgent, "status" | "detectedAt">[] = 
     color: "text-violet-400",
     installCommand: "curl -fsSL https://ollama.com/install.sh | sh",
     taskTypes: ["chat", "code", "reasoning"],
+    // 概念归位（2026-11-20 用户拍板）：Ollama=模型运行框架，不是 agent
+    kind: "model-runner",
   },
   {
     id: "interpreter",

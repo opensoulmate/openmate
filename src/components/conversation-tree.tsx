@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
-import { MessageSquare, ChevronDown, ChevronRight, Plus, Trash2, Loader2 } from "lucide-react";
+import { MessageSquare, ChevronDown, ChevronRight, Plus, Trash2, Loader2, Cpu } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SuperAvatar } from "@/components/ui/super-ellipse";
 
@@ -49,6 +49,13 @@ export interface AgentInfo {
   sourceGroups?: SourceGroup[];
   /** 缺凭据（detect support_tier=needs-credentials）：标灰+角标展示，禁新建会话 */
   needsCredentials?: boolean;
+  /**
+   * 产品本体分类（概念归位 2026-11-20 用户拍板"它是 agent 吗"）：
+   * agent=真 agent（会话树 agent 列表只留它）；model-direct/model-runner=
+   * 裸模型直聊/模型运行框架（归"模型直连"独立分节，不与 agent 混列，仍可聊）。
+   * 与 support_tier（可对话实测）正交。缺省=agent。
+   */
+  kind?: string;
 }
 
 // ── Unread badge ─────────────────────────────────────────────────
@@ -133,19 +140,14 @@ export function ConversationTree({
       return tb.localeCompare(ta);
     });
 
-  return (
-    <div className={cn("flex-1 overflow-y-auto", className)}>
+  // ── 概念归位（2026-11-20 用户拍板"这些才是 agent 啊"）：会话树分节 ──
+  // agent 列表只留真 agent（kind=agent）；裸模型直聊（model-direct：deepseek-ollama、
+  // ollama 路由=ollama 上自动挑的裸模型等）与模型运行框架归"模型直连"独立分节，
+  // 不与 agent 混列；路由能力保留，点开仍可聊（功能零删减）。
+  const agentEntries = displayAgents.filter(a => (a.kind || 'agent') === 'agent');
+  const modelEntries = displayAgents.filter(a => (a.kind || 'agent') !== 'agent');
 
-
-      {displayAgents.length === 0 ? (
-        <div className="flex-1 flex items-center justify-center min-h-[200px]">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground animate-pulse">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            <span>{t("common.loading", "加载中...")}</span>
-          </div>
-        </div>
-      ) : (
-        displayAgents.map(agent => (
+  const renderAgentBlock = (agent: AgentInfo) => (
           <div key={agent.id}>
             {/* Agent header */}
             <div className={`flex items-center justify-between px-2 py-2 lg:py-1.5 hover:bg-muted/50 active:bg-muted/70 group touch-manipulation${agent.needsCredentials ? ' opacity-60' : ''}`}>
@@ -297,7 +299,43 @@ export function ConversationTree({
               </div>
             )}
           </div>
-        ))
+  );
+
+  return (
+    <div className={cn("flex-1 overflow-y-auto", className)}>
+
+
+      {displayAgents.length === 0 ? (
+        <div className="flex-1 flex items-center justify-center min-h-[200px]">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground animate-pulse">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <span>{t("common.loading", "加载中...")}</span>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* 真 agent 区（会话树 agent 列表只留真 agent） */}
+          {agentEntries.map(renderAgentBlock)}
+
+          {/* 模型直连分节（裸模型·非 agent）：单独分节不与 agent 混列，仍可聊 */}
+          {modelEntries.length > 0 && (
+            <div
+              data-testid="model-direct-section"
+              className="flex items-center gap-2 px-2 pt-3 pb-1 mt-1 border-t border-border/60"
+            >
+              <Cpu className="w-3 h-3 text-muted-foreground shrink-0" />
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("sidebar.modelDirect", "模型直连")}
+              </span>
+              <span className="text-[10px] text-muted-foreground/70 truncate">
+                {t("sidebar.modelDirectHint", "裸模型直聊 · 非 Agent")}
+              </span>
+              <span className="flex-1 h-px bg-border/60" />
+              <span className="text-[10px] text-muted-foreground">{modelEntries.length}</span>
+            </div>
+          )}
+          {modelEntries.map(renderAgentBlock)}
+        </>
       )}
     </div>
   );

@@ -110,8 +110,11 @@ AGENT_ROUTES = {
     "hermes":    {"cmd": ["hermes", "acp"], "cwd": _USER_HOME, "transport": "pty"},
     "mimo":  {"cmd": ["mimo", "acp"], "cwd": _USER_HOME},
     "opencode":  {"cmd": ["opencode", "acp"], "cwd": _USER_HOME},
-    # 自研适配器（ollama 无生态桥，已实测可用）
-    "ollama":    {"cmd": [sys.executable, "-m", "agent.ollama_acp"], "cwd": _ACPPROXY_DIR},
+    # 自研适配器（ollama 无生态桥，已实测可用）。
+    # 概念归位（2026-11-20 用户拍板）：ollama=模型运行框架，本路由=其上裸模型直聊，
+    # kind=model-direct——从会话树"agent 列表"撤下，归"模型直连"独立分节（路由保留可聊）。
+    "ollama":    {"cmd": [sys.executable, "-m", "agent.ollama_acp"], "cwd": _ACPPROXY_DIR,
+                  "kind": "model-direct"},
     # 一次性 CLI agent 的通用 ACP 适配器（2026-11-20 真装真测接入：
     # aider/qwen/gemini/interpreter/copilot 不原生讲 ACP，由 agent.cli_acp
     # 按 profile 转接；失败（缺凭据/报错）如实回 JSON-RPC error，不假成功）
@@ -130,8 +133,11 @@ AGENT_ROUTES = {
     # 旧 ollama 路径改名明示（原"deepseek"冒名条目，2026-11-20 下架该 id）：
     # 本路由=本地 ollama 的 deepseek-r1:1.5b 蒸馏模型，不是 DeepSeek 官方产品，
     # id 必须自曝家门（deepseek-ollama），与 deepseek-harness 两不相认。
+    # 概念归位（2026-11-20 用户拍板）：裸模型直聊 kind=model-direct——从 agent 列表
+    # 撤下归"模型直连"独立分节（路由保留可聊，功能零删减）。
     "deepseek-ollama": {"cmd": [sys.executable, "-m", "agent.ollama_acp"], "cwd": _ACPPROXY_DIR,
-                        "env": {"OLLAMA_MODEL": "deepseek-r1:1.5b"}, "probe_timeout": 15},
+                        "env": {"OLLAMA_MODEL": "deepseek-r1:1.5b"}, "probe_timeout": 15,
+                        "kind": "model-direct"},
     # 生态标准 ACP 桥包（AionUi 同款姿势：不逐一自写，用官方/社区桥）
     "codex":       {"cmd": ["npx", "-y", "@zed-industries/codex-acp@0.16.0"], "cwd": _USER_HOME, "probe_timeout": 30},
     # pi-acp 桥：pi 命令必须钉死绝对路径——/home/climbing/node_modules/.bin/pi 是
@@ -900,6 +906,9 @@ async def list_agents():
                     "name": _agent_display_name(aid, route), "icon": route.get("icon"),
                     "description": route.get("description", ""),
                     "custom": bool(route.get("custom")),
+                    # 概念归位（2026-11-20）：agent / model-direct（裸模型直聊）——
+                    # 会话树据此分节，agent 列表只留真 agent
+                    "kind": route.get("kind", "agent"),
                     "transport": route.get("transport", "stdio")})
     return {"agents": out}
 

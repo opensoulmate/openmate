@@ -21,6 +21,8 @@ export interface AgentDefinition {
   port?: number;
   checkCommand?: string;
   taskTypes?: string[];
+  /** 产品本体分类（概念归位 2026-11-20）：真源=opensoul AGENT_KIND——agent 区零非 agent */
+  kind?: string;
 }
 
 // Known agents with their detection logic
