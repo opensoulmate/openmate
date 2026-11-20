@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-21",
+  "final_ruling": "agent 管理页=纯 Agent 列表（不分类不贴标签）；Ollama 只在监控页运行器状态块；非 agent 不出现在 agent 管理页与会话树；裸模型聊天入口从会话树撤下（acp 路由保留不删）",
+  "deployed_build_id": "xfA2OaOhYEI7TRWA2xR8n",
+  "scans": {
+    "chat_tree": {
+      "agent_rows": 16,
+      "names": [
+        "SoulMate",
+        "Pi Agent",
+        "Claude Code",
+        "Codex CLI",
+        "DeepSeek Harness",
+        "MiMo Code",
+        "Hermes Agent",
+        "OpenCode",
+        "Aider",
+        "GitHub Copilot",
+        "Qwen Coder",
+        "Open Interpreter",
+        "OpenClaw",
+        "Gemini CLI",
+        "Amazon Q",
+        "Cursor"
+      ],
+      "banned_hits": [],
+      "banned_words_checked": [
+        "模型直连",
+        "Ollama",
+        "DeepSeek-R1",
+        "K9s",
+        "LazyDocker",
+        "Terraform",
+        "Ansible"
+      ]
+    },
+    "agent_manage": {
+      "entry_count": 26,
+      "deepseek_harness_present": true,
+      "banned_hits": [],
+      "banned_words_checked": [
+        "模型直连",
+        "真 Agent",
+        "真Agent",
+        "运行框架区",
+        "运维工具区",
+        "Ollama",
+        "LM Studio",
+        "K9s",
+        "LazyDocker",
+        "Terraform",
+        "Ansible",
+        "LangChain",
+        "Tabby",
+        "Open WebUI",
+        "AutoGen",
+        "Perplexity"
+      ]
+    },
+    "monitoring_runner": {
+      "panel": "模型运行器（Ollama）",
+      "online": true,
+      "version": "0.40.16",
+      "loaded_models": "未加载（空闲）",
+      "installed_count": 3,
+      "has_chat_entry": false
+    },
+    "menu_dom_audit": {
+      "result": "GREEN",
+      "counts": {
+        "topbar": 9,
+        "bottombar": 35,
+        "sidebar": 25
+      },
+      "audit55_checked": 52,
+      "sidebar_policy_routes": 19
+    }
+  },
+  "entry_count_proof": "catalog-entry-count-proof.json（改造前 62→现在 62，零缺失零新增，DeepSeek Harness 在列）",
+  "stale_registry_cleanup": "deepseek-stale-registry-row.json（改名前冒名 id 撤行留痕；deepseek-ollama/deepseek-harness 真探测注册）"
+}
