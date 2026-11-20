@@ -450,6 +450,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // 回跳由登录页整页导航天然优先（落非 /chat 页时本路径不执行——fetchSessions
     // 只在 /chat 跑）。真源=GET /api/sessions/last-active（session_reads 账号分区，
     // 登出不清=登出重登仍回上次会话）；会话已删/无解=保持默认新会话页。
+    // 守卫=单次 /chat 驻留内只跑一次；离开 /chat 重置（2026-11-20 病灶类：切走
+    // 切回后 activeSessionId 丢失→空态"消息不见了"，每次回 /chat 用 last-active
+    // 兜底恢复=切页回来消息必在）。非空 activeSessionId 绝不顶替（守卫二）。
+    if (!pathname.startsWith('/chat')) {
+      sessionRestoreDoneRef.current = false;
+      return;
+    }
     if (!sessionRestoreDoneRef.current) {
       sessionRestoreDoneRef.current = true;
       try {
@@ -476,7 +483,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }
       } catch { /* 恢复失败=保持默认新会话页（不打断进入） */ }
     }
-  }, [t]);
+  }, [t, pathname]);
 
   // ── 旧 chunk 自动换血（2026-10-25）：部署会换 chunk 哈希，用户开着的旧会话引用失效 chunk
   // 后事件链静默失效（"按钮点了没反应"）。发现加载失败→自动换新一次（sessionStorage 防循环）。
