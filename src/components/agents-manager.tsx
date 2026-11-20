@@ -24,16 +24,19 @@ const TIER_LABEL: Record<string, { text: string; cls: string }> = {
   'catalog-only': { text: '目录项·非对话Agent', cls: 'bg-muted text-muted-foreground border-border' },
 };
 
-// ── 概念归位分区（2026-11-20 用户拍板"agent 区零非 agent"）：按产品本体 kind 分区 ──
-// 真 agent=对话式/自治式 AI 代理；非 agent（裸模型/模型运行框架/运维工具/开发框架库/
-// 普通工具）全部挪出 agent 区归位各分区。kind 真源=opensoul AGENT_KIND（detect 下发）。
-const KIND_SECTIONS: Array<{ kind: string; title: string; hint: string; cls: string }> = [
-  { kind: 'agent', title: '真 Agent 区', hint: '对话式/自治式 AI 代理', cls: 'text-green-600 border-green-500/30 bg-green-500/5' },
-  { kind: 'model-direct', title: '模型直连区（裸模型）', hint: '裸模型直聊 · 非 Agent', cls: 'text-sky-600 border-sky-500/30 bg-sky-500/5' },
-  { kind: 'model-runner', title: '模型运行框架区', hint: '本地模型运行器 · 非 Agent（Ollama 归位监控页）', cls: 'text-violet-600 border-violet-500/30 bg-violet-500/5' },
-  { kind: 'ops-tool', title: '运维工具区', hint: '非 AI 运维工具 · 非 Agent', cls: 'text-amber-600 border-amber-500/30 bg-amber-500/5' },
-  { kind: 'framework', title: '开发框架库区', hint: 'SDK/框架/脚手架 · 非可对话 Agent', cls: 'text-muted-foreground border-border bg-muted/30' },
-  { kind: 'tool', title: '工具与平台区', hint: 'GUI/前端/补全/搜索/工作流 · 普通工具', cls: 'text-muted-foreground border-border bg-muted/30' },
+// ── 概念归位分区（2026-11-20 用户拍板：agent 区零非 agent；终版三分区）──
+// 分区只是视觉分组，条目一条不少：真 Agent 区 / 运行框架区 / 运维工具区。
+// kind 真源=opensoul AGENT_KIND（/api/agents/detect 下发）；非 agent 全部挪出 agent 区。
+// 运行框架区收纳一切非 agent 非运维（模型运行框架/裸模型/开发框架库/工具平台）。
+const SECTION_OF_KIND: Record<string, string> = {
+  'agent': 'agent',
+  'model-direct': 'runner', 'model-runner': 'runner', 'framework': 'runner', 'tool': 'runner',
+  'ops-tool': 'ops',
+};
+const KIND_SECTIONS: Array<{ key: string; title: string; hint: string; cls: string }> = [
+  { key: 'agent', title: '真 Agent 区', hint: '对话式/自治式 AI 代理', cls: 'text-green-600 border-green-500/30 bg-green-500/5' },
+  { key: 'runner', title: '运行框架区', hint: '模型运行框架/裸模型/开发框架库/工具平台（非 Agent）', cls: 'text-violet-600 border-violet-500/30 bg-violet-500/5' },
+  { key: 'ops', title: '运维工具区', hint: '非 AI 运维工具（非 Agent）', cls: 'text-amber-600 border-amber-500/30 bg-amber-500/5' },
 ];
 
 const kindOf = (a: { kind?: string }): string => a.kind || 'agent';
@@ -402,10 +405,10 @@ export function AgentsClient() {
       {/* Agent Grid —— 概念归位分区渲染（agent 区零非 agent；每区带分区条） */}
       <div className="flex flex-col gap-4">
         {KIND_SECTIONS.map(sec => {
-          const rows = filtered.filter(a => kindOf(a) === sec.kind);
+          const rows = filtered.filter(a => (SECTION_OF_KIND[kindOf(a)] || 'agent') === sec.key);
           if (rows.length === 0) return null;
           return (
-            <div key={sec.kind} data-testid={`catalog-section-${sec.kind}`}>
+            <div key={sec.key} data-testid={`catalog-section-${sec.key}`}>
               <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${sec.cls}`}>
                 <span className="text-xs font-semibold">{sec.title}</span>
                 <span className="text-[10px] text-muted-foreground truncate">{sec.hint}</span>

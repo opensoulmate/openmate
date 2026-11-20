@@ -1534,7 +1534,7 @@ export function MonitoringClient() {
                     <div><span className="text-muted-foreground">模型库: </span><span className="font-mono">{ollama?.online ? `${ollama.installed_count} 个` : '—'}</span></div>
                   </div>
                   <p className="text-[10px] text-muted-foreground">
-                    Ollama=模型运行框架（非 Agent）；其上裸模型直聊在会话树「模型直连」分节，功能零删减。
+                    Ollama=模型运行框架（非 Agent）——仅此查看运行状态与当前加载模型，会话树不留聊天入口（acp 路由保留，能力不删）。
                   </p>
                 </div>
 

@@ -112,7 +112,7 @@ AGENT_ROUTES = {
     "opencode":  {"cmd": ["opencode", "acp"], "cwd": _USER_HOME},
     # 自研适配器（ollama 无生态桥，已实测可用）。
     # 概念归位（2026-11-20 用户拍板）：ollama=模型运行框架，本路由=其上裸模型直聊，
-    # kind=model-direct——从会话树"agent 列表"撤下，归"模型直连"独立分节（路由保留可聊）。
+    # kind=model-direct——不进会话树（终版：撤入口不是分组）；路由保留，能力不删。
     "ollama":    {"cmd": [sys.executable, "-m", "agent.ollama_acp"], "cwd": _ACPPROXY_DIR,
                   "kind": "model-direct"},
     # 一次性 CLI agent 的通用 ACP 适配器（2026-11-20 真装真测接入：
@@ -133,8 +133,8 @@ AGENT_ROUTES = {
     # 旧 ollama 路径改名明示（原"deepseek"冒名条目，2026-11-20 下架该 id）：
     # 本路由=本地 ollama 的 deepseek-r1:1.5b 蒸馏模型，不是 DeepSeek 官方产品，
     # id 必须自曝家门（deepseek-ollama），与 deepseek-harness 两不相认。
-    # 概念归位（2026-11-20 用户拍板）：裸模型直聊 kind=model-direct——从 agent 列表
-    # 撤下归"模型直连"独立分节（路由保留可聊，功能零删减）。
+    # 概念归位（2026-11-20 用户拍板）：裸模型直聊 kind=model-direct——不进会话树
+    # （终版：撤入口不是分组）；路由保留，能力不删（ws 仍可 session/new）。
     "deepseek-ollama": {"cmd": [sys.executable, "-m", "agent.ollama_acp"], "cwd": _ACPPROXY_DIR,
                         "env": {"OLLAMA_MODEL": "deepseek-r1:1.5b"}, "probe_timeout": 15,
                         "kind": "model-direct"},
@@ -907,7 +907,7 @@ async def list_agents():
                     "description": route.get("description", ""),
                     "custom": bool(route.get("custom")),
                     # 概念归位（2026-11-20）：agent / model-direct（裸模型直聊）——
-                    # 会话树据此分节，agent 列表只留真 agent
+                    # 会话树只收 kind=agent（裸模型入口撤下；路由保留，能力不删）
                     "kind": route.get("kind", "agent"),
                     "transport": route.get("transport", "stdio")})
     return {"agents": out}

@@ -364,10 +364,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
 
     // Only add REGISTERED (installed+connected) agents — 未注册不进列表
+    // 概念归位终版（2026-11-20）：会话树只留真 agent——裸模型/运行框架等非 agent
+    // 整个不进列表（撤入口）；acp 路由保留（路由在、入口无，不删能力）
     for (const [key, sessions] of Object.entries(agentSessionMap)) {
       if (SKIP_AGENT_IDS.has(key) || agentMap.has(key)) continue;
       if (!registeredIds.has(key)) continue;
       const detected = detectedAgents.find(a => (a.acp_id || a.id) === key);
+      if ((detected?.kind || 'agent') !== 'agent') continue;
       agentMap.set(key, {
         id: key, name: detected?.name || key,
         icon: detected?.icon || AGENT_ICONS[key] || '🤖',
@@ -384,6 +387,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const did = detected.acp_id || detected.id; // 会话真源 id（一条真源）
       if (SKIP_AGENT_IDS.has(did) || agentMap.has(did)) continue;
       if (!registeredIds.has(did)) continue; // 未注册不进列表
+      if ((detected.kind || 'agent') !== 'agent') continue; // 非 agent 不进会话树
       agentMap.set(did, {
         id: did, name: detected.name || did,
         icon: detected.icon || AGENT_ICONS[did] || AGENT_ICONS[detected.id] || '🤖',
@@ -401,6 +405,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const did = detected.acp_id || detected.id;
       if (SKIP_AGENT_IDS.has(did) || agentMap.has(did)) continue;
       if (detected.support_tier !== 'needs-credentials') continue;
+      if ((detected.kind || 'agent') !== 'agent') continue; // 非 agent 不进会话树
       agentMap.set(did, {
         id: did, name: detected.name || did,
         icon: detected.icon || AGENT_ICONS[did] || AGENT_ICONS[detected.id] || '🤖',
@@ -415,6 +420,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // 兜底：已注册但不在检测目录/无会话的 agent 也必须出现（连接成功即可发起会话）
     for (const rid of registeredIds) {
       if (SKIP_AGENT_IDS.has(rid) || agentMap.has(rid)) continue;
+      const ridDet = detectedAgents.find(a => (a.acp_id || a.id) === rid);
+      if (ridDet && (ridDet.kind || 'agent') !== 'agent') continue; // 非 agent 不进会话树
       const sessions = agentSessionMap[rid] || [];
       agentMap.set(rid, {
         id: rid, name: rid, icon: AGENT_ICONS[rid] || '🤖', description: rid,
