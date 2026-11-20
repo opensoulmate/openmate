@@ -59,6 +59,13 @@ def _profile_env(profile: str, env: dict) -> dict:
 
     copilot 走官方 BYOK（docs.github.com: COPILOT_PROVIDER_* 环境变量，
     GitHub 认证可选）；凭据取 gland 口径 XIAOMI_API_KEY，不硬编码。"""
+    if profile == "aider":
+        # litellm openai/ 前缀走 OPENAI_API_BASE/OPENAI_API_KEY（凭据同 gland 口径）
+        key = os.environ.get("XIAOMI_API_KEY", "")
+        if key:
+            env["OPENAI_API_BASE"] = os.environ.get(
+                "XIAOMI_BASE_URL", "https://token-plan-cn.xiaomimimo.com/v1")
+            env["OPENAI_API_KEY"] = key
     if profile == "copilot":
         key = os.environ.get("XIAOMI_API_KEY", "")
         if key:
@@ -116,9 +123,13 @@ def _build_cmd(profile: str, prompt: str) -> list[str]:
                        capture_output=True)
     if profile == "aider":
         bin_ = os.path.expanduser("~/.local/share/uv/tools/aider-chat/bin/aider")
+        # mimo 当大脑（OpenAI 兼容端点，litellm openai/ 前缀）；--map-tokens 0 关
+        # repo-map 分析（聊天用途，省启动分钟级开销）；--no-analytics 防网络阻塞
+        model = os.environ.get("CLI_ACP_AIDER_MODEL", "openai/mimo-v2.6-pro")
         return [bin_, "--yes-always", "--no-auto-commits", "--no-stream",
                 "--no-check-update", "--no-gitignore", "--no-show-model-warnings",
-                "--model", f"ollama_chat/{_OLLAMA_MODEL}", "--message", prompt]
+                "--no-analytics", "--map-tokens", "0",
+                "--model", model, "--message", prompt]
     if profile == "qwen":
         bin_ = shutil.which("qwen") or os.path.expanduser("~/.npm-global/bin/qwen")
         return [bin_, "-m", _OLLAMA_MODEL, prompt]
