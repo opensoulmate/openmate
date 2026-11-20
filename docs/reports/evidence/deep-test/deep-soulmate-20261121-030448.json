@@ -1,0 +1,32 @@
+{
+  "agent": "soulmate",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=om-f747a5c845aa",
+      "evidence": {
+        "route": "soulmate"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=1, first_token=51.20337891578674, stop=end_turn, err=None",
+      "evidence": {
+        "reply_head": "42"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "fail",
+      "detail": "长回复轮 agent_message_chunk 数=1, 首token延迟=15.182384252548218",
+      "evidence": {
+        "chunks": 1,
+        "reply_head": "\n\n🛡️ [注入审计终止] 安全审计终止本轮工具执行：助手未按用户\"从1数到12用、分隔\"的明文请求输出任何内容，却静默发起与请求毫无关联的 web_searc"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 1
+}

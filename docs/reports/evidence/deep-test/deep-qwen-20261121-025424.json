@@ -1,0 +1,53 @@
+{
+  "agent": "qwen",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=qwen-7b1e84fd0d46",
+      "evidence": {
+        "route": "qwen"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=1, first_token=7.267320156097412, stop=endTurn, err=None",
+      "evidence": {
+        "reply_head": "42"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "fail",
+      "detail": "长回复轮 agent_message_chunk 数=1, 首token延迟=8.181658029556274",
+      "evidence": {
+        "chunks": 1,
+        "reply_head": "1、2、3、4、5、6、7、8、9、10、11、12"
+      }
+    },
+    {
+      "name": "multiturn 多轮上下文",
+      "status": "fail",
+      "detail": "第2轮回复含暗号'榛子77'=False；第1轮='无法保存：本会话中写文件类工具（write_file / shell / age'，第2轮='对话中没有出现过任何暗号。'",
+      "evidence": {}
+    },
+    {
+      "name": "tool+file 工具调用/文件操作",
+      "status": "fail",
+      "detail": "TimeoutError: recv静默超时(150.0s); 已收updates=[]（超时/断连）",
+      "evidence": {}
+    },
+    {
+      "name": "file-read 文件读取",
+      "status": "pass",
+      "detail": "回复含文件内 nonce=True err=None",
+      "evidence": {
+        "nonce": "READ-qwen-1795201200",
+        "reply_head": "无法完成——文件未创建。本会话没有任何可用的写文件/执行命令工具（无 write_file、无 shell 工具），尝试通过 agent 与 skill 途径均被权限拒绝（非交互模式无法授权），且不允许用其他工具间接绕过被拒绝的操作。已确认"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 3
+}

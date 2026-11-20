@@ -1,0 +1,38 @@
+{
+  "agent": "soulmate",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=om-cf43e412fb08",
+      "evidence": {
+        "route": "soulmate"
+      }
+    },
+    {
+      "name": "tool+file 工具调用/文件操作",
+      "status": "pass",
+      "detail": "磁盘文件落盘=True 内容匹配=True 工具事件=[] err=None",
+      "evidence": {
+        "files": [
+          [
+            "/home/climbing/.hermes/cache/scratch/deep-test/soulmate-tool.txt",
+            "TOOL-OK-soulmate\n"
+          ]
+        ],
+        "reply_head": "完成完成"
+      }
+    },
+    {
+      "name": "file-read 文件读取",
+      "status": "pass",
+      "detail": "回复含文件内 nonce=True err=None",
+      "evidence": {
+        "nonce": "READ-soulmate-1795197904",
+        "reply_head": "READ-soulmate-1795197904"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 0
+}

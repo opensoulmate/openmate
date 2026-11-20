@@ -1,0 +1,19 @@
+{
+  "agent": "openclaw",
+  "ts": "20261121-021457",
+  "steps": {
+    "new_sid": "6c9090bb-8a0c-40a8-b0b3-abaf57fbb9f2",
+    "turn_a_ok": false,
+    "load_ok": true,
+    "turn_b_ok": true,
+    "messages_http": 200,
+    "msg_count": 2,
+    "user_a_readback": true,
+    "user_b_readback": true,
+    "assistant_rows": 0,
+    "last_active_is_this": true,
+    "session_row": true,
+    "agent_tag": true
+  },
+  "pass": false
+}

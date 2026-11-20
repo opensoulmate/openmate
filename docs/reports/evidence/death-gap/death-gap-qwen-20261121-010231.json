@@ -1,0 +1,37 @@
+{
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "agent=qwen sessionId=qwen-56067760fcce 子进程=[3548931]",
+      "evidence": {}
+    },
+    {
+      "name": "gap1 在途帧死亡缝隙补投",
+      "status": "pass",
+      "detail": "kill=[3548931] → prompt(101) 拿到应答 stop=endTurn",
+      "evidence": {
+        "killed": [
+          3548931
+        ],
+        "updates": [
+          "agent_message_chunk"
+        ],
+        "resp_head": "{\"jsonrpc\": \"2.0\", \"id\": 101, \"result\": {\"stopReason\": \"endTurn\"}}"
+      }
+    },
+    {
+      "name": "gap2 间隙帧死亡缝隙补投",
+      "status": "pass",
+      "detail": "kill=[] → prompt(102) 拿到应答",
+      "evidence": {
+        "killed": [],
+        "updates": [
+          "agent_message_chunk"
+        ],
+        "resp_head": "{\"jsonrpc\": \"2.0\", \"id\": 102, \"result\": {\"stopReason\": \"endTurn\"}}"
+      }
+    }
+  ],
+  "finished": false
+}

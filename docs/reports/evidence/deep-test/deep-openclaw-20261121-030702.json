@@ -1,0 +1,38 @@
+{
+  "agent": "openclaw",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=27a18174-40d4-42de-a003-ea8b46d980dd",
+      "evidence": {
+        "route": "openclaw"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=1, first_token=8.175501823425293, stop=end_turn, err=None",
+      "evidence": {
+        "reply_head": "42"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "fail",
+      "detail": "长回复轮 agent_message_chunk 数=1, 首token延迟=44.11740469932556",
+      "evidence": {
+        "chunks": 1,
+        "reply_head": "[OpenClaw interruption] Context overflow: prompt too large for the model. Try /r"
+      }
+    },
+    {
+      "name": "multiturn 多轮上下文",
+      "status": "fail",
+      "detail": "第2轮回复含暗号'榛子77'=False；第1轮='已记'，第2轮='[OpenClaw interruption] Context overflow: prompt too large for the model. Try /r'",
+      "evidence": {}
+    }
+  ],
+  "finished": true,
+  "bad": 2
+}

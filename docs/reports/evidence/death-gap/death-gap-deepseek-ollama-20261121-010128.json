@@ -1,0 +1,73 @@
+{
+  "agent": "deepseek-ollama",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "agent=deepseek-ollama sessionId=ollama-2a3459175c62 子进程=[3548535]",
+      "evidence": {}
+    },
+    {
+      "name": "gap1 在途帧死亡缝隙补投",
+      "status": "pass",
+      "detail": "kill=[3548535] → prompt(101) 拿到应答 stop=endTurn",
+      "evidence": {
+        "killed": [
+          3548535
+        ],
+        "updates": [
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk"
+        ],
+        "resp_head": "{\"jsonrpc\": \"2.0\", \"id\": 101, \"result\": {\"stopReason\": \"endTurn\"}}"
+      }
+    },
+    {
+      "name": "gap2 间隙帧死亡缝隙补投",
+      "status": "pass",
+      "detail": "kill=[3548578] → prompt(102) 拿到应答",
+      "evidence": {
+        "killed": [
+          3548578
+        ],
+        "updates": [
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk"
+        ],
+        "resp_head": "{\"jsonrpc\": \"2.0\", \"id\": 102, \"result\": {\"stopReason\": \"endTurn\"}}"
+      }
+    },
+    {
+      "name": "gap3 二连死亡重放集不掉账",
+      "status": "pass",
+      "detail": "kill=[3548631] → prompt(103) 拿到应答",
+      "evidence": {
+        "killed": [
+          3548631
+        ],
+        "updates": [
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk",
+          "agent_message_chunk"
+        ],
+        "resp_head": "{\"jsonrpc\": \"2.0\", \"id\": 103, \"result\": {\"stopReason\": \"endTurn\"}}"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 0
+}

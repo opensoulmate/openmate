@@ -1,0 +1,42 @@
+{
+  "agent": "deepseek-ollama",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "agent=deepseek-ollama sessionId=ollama-cc769b78fac3",
+      "evidence": {}
+    },
+    {
+      "name": "detach 回合中途脱窗",
+      "status": "pass",
+      "detail": "首块已收=True，15.0s 后关闭 WS",
+      "evidence": {}
+    },
+    {
+      "name": "reattach 重连",
+      "status": "partial",
+      "detail": "session/load 应答=error/无",
+      "evidence": {}
+    },
+    {
+      "name": "persist user 行落库",
+      "status": "pass",
+      "detail": "含 nonce 的 user 行=1",
+      "evidence": {}
+    },
+    {
+      "name": "persist assistant 回复落库（断窗期间）",
+      "status": "pass",
+      "detail": "assistant 行（≥30字）=1，样例='## 灯塔那是一盏圆圆的红灯，像一团温暖的明星，挂在海面的中央。海浪拍打它的银幕，泛起粼粼的波光。远处的灯塔像一道道永不'",
+      "evidence": {
+        "msg_count": 2,
+        "assistant_lens": [
+          223
+        ]
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 0
+}
