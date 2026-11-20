@@ -44,7 +44,9 @@ _ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
 # TUI 框线/装饰（aider 等 CLI 会输出 ──── 分隔线，污染气泡——2026-11-21 用户报障）
 _BOX = re.compile(r"[\u2500-\u257f\u2550-\u256c\u2580-\u259f\u2e0e\u2e10\u2015\uff0d=\-*_~#\s]")
 _DECOR_LINE = re.compile(r"^[\s\u2500-\u257f\u2550-\u256c=\-*_~#\u2015\uff0d]{8,}$")
-_HEADER_LINE = re.compile(r"^[►▸●]\s*[A-Z][A-Z ]{2,}\s*$")
+_HEADER_LINE = re.compile(r"^[►▸●]\s*\**[A-Z][A-Za-z ]{2,}\**\s*$")
+# 启动横幅/统计行（--no-pretty 后仍可能残留的历史形态）
+_CHROME_LINE = re.compile(r"^(Aider v[\d.]|Model: |Git repo: |Repo-map: |Tokens: |\d+ files?\b)")
 
 
 def _clean(text: str) -> str:
@@ -56,6 +58,9 @@ def _clean(text: str) -> str:
             continue
         # 丢 TUI 头行（► ANSWER 之类）
         if _HEADER_LINE.match(line.strip()):
+            continue
+        # 丢横幅/统计行（Aider v…/Model:/Tokens: 之类）
+        if _CHROME_LINE.match(line.strip()):
             continue
         # 剥行首行尾框线毛边
         stripped = line.strip()
@@ -142,11 +147,14 @@ def _build_cmd(profile: str, prompt: str) -> list[str]:
     if profile == "aider":
         bin_ = os.path.expanduser("~/.local/share/uv/tools/aider-chat/bin/aider")
         # mimo 当大脑（OpenAI 兼容端点，litellm openai/ 前缀）；--map-tokens 0 关
-        # repo-map 分析（聊天用途，省启动分钟级开销）；--no-analytics 防网络阻塞
+        # repo-map 分析（聊天用途，省启动分钟级开销）；--no-analytics 防网络阻塞；
+        # --no-pretty 去 TUI 横幅/THINKING 区（──── 横线污染气泡根修 2026-11-21）；
+        # --chat-language 中文（aider 默认系统提示写死 "Reply in English."，中文用户被拒说中文）
         model = os.environ.get("CLI_ACP_AIDER_MODEL", "openai/mimo-v2.6-pro")
         return [bin_, "--yes-always", "--no-auto-commits", "--no-stream",
                 "--no-check-update", "--no-gitignore", "--no-show-model-warnings",
-                "--no-analytics", "--map-tokens", "0",
+                "--no-analytics", "--no-pretty", "--chat-language", "Chinese",
+                "--map-tokens", "0",
                 "--model", model, "--message", prompt]
     if profile == "qwen":
         bin_ = shutil.which("qwen") or os.path.expanduser("~/.npm-global/bin/qwen")
