@@ -120,7 +120,7 @@ def _build_cmd(profile: str, prompt: str) -> list[str]:
     os.makedirs(_WORKDIR, exist_ok=True)
     if not os.path.isdir(os.path.join(_WORKDIR, ".git")):
         subprocess.run(["git", "init", "-q"], cwd=_WORKDIR, check=False,
-                       capture_output=True)
+                       capture_output=True, stdin=subprocess.DEVNULL)
     if profile == "aider":
         bin_ = os.path.expanduser("~/.local/share/uv/tools/aider-chat/bin/aider")
         # mimo 当大脑（OpenAI 兼容端点，litellm openai/ 前缀）；--map-tokens 0 关
@@ -156,8 +156,17 @@ def _run_cli(profile: str, prompt: str, session_id: str) -> str:
     cmd = _build_cmd(profile, prompt)
     _log(f"[cli_acp:{profile}] run: {cmd[0]} ({len(cmd)} args)")
     env = _profile_env(profile, _child_env())
+    # stdin=DEVNULL 铁律（2026-11-21 根修"桥回合后自发退出"）：一次性 CLI 绝不能
+    # 继承桥的 stdin 管道——共享同一 file description 的两个致命后果（strace 实证）：
+    # ① node 系 CLI（qwen/gemini/copilot）会给 fd 0 设 O_NONBLOCK，该标志挂在共享的
+    #    file description 上、CLI 退出后依然生效 → 桥下一次 read(0) 得 EAGAIN，Python
+    #    io 层当作 EOF → 桥在回合结束后干净退出(rc=0) → ws_acp 误判子进程死亡吃掉
+    #    重启预算直至 max-restarts 断连（e2e_death_gap_replay qwen 路实证）。
+    # ② CLI 活着期间可从共享管道偷读后续帧（如 session/cancel）→ 帧丢。
+    # prompt 走 argv，CLI 本来就不需要 stdin。
     proc = subprocess.run(cmd, cwd=_WORKDIR, env=env,
-                          capture_output=True, text=True, timeout=_TIMEOUT)
+                          capture_output=True, text=True, timeout=_TIMEOUT,
+                          stdin=subprocess.DEVNULL)
     out = _clean(proc.stdout or "")
     err = _clean(proc.stderr or "")
     if proc.returncode != 0:
