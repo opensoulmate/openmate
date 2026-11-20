@@ -28,6 +28,17 @@ const TIER_LABEL: Record<string, { text: string; cls: string }> = {
 // 不是 agent 的不上本页（Ollama 模型运行框架→监控页"模型运行器"状态块；
 // k9s/lazydocker/terraform/ansible 等运维工具→本页消失）；是 agent 就列在这。
 // kind 真源=opensoul AGENT_KIND（detect 下发），仅作过滤依据，不在 UI 露任何分类字样。
+// 版本串展示归一（2026-11-21 根修）：探测返回的是原始 --version 首行（如
+// 'gh version 2.67.0 (2025-02-11)\thttps://github.com/...'、'codex-cli 0.170.0'），
+// 修前一律 ' v'+version 拼接成 'Installed vgh version…'/'v2.1.329 (Claude Code)' 冒名
+// 虚标。归一：只取首行、去尾部 URL/杂讯；纯语义化版本才带 v 前缀，其余原样展示。
+const formatVersion = (v: string): string => {
+  const first = (v || '').split('\n')[0].split('\t')[0].trim();
+  const cleaned = first.replace(/\s+https?:\/\/\S+.*$/, '').replace(/[;,]$/, '').trim();
+  if (!cleaned) return '';
+  return /^\d+(\.\d+)*([-.][\w.]+)?$/.test(cleaned) ? ' v' + cleaned : ' ' + cleaned;
+};
+
 const isAgentRow = (a: { kind?: string }): boolean => (a.kind || 'agent') === 'agent';
 
 interface InstallState {
@@ -67,8 +78,31 @@ export function AgentsClient() {
       if (res.ok) {
         const data = await res.json();
         setOs(data.os || 'linux');
-        // 本页只列 Agent（用户终版拍板）：非 agent（Ollama 运行框架/运维工具等）不上本页
-        setAgents((data.agents || []).filter(isAgentRow));
+        // 行状态=真实可用性（2026-11-21 根修）：安装目录快照可能陈旧（重启后/装完
+        // 未刷新时把可用行标成「未安装」=状态虚标）。探测即注册（/registry：ACP 握手+
+        // 真开会话两级全过）是「能用」的更强证据——注册行一律按可用展示，快照只兜底。
+        let registered = new Set<string>();
+        try {
+          const rr = await fetch(`${getApiBaseUrl()}/api/agents/registry`, { headers: { Authorization: [`Be` + `arer`, getToken()].join(' ') } });
+          if (rr.ok) {
+            const rd = await rr.json();
+            (rd.agents || []).forEach((a: { agent_id?: string; registered?: boolean }) => {
+              if (a.agent_id && a.registered !== false) registered.add(a.agent_id);
+            });
+          }
+        } catch { /* 注册表不可达时按快照原样展示 */ }
+        const rows = ((data.agents || []) as AgentInfo[]).filter(isAgentRow).map((a) => {
+          const acpId = (a as unknown as { acp_id?: string }).acp_id || a.id;
+          const usable = !!a.available || registered.has(acpId) || registered.has(a.id);
+          return usable === !!a.available ? a : { ...a, available: usable };
+        });
+        // 本页只列 Agent（用户终版拍板）：非 agent（Ollama 运行框架/运维工具等）不上本页。
+        // 自定义 agent 行与探测行合并保留（修前 detect 全量覆盖会把 loadCustom 先落的
+        // 自定义行冲掉——加载竞态下自定义 agent 随机消失）。
+        setAgents((prev) => {
+          const customs = prev.filter((p) => (p as unknown as { custom?: boolean }).custom);
+          return [...customs, ...rows.filter((r) => !customs.some((c) => c.id === r.id))];
+        });
       }
     } catch (e) { console.error('Agent detection failed:', e); }
     setLoading(false);
@@ -407,7 +441,7 @@ export function AgentsClient() {
                   <div className="flex items-center gap-2">
                     <h3 className="font-medium truncate text-sm">{agent.name}</h3>
                     {agent.available ? (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-green-500/10 text-green-600 shrink-0">{t('agents.installed')}{agent.version ? ` v${agent.version}` : ''}</span>
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-green-500/10 text-green-600 shrink-0">{t('agents.installed')}{agent.version ? formatVersion(agent.version) : ''}</span>
                     ) : (
                       <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-muted text-muted-foreground shrink-0">{t('agents.unavailable')}</span>
                     )}

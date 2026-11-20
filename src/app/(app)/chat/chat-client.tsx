@@ -121,6 +121,10 @@ interface Message {
 interface Session { id: string; name?: string; title?: string; platform: string; chat_id?: string; last_message?: string; unread?: number; workspace?: string; last_active?: string; updated_at?: string; created_at?: string; message_count?: number; source?: string; }
 
 // Multi-session data: each session has its own messages and unread state
+// 会话自动命名去模式前缀（2026-11-21 根修）：消息文本可带 [PLAN MODE]/[ACT MODE]
+// 发送前缀，直接切片命名会把 '[PLAN MODE] PERSIST-...' 当标题——标题永不含模式词。
+const stripModePrefix = (s: string): string => s.replace(/^\[(PLAN|ACT) MODE\]\s*/i, '').trim();
+
 interface SessionData {
   messages: Message[];
   unreadCount: number;
@@ -579,7 +583,7 @@ function useAcpWebSocket(params: {
       // 直接从sessionDataMap读消息（同步），提取自动命名
       const msgs = getSessionMessages(newSessionId);
       const firstUserMsg = msgs.find((m: { role: string }) => m.role === 'user');
-      const autoName = firstUserMsg?.parts?.find((p: { type: string; text?: string }) => p.type === 'text')?.text?.slice(0, 20) || '';
+      const autoName = stripModePrefix(firstUserMsg?.parts?.find((p: { type: string; text?: string }) => p.type === 'text')?.text || '').slice(0, 20);
       const displayName = autoName || '新会话';
       // 更新selectedSession和store
       const updated = { id: newSessionId, name: displayName, platform: 'hermes' } as Session;
@@ -2008,6 +2012,16 @@ export function ChatClient() {
     }, 800);
   }, []);
 
+  // 草稿随「会话激活」加载（2026-11-21 根修）：修前草稿只在 selectSession（用户点树）
+  // 时加载——深链 ?session=、F5、last-active 恢复、切页回来这些打开路径都不走它，
+  // 慢加载下恢复竞态（响应早于 activeSessionId 落定即弃）还会再丢一次 = 用户的
+  // 「草稿刷新即没」。激活即拉服务端真源，竞态弃用后 effect 重跑自愈。
+  useEffect(() => {
+    if (activeSessionIdFromStore && !activeSessionIdFromStore.startsWith('temp-')) {
+      loadSessionDraft(activeSessionIdFromStore);
+    }
+  }, [activeSessionIdFromStore, loadSessionDraft]);
+
   const selectSession = (session: Session, agent: AgentInfo) => {
     console.log(`[selectSession] session.id=${session.id}, agent.id=${agent.id}`);
     setUrlSessionError(null);
@@ -2444,7 +2458,7 @@ export function ChatClient() {
                   const curName = selectedSessionRef.current?.name || '';
                   const isDefaultName = !curName.trim() || curName === '新会话' || /.+ 会话$/.test(curName);
                   const firstUserText = messages.find(m => m.role === 'user')?.parts?.find((p: { type: string; text?: string }) => p.type === 'text')?.text || text;
-                  const autoTitle = firstUserText.slice(0, 20);
+                  const autoTitle = stripModePrefix(firstUserText).slice(0, 20);
                   if (isDefaultName && autoTitle && curName !== autoTitle) {
                     // temp 会话此刻还没落库（迁移竞态），PATCH 必 404 且留脏标题——
                     // 命名交给迁移后的 handleTempSessionMigration（按首条用户消息重命名）。

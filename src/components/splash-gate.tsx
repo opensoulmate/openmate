@@ -52,6 +52,17 @@ export default function SplashGate() {
     return () => { abortedRef.current = true; };
   }, [check]);
 
+  // 失败态自动重试（2026-11-21 根修）：修前断连屏只留手动「重试」——服务端一次
+  // 抖动（同步扫描/转写阻塞事件循环 40s+）期间打开的每个页面都冻死在遮罩上，
+  // 用户视角=「点了没反应/全站挂死」。改为 5s 自愈重试（保留手动按钮与明确报错，
+  // 产品铁律「绝不静默挂死」不变），服务恢复即自动放行。
+  const failRetryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (phase !== 'fail') return;
+    failRetryRef.current = setTimeout(() => { check(); }, 5000);
+    return () => { if (failRetryRef.current) clearTimeout(failRetryRef.current); };
+  }, [phase, check]);
+
   if (phase === 'done') return null;
 
   return (
@@ -87,7 +98,7 @@ export default function SplashGate() {
             ⚠ 无法连接服务器
           </div>
           <div className="text-xs text-white/40">
-            服务器：{server || '未知'}　请检查网络或服务器状态
+            服务器：{server || '未知'}　请检查网络或服务器状态（每 5 秒自动重试）
           </div>
           <button
             onClick={check}
