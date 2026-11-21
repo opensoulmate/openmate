@@ -1401,10 +1401,9 @@ export function ChatClient() {
   const rightPanelView = useAppStore((s) => s.rightPanelView);
   const rightPanelOpenNow = useAppStore((s) => s.rightPanelOpen);
   const setRightPanelView = useAppStore((s) => s.setRightPanelView);
-  const showCheckpoints = rightPanelOpenNow && rightPanelView === 'checkpoints';
-  const setShowCheckpoints = useCallback((next: boolean) => {
-    setRightPanelView(next ? 'checkpoints' : null);
-  }, [setRightPanelView]);
+  // 检查点=合并前原版机制（本地弹出态，用户令「恢复到合并之前的样式」）——
+  // 与右列工作区互斥：开检查点收右列，开工作区收检查点（永不同时展开）
+  const [showCheckpoints, setShowCheckpoints] = useState(false);
   // 思考过程/工具调用显示开关，默认显示，状态持久化到 localStorage
   const [showThinking, setShowThinking] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -2355,7 +2354,7 @@ export function ChatClient() {
             {(selectedAgent || storeAgentName) && <span className="text-[10px] lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">{selectedAgent?.name || storeAgentName}</span>}
             {/* 检查点开关（右列面板家族成员：与任务看板/群组管理/工作区同簇互斥） */}
             <button
-              onClick={(e) => { e.stopPropagation(); const next = !showCheckpoints; setShowCheckpoints(next); if (next) { setRightPanelOpen(false); if (isMobile && sidebarOpen) toggleSidebar(); } }}
+              onClick={(e) => { e.stopPropagation(); const next = !showCheckpoints; setShowCheckpoints(next); if (next) { setRightPanelView(null); if (isMobile && sidebarOpen) toggleSidebar(); } }}
               className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${showCheckpoints ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="切换检查点"
               title="检查点">
