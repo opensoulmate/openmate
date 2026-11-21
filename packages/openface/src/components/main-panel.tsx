@@ -103,9 +103,9 @@ export function MainPanel({
         </div>
       </div>
 
-      {/* 页内 detail 右列（页面自己的三栏右格）——不是全局 workspace 面板 */}
+      {/* 页内 detail 右列（页面自己的三栏右格）——不是全局 workspace 面板；宽度与左栏同度量（--sidebar-width=16rem，2026-11-21 用户令：左右对称等宽） */}
       {workspace && (
-        <aside className="relative z-20 flex shrink-0 flex-col overflow-hidden border-l border-border bg-background max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:w-full lg:w-[400px]">
+        <aside className="relative z-20 flex shrink-0 flex-col overflow-hidden border-l border-border bg-background max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:w-full lg:w-[16rem]">
           {workspace}
         </aside>
       )}

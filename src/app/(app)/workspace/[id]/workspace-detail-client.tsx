@@ -618,7 +618,7 @@ export function WorkspaceDetailClient() {
         )
       ) : scmOpen ? (
         // 统一固定布局面板（PanelShell 壳 slots）：w-72/bg-sidebar/h-10 自造壳归位（宽度=固定布局 400px 右列）
-        <div className="lg:w-[400px] w-full shrink-0 border-l border-border flex flex-col">
+        <div className="lg:w-[16rem] w-full shrink-0 border-l border-border flex flex-col">
           <PanelShell
             icon={<GitBranch size={14} className="text-primary" />}
             title="SCM"
