@@ -531,7 +531,7 @@ export function LearnClient() {
               if (!recent) return null;
               const prog = recent.totalChapters > 0 ? Math.round((recent.completedChapters / recent.totalChapters) * 100) : 0;
               return (
-                <div className="rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 to-transparent p-4 lg:p-5">
+                <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 lg:p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="text-[10px] uppercase tracking-wider text-primary font-medium mb-1">
@@ -807,7 +807,7 @@ export function LearnClient() {
               </h2>
               <button onClick={() => setShowLearningCard(false)} className="rounded-md p-1 hover:bg-accent"><X size={16} /></button>
             </div>
-            <div className="relative overflow-hidden rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50 via-white to-blue-50 p-3 lg:p-6">
+            <div className="relative overflow-hidden rounded-lg border-2 border-amber-400 bg-amber-50 p-3 lg:p-6">
               <div className="absolute right-4 top-4 text-6xl opacity-10">🎓</div>
               <div className="mb-1 text-xs font-medium uppercase tracking-wider text-amber-600">结业证书</div>
               <div className="mb-4 text-lg font-bold">{selectedCourse.title}</div>
