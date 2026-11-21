@@ -9,6 +9,7 @@ import {
   BarChart3, ChevronDown, ChevronUp, Lightbulb,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { PanelTitleRow } from '@opensoulmate/openface';
 
 interface SystemSummary {
   health_score: number;
@@ -120,12 +121,12 @@ export function IntelligenceClient() {
       <PageLayout title="智能分析">
         
     <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between p-3 lg:p-4 border-b border-border gap-2">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <Brain className="w-5 h-5 lg:w-6 lg:h-6 text-primary shrink-0" />
-          <h1 className="text-sm lg:text-lg font-semibold truncate">{t("intelligence.title") || "System Intelligence"}</h1>
-          {summary && (
+      {/* 标题行同壳（PanelTitleRow h-12，只归位壳；指标内容照旧） */}
+      <PanelTitleRow
+        icon={<Brain />}
+        title={t("intelligence.title") || "System Intelligence"}
+        count={
+          summary && (
             <span className={cn(
               "px-1.5 lg:px-2 py-0.5 rounded-full text-[10px] lg:text-xs font-medium shrink-0",
               summary.health_score >= 90 ? "bg-green-500/10 text-green-500" :
@@ -134,8 +135,9 @@ export function IntelligenceClient() {
             )}>
               Score: {summary.health_score}
             </span>
-          )}
-        </div>
+          )
+        }
+        actions={
         <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
           <button
             onClick={collectMetrics}
@@ -154,7 +156,8 @@ export function IntelligenceClient() {
             <span className="hidden sm:inline">{t("common.refresh") || "Refresh"}</span>
           </button>
         </div>
-      </div>
+        }
+      />
 
       {/* Tabs */}
       <div className="flex border-b border-border overflow-x-auto">
