@@ -271,7 +271,22 @@ export function SkillsClient() {
   if (loading) return <div className="flex items-center justify-center h-full"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
 
   return (
-    <PageLayout title="技能" workspace={pageDetail}>
+    <PageLayout
+      title={t('skills.title')}
+      icon={<Puzzle className="w-5 h-5" />}
+      workspace={pageDetail}
+      headerActions={
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground truncate hidden lg:inline">{t('skills.description')}</span>
+          <button onClick={handleMigrate} disabled={migrating}
+            className="px-3 py-1.5 rounded-lg border hover:bg-muted flex items-center gap-2 text-xs disabled:opacity-50">
+            {migrating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+            {migrating ? t('skills.migrating') : t('skills.migrate')}
+          </button>
+          <button onClick={fetchSkills} className="px-3 py-1.5 rounded-lg border hover:bg-muted flex items-center gap-2 text-xs"><RefreshCw className="w-4 h-4" /> {t('skills.refresh')}</button>
+        </div>
+      }
+    >
 
       {/* Toast */}
       {toast && (
@@ -282,22 +297,6 @@ export function SkillsClient() {
       )}
 
       <div className="px-3 lg:px-6 py-4 lg:py-6 h-full overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-3 lg:mb-6">
-          <div>
-            <h1 className="text-xl lg:text-2xl font-bold flex items-center gap-2"><Puzzle className="w-6 h-6" /> {t('skills.title')}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground mt-1">{t('skills.description')}</p>
-          </div>
-          <div className="flex gap-2">
-            <button onClick={handleMigrate} disabled={migrating}
-              className="px-4 py-2 rounded-lg border hover:bg-muted flex items-center gap-2 text-xs lg:text-sm disabled:opacity-50">
-              {migrating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              {migrating ? t('skills.migrating') : t('skills.migrate')}
-            </button>
-            <button onClick={fetchSkills} className="px-4 py-2 rounded-lg border hover:bg-muted flex items-center gap-2 text-xs lg:text-sm"><RefreshCw className="w-4 h-4" /> {t('skills.refresh')}</button>
-          </div>
-        </div>
-
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-4 mb-3 lg:mb-6">
           <div className="p-3 lg:p-4 rounded-xl border bg-card"><p className="text-lg lg:text-2xl font-bold text-primary">{skills.length}</p><p className="text-[10px] lg:text-sm text-muted-foreground truncate">{t('skills.available')}</p></div>
