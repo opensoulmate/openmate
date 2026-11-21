@@ -27,6 +27,8 @@ import { perfMark } from '@/lib/perf-marks';
 import { firstUnreadIndex } from '@/lib/unread-jump';
 import { flattenTreeSessions, pickDeleteLanding } from '@/lib/session-landing';
 import { bumpHistoryEpoch, useProgressiveRenderStart, getHistoryEpoch } from './progressive-render';
+import { DmChatView, type DmSessionLike } from '@/components/dm-chat-view';
+import { isDmSessionId } from '@/lib/dm-api';
 
 const getApiUrl = () => getApiBaseUrl();
 const getWsUrl = () => getApiUrl().replace('http', 'ws');
@@ -2161,6 +2163,9 @@ export function ChatClient() {
   const selectSession = (session: Session, agent: AgentInfo) => {
     console.log(`[selectSession] session.id=${session.id}, agent.id=${agent.id}`);
     setUrlSessionError(null);
+    // DM 会话（dm:<uuid>）：聊天窗走 DmChatView（/api/dm 面）——不建 agent 连接、
+    // 不拉 agent 草稿、不走 /api/sessions 历史（legacy 面对 DM 线程全员 404，防误判清窗）
+    const isDm = isDmSessionId(session.id);
     // 历史会话归档（kind='history'，死 agent 孤儿）：只读打开——历史经 loadHistory（DB
     // 只读）照常可读，但绝不建 agent 连接（零顶替零冒名：不拿活 agent 顶替死 agent）。
     const isHistory = agent.kind === 'history';
@@ -2175,12 +2180,14 @@ export function ChatClient() {
     setDeleteConfirm(null);
     setEditingTitle(false);
     setShowCheckpoints(false); // close checkpoints when switching sessions
-    loadHistory(session.id);
-    if (!isHistory) {
-      loadSessionDraft(session.id); // 草稿跨端同步：以服务端为真源
-      // Ensure ACP WebSocket is connected for this session
-      connectSession(session.id, agent.id);
-    } // 历史归档：不 load 草稿、不建 WS（零顶替零冒名）
+    if (!isDm) {
+      loadHistory(session.id);
+      if (!isHistory) {
+        loadSessionDraft(session.id); // 草稿跨端同步：以服务端为真源
+        // Ensure ACP WebSocket is connected for this session
+        connectSession(session.id, agent.id);
+      } // 历史归档：不 load 草稿、不建 WS（零顶替零冒名）
+    }
     // Update store with agent metadata for cross-component access
     setSessionDetails({
       agentIcon: agent.icon,
@@ -2275,7 +2282,8 @@ export function ChatClient() {
             </button>
             {(selectedAgent || storeAgentIcon) && (
               <SuperAvatar
-                src={selectedAgent?.logo || (!selectedAgent ? SOULMATE_LOGO : undefined) || selectedAgent?.icon || storeAgentIcon}
+                // DM 会话：顶栏头像=对方头像（peer 昵称在标题）；agent 会话维持官方 logo 解析
+                src={(isDmSessionId(selectedSession?.id) ? (selectedSession as { avatar?: string } | null)?.avatar : undefined) || selectedAgent?.logo || (!selectedAgent ? SOULMATE_LOGO : undefined) || selectedAgent?.icon || storeAgentIcon}
                 alt={selectedAgent?.name || 'SoulMate'}
                 size={20}
                 fallback={<span className="text-sm">{selectedAgent?.icon || storeAgentIcon}</span>}
@@ -2334,6 +2342,10 @@ export function ChatClient() {
 
 
 
+        {/* DM 聊天窗（dm:<uuid>）：消息链复用 MessageBubble 同款气泡、WS 实时收发、已读回执 */}
+        {isDmSessionId(selectedSession?.id) && selectedSession ? (
+          <DmChatView key={selectedSession.id} session={selectedSession as unknown as DmSessionLike} />
+        ) : (<>
         {/* Messages */}
         <div className="relative flex flex-1 min-h-0">
         <MessageTimelineRail entries={agentEntries} activeIndex={agentActive} onJump={timelineJump} side="left" className="relative" />
@@ -2694,6 +2706,7 @@ export function ChatClient() {
             />
           </div>
         </div>
+        </>)}
       </div>
         {/* 检查点面板 — BoardPanel（openface 通用看板壳） */}
         <BoardPanel

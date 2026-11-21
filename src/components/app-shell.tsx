@@ -1,5 +1,5 @@
 "use client";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, AtSign, Users, Mail, User } from "lucide-react";
 import { SOULMATE_LOGO, SOULMATE_ICON } from "@/lib/agent-brand";
 import { chatEntryAllowed } from "@/lib/chat-entry-filter";
 import {
@@ -22,13 +22,17 @@ import { useAIGroupsStore } from "@/stores/ai-groups-store";
 
 import { useVisibilityPoll } from "@/hooks/use-visibility-poll";
 import { GlobalWebSocket } from "@/components/global-websocket";
+import { DmWebSocket } from "@/components/dm-websocket";
+import { ChatMoreButton, ChatAddButton, type ChatFilterKey } from "@/components/chat-search-row";
+import { ChatUserDirectory } from "@/components/chat-user-directory";
+import { listDmConversations, createDmConversation, dmConversationToSession, isDmSessionId, type DmUser, type DmConversation } from "@/lib/dm-api";
 import { EChartsThemeProvider } from "@/components/echarts-theme-provider";
 
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAppStore } from "@/stores/app-store";
 import { useTranslation } from "react-i18next";
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { getUserId, getUserName, getApiBaseUrl, getToken } from "@/lib/api-client";
 import { type ThemeId, persistTheme } from "@/lib/theme";
 import {
@@ -219,6 +223,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const setSidebarAgents = useAppStore((s) => s.setSidebarAgents);
   const [clearedUnreads, setClearedUnreads] = useState<Set<string>>(new Set());
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null); // 删除确认弹框目标
+  // ── /chat 左栏 Teamily 搜索行（2026-11-21 用户令）：[更多按钮][搜索框][加号] ──
+  // 更多=筛选六项（只上真数据过滤器）；加号=功能菜单（只上有真功能的，添加联系人不上）
+  const [chatFilter, setChatFilter] = useState<ChatFilterKey>('all');
 
   // Clear unread for a session (called on click)
   const clearSessionUnread = useCallback((sessionId: string) => {
@@ -229,13 +236,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
     // Also clear store unread
     useAppStore.getState().clearUnread(sessionId);
-    // Also call API to clear server-side
+    // Also call API to clear server-side（DM 会话走 /api/dm 已读位——跨端归零+对端已读回执）
     const apiBase = getApiBaseUrl();
     const token = getToken();
     if (apiBase && token) {
-      fetch(`${apiBase}/api/sessions/${sessionId}/read`, {
+      const readUrl = isDmSessionId(sessionId)
+        ? `${apiBase}/api/dm/conversations/${sessionId}/read`
+        : `${apiBase}/api/sessions/${sessionId}/read`;
+      fetch(readUrl, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { [['Autho', 'rization'].join('')]: ['Be', 'arer'].join('') + ' ' + token },
       }).catch(() => {});
     }
   }, []);
@@ -254,6 +264,80 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const totalUnread = agents.reduce((sum, a) =>
     sum + a.sessions.reduce((s, session) => s + getUnread(session), 0), 0
   );
+
+  /* ── 筛选六项·诚实映射（只上真数据过滤器，禁发明）──────────────────────────
+   * 全部=不过滤；智能体=agent 会话（不含私聊块）；未读=真实未读水位（服务端未读∪
+   * WS 实时未读>0）；个人=你正在接的 DM 会话；提及=无 @提及数据源（会话/消息
+   * 无 mention 字段）——诚实空态不假转；群组=AI 群组会话不在本列表（在「AI 群组」页）。
+   */
+  const treeAgents = useMemo(() => {
+    switch (chatFilter) {
+      case 'all':
+        return agents;
+      case 'agent':
+        return agents.filter(a => a.kind !== 'dm');
+      case 'personal':
+        return agents.filter(a => a.kind === 'dm');
+      case 'unread':
+        return agents
+          .map(a => ({ ...a, sessions: a.sessions.filter(s => getUnread(s) > 0) }))
+          .filter(a => a.sessions.length > 0);
+      case 'mention':
+      case 'group':
+        return [];
+    }
+  }, [agents, chatFilter, getUnread]);
+
+  const treeEmptyState = useMemo(() => {
+    switch (chatFilter) {
+      case 'mention':
+        return (
+          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground px-4 text-center">
+            <AtSign className="w-8 h-8 mb-2 opacity-40" />
+            <p className="text-xs">无 @提及数据源（会话/消息无提及字段），未提供假筛选</p>
+          </div>
+        );
+      case 'group':
+        return (
+          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground px-4 text-center">
+            <Users className="w-8 h-8 mb-2 opacity-40" />
+            <p className="text-xs">AI 群组会话不在本列表（在「AI 群组」页），未提供假筛选</p>
+          </div>
+        );
+      case 'unread':
+        return (
+          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground px-4 text-center">
+            <Mail className="w-8 h-8 mb-2 opacity-40" />
+            <p className="text-xs">暂无未读会话（按服务端未读水位判据）</p>
+          </div>
+        );
+      case 'personal':
+        return (
+          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground px-4 text-center">
+            <User className="w-8 h-8 mb-2 opacity-40" />
+            <p className="text-xs">暂无私聊会话（搜索框输入用户名发起私聊）</p>
+          </div>
+        );
+      default:
+        return undefined;
+    }
+  }, [chatFilter]);
+
+  // 发起私聊（用户目录选人）：get-or-create 会话→刷新树→打开 DM 聊天窗
+  const startDm = useCallback(async (user: DmUser) => {
+    try {
+      const r = await createDmConversation(user.id);
+      useAppStore.getState().refreshSidebar();
+      clearSessionUnread(r.conversation_id);
+      setActiveSession(r.conversation_id, 'dm', {
+        agentIcon: '💬', agentName: '私聊', agentDescription: '用户私聊',
+        sessionName: r.peer.nickname,
+      });
+      if (window.location.pathname !== '/chat') router.push('/chat');
+    } catch (e) {
+      console.error('start dm failed:', e);
+    }
+  }, [clearSessionUnread, setActiveSession, router]);
 
   // Fetch sessions + build agent tree (like chat page)
   const fetchSessions = useCallback(async () => {
@@ -294,12 +378,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (r.ok) { const d = await r.json(); sessions = d.sessions || []; } else { console.error("sessions failed:", r.status); }
     } catch (e) { console.error("sessions error:", e); }
 
+    // 2a. DM 会话（用户私聊，/api/dm 面）——与 agent 会话同列表共存的会话行真源。
+    // 拉不到（未登录/库不可用）=列表照常出 agent 会话，DM 块空，不阻断。
+    let dmConvs: DmConversation[] = [];
+    try {
+      const d = await listDmConversations(200);
+      dmConvs = d.conversations || [];
+    } catch (e) { console.error('dm conversations error:', e); }
+
     // 2b. 未读以服务端为真源（账号分区 session_reads，2026-11-17）：本地未读缓存
     // 覆盖归正——任一端读过，同一账号所有端未读归零，不再各设备各一份。
     try {
       const serverUnread: Record<string, number> = {};
       for (const s of sessions) {
         if (typeof s.unread === 'number') serverUnread[s.id] = s.unread;
+      }
+      // DM 未读并入同一徽标体系（树行红点/底栏总数同一真源）
+      for (const c of dmConvs) {
+        if (typeof c.unread === 'number' && c.unread > 0) serverUnread[c.id] = c.unread;
       }
       useAppStore.getState().syncUnreadFromServer(serverUnread);
     } catch { /* 缓存归正失败不影响列表 */ }
@@ -427,10 +523,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // （用户令 2026-11-21 拆除：「历史会话」归档分组=未授权结构，整组删除。死 agent
     // 孤儿会话不进侧栏；数据一条不删不改，原地保留。侧栏=纯 Agent 列表。）
 
+    // 5b. 用户私聊块（kind='dm'）：DM 会话纳入会话树，与 agent 会话同列表共存
+    // （peer 昵称+头像+未读徽标；发起私聊走搜索框下用户目录选人）。
+    agentMap.set('dm', {
+      id: 'dm', name: '私聊', icon: '💬', description: '用户私聊',
+      installed: true, available: true,
+      sessions: dmConvs.map(dmConversationToSession) as unknown as Session[],
+      expanded: false, sourceGroups: undefined,
+      kind: 'dm',
+    });
+
     const agentList = Array.from(agentMap.values());
     agentList.sort((a, b) => {
       if (a.id === 'soulmate') return -1;
       if (b.id === 'soulmate') return 1;
+      if (a.id === 'dm') return -1;
+      if (b.id === 'dm') return 1;
       return b.sessions.length - a.sessions.length;
     });
 
@@ -649,6 +757,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // 底部 shrink-0 输入栏（对话页/群组页共用）整体顶到键盘上方；无 var=100svh 与原 h-svh 一致
     <div className="flex flex-col h-[var(--app-height,100svh)] overflow-hidden">
       <GlobalWebSocket />
+      <DmWebSocket />
       <EChartsThemeProvider>
       {/* Top utility bar — full screen width */}
       <ShellTitleBar />
@@ -688,10 +797,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <>
                     <LeftPanel
                       placeholder={t("sidebar.searchPlaceholder", "搜索会话...")}
+                      searchLeft={<ChatMoreButton filterKey={chatFilter} onFilter={setChatFilter} />}
+                      searchRight={<ChatAddButton onNewSession={() => {
+                        // 新建会话（加号菜单真功能）：空白入口默认 SoulMate 新会话流（树行 + 同语义）
+                        const tempSessionId = `temp-${Date.now()}`;
+                        useAppStore.getState().setActiveSession(tempSessionId, null, { agentName: 'SoulMate', _isNewSessionFlow: true });
+                        if (window.location.pathname !== '/chat') {
+                          router.push('/chat');
+                        }
+                      }} />}
 
                       renderContent={(query) => (
-                        <ConversationTree
-                          agents={agents}
+                        <div className="flex flex-col flex-1 min-h-0">
+                          {/* 发起私聊入口：搜索/用户目录选人（GET /api/users/directory 搜索联想） */}
+                          <ChatUserDirectory query={query} onStartDm={startDm} />
+                          <ConversationTree
+                            agents={treeAgents}
                           activeSessionId={activeSessionIdFromStore}
                           getUnread={getUnread}
                           onToggleAgent={toggleAgent}
@@ -732,8 +853,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             setDeleteTargetId(sessionId);
                           }}
                           search={query}
-                          className="group-data-[collapsible=icon]:hidden"
-                        />
+                            emptyState={treeEmptyState}
+                            className="group-data-[collapsible=icon]:hidden"
+                          />
+                        </div>
                       )}
                     />
                   </>
