@@ -452,7 +452,7 @@ export default function AIGroupsClient() {
 
       {/* ===== 输入框区域 ===== */}
       {selectedGroup && (
-        <div className="border-t border-border p-3 lg:p-4 shrink-0">
+        <div className="px-3 lg:px-4 pt-3 pb-6 shrink-0">
           {/* ===== 输入框：共用会话页 SmartPrompt 组件（用户拍板：输入框必须共用） ===== */}
           <SmartPrompt
             initialTask={editDraft}

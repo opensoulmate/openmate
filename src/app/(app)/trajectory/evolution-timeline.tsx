@@ -721,7 +721,7 @@ export function EvolutionTimeline() {
 
           {/* Detail Panel — 统一固定布局面板（PanelShell 壳 slots）：自造圆角卡片壳归位统一标题行，内容照旧 */}
           <div style={{ position: "sticky", top: 16, maxHeight: "calc(100vh - 120px)" }} className="flex min-h-0 flex-col">
-            <PanelShell title="任务详情" onClose={() => setSelectedId(null)}>
+            <PanelShell title="任务详情" titleDivider={false} onClose={() => setSelectedId(null)}>
               <div style={{ padding: 16 }}>
                 <TaskDetailBody task={selectedTask} onClose={() => setSelectedId(null)} />
               </div>

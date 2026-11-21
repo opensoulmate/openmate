@@ -41,7 +41,7 @@ export function LeftPanel<T>({
 
   return (
     // bg-card：LeftPanel 配色与统一面板（PanelShell/BoardPanel）完全同一套色值（2026-11-21 用户令）
-    <div className={cn('flex flex-col h-full min-w-0 bg-card', className)}>
+    <div className={cn('flex flex-col h-full min-w-0 bg-background', className)}>
       {/* Search bar — h-12 + border-b：分割线与 MainHeader banner / 统一标题行同一水平线 */}
       <div className="px-2 flex items-center justify-center h-12 shrink-0 border-b border-border">
         <div className="relative flex-1 ">

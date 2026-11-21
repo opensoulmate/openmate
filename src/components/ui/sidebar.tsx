@@ -139,7 +139,7 @@ function SidebarProvider({
             } as React.CSSProperties
           }
           className={cn(
-            "group/sidebar-wrapper relative flex overflow-hidden w-full has-data-[variant=inset]:bg-card",
+            "group/sidebar-wrapper relative flex overflow-hidden w-full has-data-[variant=inset]:bg-background",
             className
           )}
           {...props}
@@ -170,7 +170,7 @@ function Sidebar({
       <div
         data-slot="sidebar"
         className={cn(
-          "flex h-full w-(--sidebar-width) flex-col bg-card text-sidebar-foreground",
+          "flex h-full w-(--sidebar-width) flex-col bg-background text-sidebar-foreground",
           className
         )}
         {...props}
@@ -215,7 +215,7 @@ function Sidebar({
         data-sidebar="sidebar"
         data-slot="sidebar-container"
         className={cn(
-          "absolute inset-y-0 z-30 h-full w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear flex flex-col bg-card",
+          "absolute inset-y-0 z-30 h-full w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear flex flex-col bg-background",
           side === "left"
             ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",

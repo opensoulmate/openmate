@@ -28,6 +28,8 @@ export interface PanelShellProps {
   onClose?: () => void;
   /** 关闭钮 aria-label */
   closeTitle?: string;
+  /** 标题行下分割线（默认 true=既有面板既有线；false=新加面板不带线） */
+  titleDivider?: boolean;
   /** 内容槽 */
   children?: ReactNode;
   /** 根容器附加类 */
@@ -45,9 +47,11 @@ export function PanelTitleRow({
   actions,
   onClose,
   closeTitle,
-}: Pick<PanelShellProps, 'icon' | 'title' | 'subtitle' | 'count' | 'actions' | 'onClose' | 'closeTitle'>) {
+  divider = true,
+}: Pick<PanelShellProps, 'icon' | 'title' | 'subtitle' | 'count' | 'actions' | 'onClose' | 'closeTitle'> & { divider?: boolean }) {
   return (
-    <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border px-3">
+    // divider：仅保留既有面板的分割线（搜索会话框下方一条=同水平线族）；新加面板标题行不带线（用户令：新加分割线全删）
+    <div className={cn('flex h-12 shrink-0 items-center gap-1.5 px-3', divider && 'border-b border-border')}>
       {icon && (
         <span className="flex shrink-0 items-center text-primary [&>svg]:h-3.5 [&>svg]:w-3.5">
           {icon}
@@ -84,12 +88,13 @@ export function PanelShell({
   actions,
   onClose,
   closeTitle,
+  titleDivider,
   children,
   className,
   bodyClassName,
 }: PanelShellProps) {
   return (
-    <div className={cn('flex h-full min-h-0 flex-col bg-card', className)}>
+    <div className={cn('flex h-full min-h-0 flex-col bg-background', className)}>
       <PanelTitleRow
         icon={icon}
         title={title}
@@ -98,6 +103,7 @@ export function PanelShell({
         actions={actions}
         onClose={onClose}
         closeTitle={closeTitle}
+        divider={titleDivider}
       />
       <div className={cn('min-h-0 flex-1 overflow-y-auto', bodyClassName)}>{children}</div>
     </div>

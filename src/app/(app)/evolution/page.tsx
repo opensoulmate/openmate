@@ -851,7 +851,7 @@ export default function EvolutionPage() {
               <div className="overflow-auto"><GanttChart tasks={tasks} selectedId={selectedId} onSelect={setSelectedId} /></div>
               <div className="border-l border-border max-h-[500px] overflow-hidden">
                 {/* 统一固定布局面板（PanelShell 壳 slots）：自造右列壳归位统一标题行，内容照旧 */}
-                <PanelShell title="任务详情" bodyClassName="overflow-y-auto">
+                <PanelShell title="任务详情" titleDivider={false} bodyClassName="overflow-y-auto">
                   <div className="pl-4 pr-1 py-1">
                     <TaskDetailBody task={selectedTask} />
                   </div>
