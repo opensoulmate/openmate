@@ -18,6 +18,10 @@ interface LeftPanelProps<T> {
   emptyState?: ReactNode;
   /** Search placeholder text */
   placeholder?: string;
+  /** 搜索行左插槽（Teamily 搜索行模式：更多按钮等，只做壳 slots） */
+  searchLeft?: ReactNode;
+  /** 搜索行右插槽（Teamily 搜索行模式：加号按钮等，只做壳 slots） */
+  searchRight?: ReactNode;
   /** Additional className */
   className?: string;
 }
@@ -30,6 +34,8 @@ export function LeftPanel<T>({
   header,
   emptyState,
   placeholder = '搜索...',
+  searchLeft,
+  searchRight,
   className,
 }: LeftPanelProps<T>) {
   const [query, setQuery] = useState('');
@@ -43,8 +49,9 @@ export function LeftPanel<T>({
     // bg-card：LeftPanel 配色与统一面板（PanelShell/BoardPanel）完全同一套色值（2026-11-21 用户令）
     <div className={cn('flex flex-col h-full min-w-0 bg-background', className)}>
       {/* Search bar — h-12 + border-b：分割线与 MainHeader banner / 统一标题行同一水平线 */}
-      <div className="px-2 flex items-center justify-center h-12 shrink-0 border-b border-border">
-        <div className="relative flex-1 ">
+      <div className="px-2 flex items-center gap-1.5 h-12 shrink-0 border-b border-border">
+        {searchLeft}
+        <div className="relative flex-1 min-w-0">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input
             type="text"
@@ -62,6 +69,7 @@ export function LeftPanel<T>({
             </button>
           )}
         </div>
+        {searchRight}
       </div>
 
       {/* Optional header */}
