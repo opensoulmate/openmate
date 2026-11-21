@@ -11,6 +11,7 @@ __pycache__/
 *.log
 node_modules/
 .next/
+.next-*/
 src-tauri/gen/
 target/
 src-tauri/target/
