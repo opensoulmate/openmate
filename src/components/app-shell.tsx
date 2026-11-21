@@ -259,6 +259,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return Math.max(wsUnread, apiUnread);
   }, [clearedUnreads, unreadBySession]);
 
+  // 徽标再点亮（2026-11-21 根修「点开过的会话永不复红」）：clear 只压掉点开时的存量，
+  // WS 实时来信=真实未读必须重新亮徽标（微信语义；DM/agent 会话同一徽标体系同一行为）
+  useEffect(() => {
+    setClearedUnreads((prev) => {
+      let changed = false;
+      const next = new Set(prev);
+      for (const [sid, n] of Object.entries(unreadBySession)) {
+        if (n > 0 && next.has(sid)) { next.delete(sid); changed = true; }
+      }
+      return changed ? next : prev;
+    });
+  }, [unreadBySession]);
+
   // Total unread across all sessions
   const totalUnread = agents.reduce((sum, a) =>
     sum + a.sessions.reduce((s, session) => s + getUnread(session), 0), 0
