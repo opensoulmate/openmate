@@ -10,6 +10,7 @@ import {
   Clock, Filter,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { PanelShell } from '@opensoulmate/openface';
 
 interface Connector {
   connector_id: string;
@@ -157,38 +158,74 @@ export function LinkClient() {
   };
 
   return (
-      <PageLayout title="突触">
-        
+      <PageLayout
+        title={t("link.title") || "Link · Integration Gateway"}
+        icon={<Link2 size={18} className="text-teal-500" />}
+        badge={t('organTag.link')}
+        headerActions={
+          <div className="flex items-center gap-1.5 md:gap-2">
+            <button onClick={() => setShowEvents(!showEvents)}
+              className={cn(
+                "flex items-center gap-1 md:gap-1.5 rounded-lg px-2.5 md:px-3 py-1.5 text-xs md:text-xs lg:text-sm transition-colors",
+                showEvents ? "bg-teal-500 text-white" : "border border-border hover:bg-muted"
+              )}>
+              <Activity size={14} /> <span className="hidden lg:inline">{t("link.t65547")}</span>
+            </button>
+            <button onClick={() => setShowCreate(true)}
+              className="flex items-center gap-1 md:gap-1.5 rounded-lg bg-teal-500 px-2.5 md:px-3 py-1.5 text-xs md:text-xs lg:text-sm text-white hover:bg-teal-600">
+              <Plus size={14} /> <span className="hidden lg:inline">{t("link.t73119")}</span>
+            </button>
+            <button onClick={() => { fetchHealth(); fetchConnectors(); }}
+              className="flex items-center gap-1 md:gap-1.5 rounded-lg border border-border px-2.5 md:px-3 py-1.5 text-xs md:text-xs lg:text-sm hover:bg-muted">
+              <RefreshCw size={14} />
+            </button>
+          </div>
+        }
+        workspace={selected ? (
+          // 统一固定布局面板（PanelShell 壳 slots）：自造移动浮层+桌面内联详情列归位标准右列（宽度=壳 16rem 与左栏对称），内容照旧
+          <PanelShell
+            title={selected.name}
+            actions={
+              <div className="flex gap-2">
+                <button onClick={() => handleTest(selected.connector_id)}
+                  className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                  <Activity size={12} /> {t("link.test")}
+                </button>
+                {(selected.type === "webhook_out" || selected.type === "rest_api") && (
+                  <button onClick={() => handleSend(selected.connector_id)}
+                    className="flex items-center gap-1 rounded-lg border border-teal-500/30 px-3 py-1.5 text-xs text-teal-600 hover:bg-teal-500/10">
+                    <Send size={12} /> {t("link.send")}
+                  </button>
+                )}
+                <button onClick={() => handleDelete(selected.connector_id)}
+                  className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
+                  <Trash2 size={12} /> {t("link.delete")}
+                </button>
+              </div>
+            }
+            onClose={() => setSelected(null)}
+          >
+            <div className="space-y-4 p-3 lg:p-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-4 text-xs lg:text-sm">
+                <div><span className="text-muted-foreground">{t("link.t10867")}</span> {selected.type}</div>
+                <div><span className="text-muted-foreground">{t("link.t50013")}</span> {selected.status}</div>
+                <div className="col-span-2"><span className="text-muted-foreground">端点：</span> <span className="font-mono text-xs">{selected.endpoint}</span></div>
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground">{t("link.t90867")}</label>
+                <textarea value={testPayload} onChange={(e) => setTestPayload(e.target.value)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm font-mono min-h-[80px] mt-1" />
+              </div>
+              {testResult && (
+                <div className="rounded-lg border border-border bg-muted p-3">
+                  <pre className="text-xs">{JSON.stringify(testResult, null, 2)}</pre>
+                </div>
+              )}
+            </div>
+          </PanelShell>
+        ) : null}
+      >
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-500/10">
-            <Link2 size={18} className="text-teal-500" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("link.title") || "Link · Integration Gateway"}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.link')}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 md:gap-2">
-          <button onClick={() => setShowEvents(!showEvents)}
-            className={cn(
-              "flex items-center gap-1 md:gap-1.5 rounded-lg px-2.5 md:px-3 py-1.5 text-xs md:text-xs lg:text-sm transition-colors",
-              showEvents ? "bg-teal-500 text-white" : "border border-border hover:bg-muted"
-            )}>
-            <Activity size={14} /> <span className="hidden lg:inline">{t("link.t65547")}</span>
-          </button>
-          <button onClick={() => setShowCreate(true)}
-            className="flex items-center gap-1 md:gap-1.5 rounded-lg bg-teal-500 px-2.5 md:px-3 py-1.5 text-xs md:text-xs lg:text-sm text-white hover:bg-teal-600">
-            <Plus size={14} /> <span className="hidden lg:inline">{t("link.t73119")}</span>
-          </button>
-          <button onClick={() => { fetchHealth(); fetchConnectors(); }}
-            className="flex items-center gap-1 md:gap-1.5 rounded-lg border border-border px-2.5 md:px-3 py-1.5 text-xs md:text-xs lg:text-sm hover:bg-muted">
-            <RefreshCw size={14} />
-          </button>
-        </div>
-      </div>
-
       <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
         {/* Stats */}
         {health && (
@@ -272,8 +309,8 @@ export function LinkClient() {
         )}
 
         <div className="flex gap-2 lg:gap-6 relative">
-          {/* Connector List — full width on mobile, w-80 on desktop */}
-          <div className={`${isMobile ? (selected ? "hidden" : "w-full") : "w-80"} space-y-3`}>
+          {/* Connector List — 标准主区列表（右列详情归位 PanelShell 后全宽，内容照旧） */}
+          <div className={`w-full space-y-3 ${isMobile && selected ? "hidden" : ""}`}>
             {isMobile && (
               <div className="flex items-center justify-between pb-2 border-b border-border">
                 <h3 className="text-xs lg:text-sm font-medium">{t("link.connectors") || "Connectors"}</h3>
@@ -309,97 +346,9 @@ export function LinkClient() {
             })}
           </div>
 
-          {/* Detail Panel — sidebar sliding on mobile, inline on desktop */}
+          {/* 移动端遮罩（详情列已归位 PanelShell 右列，点外关闭保留） */}
           {isMobile && !!selected && (
             <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setSelected(null)} aria-hidden="true" />
-          )}
-          {isMobile ? (
-            !!selected && (
-              <div
-                className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
-                style={{ right: 0 }}
-              >
-                <div className="flex-1 overflow-y-auto p-3 lg:p-4 space-y-4">
-                  {selected && (
-                    <>
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-semibold">{selected.name}</h3>
-                        <div className="flex gap-2">
-                          <button onClick={() => handleTest(selected.connector_id)}
-                            className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
-                            <Activity size={12} /> {t("link.test")}
-                          </button>
-                          {(selected.type === "webhook_out" || selected.type === "rest_api") && (
-                            <button onClick={() => handleSend(selected.connector_id)}
-                              className="flex items-center gap-1 rounded-lg border border-teal-500/30 px-3 py-1.5 text-xs text-teal-600 hover:bg-teal-500/10">
-                              <Send size={12} /> {t("link.send")}
-                            </button>
-                          )}
-                          <button onClick={() => handleDelete(selected.connector_id)}
-                            className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
-                            <Trash2 size={12} /> {t("link.delete")}
-                          </button>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-4 text-xs lg:text-sm">
-                        <div><span className="text-muted-foreground">{t("link.t10867")}</span> {selected.type}</div>
-                        <div><span className="text-muted-foreground">{t("link.t50013")}</span> {selected.status}</div>
-                        <div className="col-span-2"><span className="text-muted-foreground">端点：</span> <span className="font-mono text-xs">{selected.endpoint}</span></div>
-                      </div>
-                      <div>
-                        <label className="text-xs text-muted-foreground">{t("link.t90867")}</label>
-                        <textarea value={testPayload} onChange={(e) => setTestPayload(e.target.value)}
-                          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm font-mono min-h-[80px] mt-1" />
-                      </div>
-                      {testResult && (
-                        <div className="rounded-lg border border-border bg-muted p-3">
-                          <pre className="text-xs">{JSON.stringify(testResult, null, 2)}</pre>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            )
-          ) : (
-            selected && (
-              <div className="flex-1 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold">{selected.name}</h3>
-                  <div className="flex gap-2">
-                    <button onClick={() => handleTest(selected.connector_id)}
-                      className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
-                      <Activity size={12} /> {t("link.test")}
-                    </button>
-                    {(selected.type === "webhook_out" || selected.type === "rest_api") && (
-                      <button onClick={() => handleSend(selected.connector_id)}
-                        className="flex items-center gap-1 rounded-lg border border-teal-500/30 px-3 py-1.5 text-xs text-teal-600 hover:bg-teal-500/10">
-                        <Send size={12} /> {t("link.send")}
-                      </button>
-                    )}
-                    <button onClick={() => handleDelete(selected.connector_id)}
-                      className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
-                      <Trash2 size={12} /> {t("link.delete")}
-                    </button>
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-4 text-xs lg:text-sm">
-                  <div><span className="text-muted-foreground">{t("link.t10867")}</span> {selected.type}</div>
-                  <div><span className="text-muted-foreground">{t("link.t50013")}</span> {selected.status}</div>
-                  <div className="col-span-2"><span className="text-muted-foreground">端点：</span> <span className="font-mono text-xs">{selected.endpoint}</span></div>
-                </div>
-                <div>
-                  <label className="text-xs text-muted-foreground">{t("link.t90867")}</label>
-                  <textarea value={testPayload} onChange={(e) => setTestPayload(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm font-mono min-h-[80px] mt-1" />
-                </div>
-                {testResult && (
-                  <div className="rounded-lg border border-border bg-muted p-3">
-                    <pre className="text-xs">{JSON.stringify(testResult, null, 2)}</pre>
-                  </div>
-                )}
-              </div>
-            )
           )}
         </div>
 
