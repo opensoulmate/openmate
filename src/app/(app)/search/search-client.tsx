@@ -129,7 +129,8 @@ export function SearchClient() {
       <LeftPanel
         items={filtered}
         filter={(r: SearchResult, q: string) => (r.title || '').toLowerCase().includes(q) || (r.snippet || '').toLowerCase().includes(q)}
-        placeholder={t("search.placeholder") || "Search everything..."}
+        moreItems={[{ key: 'all', label: t("search.allSources") || "全部来源", selected: sourceFilter === 'all', onClick: () => setSourceFilter('all') }, ...sources.map(src => ({ key: src, label: src, selected: sourceFilter === src, onClick: () => setSourceFilter(src) }))]}
+        placeholder={t("search.placeholder") || "搜索全部..."}
         renderItem={(r: SearchResult) => {
           const Icon = getSourceIcon(r.source || r.type || "default")
           return (
@@ -256,21 +257,6 @@ export function SearchClient() {
               <Globe className="w-3.5 h-3.5" />
               {t("search.unified") || "Unified search"}
             </label>
-            {results.length > 0 && (
-              <button
-                onClick={() => setShowFilters(!showFilters)}
-                className={cn(
-                  "flex items-center gap-1.5 text-xs lg:text-sm px-2.5 py-1 rounded-lg border transition-colors",
-                  showFilters
-                    ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
-                    : "bg-muted/30 text-muted-foreground border-border hover:bg-muted/50"
-                )}
-              >
-                <Filter className="w-3.5 h-3.5" />
-                {t("search.filters") || "Filters"}
-                <ChevronDown className={cn("w-3 h-3 transition-transform", showFilters && "rotate-180")} />
-              </button>
-            )}
           </div>
           {stats?.search_time_ms != null && searched && (
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -287,39 +273,6 @@ export function SearchClient() {
         </div>
 
         {/* Source filters */}
-        {showFilters && sources.length > 1 && (
-          <div className="flex flex-wrap gap-2 p-3 bg-card border border-border rounded-lg">
-            <button
-              onClick={() => setSourceFilter("all")}
-              className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors",
-                sourceFilter === "all"
-                  ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
-                  : "bg-muted/30 text-muted-foreground border-border hover:bg-muted/50"
-              )}
-            >
-              {t("search.allSources") || "All sources"}
-            </button>
-            {sources.map(src => {
-              const Icon = getSourceIcon(src)
-              return (
-                <button
-                  key={src}
-                  onClick={() => setSourceFilter(src)}
-                  className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors",
-                    sourceFilter === src
-                      ? getSourceStyle(src)
-                      : "bg-muted/30 text-muted-foreground border-border hover:bg-muted/50"
-                  )}
-                >
-                  <Icon className="w-3 h-3" />
-                  {src}
-                </button>
-              )
-            })}
-          </div>
-        )}
       </div>
 
       {/* Results */}
