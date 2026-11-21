@@ -157,7 +157,7 @@ export function WorkspaceClient() {
       <PageLayout
         title="工作区"
         headerActions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => setShowMkdir(true)}
               className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors"
@@ -246,12 +246,12 @@ export function WorkspaceClient() {
             </h3>
           </div>
         ) : (
-          <div className="rounded-lg border border-border overflow-hidden">
-            {/* Table header */}
-            <div className={`grid bg-muted/50 px-2 lg:px-4 py-2 text-xs font-medium text-muted-foreground border-b border-border ${isMobile ? "grid-cols-1" : "grid-cols-[1fr_100px_140px]"}`}>
+          <div className="rounded-lg border border-border overflow-hidden [container-type:inline-size]">
+            {/* Table header — 面板宽度自适应（容器查询：≤420 单列 Name，宽则 Name/Size/Modified；用户令「按面板宽度自适应」） */}
+            <div className="grid bg-muted/50 px-2 lg:px-4 py-2 text-xs font-medium text-muted-foreground border-b border-border [@container(max-width:420px)]:grid-cols-1 [@container(min-width:421px)]:grid-cols-[1fr_100px_140px]">
               <span>{t("workspace.name", "Name")}</span>
-              {!isMobile && <span className="text-right">{t("workspace.size", "Size")}</span>}
-              {!isMobile && <span className="text-right">{t("workspace.modified", "Modified")}</span>}
+              <span className="text-right [@container(max-width:420px)]:hidden">{t("workspace.size", "Size")}</span>
+              <span className="text-right [@container(max-width:420px)]:hidden">{t("workspace.modified", "Modified")}</span>
             </div>
             {/* Rows */}
             {entries.map((entry) => (
@@ -260,7 +260,7 @@ export function WorkspaceClient() {
                 onClick={() => handleNavigate(entry)}
                 disabled={!entry.is_dir}
                 className={cn(
-                  `grid w-full items-center px-2 lg:px-4 py-2.5 text-sm border-b border-border last:border-b-0 transition-colors ${isMobile ? "grid-cols-1" : "grid-cols-[1fr_100px_140px]"}`,
+                  `grid w-full items-center px-2 lg:px-4 py-2.5 text-sm border-b border-border last:border-b-0 transition-colors [@container(max-width:420px)]:grid-cols-1 [@container(min-width:421px)]:grid-cols-[1fr_100px_140px]`,
                   entry.is_dir
                     ? "hover:bg-accent cursor-pointer"
                     : "cursor-default"
@@ -276,16 +276,12 @@ export function WorkspaceClient() {
                     {entry.name}
                   </span>
                 </span>
-                {!isMobile && (
-                  <span className="text-right text-xs text-muted-foreground">
-                    {entry.is_dir ? "-" : formatBytes(entry.size)}
-                  </span>
-                )}
-                {!isMobile && (
-                  <span className="text-right text-xs text-muted-foreground">
-                    {formatTime(entry.modified, t)}
-                  </span>
-                )}
+                <span className="text-right text-xs text-muted-foreground [@container(max-width:420px)]:hidden">
+                  {entry.is_dir ? "-" : formatBytes(entry.size)}
+                </span>
+                <span className="text-right text-xs text-muted-foreground [@container(max-width:420px)]:hidden">
+                  {formatTime(entry.modified, t)}
+                </span>
               </button>
             ))}
           </div>
