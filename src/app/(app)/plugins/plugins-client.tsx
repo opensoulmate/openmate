@@ -435,7 +435,7 @@ export function PluginsClient() {
                 </div>
               </button>
             )}
-            placeholder={t("plugins.searchPlugins") || "Search plugins..."}
+            placeholder={t("plugins.searchPlugins") || "搜索插件..."}
             header={
               <div className="flex border-b border-border shrink-0">
                 {(["installed", "available"] as const).map((tab) => (

@@ -240,7 +240,7 @@ export function MarketplaceClient() {
       <LeftPanel
         items={leftItems}
         filter={(s: SourceItem, q: string) => s.name.toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q)}
-        placeholder={t("marketplace.searchSources") || "Search..."}
+        placeholder={t("marketplace.searchSources") || "搜索源..."}
         renderItem={(s: SourceItem) => {
           const Icon = sourceIcon(s.type);
           const count = (s.skill_count ?? s.agent_count ?? 0) as number;

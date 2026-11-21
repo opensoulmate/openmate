@@ -1177,7 +1177,7 @@ export function MonitoringClient() {
               </button>
             </div>
           }
-          placeholder={t('diagnostics.searchOrgans') || 'Search organs...'}
+          placeholder={t('diagnostics.searchOrgans') || '搜索器官...'}
           emptyState={
             <div className="px-2 py-8 text-center text-muted-foreground/50">
               <Server className="w-8 h-8 mx-auto mb-1.5" />

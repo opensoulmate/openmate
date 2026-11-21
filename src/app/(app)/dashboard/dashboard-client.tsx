@@ -212,7 +212,7 @@ export function DashboardClient() {
     setPageSidebar(
       <LeftPanel
         items={sortedOrgans}
-        placeholder={t("dashboard.searchOrgans", "Search organs...")}
+        placeholder={t("dashboard.searchOrgans", "搜索器官...")}
         filter={(organ, query) => organ.label.toLowerCase().includes(query)}
         renderItem={(organ) => {
           const status = organHealth[organ.key] || "loading";

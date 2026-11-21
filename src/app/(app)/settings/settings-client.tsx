@@ -479,7 +479,7 @@ export function SettingsClient() {
             <span className="group-data-[collapsible=icon]:hidden">{s.label}</span>
           </button>
         )}
-        placeholder={t("settings.searchPlaceholder") || "Search settings..."}
+        placeholder={t("settings.searchPlaceholder") || "搜索设置..."}
         header={
           <>
 
