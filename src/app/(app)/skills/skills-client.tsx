@@ -181,7 +181,8 @@ export function SkillsClient() {
             </div>
           </button>
         )}
-        placeholder={t('skills.searchPlaceholder') || 'Search skills...'}
+        moreItems={[{ key: 'all', label: t('skills.all'), selected: filter === 'all', onClick: () => setFilter('all') }, { key: 'installed', label: t('skills.filterInstalled'), selected: filter === 'installed', onClick: () => setFilter('installed') }, { key: 'available', label: t('skills.filterAvailable'), selected: filter === 'available', onClick: () => setFilter('available') }]}
+        placeholder={t('skills.searchPlaceholder') || '搜索技能...'}
         header={
           categories.length > 1 ? (
             <div className="px-2 pb-2 flex flex-wrap gap-1 shrink-0">
@@ -310,13 +311,6 @@ export function SkillsClient() {
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('skills.searchPlaceholder')}
               className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-muted text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30" />
-          </div>
-          <div className="flex gap-1.5">
-            {(['all', 'installed', 'available'] as const).map(f => (
-              <button key={f} onClick={() => setFilter(f)} className={`px-3 py-1.5 rounded-lg text-xs lg:text-sm transition-colors ${filter === f ? 'bg-primary text-primary-foreground' : 'border hover:bg-muted'}`}>
-                {f === 'all' ? t('skills.all') : f === 'installed' ? t('skills.filterInstalled') : t('skills.filterAvailable')}
-              </button>
-            ))}
           </div>
         </div>
 
