@@ -172,7 +172,7 @@ export function DailyDigestClient() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 border border-violet-500/20">
+          <div className="p-2 rounded-xl bg-violet-500/10 border border-violet-500/20">
             <Newspaper className="w-6 h-6 text-violet-400" />
           </div>
           <div>
@@ -184,7 +184,7 @@ export function DailyDigestClient() {
           <button
             onClick={generateDigest}
             disabled={generating}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white text-xs lg:text-sm font-medium hover:from-violet-500 hover:to-fuchsia-500 transition-all disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-violet-600 text-white text-xs lg:text-sm font-medium hover:bg-violet-500 transition-all disabled:opacity-50"
           >
             {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
             {generating ? t('plugins.generating') : t('plugins.generateToday')}
@@ -220,7 +220,7 @@ export function DailyDigestClient() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-2 lg:gap-4">
             {/* 健康评分 */}
             <div className={cn(
-              'relative p-3 lg:p-6 rounded-2xl border border-border bg-gradient-to-br from-card to-card/50 shadow-lg',
+              'relative p-3 lg:p-6 rounded-xl border border-border bg-card',
               scoreGlow(score)
             )}>
               <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">健康评分</div>
@@ -349,7 +349,7 @@ export function DailyDigestClient() {
                             <span className="text-xs w-20 truncate capitalize text-muted-foreground">{organ}</span>
                             <div className="flex-1 h-4 bg-muted/20 rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-gradient-to-r from-violet-500 to-fuchsia-500 rounded-full"
+                                className="h-full bg-violet-500 rounded-full"
                                 style={{ width: `${(count / maxCount) * 100}%` }}
                               />
                             </div>
@@ -374,7 +374,7 @@ export function DailyDigestClient() {
                             <span className="text-xs w-32 truncate text-muted-foreground">{type}</span>
                             <div className="flex-1 h-4 bg-muted/20 rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"
+                                className="h-full bg-cyan-500 rounded-full"
                                 style={{ width: `${(count / maxCount) * 100}%` }}
                               />
                             </div>
@@ -519,7 +519,7 @@ export function DailyDigestClient() {
                         </div>
                       </div>
                       <div
-                        className="w-full bg-gradient-to-t from-violet-600 to-fuchsia-400 rounded-t transition-all hover:opacity-80"
+                        className="w-full bg-violet-600 rounded-t transition-all hover:opacity-80"
                         style={{ height: `${Math.max(h, 2)}%` }}
                       />
                     </div>
