@@ -23,7 +23,7 @@ import { useAIGroupsStore } from "@/stores/ai-groups-store";
 import { useVisibilityPoll } from "@/hooks/use-visibility-poll";
 import { GlobalWebSocket } from "@/components/global-websocket";
 import { DmWebSocket } from "@/components/dm-websocket";
-import { ChatMoreButton, ChatAddButton, type ChatFilterKey } from "@/components/chat-search-row";
+import { CHAT_FILTER_ITEMS, type ChatFilterKey } from "@/components/chat-search-row";
 import { listDmConversations, createDmConversation, dmConversationToSession, isDmSessionId, type DmUser, type DmConversation } from "@/lib/dm-api";
 import { EChartsThemeProvider } from "@/components/echarts-theme-provider";
 
@@ -800,27 +800,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <>
                     <LeftPanel
                       placeholder={t("sidebar.searchPlaceholder", "搜索会话...")}
-                      searchLeft={<ChatMoreButton filterKey={chatFilter} onFilter={onChatFilter} />}
-                      searchRight={<ChatAddButton
-                        onNewSession={() => {
-                          // 新建会话（加号菜单真功能）：空白入口默认 SoulMate 新会话流（树行 + 同语义）
-                          useAIGroupsStore.setState({ selectedGroup: null });
-                          const tempSessionId = `temp-${Date.now()}`;
-                          useAppStore.getState().setActiveSession(tempSessionId, null, { agentName: 'SoulMate', _isNewSessionFlow: true });
-                          if (window.location.pathname !== '/chat') {
-                            router.push('/chat');
-                          }
-                        }}
-                        onNewGroup={() => {
-                          // 新建群组（加号菜单=入口层）：切群组列 + 展开建组表单（表单内创建/取消=确认层）
-                          setContactsTab('groups');
-                          setChatFilter('all');
-                          useAIGroupsStore.getState().setShowCreate(true);
-                          if (window.location.pathname !== '/chat') {
-                            router.push('/chat');
-                          }
-                        }}
-                      />}
+                      moreItems={CHAT_FILTER_ITEMS.map(f => ({ key: f.key, label: f.label, selected: chatFilter === f.key, onClick: () => onChatFilter(f.key) }))}
+                      addItems={[
+                        {
+                          key: 'new-session', label: '新建会话',
+                          onClick: () => {
+                            // 新建会话（加号菜单真功能）：空白入口默认 SoulMate 新会话流（树行 + 同语义）
+                            useAIGroupsStore.setState({ selectedGroup: null });
+                            const tempSessionId = `temp-${Date.now()}`;
+                            useAppStore.getState().setActiveSession(tempSessionId, null, { agentName: 'SoulMate', _isNewSessionFlow: true });
+                            if (window.location.pathname !== '/chat') {
+                              router.push('/chat');
+                            }
+                          },
+                        },
+                        {
+                          key: 'new-group', label: '新建群组',
+                          onClick: () => {
+                            // 新建群组（加号菜单=入口层）：切群组列 + 展开建组表单（表单内创建/取消=确认层）
+                            setContactsTab('groups');
+                            setChatFilter('all');
+                            useAIGroupsStore.getState().setShowCreate(true);
+                            if (window.location.pathname !== '/chat') {
+                              router.push('/chat');
+                            }
+                          },
+                        },
+                      ]}
 
                       renderContent={(query) => (
                         <div className="flex flex-col flex-1 min-h-0">

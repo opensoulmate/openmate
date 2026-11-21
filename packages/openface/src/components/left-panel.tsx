@@ -87,6 +87,7 @@ function SearchMoreButton({ items }: { items: LeftPanelMenuItem[] }) {
         <MoreHorizontal className="h-4 w-4" />
       </button>
       <SearchMenuLayer open={open} onClose={() => setOpen(false)} align="left">
+        {items.length === 0 && <div className="px-3 py-2 text-xs text-muted-foreground">暂无可用操作</div>}
         {items.map(it => <SearchMenuItemRow key={it.key} item={{ ...it, onClick: () => { it.onClick?.(); setOpen(false); } }} />)}
       </SearchMenuLayer>
     </div>
@@ -106,6 +107,7 @@ function SearchAddButton({ items }: { items: LeftPanelMenuItem[] }) {
         <Plus className="h-4 w-4" />
       </button>
       <SearchMenuLayer open={open} onClose={() => setOpen(false)} align="right">
+        {items.length === 0 && <div className="px-3 py-2 text-xs text-muted-foreground">暂无可用操作</div>}
         {items.map(it => <SearchMenuItemRow key={it.key} item={{ ...it, onClick: () => { it.onClick?.(); setOpen(false); } }} />)}
       </SearchMenuLayer>
     </div>
@@ -138,7 +140,7 @@ export function LeftPanel<T>({
     <div className={cn('flex flex-col h-full min-w-0 bg-background', className)}>
       {/* 统一标准搜索行 — h-12 + border-b：分割线与 MainHeader banner / 统一标题行同一水平线 */}
       <div className="px-2 flex items-center gap-1.5 h-12 shrink-0 border-b border-border">
-        {searchLeft ?? (moreItems?.length ? <SearchMoreButton items={moreItems} /> : null)}
+        {searchLeft ?? <SearchMoreButton items={moreItems ?? []} />}
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input
@@ -146,7 +148,7 @@ export function LeftPanel<T>({
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={placeholder}
-            className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:outline-none focus:border-primary/50 transition-colors"
+            className="w-full h-8 pl-8 pr-8 text-xs bg-muted rounded-full focus:outline-none focus:ring-1 focus:ring-primary/30 transition-colors"
           />
           {query && (
             <button
@@ -157,7 +159,7 @@ export function LeftPanel<T>({
             </button>
           )}
         </div>
-        {searchRight ?? (addItems?.length ? <SearchAddButton items={addItems} /> : null)}
+        {searchRight ?? <SearchAddButton items={addItems ?? []} />}
       </div>
 
       {/* Optional header */}
