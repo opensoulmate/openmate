@@ -441,7 +441,7 @@ export function BookmarksClient() {
 
       {/* Add/Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowModal(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={() => setShowModal(false)}>
           <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-3 lg:p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-foreground">{editingId ? "编辑书签" : "添加书签"}</h3>
@@ -486,7 +486,7 @@ export function BookmarksClient() {
 
       {/* 新建收藏夹 Modal */}
       {showColModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowColModal(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={() => setShowColModal(false)}>
           <div className="bg-card border border-border rounded-2xl w-full max-w-sm p-3 lg:p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-semibold text-foreground mb-4">新建收藏夹</h3>
             <div className="flex gap-2 mb-3">
