@@ -52,7 +52,9 @@
     ".next-lane3013/types/**/*.ts",
     ".next-lane3013/dev/types/**/*.ts",
     ".next-styleunify/types/**/*.ts",
-    ".next-styleunify/dev/types/**/*.ts"
+    ".next-styleunify/dev/types/**/*.ts",
+    ".next-mergelane/types/**/*.ts",
+    ".next-mergelane/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

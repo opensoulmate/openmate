@@ -10,6 +10,7 @@ import { useAIGroupsStore } from '@/stores/ai-groups-store';
 import { AIGroupsTaskBoard } from '@/components/ai-groups-workspace';
 import { GroupManagePanel } from '@/components/group-manage-panel';
 import { WorkspaceClient } from '@/app/(app)/workspace/workspace-client';
+import { SidebarProvider } from '@/components/ui/sidebar';
 
 /** 检查点列表内容（原聊天窗 renderCheckpointList 本体迁右列，内容照旧） */
 function CheckpointList() {
@@ -114,7 +115,8 @@ export function RightPanelFamily({
       </BoardPanel>
     );
   }
-  // 'cwd' —— 工作区=底栏那个工作区本尊（用户令：把底栏的工作区合并到检查点所在的面板，/workspace 页原样不动）
+  // 'cwd' —— 工作区=底栏那个工作区本尊（用户令：合并到检查点所在的面板；/workspace 页与裙摆按钮不动）
+  // 崩因已根修：PageLayout 的 useSidebar 需要 SidebarProvider 上下文（右列挂载点外于 provider，故套本地 provider）
   return (
     <BoardPanel
       open
@@ -125,7 +127,9 @@ export function RightPanelFamily({
       extra={closeBtn}
     >
       <div className="flex-1 min-h-0 overflow-auto">
-        <WorkspaceClient />
+        <SidebarProvider>
+          <WorkspaceClient />
+        </SidebarProvider>
       </div>
     </BoardPanel>
   );
