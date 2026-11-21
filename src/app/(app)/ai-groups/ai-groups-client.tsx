@@ -331,7 +331,7 @@ export default function AIGroupsClient() {
         <MessageViewTabs view={groupView} onChange={setGroupView} data={groupViewData} />
       )}
       <div className="relative flex flex-1 min-h-0">
-      <MessageTimelineRail entries={agentEntries} activeIndex={agentActive} onJump={timelineJump} side="left" />
+      <MessageTimelineRail entries={agentEntries} activeIndex={agentActive} onJump={timelineJump} side="left" className="relative" />
       <div ref={scrollRef} className="flex-1 min-w-0 overflow-y-auto pl-3 pr-11 lg:pl-6 lg:pr-12 py-3 lg:py-4 space-y-3 lg:space-y-4">
         {groupView === 'messages' && (<>
         {/* 未选择群组时的空状态 */}
