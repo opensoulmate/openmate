@@ -3,8 +3,8 @@
 // 任务看板 / 群组管理 / 检查点 / 工作区（=当前工作目录查看器，用户拍板定义）——
 // 四面板同簇互斥、全部右列内切换（PanelShell 同壳同款标题行，不做浮层不挪位）。
 // preview 态=文件/网页预览流专用（非按钮簇，预览按钮直达）——零删减边界。
-import { Bookmark, FolderOpen, ListChecks, Settings } from 'lucide-react';
-import { PanelShell, WorkspacePanel } from '@opensoulmate/openface';
+import { Bookmark, FolderOpen, ListChecks, Settings, X } from 'lucide-react';
+import { BoardPanel, WorkspacePanel } from '@opensoulmate/openface';
 import { useAppStore, type ChatCheckpoint } from '@/stores/app-store';
 import { useAIGroupsStore } from '@/stores/ai-groups-store';
 import { AIGroupsTaskBoard } from '@/components/ai-groups-workspace';
@@ -67,55 +67,64 @@ export function RightPanelFamily({
   if (effective === 'preview') {
     return <WorkspacePanel sessionId={sessionId} className="h-full" pendingFilePreview={pendingFilePreview} pendingWebUrl={pendingWebUrl} />;
   }
+  const closeBtn = (
+    <button onClick={() => setRightPanelView(null)} aria-label="关闭面板" className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground">
+      <X className="h-3 w-3" />
+    </button>
+  );
   if (effective === 'tasks') {
     return (
-      <PanelShell
-        className="h-full border-l border-border"
+      <BoardPanel
+        open
+        fullWidth
         icon={<ListChecks className="w-3.5 h-3.5 text-primary" />}
         title="任务看板"
         count={`${tasks.length} 个任务`}
-        onClose={() => setRightPanelView(null)}
+        extra={closeBtn}
       >
         <AIGroupsTaskBoard />
-      </PanelShell>
+      </BoardPanel>
     );
   }
   if (effective === 'groupManage') {
     return (
-      <PanelShell
-        className="h-full border-l border-border"
+      <BoardPanel
+        open
+        fullWidth
         icon={<Settings className="w-3.5 h-3.5 text-primary" />}
         title="群组管理"
         count={`${selectedGroup?.agents?.length || 0} 个成员`}
-        onClose={() => setRightPanelView(null)}
+        extra={closeBtn}
       >
         <GroupManagePanel />
-      </PanelShell>
+      </BoardPanel>
     );
   }
   if (effective === 'checkpoints') {
     return (
-      <PanelShell
-        className="h-full border-l border-border"
+      <BoardPanel
+        open
+        fullWidth
         icon={<Bookmark className="w-3.5 h-3.5 text-primary" />}
         title="检查点"
         count={`${checkpoints.length} 个检查点`}
-        onClose={() => setRightPanelView(null)}
+        extra={closeBtn}
       >
         <CheckpointList />
-      </PanelShell>
+      </BoardPanel>
     );
   }
   // 'cwd' —— 工作区=当前工作目录查看器（用户拍板定义）
   return (
-    <PanelShell
-      className="h-full border-l border-border"
+    <BoardPanel
+      open
+      fullWidth
       icon={<FolderOpen className="w-3.5 h-3.5 text-primary" />}
       title="工作区"
-      subtitle="当前工作目录"
-      onClose={() => setRightPanelView(null)}
+      count="当前工作目录"
+      extra={closeBtn}
     >
       <WorkingDirViewer cwd="~" />
-    </PanelShell>
+    </BoardPanel>
   );
 }
