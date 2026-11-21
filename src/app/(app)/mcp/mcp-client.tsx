@@ -446,7 +446,34 @@ export function McpClient() {
   // ── Render ─────────────────────────────────────────────
 
   return (
-    <PageLayout title="MCP 客户端" workspace={pageDetail}>
+    <PageLayout
+      title="MCP 客户端"
+      icon={<Plug size={16} className="text-primary" />}
+      workspace={pageDetail}
+      headerActions={
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground truncate hidden lg:inline">
+            MCP 服务器 · {t("mcp.serviceManagement") || "Model Context Protocol service management"}
+          </span>
+          <div className="hidden md:flex items-center gap-2">
+            <span className="flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-1 text-xs text-green-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-green-400" />{stats.connected} {t("mcp.connectedBadge") || "Connected"}
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+              <Wrench size={10} />{stats.total_tools} {t("mcp.tools") || "Tools"}
+            </span>
+          </div>
+          <button onClick={() => { fetchServers(); fetchStats(); }}
+            className="rounded-lg border border-border px-3 py-2 text-xs lg:text-sm hover:bg-accent transition-colors">
+            <RefreshCw size={14} />
+          </button>
+          <button onClick={() => setShowAdd(!showAdd)}
+            className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs lg:text-sm text-primary-foreground hover:bg-primary/90 transition-colors">
+            <Plus size={14} /> {t("mcp.addServer") || "Add Server"}
+          </button>
+        </div>
+      }
+    >
       <div className="flex flex-col h-full overflow-hidden">
         {/* Toast */}
         {toast && (
@@ -458,38 +485,7 @@ export function McpClient() {
           </div>
         )}
 
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border px-3 lg:px-6 py-2 lg:py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-              <Plug size={18} className="text-primary" />
-            </div>
-            <div>
-              <h1 className="text-base lg:text-lg font-semibold">MCP 服务器</h1>
-              <p className="text-[10px] lg:text-xs text-muted-foreground">{t("mcp.serviceManagement") || "Model Context Protocol service management"}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            {/* Stats badges */}
-            <div className="hidden md:flex items-center gap-2 mr-4">
-              <span className="flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-1 text-xs text-green-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-green-400" />{stats.connected} {t("mcp.connectedBadge") || "Connected"}
-              </span>
-              <span className="flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-                <Wrench size={10} />{stats.total_tools} {t("mcp.tools") || "Tools"}
-              </span>
-            </div>
-            <button onClick={() => { fetchServers(); fetchStats(); }}
-              className="rounded-lg border border-border px-3 py-2 text-xs lg:text-sm hover:bg-accent transition-colors">
-              <RefreshCw size={14} />
-            </button>
-            <button onClick={() => setShowAdd(!showAdd)}
-              className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs lg:text-sm text-primary-foreground hover:bg-primary/90 transition-colors">
-              <Plus size={14} /> {t("mcp.addServer") || "Add Server"}
-            </button>
-          </div>
-        </div>
-
+        {/* Header 归位：自造 h1+图标块+徽标+按钮迁 MainHeader banner 槽（下方仅保留内容） */}
         <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-2 lg:py-4 space-y-4">
           {/* Search */}
           <div className="relative">
