@@ -1,0 +1,43 @@
+{
+  "agent": "opencode",
+  "opens": 3,
+  "tests": [
+    {
+      "name": "① 发消息不等回复切走",
+      "status": "pass",
+      "detail": "sessionId=ses_e04a8eb3dffeyjAgcUGblTT2DA nonce=钉开18148",
+      "evidence": {}
+    },
+    {
+      "name": "打开#1 观察30s 零生成",
+      "status": "fail",
+      "detail": "session/load=ok，生成类帧=4 ['user_message_chunk', 'agent_thought_chunk', 'agent_message_chunk', 'available_commands_update']",
+      "evidence": {}
+    },
+    {
+      "name": "打开#2 观察30s 零生成",
+      "status": "fail",
+      "detail": "session/load=ok，生成类帧=4 ['user_message_chunk', 'agent_thought_chunk', 'agent_message_chunk', 'available_commands_update']",
+      "evidence": {}
+    },
+    {
+      "name": "打开#3 观察30s 零生成",
+      "status": "fail",
+      "detail": "session/load=ok，生成类帧=4 ['user_message_chunk', 'agent_thought_chunk', 'agent_message_chunk', 'available_commands_update']",
+      "evidence": {}
+    },
+    {
+      "name": "④ 回复恰1（历史=历史）",
+      "status": "pass",
+      "detail": "user行=1 assistant真回复行=1（重复回复=2+）",
+      "evidence": {
+        "assistant_lens": [
+          145
+        ],
+        "msg_count": 2
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 3
+}

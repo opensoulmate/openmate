@@ -1,0 +1,49 @@
+{
+  "agent": "opencode",
+  "opens": 3,
+  "tests": [
+    {
+      "name": "① 发消息不等回复切走",
+      "status": "pass",
+      "detail": "sessionId=ses_e049970b6ffejpj6sg3uz6wM0I nonce=钉开19162",
+      "evidence": {}
+    },
+    {
+      "name": "打开#1 观察30s 零生成",
+      "status": "pass",
+      "detail": "session/load=ok，生成类帧=0 []",
+      "evidence": {}
+    },
+    {
+      "name": "打开#2 观察30s 零生成",
+      "status": "pass",
+      "detail": "session/load=ok，生成类帧=0 []",
+      "evidence": {}
+    },
+    {
+      "name": "打开#3 观察30s 零生成",
+      "status": "pass",
+      "detail": "session/load=ok，生成类帧=0 []",
+      "evidence": {}
+    },
+    {
+      "name": "④ 回复恰1（历史=历史）",
+      "status": "pass",
+      "detail": "user行=1 assistant真回复行=1（重复回复=2+）",
+      "evidence": {
+        "assistant_lens": [
+          163
+        ],
+        "msg_count": 2
+      }
+    },
+    {
+      "name": "⑥ 中途回合重开续流+恰1",
+      "status": "fail",
+      "detail": "重连后续流chunk=0（活流被误杀=0），assistant行=1",
+      "evidence": {}
+    }
+  ],
+  "finished": true,
+  "bad": 1
+}

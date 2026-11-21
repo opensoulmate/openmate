@@ -1,0 +1,17 @@
+{
+  "tests": [
+    {
+      "name": "① 发消息不等回复切走",
+      "status": "pass",
+      "detail": "sessionId=ses_e049c156fffexPIM340MfvSw24 nonce=钉开18989",
+      "evidence": {}
+    },
+    {
+      "name": "打开#1 观察30s 零生成",
+      "status": "pass",
+      "detail": "session/load=ok，生成类帧=0 []",
+      "evidence": {}
+    }
+  ],
+  "finished": false
+}

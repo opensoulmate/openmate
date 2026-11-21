@@ -1,0 +1,41 @@
+{
+  "agent": "qwen",
+  "opens": 2,
+  "tests": [
+    {
+      "name": "① 发消息不等回复切走",
+      "status": "pass",
+      "detail": "sessionId=qwen-0f9321987bb8 nonce=钉开19727",
+      "evidence": {}
+    },
+    {
+      "name": "打开#1 观察30s 零生成",
+      "status": "pass",
+      "detail": "session/load=err，生成类帧=0 []",
+      "evidence": {}
+    },
+    {
+      "name": "打开#2 观察30s 零生成",
+      "status": "pass",
+      "detail": "session/load=err，生成类帧=0 []",
+      "evidence": {}
+    },
+    {
+      "name": "④ 回复恰1（历史=历史）",
+      "status": "fail",
+      "detail": "user行=1 assistant真回复行=0（重复回复=2+）",
+      "evidence": {
+        "assistant_lens": [],
+        "msg_count": 1
+      }
+    },
+    {
+      "name": "⑥ 中途回合重开续流+恰1",
+      "status": "fail",
+      "detail": "重连后续流chunk=0（活流被误杀=0），assistant行=0",
+      "evidence": {}
+    }
+  ],
+  "finished": true,
+  "bad": 2
+}
