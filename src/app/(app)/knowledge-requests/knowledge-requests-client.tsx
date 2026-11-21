@@ -95,7 +95,8 @@ export function KnowledgeRequestsClient() {
         filter={(r: KbRequest, q: string) =>
           r.kb_name.toLowerCase().includes(q) || (r.kb_description || '').toLowerCase().includes(q)
         }
-        placeholder={t('common.search', '搜索...')}
+        addItems={[{ key: 'new-request', label: t('knowledgeRequests.newRequest', '新建请求'), icon: <Send className="w-4 h-4" />, onClick: () => setShowCreate(true) }]}
+        placeholder={t('knowledgeRequests.search', '搜索请求...')}
         renderItem={(r: KbRequest) => (
           <button
             key={r.id}
@@ -165,9 +166,6 @@ export function KnowledgeRequestsClient() {
         headerActions={
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground truncate hidden lg:inline">{t('knowledgeRequests.description', 'Request new knowledge bases or review pending requests')}</span>
-            <button onClick={() => setShowCreate(!showCreate)} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 flex items-center gap-2 text-xs">
-              <Send className="w-4 h-4" /> {t('knowledgeRequests.newRequest', 'New Request')}
-            </button>
           </div>
         }
       >
