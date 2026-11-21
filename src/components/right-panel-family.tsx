@@ -4,6 +4,7 @@
 // 四面板同簇互斥、全部右列内切换（PanelShell 同壳同款标题行，不做浮层不挪位）。
 // preview 态=文件/网页预览流专用（非按钮簇，预览按钮直达）——零删减边界。
 import { Bookmark, FolderOpen, ListChecks, Settings, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { BoardPanel, WorkspacePanel } from '@opensoulmate/openface';
 import { useAppStore, type ChatCheckpoint } from '@/stores/app-store';
 import { useAIGroupsStore } from '@/stores/ai-groups-store';
@@ -14,6 +15,7 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 
 /** 检查点列表内容（原聊天窗 renderCheckpointList 本体迁右列，内容照旧） */
 function CheckpointList() {
+  const { t } = useTranslation();
   const checkpoints = useAppStore((s) => s.chatCheckpoints);
   const rollbackChatCheckpoint = useAppStore((s) => s.rollbackChatCheckpoint);
   return (
@@ -21,8 +23,8 @@ function CheckpointList() {
       {checkpoints.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
           <Bookmark className="w-8 h-8 mb-2 opacity-40" />
-          <p className="text-xs">暂无保存的检查点</p>
-          <p className="text-[10px] text-muted-foreground mt-1">点击任意 agent 消息上的书签图标保存检查点</p>
+          <p className="text-xs">{t("chat.noCheckpoints", "No checkpoints saved")}</p>
+          <p className="text-[10px] text-muted-foreground mt-1">{t("chat.checkpointHint", "Click the bookmark icon on any agent message to save a checkpoint")}</p>
         </div>
       ) : (
         checkpoints.map((cp: ChatCheckpoint) => (
@@ -35,7 +37,7 @@ function CheckpointList() {
               onClick={() => rollbackChatCheckpoint(cp.id)}
               className="shrink-0 ml-2 px-2.5 py-1.5 rounded-md text-xs text-primary hover:bg-primary/10 transition-colors"
             >
-              回滚
+              {t("chat.rollback", "Rollback")}
             </button>
           </div>
         ))
