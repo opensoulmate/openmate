@@ -139,9 +139,12 @@ async function fetchFileDataUrl(filePath: string, mimeType?: string): Promise<st
 
 
 export function extractViewData(messages: ViewMsg[]): ViewData {
-  // 从消息收集全部文件附件（文件视图）
+  // 从消息收集全部文件附件（文件视图）——合并去重线性化（2026-11-21 根修 O(N×M)）：
+  // 修前 files.some()/links.some() 逐条线性查重 + 4× .includes 分类扫描 = 历史越大越肉
+  // （链接/附件数 L 时去重 O(L²)）。现 Set 查重 + 单次分类扫描，全程 O(N+L)。
   const fileAttachments = (() => {
     const files: { name: string; filePath?: string; mimeType?: string; data?: string; messageId: string; role: 'user' | 'agent'; timestamp: Date | null }[] = [];
+    const seenFilePaths = new Set<string>();
     for (const msg of messages) {
       // Extract file/image parts
       for (const p of (msg.parts || [])) {
@@ -164,7 +167,8 @@ export function extractViewData(messages: ViewMsg[]): ViewData {
             const fileName = filePath.split('/').pop() || filePath;
             const ext = fileName.split('.').pop()?.toLowerCase() || '';
             const mimeType = ext === 'html' || ext === 'htm' ? 'text/html' : ext === 'md' ? 'text/markdown' : ext === 'json' ? 'application/json' : 'text/plain';
-            if (!files.some(f => f.filePath === filePath)) {
+            if (!seenFilePaths.has(filePath)) {
+              seenFilePaths.add(filePath);
               files.push({ name: fileName, filePath, mimeType, data: undefined, messageId: msg.id, role: msg.role, timestamp: msg.timestamp });
             }
           }
@@ -174,34 +178,34 @@ export function extractViewData(messages: ViewMsg[]): ViewData {
     return files;
   })();
 
-  // 分类视图数据：图片、视频、音频
-  const imageAttachments = (() => fileAttachments.filter(f =>
-    f.mimeType?.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg|bmp|ico)$/i.test(f.name)
-  ))();
+  // 分类视图数据：图片、视频、音频、文档、其他——单次扫描（修前 4× .includes = O(F²)）。
+  // 语义与修前逐条等价：image/video/audio 独立判定；doc=三者皆非且命中文档规则；
+  // other=四类皆不中。
+  const imageAttachments: typeof fileAttachments = [];
+  const videoAttachments: typeof fileAttachments = [];
+  const audioAttachments: typeof fileAttachments = [];
+  const docAttachments: typeof fileAttachments = [];
+  const otherAttachments: typeof fileAttachments = [];
+  for (const f of fileAttachments) {
+    const isImage = !!f.mimeType?.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg|bmp|ico)$/i.test(f.name);
+    const isVideo = !!f.mimeType?.startsWith('video/') || /\.(mp4|avi|mov|wmv|flv|mkv|webm)$/i.test(f.name);
+    const isAudio = !!f.mimeType?.startsWith('audio/') || /\.(mp3|wav|ogg|flac|aac|m4a|wma)$/i.test(f.name);
+    if (isImage) imageAttachments.push(f);
+    if (isVideo) videoAttachments.push(f);
+    if (isAudio) audioAttachments.push(f);
+    if (!isImage && !isVideo && !isAudio) {
+      // 文档类（用户规格）：pdf,docx,xlsx,pptx,md,txt — 代码类/其他全部归"其他"兜底
+      const isDoc = /pdf|msword|excel|powerpoint|officedocument|opendocument|text\/plain|markdown/.test(f.mimeType || '')
+        || /\.(pdf|docx?|xlsx?|pptx?|md|txt)$/i.test(f.name);
+      if (isDoc) docAttachments.push(f);
+      else otherAttachments.push(f);
+    }
+  }
 
-  const videoAttachments = (() => fileAttachments.filter(f =>
-    f.mimeType?.startsWith('video/') || /\.(mp4|avi|mov|wmv|flv|mkv|webm)$/i.test(f.name)
-  ))();
-
-  const audioAttachments = (() => fileAttachments.filter(f =>
-    f.mimeType?.startsWith('audio/') || /\.(mp3|wav|ogg|flac|aac|m4a|wma)$/i.test(f.name)
-  ))();
-
-  // 文档类（用户规格）：pdf,docx,xlsx,pptx,md,txt — 代码类/其他全部归"其他"兜底
-  const docAttachments = (() => fileAttachments.filter(f => {
-    if (imageAttachments.includes(f) || videoAttachments.includes(f) || audioAttachments.includes(f)) return false;
-    return /pdf|msword|excel|powerpoint|officedocument|opendocument|text\/plain|markdown/.test(f.mimeType || '')
-      || /\.(pdf|docx?|xlsx?|pptx?|md|txt)$/i.test(f.name);
-  }))();
-
-  // 其他类：排除图片/视频/音频/文档后的剩余（压缩包、二进制、未知类型）
-  const otherAttachments = (() => fileAttachments.filter(f =>
-    !imageAttachments.includes(f) && !videoAttachments.includes(f) && !audioAttachments.includes(f) && !docAttachments.includes(f)
-  ))();
-
-  // 链接提取：从消息文本中提取URL
+  // 链接提取：从消息文本中提取URL（Set 查重，修前 links.some 逐条查=O(L²)）
   const linkItems = (() => {
     const links: { url: string; title?: string; messageId: string; role: 'user' | 'agent'; timestamp: Date | null }[] = [];
+    const seenUrls = new Set<string>();
     const urlRegex = /https?:\/\/[^\s<>"')\]]+/g;
     for (const msg of messages) {
       for (const p of (msg.parts || [])) {
@@ -209,7 +213,8 @@ export function extractViewData(messages: ViewMsg[]): ViewData {
           const matches = p.text.matchAll(urlRegex);
           for (const m of matches) {
             const url = m[0].replace(/[.,;:!?]+$/, '');
-            if (!links.some(l => l.url === url)) {
+            if (!seenUrls.has(url)) {
+              seenUrls.add(url);
               // 尝试从URL提取域名作为标题
               let title = '';
               try { title = new URL(url).hostname; } catch { title = url.slice(0, 50); }

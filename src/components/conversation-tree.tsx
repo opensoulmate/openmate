@@ -1,16 +1,14 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 import { MessageSquare, ChevronDown, ChevronRight, Plus, Trash2, Loader2 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SuperAvatar } from "@/components/ui/super-ellipse";
+import { perfMark } from "@/lib/perf-marks";
 
 // ── Types ────────────────────────────────────────────────────────
-
-/** 历史会话归档分组（死 agent 孤儿会话）的伪 agent id——归组诚实：不挂任何活 agent */
-export const HISTORY_GROUP_ID = '__history__';
 
 interface Session {
   id: string;
@@ -56,17 +54,32 @@ export interface AgentInfo {
    * 产品本体分类（概念归位 2026-11-20）：
    * agent=真 agent（会话树只留它）；model-direct/model-runner/…=非 agent——
    * 裸模型聊天入口不进会话树（撤入口不删路由）。与 support_tier（可对话实测）正交。缺省=agent。
-   * history=历史会话归档分组（死 agent 孤儿会话，只读可查，不冒名挂任何活 agent）。
    */
   kind?: string;
 }
 
 // ── Unread badge ─────────────────────────────────────────────────
 
-function UnreadBadge({ count }: { count: number }) {
+function UnreadBadge({ count, onClick }: { count: number; onClick?: (e: MouseEvent) => void }) {
   if (count <= 0) return null;
+  const cls = "inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none shrink-0";
+  // 未读徽标直达（2026-11-21 用户报障根修）：badge 可点击=跳到对应未读消息（用户令②）
+  if (onClick) {
+    return (
+      <span
+        role="button"
+        tabIndex={0}
+        title="跳到未读消息"
+        onClick={onClick}
+        onKeyDown={(e) => { if (e.key === 'Enter') onClick(e as unknown as MouseEvent); }}
+        className={cls + " cursor-pointer hover:opacity-80"}
+      >
+        {count > 99 ? '99+' : count}
+      </span>
+    );
+  }
   return (
-    <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none shrink-0">
+    <span className={cls}>
       {count > 99 ? '99+' : count}
     </span>
   );
@@ -83,6 +96,8 @@ interface ConversationTreeProps {
   onSelectSession: (session: Session, agent: AgentInfo) => void;
   onNewSession?: (agentId: string) => void;
   onDeleteSession?: (sessionId: string) => void;
+  /** 未读徽标直达（2026-11-21）：badge 点击=定位到该会话第一条未读消息 */
+  onUnreadJump?: (session: Session, agent: AgentInfo, count: number) => void;
   /** Optional search query — filters agents/sessions when non-empty */
   search?: string;
   /** Optional class for the root container */
@@ -100,6 +115,7 @@ export function ConversationTree({
   onSelectSession,
   onNewSession,
   onDeleteSession,
+  onUnreadJump,
   search,
   className,
 }: ConversationTreeProps) {
@@ -148,9 +164,15 @@ export function ConversationTree({
   // 不进列表；acp 路由代码保留（路由在、入口无，不删能力）。Ollama 归位监控页
   // "模型运行器"状态块。会话树=真 agent（含 DeepSeek Harness），一个不少。
   const agentEntries = displayAgents.filter(a => (a.kind || 'agent') === 'agent');
-  // 历史会话归档分组（死 agent 孤儿会话）：独立沉底展示，样式与现有分组一致，
-  // 标题一条不改、内容一条不删不改，只读可查
-  const historyEntry = displayAgents.find(a => a.kind === 'history');
+
+  // 三段 mark 之「树可见」（2026-11-21 可观测性铁律，内容级）：首次渲染出非空 agent 行即打点
+  const treeMarkedRef = useRef(false);
+  useEffect(() => {
+    if (!treeMarkedRef.current && agentEntries.length > 0) {
+      treeMarkedRef.current = true;
+      perfMark('tree-visible');
+    }
+  }, [agentEntries.length]);
 
   const renderAgentBlock = (agent: AgentInfo) => (
           <div key={agent.id}>
@@ -175,13 +197,18 @@ export function ConversationTree({
               {(() => {
                 const agentUnread = agent.sessions.reduce((s, session) => s + getUnread(session), 0);
                 return agentUnread > 0 ? (
-                  <UnreadBadge count={agentUnread} />
+                  <UnreadBadge count={agentUnread} onClick={(e) => {
+                    e.stopPropagation();
+                    // 未读徽标直达：跳到该 agent 第一条未读会话的第一条未读消息
+                    const target = sortSessions(agent.sessions).find(s => getUnread(s) > 0);
+                    if (target) onUnreadJump?.(target, agent, getUnread(target));
+                  }} />
                 ) : (
                   <span className="text-[10px] text-muted-foreground shrink-0">{agent.sessions.length}</span>
                 );
               })()}
-              {/* 缺凭据=禁新建会话（不进新建）：不渲染 + 按钮；历史归档分组同理（只读，零新建） */}
-              {!agent.needsCredentials && agent.kind !== 'history' && (
+              {/* 缺凭据=禁新建会话（不进新建）：不渲染 + 按钮 */}
+              {!agent.needsCredentials && (
                 <button
                   onClick={(e) => { e.stopPropagation(); onNewSession?.(agent.id); }}
                   className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-all shrink-0"
@@ -206,7 +233,11 @@ export function ConversationTree({
                     {(() => {
                       const groupUnread = group.sessions.reduce((s, session) => s + getUnread(session), 0);
                       return groupUnread > 0 ? (
-                        <span className="ml-auto"><UnreadBadge count={groupUnread} /></span>
+                        <span className="ml-auto"><UnreadBadge count={groupUnread} onClick={(e) => {
+                          e.stopPropagation();
+                          const target = sortSessions(group.sessions).find(s => getUnread(s) > 0);
+                          if (target) onUnreadJump?.(target, agent, getUnread(target));
+                        }} /></span>
                       ) : (
                         <span className="text-[10px] text-muted-foreground ml-auto">{group.sessions.length}</span>
                       );
@@ -227,7 +258,7 @@ export function ConversationTree({
                         <div className="flex items-center gap-1.5">
                           <MessageSquare className={cn("w-3 h-3 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
                           <span className={cn("text-xs truncate flex-1", unread > 0 ? "font-bold" : "", isActive && "text-primary")}>{session.name || session.title || "未命名"}</span>
-                          <UnreadBadge count={unread} />
+                          <UnreadBadge count={unread} onClick={(e) => { e.stopPropagation(); onUnreadJump?.(session, agent, unread); }} />
                           {onDeleteSession && (
                             <button
                               onClick={(e) => { e.stopPropagation(); onDeleteSession(session.id); }}
@@ -269,7 +300,7 @@ export function ConversationTree({
                     <div className="flex items-center gap-1.5">
                       <MessageSquare className={cn("w-3 h-3 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
                       <span className={cn("text-xs truncate flex-1", unread > 0 ? "font-bold" : "", isActive && "text-primary")}>{session.name || session.title || "未命名"}</span>
-                      <UnreadBadge count={unread} />
+                      <UnreadBadge count={unread} onClick={(e) => { e.stopPropagation(); onUnreadJump?.(session, agent, unread); }} />
                       {onDeleteSession && (
                         <button
                           onClick={(e) => { e.stopPropagation(); onDeleteSession(session.id); }}
@@ -321,8 +352,6 @@ export function ConversationTree({
         <>
           {/* 真 agent（会话树只有真 agent；裸模型入口已撤） */}
           {agentEntries.map(renderAgentBlock)}
-          {/* 历史会话归档区（沉底）：死 agent 孤儿会话独立成组，不冒名挂活 agent */}
-          {historyEntry && renderAgentBlock(historyEntry)}
         </>
       )}
     </div>

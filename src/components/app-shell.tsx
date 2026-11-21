@@ -43,7 +43,7 @@ import {
   SidebarRail,
   SidebarInset,
 } from "@/components/ui/sidebar";
-import { ConversationTree, HISTORY_GROUP_ID, type AgentInfo } from "@/components/conversation-tree";
+import { ConversationTree, type AgentInfo } from "@/components/conversation-tree";
 import { LeftPanel } from "@/components/left-panel";
 import { SwipeablePanels, getPanelIndex } from "@/components/swipeable-panels";
 import { useIsMobile, useMediaQuery } from "@/hooks/use-mobile";
@@ -316,7 +316,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // deepseek（已下架改名 deepseek-ollama）的存量会话键 'deepseek' 是死 agent 身份——绝不
     // 借目录映射/名字前缀冒名挂到 DeepSeek Harness 名下（用户判死）。故目录映射仅限 3 个
     // 历史目录 id（claude/pi-agent/open-interpreter），其余未注册键=死 agent=孤儿会话，
-    // 独立"历史会话"归档区（标题不改、内容不删不改，只读可查）。
+    // 不进侧栏（用户令 2026-11-21：侧栏=纯 Agent 列表，禁一切自造分组/归档区；数据一条
+    // 不删不改，原地保留）。
     const LEGACY_DIR_IDS = new Set(['claude', 'pi-agent', 'open-interpreter']);
     const canon = (k: string): string => {
       if (registeredIds.has(k) || !LEGACY_DIR_IDS.has(k)) return k;
@@ -326,7 +327,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     // 3. Group sessions by agent (check session tags first, then fallback to platform)
     const agentSessionMap: Record<string, Session[]> = {};
-    const historySessions: Session[] = []; // 孤儿（死 agent）→ 历史会话归档区
     for (const s of sessions) {
       if (!s.platform && s.source) s.platform = s.source;
       const src = s.platform || s.source || '';
@@ -337,17 +337,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const rawKey = agentTag ? agentTag.replace('agent:', '') : (HERMES_SOURCES.has(src) ? 'hermes' : (s.platform || src || 'unknown'));
       const agentKey = canon(rawKey);
       // 孤儿判定（零默认零顶替）：会话自己的身份键认不出注册表里的活 agent=死 agent 孤儿，
-      // 不挂任何活 agent 名下（目录映射/名字前缀=冒名，一律禁止）。SKIP 类（tool/subagent/
+      // 不挂任何活 agent 名下（目录映射/名字前缀=冒名，一律禁止），也不进侧栏（用户令
+      // 2026-11-21：侧栏=纯 Agent 列表）。SKIP 类（tool/subagent/
       // unknown）保持原行为不进树；注册表拉取失败时不误判（孤儿判定以注册表为准为前提）。
       if (registryOk && !SKIP_AGENT_IDS.has(agentKey) && !registeredIds.has(agentKey)) {
-        historySessions.push(s);
         continue;
       }
       if (!agentSessionMap[agentKey]) agentSessionMap[agentKey] = [];
       agentSessionMap[agentKey].push(s);
     }
 
-    console.log('[app-shell-debug] agentSessionMap keys:', Object.keys(agentSessionMap), 'history (orphan) sessions:', historySessions.length, 'cron sessions filtered:', sessions.filter(s => (s.platform || s.source) === 'cron').length);
+    console.log('[app-shell-debug] agentSessionMap keys:', Object.keys(agentSessionMap), 'cron sessions filtered:', sessions.filter(s => (s.platform || s.source) === 'cron').length);
 
     // 4. Build source groups
     const buildSourceGroups = (agentSessions: Session[], agentId: string): SourceGroup[] | undefined => {
@@ -429,24 +429,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       });
     }
 
-    // 历史会话归档分组（2026-11-21 归组必须诚实）：死 agent 孤儿会话独立成组沉底——
-    // 恢复令=标题不改、内容一条不删不改；只读可查（点开走只读通道，不建 agent 连接）。
-    if (historySessions.length > 0) {
-      agentMap.set(HISTORY_GROUP_ID, {
-        id: HISTORY_GROUP_ID, name: t('sidebar.historyGroup', '历史会话'), icon: '📜',
-        description: t('sidebar.historyGroupHint', '已下架 Agent 的历史会话（只读归档）'),
-        installed: true, available: true,
-        sessions: historySessions, expanded: false, sourceGroups: undefined,
-        kind: 'history',
-      });
-    }
+    // （用户令 2026-11-21 拆除：「历史会话」归档分组=未授权结构，整组删除。死 agent
+    // 孤儿会话不进侧栏；数据一条不删不改，原地保留。侧栏=纯 Agent 列表。）
 
     const agentList = Array.from(agentMap.values());
     agentList.sort((a, b) => {
       if (a.id === 'soulmate') return -1;
       if (b.id === 'soulmate') return 1;
-      if (a.id === HISTORY_GROUP_ID) return 1; // 历史会话归档区固定沉底
-      if (b.id === HISTORY_GROUP_ID) return -1;
       return b.sessions.length - a.sessions.length;
     });
 
@@ -543,9 +532,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setSidebarAgents((prev: AgentInfo[]) => prev.map(a =>
       a.id === agentId ? { ...a, expanded: !a.expanded } : a
     ));
-    // 点击 agent 标题时，同时设置 activeAgentId（让 selectedAgentRef 更新）
-    useAppStore.getState().setActiveSession(null, agentId === 'soulmate' ? null : agentId, {});
-  }, []);
+    // 回来落点根修（2026-11-21 用户报障「切走再回来没回复只有未读」）：点 agent 行=
+    // 回到该 agent 最近会话（lastSessionByAgent 恢复+树定位），刚聊的回复立刻可见。
+    // 修前 setActiveSession(null,…) 清空 activeSessionId——切走再点回来必落空白页。
+    const st = useAppStore.getState();
+    const lastId = st.lastSessionByAgent[agentId] || (agentId === 'soulmate' ? st.lastSessionByAgent['soulmate'] : undefined);
+    const agent = st.sidebarAgents.find((a: AgentInfo) => a.id === agentId);
+    const last = lastId ? agent?.sessions.find((s: Session) => s.id === lastId) : undefined;
+    if (agent && last) {
+      clearSessionUnread(last.id);
+      st.setActiveSession(last.id, agentId === 'soulmate' ? null : agentId, {
+        agentIcon: agent.icon,
+        agentName: agent.name,
+        agentDescription: agent.description || '',
+        sessionName: last.name || last.title || '',
+      });
+      if (typeof window !== 'undefined' && window.location.pathname !== '/chat') {
+        router.push('/chat');
+      }
+      return;
+    }
+    // 无最近会话：只设 agentId，绝不清空当前会话（activeSessionId 保持）
+    st.setActiveAgentId(agentId === 'soulmate' ? null : agentId);
+  }, [setSidebarAgents, clearSessionUnread, router]);
 
   // Toggle source group expand
   const toggleSourceGroup = useCallback((agentId: string, source: string) => {
@@ -559,7 +568,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ));
   }, []);
 
-  // Fetch event count
+  // Fetch event count（首拉延后=统计数字后补：不与会话树/消息加载抢启动路径）
   useVisibilityPoll(() => {
     const apiBase = getApiBaseUrl();
     if (!apiBase) return;
@@ -569,7 +578,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         if (data?.total_events && data.total_events > 0) setEventCount(Math.min(data.total_events, 99));
       })
       .catch(() => {});
-  }, 30000, []);
+  }, 30000, [], 2500);
 
   const userId = getUserName() || getUserId() || "用户";
 
@@ -693,6 +702,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           onToggleAgent={toggleAgent}
                           onToggleSourceGroup={toggleSourceGroup}
                           onSelectSession={(session, agent) => {
+                            clearSessionUnread(session.id);
+                            setActiveSession(session.id, agent.id, {
+                              agentIcon: agent.icon,
+                              agentName: agent.name,
+                              agentDescription: agent.description || '',
+                              sessionName: session.name || session.title || '',
+                            });
+                            router.push('/chat');
+                          }}
+                          onUnreadJump={(session, agent, count) => {
+                            // 未读徽标直达（2026-11-21 用户报障根修）：跳到该会话第一条未读消息
+                            useAppStore.getState().setPendingUnreadJump({ sessionId: session.id, count });
                             clearSessionUnread(session.id);
                             setActiveSession(session.id, agent.id, {
                               agentIcon: agent.icon,

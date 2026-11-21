@@ -269,6 +269,11 @@ interface AppState {
   setActiveSession: (sessionId: string | null, agentId: string | null, meta?: { agentIcon?: string; agentName?: string; agentDescription?: string; sessionName?: string; _isNewSessionFlow?: boolean }) => void;
   // 只设置 activeAgentId，不影响 activeSessionId（用于 toggleAgent 展开/折叠侧边栏）
   setActiveAgentId: (agentId: string | null) => void;
+  // 回来落点（2026-11-21 用户报障根修）：每 agent 最近会话——切走再点 agent 行回到原会话
+  lastSessionByAgent: Record<string, string>;
+  // 未读徽标直达（2026-11-21 用户报障根修）：badge 点击=跳到该会话第一条未读消息
+  pendingUnreadJump: { sessionId: string; count: number } | null;
+  setPendingUnreadJump: (j: { sessionId: string; count: number } | null) => void;
 
   // Session details (shared between chat and right panel workspace)
   sessionDetails: {
@@ -445,7 +450,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   activeSessionName: null,
   _isNewSessionFlow: false,
   setActiveSession: (sessionId, agentId, meta) =>
-    set({
+    set((state) => ({
       activeSessionId: sessionId,
       activeAgentId: agentId,
       activeAgentIcon: meta?.agentIcon ?? null,
@@ -453,10 +458,15 @@ export const useAppStore = create<AppState>((set, get) => ({
       activeAgentDescription: meta?.agentDescription ?? null,
       activeSessionName: meta?.sessionName ?? null,
       ...(meta?._isNewSessionFlow !== undefined && { _isNewSessionFlow: meta._isNewSessionFlow }),
-    }),
+      // 回来落点：记录每 agent 最近会话（点 agent 行恢复用）
+      ...(sessionId ? { lastSessionByAgent: { ...state.lastSessionByAgent, [agentId || 'soulmate']: sessionId } } : {}),
+    })),
   // 只设置 activeAgentId，不触碰 activeSessionId（toggleAgent 专用）
   setActiveAgentId: (agentId) =>
     set({ activeAgentId: agentId }),
+  lastSessionByAgent: {},
+  pendingUnreadJump: null,
+  setPendingUnreadJump: (j) => set({ pendingUnreadJump: j }),
 
   // Session details
   sessionDetails: null,

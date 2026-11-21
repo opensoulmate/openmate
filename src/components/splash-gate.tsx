@@ -5,10 +5,16 @@
 // 视觉语言与 desktop/splash.html 同源：深底（#0b0f14）+ 青色（--cyan / --cyan-hi）。
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getApiBaseUrl } from '@/lib/api-client';
+import { perfMark } from '@/lib/perf-marks';
 
 type Phase = 'boot' | 'fail' | 'done';
 
 const STAGES = ['正在唤醒 OpenMate', '正在连接服务器', '正在同步工作区'];
+// 渐进门（2026-11-21 根修「splash 门波动大：热1.35s/冷8s+」）：放行只等自身启动动画的
+// 固定预算，不再等 /api/health 收尾——健康探测与页面数据加载本就并行，让 splash 确认
+// 「统计数字」再放行=串行等待。口径=先放行再补统计：到点必放行；健康探测后台继续，
+// 真失败仍走既有失败屏（明确提示铁律不变），8s 悬挂 abort 兜底也不变。
+const RELEASE_BUDGET_MS = 700;
 
 export default function SplashGate() {
   const [phase, setPhase] = useState<Phase>('boot');
@@ -27,6 +33,22 @@ export default function SplashGate() {
     // 进度动画：随阶段推进（不等真连接也能看到动效）
     const t1 = setTimeout(() => { setPct(38); setStage(1); }, 220);
     const t2 = setTimeout(() => { setPct(68); setStage(2); }, 520);
+    let released = false;
+    const release = () => {
+      if (released || abortedRef.current) return;
+      released = true;
+      clearTimeout(t1); clearTimeout(t2);
+      setPct(100);
+      setStage(2);
+      setFading(true);
+      setTimeout(() => {
+        if (abortedRef.current) return;
+        perfMark('splash-dismiss');
+        setPhase('done');
+      }, 360);
+    };
+    // 到点必放行（先放行再补统计）；健康探测结果后到只影响失败屏，不再拖慢放行
+    const releaseTimer = setTimeout(release, RELEASE_BUDGET_MS);
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 8000);
@@ -34,14 +56,13 @@ export default function SplashGate() {
       clearTimeout(timer);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       if (abortedRef.current) return;
-      clearTimeout(t1); clearTimeout(t2);
-      setPct(100);
-      setStage(2);
-      setFading(true);
-      setTimeout(() => setPhase('done'), 360);
+      clearTimeout(releaseTimer);
+      release();
     } catch {
       if (abortedRef.current) return;
-      clearTimeout(t1); clearTimeout(t2);
+      clearTimeout(t1); clearTimeout(t2); clearTimeout(releaseTimer);
+      // 连不上=明确提示（铁律）：既有失败屏原样回盖（含已放行后才探到失败的场景）
+      setFading(false);
       setPhase('fail');
     }
   }, []);

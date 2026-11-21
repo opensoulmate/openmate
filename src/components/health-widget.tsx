@@ -69,8 +69,8 @@ export function HealthWidget() {
     }
   }, [apiBase]);
 
-  // Poll health every 60s, pause when tab hidden
-  useVisibilityPoll(checkHealth, 60000, [apiBase]);
+  // Poll health every 60s, pause when tab hidden（首拉延后=统计数字后补，不抢启动路径）
+  useVisibilityPoll(checkHealth, 60000, [apiBase], 2500);
 
   // Close on outside click
   useEffect(() => {

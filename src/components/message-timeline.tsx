@@ -69,8 +69,14 @@ export function useTimelineActiveIndex(
     const top = el.getBoundingClientRect().top;
     let last = -1;
     let first = -1;
+    // 单次收集节点再对刻度（2026-11-21）：修前每刻度一次 querySelector=滚动事件
+    // O(N) 次 DOM 查询，大会话滚动肉；现一次 querySelectorAll 建索引 O(N)。
+    const nodeById = new Map<string, HTMLElement>();
+    for (const n of el.querySelectorAll<HTMLElement>('[id^="msg-"]')) {
+      nodeById.set(n.id.slice('msg-'.length), n);
+    }
     for (let i = 0; i < entries.length; i++) {
-      const node = el.querySelector<HTMLElement>(`[id="msg-${entries[i].id}"]`);
+      const node = nodeById.get(entries[i].id);
       if (!node) continue;
       if (first === -1) first = i;
       if (node.getBoundingClientRect().top - top <= 8) last = i;

@@ -20,13 +20,20 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { useTranslation } from 'react-i18next';
 import { MessageTimelineRail, deriveTimelineEntries, useTimelineActiveIndex, type TimelineMessage } from '@/components/message-timeline';
 import { SmartPrompt } from '@/components/smart-prompt';
-import { HISTORY_GROUP_ID } from '@/components/conversation-tree';
 import { AcpApprovalModal, type AcpApprovalRequest } from '@/components/acp-approval-modal';
 import { NetworkWaitBanner } from '@/components/network-wait-banner';
 import { buildUserMessage } from './user-message';
+import { perfMark } from '@/lib/perf-marks';
+import { firstUnreadIndex } from '@/lib/unread-jump';
+import { bumpHistoryEpoch, useProgressiveRenderStart, getHistoryEpoch } from './progressive-render';
 
 const getApiUrl = () => getApiBaseUrl();
 const getWsUrl = () => getApiUrl().replace('http', 'ws');
+
+// loadHistory 在途合并（2026-11-21 根修）：深链恢复与 activeSessionId 效应两条路径会
+// 在同一时刻各拉一次 messages+draft（实测 2×messages+3×draft 并发、2×全量解析+渲染，
+// 第二份响应被主线程渲染卡住 2.6s 才返回）。同会话在途期间的重复加载合并到同一次。
+const historyInflight = new Map<string, Promise<void>>();
 
 // 二进制安全文件获取：优先走 ACP Proxy(8092) 的 /api/file 直出字节流（MEDIA 卡片同款）。
 // 修复：8090 /api/file 返回 JSON 文本（二进制被按文本解码再编码），导致 docx/xlsx/pdf/图片下载损坏。
@@ -172,14 +179,25 @@ const SOURCE_META: Record<string, { labelKey: string; icon: string }> = {
 };
 
 // Parse file changes from AI response content
+// 快路径+去重线性化（2026-11-21 根修「loadHistory 合并去重 O(N×M)」）：历史加载对每条
+// 消息全量跑两轮正则+逐条 files.find 查重；N 条×每条 M 个文件块=O(N×M²) 级。现：
+// ①无 diff/代码块标记的消息直接 []（绝大多数普通消息零正则）②代码块文件名查重走 Set。
 function parseFileChanges(content: string): FileChange[] {
   const files: FileChange[] = [];
+  if (!content) return files;
+  // 快路径：两类解析入口都要求特征标记，缺任一对应入口就跳过该正则
+  const hasDiff = content.includes('---') || content.includes('***');
+  const hasCodeBlock = content.includes('```');
+  if (!hasDiff && !hasCodeBlock) return files;
+  const seenPaths = new Set<string>();
   // Match patterns like: --- a/file.ts +++ b/file.ts or *** file.ts
   const fileRegex = /(?:---\s+a\/(.+?)\s*\n\+\+\+\s+b\/(.+?)|(\*\*\*\s+.+?))\s*\n([\s\S]*?)(?=---\s+a\/|\*\*\*|$)/g;
   let match;
-  while ((match = fileRegex.exec(content)) !== null) {
-    const path = match[1] || match[3]?.replace(/^\*\*\*\s+/, '') || 'unknown';
-    const diff = match[4] || '';
+  if (hasDiff) {
+    while ((match = fileRegex.exec(content)) !== null) {
+      const path = match[1] || match[3]?.replace(/^\*\*\*\s+/, '') || 'unknown';
+      const diff = match[4] || '';
+      seenPaths.add(path);
     
     // Extract language from file extension
     const ext = path.split('.').pop()?.toLowerCase() || '';
@@ -218,33 +236,36 @@ function parseFileChanges(content: string): FileChange[] {
       status = 'deleted';
     }
 
-    files.push({
-      path,
-      language,
-      original: original.trimEnd(),
-      modified: modified.trimEnd(),
-      status,
-    });
+      files.push({
+        path,
+        language,
+        original: original.trimEnd(),
+        modified: modified.trimEnd(),
+        status,
+      });
+    }
   }
 
   // Also try to parse code blocks with filename comments
-  const codeBlockRegex = /```(\w+)?\s*(?:\/\/\s*(.+?))?\n([\s\S]*?)```/g;
-  while ((match = codeBlockRegex.exec(content)) !== null) {
-    const language = match[1] || 'text';
-    const fileName = match[2]?.trim();
-    const code = match[3]?.trim() || '';
-    
-    if (fileName && code) {
-      // Check if this file is already in the list
-      const existing = files.find(f => f.path === fileName);
-      if (!existing) {
-        files.push({
-          path: fileName,
-          language,
-          original: '',
-          modified: code,
-          status: 'added',
-        });
+  if (hasCodeBlock) {
+    const codeBlockRegex = /```(\w+)?\s*(?:\/\/\s*(.+?))?\n([\s\S]*?)```/g;
+    while ((match = codeBlockRegex.exec(content)) !== null) {
+      const language = match[1] || 'text';
+      const fileName = match[2]?.trim();
+      const code = match[3]?.trim() || '';
+
+      if (fileName && code) {
+        // Check if this file is already in the list（Set 查重：修前 files.find 逐条扫=O(M²)）
+        if (!seenPaths.has(fileName)) {
+          seenPaths.add(fileName);
+          files.push({
+            path: fileName,
+            language,
+            original: '',
+            modified: code,
+            status: 'added',
+          });
+        }
       }
     }
   }
@@ -613,6 +634,22 @@ function useAcpWebSocket(params: {
       // agent 身份保留（禁冒名兜底）：迁移只换 sessionId，绝不清 agent 身份——
       // 传 null 会让重连走 'soulmate' 兜底，把 A 会话接进 B 的大脑（用户判死）。
       useAppStore.getState().setActiveSession(newSessionId, currentSelectedAgentId === 'soulmate' ? null : currentSelectedAgentId, { sessionName: displayName });
+      // 树里立刻可见（2026-11-21 根修「切走时的会话不可见/找不到」）：temp→real 迁移完成
+      // 先乐观上树（refreshSidebar 全量拉取随后对账），用户切走前刚聊的会话已在树里，
+      // 点 agent 行回来能定位到它（lastSessionByAgent 已同步记录）。
+      useAppStore.getState().setSidebarAgents((prev: AgentInfo[]) => prev.map(a => {
+        if (a.id !== (currentSelectedAgentId || 'soulmate')) return a;
+        const sess = { id: newSessionId, name: displayName, platform: 'hermes', unread: 0, updated_at: new Date().toISOString() } as unknown as Session;
+        const exists = a.sessions.some(s => s.id === newSessionId);
+        const sessions = exists
+          ? a.sessions.map(s => s.id === newSessionId ? { ...s, name: displayName } : s)
+          : [...a.sessions, sess];
+        const sourceGroups = a.sourceGroups?.map(g => {
+          if (g.source !== 'hermes' || g.sessions.some(s => s.id === newSessionId)) return g;
+          return { ...g, sessions: [...g.sessions, sess] };
+        });
+        return { ...a, sessions, sourceGroups };
+      }));
       // PATCH到后端，完成后再刷新sidebar
       if (autoName) {
         fetch(`${getApiBaseUrl()}/api/sessions/${newSessionId}`, {
@@ -1461,6 +1498,9 @@ export function ChatClient() {
   // B案：老消息无记录时间→降级显示会话创建日期（真实数据）
   const timeFallback = sessionTimeLabel(effectiveSessionId, selectedSession?.created_at) ?? '时间未记录';
   const messages = effectiveSessionId ? (sessionDataMap.get(effectiveSessionId)?.messages || []) : [];
+  // 渐进渲染窗口（2026-11-21 根修「历史大时点开肉」）：先出尾部窗口，旧头部 idle 分片补齐。
+  // 内容级 mark「messages-visible」与窗口首屏一致=用户真正看得见的第一批消息。
+  const renderStart = useProgressiveRenderStart(`${effectiveSessionId || ''}:${getHistoryEpoch()}`, messages.length);
   /* -- 消息历史刻度轨（左=agent 回复，右=用户消息；共用 MessageTimeline） -- */
   const timelineMsgs: TimelineMessage[] = useMemo(() => messages.map((m: Message) => ({
     id: m.id,
@@ -1634,9 +1674,13 @@ export function ChatClient() {
     setDeleteConfirm(null);
   }, [selectedSession]);
 
-  const loadHistory = useCallback(async (sessionId: string) => {
+  const loadHistory = useCallback((sessionId: string) => {
     // 新建的 temp session 不需要加载历史，也不要清空（消息已经在 onSend 里写入了）
     if (sessionId.startsWith('temp-')) return;
+    // 在途合并（2026-11-21 根修双拉）：同会话并发加载合并为一次
+    const inflight = historyInflight.get(sessionId);
+    if (inflight) return inflight;
+    const run = (async () => {
     // 如果本地已有消息（流式写入的），先显示本地数据
     const localMsgs = sessionDataMap.get(sessionId);
     if (localMsgs && localMsgs.messages.length > 0) {
@@ -1667,14 +1711,17 @@ export function ChatClient() {
                 name: a.name as string,
                 mime_type: a.mime_type as string,
               }));
-            // choice 消息在库里存的是 JSON 文本——历史还原必须与流式路径同解，否则切页回来提问卡消失
+            // choice 消息在库里存的是 JSON 文本——历史还原必须与流式路径同解，否则切页回来提问卡消失。
+            // 只对 JSON 形态内容做全量解析（修前每条普通文本都白跑一次 JSON.parse 抛错）
             let choicePart: Message['parts'][number] | null = null;
-            try {
-              const p = JSON.parse(content);
-              if (p && p.type === 'choice' && (p.choices || p.questions)) {
-                choicePart = { type: 'choice', text: p.text, choices: p.choices, questions: p.questions };
-              }
-            } catch { /* 非 JSON=普通文本 */ }
+            if (content.trimStart().startsWith('{')) {
+              try {
+                const p = JSON.parse(content);
+                if (p && p.type === 'choice' && (p.choices || p.questions)) {
+                  choicePart = { type: 'choice', text: p.text, choices: p.choices, questions: p.questions };
+                }
+              } catch { /* 非 JSON=普通文本 */ }
+            }
             return {
               id: (m.id || Date.now()).toString(),
               role: isAgent ? 'agent' : 'user',
@@ -1692,9 +1739,14 @@ export function ChatClient() {
         const localData = sessionDataMap.get(sessionId);
         const streamingHere = !!localData?.loading;
         if (!streamingHere) {
+          // 整表替换=渐进渲染窗口重置 + 首屏消息可见打点（console 可查三段 mark）
+          bumpHistoryEpoch();
           updateSessionMessages(sessionId, () => msgs);
+          if (msgs.length > 0) perfMark('messages-visible');
         } else if (msgs.length >= (localData?.messages.length || 0)) {
+          bumpHistoryEpoch();
           updateSessionMessages(sessionId, () => msgs);
+          if (msgs.length > 0) perfMark('messages-visible');
         }
       } else {
         // 读回失败必须可见（2026-11-20 病灶类全排查）：404=会话未持久化/已删，
@@ -1723,6 +1775,10 @@ export function ChatClient() {
         }]);
       }
     }
+    })();
+    historyInflight.set(sessionId, run);
+    run.finally(() => { historyInflight.delete(sessionId); }).catch(() => {});
+    return run;
     // deps 补 sessionDataMap：原 [] 闭包永远读到首个空 Map——
     // "本地已有消息先显示"从未生效（2026-11-20 全类审计洞⑤陈旧闭包）
   }, [sessionDataMap]);
@@ -1731,6 +1787,22 @@ export function ChatClient() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
     setShowScrollDown(false);
   }, [messages]);
+
+  // 未读徽标直达（2026-11-21 用户报障根修②）：badge 点击后定位到该会话第一条未读消息。
+  // 渐进窗口未补全时目标可能尚未入 DOM——依赖 renderStart 随补全重试；定位成功即清请求。
+  const pendingUnreadJump = useAppStore((s) => s.pendingUnreadJump);
+  useEffect(() => {
+    if (!pendingUnreadJump) return;
+    const { sessionId, count } = pendingUnreadJump;
+    if (sessionId !== effectiveSessionId) return;
+    if (messages.length === 0) return;
+    const target = messages[firstUnreadIndex(messages.length, count)];
+    const el = target ? document.getElementById(`msg-${target.id}`) : null;
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      useAppStore.getState().setPendingUnreadJump(null);
+    }
+  }, [pendingUnreadJump, effectiveSessionId, messages, renderStart]);
 
   // Listen for session selection from global sidebar (via store)
   // activeSessionIdFromStore is already declared above near line 770
@@ -1784,8 +1856,6 @@ export function ChatClient() {
         installed: true,
         sessions: [],
         expanded: false,
-        // 历史归档会话同样只读（不因 fallback 路径漏建连接冒名顶替）
-        kind: activeAgentIdFromStore === HISTORY_GROUP_ID ? 'history' : undefined,
       };
       selectSession(minimalSession, minimalAgent);
     }
@@ -2268,7 +2338,7 @@ export function ChatClient() {
               </div>
             </div>
           )}
-          {messages.map(msg => (
+          {messages.slice(renderStart).map(msg => (
             <MessageBubble key={msg.id} id={`msg-${msg.id}`} role={msg.role} timestamp={msg.timestamp} fallbackTime={timeFallback}
               avatar={msg.role === 'agent' ? resolveAgentAvatar(selectedAgent?.id || selectedAgent?.name, storeAgentIcon) : undefined}
               text={getMessageText(msg)}
