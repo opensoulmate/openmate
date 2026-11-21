@@ -1,12 +1,13 @@
 'use client';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Clock, Play, Pause, Trash2, RefreshCw, Loader2, ChevronRight, ChevronDown, Plus, X, Zap, History, CheckCircle, XCircle, Timer } from 'lucide-react';
+import { Clock, Play, Pause, Trash2, RefreshCw, Loader2, ChevronRight, ChevronDown, Plus, X, Zap, History, CheckCircle, XCircle, Timer, ExternalLink } from 'lucide-react';
 import { getApiBaseUrl } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/navigation';
 import { PageLayout } from '@/components/page-layout';
 import { LeftPanel } from '@/components/left-panel';
+import { RightPanel } from '@opensoulmate/openface';
 import { useAppStore } from '@/stores/app-store';
 import { ClockFace } from './clock-face';
 import { CronCalendar, filterJobsByDate } from './cron-calendar';
@@ -175,8 +176,9 @@ export function CronClient() {
           return (
             <div
               key={jobId}
+              onClick={() => setSelectedJobId(jobId)}
               className={cn(
-                'w-full px-2 py-2 rounded-lg transition-colors',
+                'w-full px-2 py-2 rounded-lg transition-colors cursor-pointer',
                 selectedJobId === jobId
                   ? 'bg-primary/10 border border-primary/30'
                   : 'hover:bg-muted/50 border border-transparent',
@@ -235,8 +237,47 @@ export function CronClient() {
     return () => setPageSidebar(null);
   }, [jobs, selectedJobId, t, setPageSidebar]);
 
-  // 任务详情=整页 /cron/[id]（入口点击 router.push 路由，2026-11-19 根修）；
-  // 页内纯展示型选中态 selectedJobId 保留给周视图高亮，不进 workspace 面板。
+  // 任务详情=整页 /cron/[id]（入口点击 router.push 路由，2026-11-19 根修）保留；
+  // 2026-11-21 标准三区归位：selectedJobId 同时驱动页内 detail 右列（workspace prop=页面自身右列，
+  // 非旧全局 workspace 通道）摘要展示，整页详情入口不变。
+
+  /* ── 页内 detail 右列（workspace prop）：选中任务摘要 ── */
+  const selectedJob = jobs.find(j => (j.job_id || j.id) === selectedJobId) || null;
+  const pageDetail = selectedJob ? (
+    <RightPanel
+      title={selectedJob.name || (selectedJob.job_id || selectedJob.id)}
+      subtitle={selectedJob.schedule}
+      icon={<Clock className="w-4 h-4 text-primary" />}
+      badge={selectedJob.status === 'active' ? '启用' : '已暂停'}
+      onClose={() => setSelectedJobId(null)}
+    >
+      <div className="space-y-3 p-3">
+        {[
+          ...(selectedJob.agent ? [{ label: '执行 Agent', value: selectedJob.agent }] : []),
+          ...(selectedJob.deliver ? [{ label: '交付', value: selectedJob.deliver }] : []),
+          ...(selectedJob.next_run ? [{ label: '下次运行', value: selectedJob.next_run }] : []),
+          ...(selectedJob.last_run ? [{ label: '上次运行', value: selectedJob.last_run }] : []),
+        ].map((item, i) => (
+          <div key={i} className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">{item.label}</span>
+            <span className="font-medium text-right">{item.value}</span>
+          </div>
+        ))}
+        {selectedJob.prompt && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">提示词</div>
+            <p className="text-xs whitespace-pre-wrap">{selectedJob.prompt}</p>
+          </div>
+        )}
+        <button
+          onClick={() => router.push(`/cron/${selectedJob.job_id || selectedJob.id}`)}
+          className="w-full flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
+        >
+          <ExternalLink className="w-3.5 h-3.5" /> 查看完整详情
+        </button>
+      </div>
+    </RightPanel>
+  ) : null;
 
   if (loading) {
     return (
@@ -247,7 +288,7 @@ export function CronClient() {
   }
 
   return (
-      <PageLayout title="定时任务">
+      <PageLayout title="定时任务" icon={<Clock className="w-5 h-5" />} workspace={pageDetail}>
         
     <div className="h-full flex flex-col overflow-hidden">
       {/* View tabs + Legend */}
