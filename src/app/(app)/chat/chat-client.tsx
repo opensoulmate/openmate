@@ -18,7 +18,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useSidebar } from '@/components/ui/sidebar';
 import { useTranslation } from 'react-i18next';
-import { MessageTimelineRail, deriveTimelineEntries, useTimelineActiveIndex, type TimelineMessage } from '@/components/message-timeline';
+import { ChatStream, MessageTimelineRail, deriveTimelineEntries, useTimelineActiveIndex, type TimelineMessage } from '@opensoulmate/openface';
 import { SmartPrompt } from '@/components/smart-prompt';
 import { AcpApprovalModal, type AcpApprovalRequest } from '@/components/acp-approval-modal';
 import { NetworkWaitBanner } from '@/components/network-wait-banner';
@@ -294,18 +294,23 @@ const simulateTokenUsage = (content: string): TokenUsage => {
 };
 
 // ── useAcpWebSocket hook（ACP JSON-RPC 2.0 协议，多会话版）────────────────
-const isTokenExpired = (t: string): boolean => {
-  try {
-    const payload = JSON.parse(atob(t.split('.')[1]));
-    return payload.exp ? payload.exp * 1000 < Date.now() : false;
-  } catch { return true; }
-};
 
 // 模块级共享 ref：sendAcpPrompt（useAcpWebSocket 作用域）竞态自愈回队到
 // waitForConnection（ChatClient 作用域）——跨作用域解环（2026-11-20）。
 const waitForConnectionRef: {
   current: ((sid: string, text: string, att?: MessagePart[], opts?: { steer?: boolean; _retried?: boolean }) => void) | null;
 } = { current: null };
+
+// JWT 过期判定（2026-11-21 根修「有效 token 被误判过期踢回登录」）：payload 是
+// base64url（含 -/_ 无填充），裸 atob 会抛→旧 catch 直接判过期→清 token+跳登录。
+// 现按 base64url 归一解码（api-client getUserRole 同法）；解析失败=无法证明过期，
+// 交调用方按「连接断开」处理（过期误报曾误导排查——禁再误踢）。
+const isTokenExpired = (t: string): boolean => {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return payload.exp ? payload.exp * 1000 < Date.now() : false;
+  } catch { return true; }
+};
 
 function useAcpWebSocket(params: {
   selectedAgent: AgentInfo | null;
@@ -1557,12 +1562,15 @@ export function ChatClient() {
 
   useEffect(() => { autoResizeTextarea(); }, [input, autoResizeTextarea]);
 
-  // Close checkpoints when sidebar or right panel opens on mobile (handles external triggers like bottom nav)
+  // Close checkpoints when sidebar opens on mobile (handles external triggers like bottom nav)
+  // 2026-11-21 根修「点检查点右列不出面板（移动端必现）」：面板家族入右列后 rightPanelOpen
+  // 含检查点面板自身——旧判据 (sidebarOpen || rightPanelOpen) 在面板打开瞬间恒真自关。
+  // 现只认侧栏打开（右列家族互斥由 rightPanelView 单一真源接管）。
   useEffect(() => {
-    if (isMobile && showCheckpoints && (sidebarOpen || rightPanelOpen)) {
+    if (isMobile && showCheckpoints && sidebarOpen) {
       setShowCheckpoints(false);
     }
-  }, [sidebarOpen, rightPanelOpen, isMobile, showCheckpoints]);
+  }, [sidebarOpen, isMobile, showCheckpoints]);
 
   // Checkpoint management（状态在 store：右列检查点面板渲染同一份；保存=当前会话消息快照）
   const saveCheckpoint = useCallback((messageId: string) => {
@@ -2259,14 +2267,16 @@ export function ChatClient() {
 
   // ── 群组视图（2026-11-21 对话/群组二页合一）：选中群组=群组会话（/ai-groups 功能
   // 本体整体在此，路由 /ai-groups 重定向 /chat?view=groups 防死链）——群组与 agent/DM
-  // 会话互斥单选（点击行时清对方）。
+  // 会话互斥单选（点击行时清对方）；渲染先序=有活跃会话以会话为准（残余 selectedGroup
+  // 不得劫持聊天窗），深链参数（讨论直达）除外。
+  const activeSessionIdForView = useAppStore((s) => s.activeSessionId);
   const selectedGroup = useAIGroupsStore((s) => s.selectedGroup);
   const hasGroupDeepLink = useMemo(() => {
     if (typeof window === 'undefined') return false;
     const p = new URLSearchParams(window.location.search);
     return p.has('group') || p.has('topic');
   }, []);
-  const isGroupView = !!selectedGroup || hasGroupDeepLink;
+  const isGroupView = hasGroupDeepLink || (!!selectedGroup && !activeSessionIdForView);
 
   if (isGroupView) {
     // 群组会话自带顶栏（[任务看板][群组管理][工作区] 同簇）+消息流+输入条（功能零删减）
@@ -2352,13 +2362,13 @@ export function ChatClient() {
           <DmChatView key={selectedSession.id} session={selectedSession as unknown as DmSessionLike} />
         ) : (<>
         {/* Messages */}
-        <div className="relative flex flex-1 min-h-0">
-        <MessageTimelineRail entries={agentEntries} activeIndex={agentActive} onJump={timelineJump} side="left" className="relative" />
-        <div ref={scrollRef} onScroll={(e) => {
+        <ChatStream scrollRef={scrollRef} onScroll={(e) => {
           const el = e.currentTarget;
           const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
           setShowScrollDown(!atBottom);
-        }} className="flex-1 min-w-0 overflow-y-auto pl-2 pr-7 lg:pl-6 lg:pr-12 py-3 lg:py-4 space-y-3 lg:space-y-4 chat-scrollbar relative">
+        }}
+        railLeft={<MessageTimelineRail entries={agentEntries} activeIndex={agentActive} onJump={timelineJump} side="left" className="relative" />}
+        railRight={<MessageTimelineRail entries={userEntries} activeIndex={userActive} onJump={timelineJump} side="right" className="absolute top-0 bottom-0 z-10 right-1.5" />}>
           {chatView !== 'messages' && <MessageViews view={chatView} data={viewData} fallbackTime={timeFallback} onViewChange={(id) => setChatView(id as any)} />}
           {chatView === 'messages' && (<>
           {messages.length === 0 && urlSessionError && (
@@ -2563,9 +2573,7 @@ export function ChatClient() {
           )}
           </>)} {/* End Messages view */}
 
-        </div>
-        <MessageTimelineRail entries={userEntries} activeIndex={userActive} onJump={timelineJump} side="right" className="absolute top-0 bottom-0 z-10 right-1.5" />
-        </div>
+        </ChatStream>
         <div className="px-3 lg:px-4 pt-3 pb-6 shrink-0">
           {isReadOnlySession && (
             <div className="flex items-center gap-1.5 mb-2 px-2 py-1.5 bg-muted/60 text-muted-foreground rounded text-xs">
