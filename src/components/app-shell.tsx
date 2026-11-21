@@ -967,7 +967,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
       {/* 桌面壳：更新就绪提示（主题化） */}
       {updateInfo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
           <div className="mx-4 w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl">
             <h3 className="text-base font-semibold text-foreground">新版本 v{updateInfo.version} 已就绪</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">

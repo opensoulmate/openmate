@@ -124,7 +124,7 @@ export function AcpApprovalModal({ request, onApprove, onReject, onClose }: AcpA
 
   return (
     // 遮罩层 — 半透明黑色背景，点击不关闭（审批必须显式操作）
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
       {/* 弹窗主体 */}
       <div className="relative w-full max-w-md mx-4 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
 

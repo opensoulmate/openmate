@@ -339,9 +339,9 @@ function ReportPanelView({
                   return items.map((item, i) => (
                     <div key={i} className="flex items-center gap-2 text-sm">
                       <span className="w-24 shrink-0 truncate text-muted-foreground">{item.label}</span>
-                      <div className="h-2 flex-1 overflow-hidden rounded-md bg-border/60">
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-border/60">
                         <div
-                          className="h-full rounded-md bg-primary/70"
+                          className="h-full rounded-full bg-primary/70"
                           style={{ width: `${((Number(item.value) || 0) / max) * 100}%` }}
                         />
                       </div>
@@ -564,7 +564,7 @@ export function PluginDslView({ pluginId, pageId = "home", onMissing }: PluginDs
             type="button"
             onClick={() => setActiveId(p.id)}
             className={cn(
-              "rounded-md border px-3 py-1 text-sm",
+              "rounded-full border px-3 py-1 text-sm",
               p.id === (activePage?.id ?? activeId)
                 ? "border-primary text-primary"
                 : "text-muted-foreground"

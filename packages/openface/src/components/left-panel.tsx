@@ -43,7 +43,7 @@ interface LeftPanelProps<T> {
 }
 
 /* ── 统一标准搜索行（2026-11-21 用户令）───────────────────────────────────────
- * 形态=参考图同款：[更多⋯圆角钮][搜索框（圆角矩形）][加号+圆角钮]，圆角钮 h-7 w-7 rounded-md
+ * 形态=参考图同款：[更多⋯圆钮][搜索框（胶囊）][加号+圆钮]，圆钮 h-7 w-7 rounded-full
  * 居搜索框两侧、gap-1.5、行 h-12+border-b（分割线契约不动）；圆钮/浮层几何与
  * chat-search-row 基准逐像素一致，壳层一次传导全站左栏。
  */
@@ -83,7 +83,7 @@ function SearchMoreButton({ items }: { items: LeftPanelMenuItem[] }) {
     <div className="relative shrink-0">
       <button
         onClick={() => setOpen(v => !v)}
-        className="flex h-7 w-7 items-center justify-center rounded-md bg-muted text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+        className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
         aria-label="更多" title="更多"
       >
         <MoreHorizontal className="h-4 w-4" />
@@ -103,7 +103,7 @@ function SearchAddButton({ items }: { items: LeftPanelMenuItem[] }) {
     <div className="relative shrink-0">
       <button
         onClick={() => setOpen(v => !v)}
-        className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/15 text-primary hover:bg-primary/25 transition-colors"
+        className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary hover:bg-primary/25 transition-colors"
         aria-label="新建" title="新建"
       >
         <Plus className="h-4 w-4" />

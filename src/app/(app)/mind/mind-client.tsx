@@ -230,8 +230,8 @@ export function MindClient() {
                         <div key={emotion} className="flex items-center gap-2">
                           <span className="text-xs lg:text-sm w-4">{EMOTION_ICONS[emotion] || "•"}</span>
                           <span className="text-xs w-20 truncate">{emotion}</span>
-                          <div className="flex-1 h-2 rounded-md bg-muted overflow-hidden">
-                            <div className="h-full rounded-md bg-violet-500 transition-all"
+                          <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
+                            <div className="h-full rounded-full bg-violet-500 transition-all"
                               style={{ width: `${score * 100}%` }} />
                           </div>
                           <span className="text-xs text-muted-foreground w-10 text-right">
@@ -261,7 +261,7 @@ export function MindClient() {
                         <span className="text-xs text-muted-foreground">{t("mind.triggerWords")}</span>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {emotionResult.keywords.map((kw, i) => (
-                            <span key={i} className="rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">
+                            <span key={i} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">
                               {kw}
                             </span>
                           ))}
@@ -306,12 +306,12 @@ export function MindClient() {
                       <p className="text-xs text-muted-foreground mt-0.5">{p.description}</p>
                     </div>
                     {activeId === p.personality_id && (
-                      <span className="rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{t("mind.current")}</span>
+                      <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{t("mind.current")}</span>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {p.traits.map((trait) => (
-                      <span key={trait} className="rounded-md bg-muted px-2 py-0.5 text-[10px]">{trait}</span>
+                      <span key={trait} className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{trait}</span>
                     ))}
                   </div>
                   <div className="space-y-1 text-xs text-muted-foreground">

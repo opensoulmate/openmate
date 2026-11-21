@@ -13,7 +13,7 @@ export default function NotFound() {
             404
           </span>
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="rounded-md bg-muted/80 p-4">
+            <div className="rounded-full bg-muted/80 p-4">
               <Search size={32} className="text-muted-foreground" />
             </div>
           </div>

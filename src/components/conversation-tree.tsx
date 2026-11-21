@@ -67,7 +67,7 @@ export interface AgentInfo {
 
 function UnreadBadge({ count, onClick }: { count: number; onClick?: (e: MouseEvent) => void }) {
   if (count <= 0) return null;
-  const cls = "inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-md bg-red-500 text-white text-[9px] font-bold leading-none shrink-0";
+  const cls = "inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none shrink-0";
   // 未读徽标直达（2026-11-21 用户报障根修）：badge 可点击=跳到对应未读消息（用户令②）
   if (onClick) {
     return (

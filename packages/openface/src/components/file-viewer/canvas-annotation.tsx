@@ -376,7 +376,7 @@ export function CanvasAnnotation({ imageSrc, pdfBuffer, onExport, className }: C
         {/* Colors */}
         {palette.map(c => (
           <button key={c} onClick={() => setActiveColor(c)}
-            className="w-4 h-4 rounded-md border transition-transform hover:scale-125"
+            className="w-4 h-4 rounded-full border transition-transform hover:scale-125"
             style={{ backgroundColor: c, borderColor: activeColor === c ? "white" : "rgba(255,255,255,0.2)", transform: activeColor === c ? "scale(1.3)" : undefined }} />
         ))}
 

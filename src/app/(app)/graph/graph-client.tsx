@@ -36,7 +36,7 @@ function EntityDetail({ entity, entities, relations, onDelete, onSelectEntity }:
       {entityType(entity) !== 'default' && (
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">{t("graph.type") || "Type"}</span>
-          <span className="text-xs px-2 py-0.5 rounded-md" style={{ background: (COLORS[entityType(entity)] || COLORS.default) + '20', color: COLORS[entityType(entity)] || COLORS.default }}>{entityType(entity)}</span>
+          <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: (COLORS[entityType(entity)] || COLORS.default) + '20', color: COLORS[entityType(entity)] || COLORS.default }}>{entityType(entity)}</span>
         </div>
       )}
       {entity.description && <p className="text-xs lg:text-sm text-muted-foreground">{entity.description}</p>}
@@ -431,7 +431,7 @@ export function GraphClient() {
             }`}
           >
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="w-2.5 h-2.5 rounded-md shrink-0" style={{ backgroundColor: COLORS[entityType(e)] || COLORS.default }} />
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[entityType(e)] || COLORS.default }} />
               <span className="text-xs font-medium truncate flex-1">{e.name}</span>
             </div>
             <div className="mt-0.5">

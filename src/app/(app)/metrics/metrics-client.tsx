@@ -180,7 +180,7 @@ export function MetricsClient() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-md h-8 w-8 border-b-2 border-primary" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
       </div>
     );
   }
@@ -308,9 +308,9 @@ export function MetricsClient() {
           <div className="text-xs lg:text-sm font-medium mb-3">
             🧠 {t("metrics.systemMemory", "System Memory")}
           </div>
-          <div className="w-full bg-muted rounded-md h-2.5 mb-2">
+          <div className="w-full bg-muted rounded-full h-2.5 mb-2">
             <div
-              className={`h-2.5 rounded-md ${
+              className={`h-2.5 rounded-full ${
                 memUsedPercent > 90
                   ? "bg-red-500"
                   : memUsedPercent > 70
@@ -334,9 +334,9 @@ export function MetricsClient() {
           <div className="text-xs lg:text-sm font-medium mb-3">
             💾 {t("metrics.disk", "Disk")}
           </div>
-          <div className="w-full bg-muted rounded-md h-2.5 mb-2">
+          <div className="w-full bg-muted rounded-full h-2.5 mb-2">
             <div
-              className={`h-2.5 rounded-md ${
+              className={`h-2.5 rounded-full ${
                 diskUsedPercent > 90
                   ? "bg-red-500"
                   : diskUsedPercent > 70

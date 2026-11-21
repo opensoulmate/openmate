@@ -522,7 +522,7 @@ export function TasksClient() {
               policies.map((p) => (
                 <div key={p.id} className="text-xs flex items-center gap-2">
                   <span
-                    className={`w-2 h-2 rounded-md ${p.state === "hard_stop" ? "bg-red-500" : p.state === "warning" ? "bg-amber-500" : "bg-emerald-500"}`}
+                    className={`w-2 h-2 rounded-full ${p.state === "hard_stop" ? "bg-red-500" : p.state === "warning" ? "bg-amber-500" : "bg-emerald-500"}`}
                   />
                   <span className="font-mono">{p.id}</span>
                   <span className="text-muted-foreground">

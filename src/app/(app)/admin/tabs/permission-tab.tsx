@@ -255,7 +255,7 @@ export function PermissionTab() {
                       <td className="px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm font-mono">{p.resource}</td>
                       <td className="px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm">{p.action}</td>
                       <td className="px-2 lg:px-4 py-2 lg:py-3">
-                        <span className={`px-2 py-0.5 rounded-md text-xs border ${effectColor(p.effect)}`}>{p.effect}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-xs border ${effectColor(p.effect)}`}>{p.effect}</span>
                       </td>
                       <td className="px-2 lg:px-4 py-2 lg:py-3">
                         {deleteTarget === p ? (

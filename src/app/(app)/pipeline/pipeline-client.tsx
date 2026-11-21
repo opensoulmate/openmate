@@ -377,7 +377,7 @@ export function PipelineClient() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-medium">{h.pipeline_type}</span>
-                          <span className={cn("text-[10px] px-1.5 py-0.5 rounded-md", cfg.color, cfg.bg)}>
+                          <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", cfg.color, cfg.bg)}>
                             {h.status}
                           </span>
                         </div>
@@ -459,7 +459,7 @@ function PipelineResultCard({ result, stages }: { result: PipelineResult; stages
                     {stageInfo?.label || step.step}
                   </span>
                   <StepStatusIcon size={12} className={stepCfg.color} />
-                  <span className={cn("text-[10px] px-1.5 py-0.5 rounded-md", stepCfg.color, stepCfg.bg)}>
+                  <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", stepCfg.color, stepCfg.bg)}>
                     {step.status}
                   </span>
                 </div>

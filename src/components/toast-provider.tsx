@@ -132,7 +132,7 @@ function ToastContainer({ toasts, onRemove }: { toasts: Toast[]; onRemove: (id: 
           <div
             key={toast.id}
             className={cn(
-              "flex items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg",
+              "flex items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg backdrop-blur-sm",
               "animate-in slide-in-from-right-full fade-in duration-300",
               COLORS[toast.type],
             )}

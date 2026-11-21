@@ -21,7 +21,7 @@ export default function AppError({
     <div className="flex h-full items-center justify-center p-6">
       <div className="w-full max-w-md rounded-xl border border-border bg-card p-8 text-center shadow-lg">
         {/* Icon */}
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-md bg-red-500/10">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
           <AlertTriangle size={32} className="text-red-500" />
         </div>
 

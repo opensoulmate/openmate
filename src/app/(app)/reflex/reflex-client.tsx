@@ -172,14 +172,14 @@ export function ReflexClient() {
                       <tr key={r.name} className="border-b border-border last:border-0 hover:bg-muted/30">
                         <td className="px-2 lg:px-4 py-2 font-mono text-xs">
                           {r.name}
-                          {!r.enabled && <span className="ml-2 rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">停用</span>}
+                          {!r.enabled && <span className="ml-2 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">停用</span>}
                         </td>
                         <td className="px-2 lg:px-4 py-2 text-xs">{r.action}</td>
                         <td className="px-2 lg:px-4 py-2 text-right text-xs">{r.priority}</td>
                         <td className="px-2 lg:px-4 py-2 text-right text-xs">{r.calls}</td>
                         <td className={cn("px-2 lg:px-4 py-2 text-right text-xs", r.failures > 0 ? "text-red-500" : "text-muted-foreground")}>{r.failures}</td>
                         <td className="px-2 lg:px-4 py-2">
-                          <span className={cn("rounded-md px-2 py-0.5 text-[10px]", CIRCUIT_COLORS[r.circuit] || "bg-muted")}>
+                          <span className={cn("rounded-full px-2 py-0.5 text-[10px]", CIRCUIT_COLORS[r.circuit] || "bg-muted")}>
                             {r.circuit === "open" ? "开路" : r.circuit === "half_open" ? "半开" : "闭合"}
                           </span>
                         </td>
@@ -225,10 +225,10 @@ export function ReflexClient() {
                       <tr key={e.event_id} className="border-b border-border last:border-0 hover:bg-muted/30">
                         <td className="px-2 lg:px-4 py-2 text-xs font-mono text-muted-foreground">{formatTime(e.ts)}</td>
                         <td className="px-2 lg:px-4 py-2">
-                          <span className="rounded-md bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-600 font-mono">{e.kind}</span>
+                          <span className="rounded-full bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-600 font-mono">{e.kind}</span>
                         </td>
                         <td className="px-2 lg:px-4 py-2">
-                          <span className={cn("rounded-md px-2 py-0.5 text-[10px]", VERDICT_COLORS[e.verdict] || "bg-muted")}>
+                          <span className={cn("rounded-full px-2 py-0.5 text-[10px]", VERDICT_COLORS[e.verdict] || "bg-muted")}>
                             {e.verdict}
                           </span>
                         </td>
@@ -257,7 +257,7 @@ export function ReflexClient() {
               </h3>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(stats.by_kind).map(([kind, count]) => (
-                  <span key={kind} className="rounded-md bg-yellow-500/10 px-3 py-1 text-xs text-yellow-600">
+                  <span key={kind} className="rounded-full bg-yellow-500/10 px-3 py-1 text-xs text-yellow-600">
                     {kind}: {count}
                   </span>
                 ))}

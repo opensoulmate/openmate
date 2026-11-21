@@ -125,7 +125,7 @@ export function NetworkWaitBanner({
 
   return (
     <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 w-[min(92vw,420px)]">
-      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 shadow-lg px-4 py-3 space-y-2">
+      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 shadow-lg backdrop-blur px-4 py-3 space-y-2">
         {/* 标题行：图标必须JSX（lucide forwardRef对象不可调用） */}
         <div className="flex items-center gap-2">
           {inGrace ? (

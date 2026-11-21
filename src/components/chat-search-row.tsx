@@ -49,7 +49,7 @@ export function ChatFilterMenu({ filterKey, onFilter }: { filterKey: ChatFilterK
     <div className="relative shrink-0">
       <button
         onClick={() => setOpen(v => !v)}
-        className="flex h-7 w-7 items-center justify-center rounded-md bg-muted text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+        className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
         aria-label="更多筛选" title="筛选分组"
       >
         <MoreHorizontal className="h-4 w-4" />
@@ -84,7 +84,7 @@ export function ChatAddMenu({ onNewSession, onNewGroup }: { onNewSession: () => 
     <div className="relative shrink-0">
       <button
         onClick={() => setOpen(v => !v)}
-        className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/15 text-primary hover:bg-primary/25 transition-colors"
+        className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary hover:bg-primary/25 transition-colors"
         aria-label="更多功能" title="新建"
       >
         <Plus className="h-4 w-4" />

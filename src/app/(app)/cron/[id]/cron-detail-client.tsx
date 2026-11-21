@@ -325,7 +325,7 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
               <div key={entry.id} className="p-4 hover:bg-muted/20 transition-colors">
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-md ${
+                    <span className={`w-2 h-2 rounded-full ${
                       entry.status === 'success' ? 'bg-green-500' :
                       entry.status === 'failed' ? 'bg-destructive' :
                       'bg-amber-500 animate-pulse'

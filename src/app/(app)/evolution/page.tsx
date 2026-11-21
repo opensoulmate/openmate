@@ -323,13 +323,13 @@ function TaskDetailBody({ task }: { task: GanttTask | null }) {
       </div>
       <p className="text-xs text-foreground mb-2 leading-relaxed">{task.summary || `进化周期 #${task.cycle}`}</p>
       <div className="flex flex-wrap gap-1.5 mb-3">
-        <span className="text-[10px] text-muted-foreground border border-border rounded-md px-2 py-0.5">{formatTime(task.startTime)}</span>
-        <span className="text-[10px] text-muted-foreground border border-border rounded-md px-2 py-0.5">{formatDuration(ms)}</span>
-        <span className="text-[10px] text-muted-foreground border border-border rounded-md px-2 py-0.5">{task.steps.length} 步骤</span>
+        <span className="text-[10px] text-muted-foreground border border-border rounded-full px-2 py-0.5">{formatTime(task.startTime)}</span>
+        <span className="text-[10px] text-muted-foreground border border-border rounded-full px-2 py-0.5">{formatDuration(ms)}</span>
+        <span className="text-[10px] text-muted-foreground border border-border rounded-full px-2 py-0.5">{task.steps.length} 步骤</span>
       </div>
       <div className="flex flex-wrap gap-1 mb-3">
         {stages.map(s => (
-          <span key={s} className="text-[10px] px-1.5 py-0.5 rounded-md" style={{ color: STAGE_COLORS[s] || "#93a0b4", background: `${STAGE_COLORS[s] || "#6b7280"}1a` }}>
+          <span key={s} className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ color: STAGE_COLORS[s] || "#93a0b4", background: `${STAGE_COLORS[s] || "#6b7280"}1a` }}>
             {STAGE_LABELS[s] || s}
           </span>
         ))}
@@ -337,7 +337,7 @@ function TaskDetailBody({ task }: { task: GanttTask | null }) {
       <ol className="space-y-1">
         {task.steps.map((s, i) => (
           <li key={i} className="flex gap-2 text-[11px] text-muted-foreground leading-relaxed">
-            <span className="w-4 h-4 rounded-md flex items-center justify-center shrink-0 text-[9px] font-bold mt-0.5" style={{ background: `${STAGE_COLORS[s.stage] || "#6b7280"}1a`, color: STAGE_COLORS[s.stage] || "#6b7280" }}>{i + 1}</span>
+            <span className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-[9px] font-bold mt-0.5" style={{ background: `${STAGE_COLORS[s.stage] || "#6b7280"}1a`, color: STAGE_COLORS[s.stage] || "#6b7280" }}>{i + 1}</span>
             <div className="min-w-0">
               <span style={{ color: STAGE_COLORS[s.stage] || "#93a0b4" }} className="font-semibold mr-1">{STAGE_LABELS[s.stage] || s.stage}</span>
               <span className="break-words">{s.msg.length > 120 ? s.msg.slice(0, 120) + "…" : s.msg}</span>
@@ -451,8 +451,8 @@ function StrandCard({ strand, label, color }: { strand: StrandStatus; label: str
       <div className="flex items-center gap-2 mb-3">
         <Dna size={16} style={{ color }} />
         <span className="text-xs font-semibold">{label}</span>
-        <span className={`text-[9px] px-1.5 py-0.5 rounded-md ${isPrimary ? "bg-blue-500/15 text-blue-400" : isSolo ? "bg-yellow-500/15 text-yellow-400" : "bg-purple-500/15 text-purple-400"}`}>{strand.role}</span>
-        <span className={`ml-auto w-2 h-2 rounded-md ${strand.running ? "bg-green-500" : "bg-muted-foreground/30"}`} />
+        <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${isPrimary ? "bg-blue-500/15 text-blue-400" : isSolo ? "bg-yellow-500/15 text-yellow-400" : "bg-purple-500/15 text-purple-400"}`}>{strand.role}</span>
+        <span className={`ml-auto w-2 h-2 rounded-full ${strand.running ? "bg-green-500" : "bg-muted-foreground/30"}`} />
       </div>
       <div className="text-[10px] text-muted-foreground mb-3 flex items-center gap-1">
         <Zap size={10} className="text-amber-500" /> 交叉进化: <span className="text-foreground font-medium">{crossInfo}</span>
@@ -499,8 +499,8 @@ function GoalItem({ goal, onUpdate, onDelete }: { goal: EvolutionGoal; onUpdate:
           <span className="text-[9px] px-1 py-0.5 rounded shrink-0" style={{ color: PRIORITY_COLORS[goal.priority] || "#6b7280", background: `${PRIORITY_COLORS[goal.priority] || "#6b7280"}1a` }}>{goal.priority}</span>
           {expanded ? <ChevronDown size={10} className="text-muted-foreground shrink-0" /> : <ChevronRight size={10} className="text-muted-foreground shrink-0" />}
         </div>
-        <div className="h-1 rounded-md bg-muted overflow-hidden mt-1">
-          <div className="h-full bg-primary rounded-md transition-all" style={{ width: `${Math.round(goal.progress * 100)}%` }} />
+        <div className="h-1 rounded-full bg-muted overflow-hidden mt-1">
+          <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${Math.round(goal.progress * 100)}%` }} />
         </div>
       </button>
       {expanded && (
@@ -584,7 +584,7 @@ function EvolutionCycleFeed({ logEntries, logEndRef, autoScroll, setAutoScroll }
           <BarChart3 size={14} className="text-primary" /> 进化详情
         </h3>
         <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-md bg-green-500 animate-pulse" /> SSE实时流 · {cycles.length} 个周期
+          <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> SSE实时流 · {cycles.length} 个周期
         </span>
       </div>
       <div className="max-h-[500px] overflow-y-auto px-3 pb-3 space-y-2"
@@ -819,7 +819,7 @@ export default function EvolutionPage() {
               <div className="flex gap-3">
                 {[{ l: "成功", c: "#22c55e" }, { l: "失败", c: "#ef4444" }, { l: "进行中", c: "#3b82f6" }, { l: "能力", c: "#5b8cff" }].map(x => (
                   <span key={x.l} className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-                    <i className="w-1.5 h-1.5 rounded-md inline-block" style={{ background: x.c }} />{x.l}
+                    <i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: x.c }} />{x.l}
                   </span>
                 ))}
               </div>
@@ -838,7 +838,7 @@ export default function EvolutionPage() {
             <div className="flex gap-2">
               {[{ l: "规划", c: "#a855f7" }, { l: "实现", c: "#f59e0b" }, { l: "评估", c: "#eab308" }, { l: "反思", c: "#34d399" }, { l: "判定", c: "#22c55e" }].map(x => (
                 <span key={x.l} className="inline-flex items-center gap-1 text-[9px] text-muted-foreground">
-                  <i className="w-1.5 h-1.5 rounded-md inline-block" style={{ background: x.c }} />{x.l}
+                  <i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: x.c }} />{x.l}
                 </span>
               ))}
             </div>

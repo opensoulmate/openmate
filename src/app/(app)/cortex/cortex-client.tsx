@@ -491,13 +491,13 @@ export function CortexClient() {
                       key={i}
                       className="flex items-start gap-2 lg:gap-3 rounded-xl border border-border bg-background p-3 lg:p-4 lg:p-4"
                     >
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                         {task.index + 1}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs lg:text-sm font-medium">{task.description}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <span className={cn("rounded-md px-2 py-0.5 text-[11px] font-medium", PRIORITY_LABEL[task.priority]?.color)}>
+                          <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", PRIORITY_LABEL[task.priority]?.color)}>
                             {PRIORITY_LABEL[task.priority]?.label || `P${task.priority}`}
                           </span>
                           {task.dependencies.length > 0 && (
@@ -567,7 +567,7 @@ export function CortexClient() {
                   return (
                     <div key={i} className="rounded-xl border border-border bg-card overflow-hidden">
                       <div className={cn("flex items-center gap-2 border-b px-5 py-2 lg:py-3", colorClass)}>
-                        <div className="flex h-6 w-6 items-center justify-center rounded-md bg-current/10 text-xs font-bold">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-current/10 text-xs font-bold">
                           {i + 1}
                         </div>
                         <span className="text-xs lg:text-sm font-medium capitalize">{step.role || `Step ${i + 1}`}</span>
@@ -646,7 +646,7 @@ export function CortexClient() {
                     {thinkResult.reasoning_steps?.map((step, i) => (
                       <div key={i} className="flex items-start gap-2 lg:gap-3">
                         <div className="flex flex-col items-center">
-                          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">
+                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                             {i + 1}
                           </div>
                           {i < (thinkResult.reasoning_steps?.length || 0) - 1 && (
@@ -668,9 +668,9 @@ export function CortexClient() {
                     {thinkResult.confidence !== undefined && (
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-muted-foreground">{t('cortex.text28')}</span>
-                        <div className="h-2 w-24 rounded-md bg-muted overflow-hidden">
+                        <div className="h-2 w-24 rounded-full bg-muted overflow-hidden">
                           <div
-                            className="h-full rounded-md bg-primary transition-all"
+                            className="h-full rounded-full bg-primary transition-all"
                             style={{ width: `${Math.round(thinkResult.confidence * 100)}%` }}
                           />
                         </div>
@@ -789,7 +789,7 @@ export function CortexClient() {
                       <p className="text-xs font-medium text-muted-foreground mb-2">{t('cortex.text45')}</p>
                       <div className="flex flex-wrap gap-2">
                         {graphQueryResult.entities.map((e, i) => (
-                          <span key={i} className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-xs text-primary">
+                          <span key={i} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary">
                             <span className="font-medium">{e.name}</span>
                             <span className="text-primary/60">({e.type})</span>
                           </span>
@@ -850,7 +850,7 @@ export function CortexClient() {
                       <p className="text-xs font-medium text-muted-foreground mb-2">{t('cortex.text45')}</p>
                       <div className="flex flex-wrap gap-2">
                         {extractResult.entities.map((e, i) => (
-                          <span key={i} className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-500">
+                          <span key={i} className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-500">
                             {e.name} <span className="text-emerald-500/60">({e.type})</span>
                           </span>
                         ))}
@@ -932,7 +932,7 @@ export function CortexClient() {
                 <div className="space-y-2">
                   {recommendEntries.map((entry, i) => (
                     <div key={entry.id || i} className="flex items-start gap-2 lg:gap-3 rounded-xl border border-border bg-background p-3 lg:p-4 hover:border-primary/30 transition-colors">
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                         {i + 1}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -982,7 +982,7 @@ export function CortexClient() {
                   <div className="space-y-2">
                     {relatedResults.map((entry, i) => (
                       <div key={entry.id || i} className="flex items-start gap-2 lg:gap-3 rounded-xl border border-border bg-background p-3 lg:p-4 hover:border-primary/30 transition-colors">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                           {i + 1}
                         </div>
                         <div className="flex-1 min-w-0">
@@ -1057,7 +1057,7 @@ export function CortexClient() {
                     <p className="text-xs lg:text-sm font-medium">{singleScore.title}</p>
                     <div className="flex items-center gap-2">
                       <span className="text-xl lg:text-2xl font-bold text-primary">{singleScore.total_score?.toFixed(1)}</span>
-                      <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold", GRADE_COLORS[singleScore.grade] || "bg-muted text-foreground")}>
+                      <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", GRADE_COLORS[singleScore.grade] || "bg-muted text-foreground")}>
                         {singleScore.grade}
                       </span>
                     </div>
@@ -1067,9 +1067,9 @@ export function CortexClient() {
                       {Object.entries(singleScore.scores).map(([dimName, dimScore], i) => (
                         <div key={i} className="flex items-center gap-2 lg:gap-3">
                           <span className="w-20 text-xs text-muted-foreground">{dimName}</span>
-                          <div className="flex-1 h-2 rounded-md bg-muted overflow-hidden">
+                          <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
                             <div
-                              className="h-full rounded-md bg-primary transition-all"
+                              className="h-full rounded-full bg-primary transition-all"
                               style={{ width: `${dimScore * 100}%` }}
                             />
                           </div>
@@ -1134,8 +1134,8 @@ export function CortexClient() {
                       {Object.entries(qualityReport.dimension_averages).map(([dim, avg]) => (
                         <div key={dim} className="flex items-center gap-2 lg:gap-3">
                           <span className="w-20 text-xs text-muted-foreground">{dim}</span>
-                          <div className="flex-1 h-2 rounded-md bg-muted overflow-hidden">
-                            <div className="h-full rounded-md bg-primary transition-all" style={{ width: `${(avg / 10) * 100}%` }} />
+                          <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
+                            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(avg / 10) * 100}%` }} />
                           </div>
                           <span className="w-8 text-xs font-medium text-right">{avg?.toFixed(1)}</span>
                         </div>
@@ -1182,7 +1182,7 @@ export function CortexClient() {
                 <div className="space-y-2">
                   {qualityScores.map((item, i) => (
                     <div key={i} className="flex items-center gap-2 lg:gap-3 rounded-xl border border-border bg-background p-3 lg:p-4">
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                         {i + 1}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -1199,7 +1199,7 @@ export function CortexClient() {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-xs lg:text-sm font-bold text-primary">{item.total_score?.toFixed(1)}</span>
-                        <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-bold", GRADE_COLORS[item.grade] || "bg-muted text-foreground")}>
+                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", GRADE_COLORS[item.grade] || "bg-muted text-foreground")}>
                           {item.grade}
                         </span>
                       </div>

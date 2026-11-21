@@ -220,7 +220,7 @@ function VersionHistoryPanel({ fileId, apiBase, onRollback }: {
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Layers size={12} /> {t("vein.versionHistoryTitle")}
           {versions.length > 0 && (
-            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary font-medium">
+            <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary font-medium">
               v{versions[0]?.version_number || 0}
             </span>
           )}
@@ -266,7 +266,7 @@ function VersionHistoryPanel({ fileId, apiBase, onRollback }: {
                         {v.change_summary || t("vein.defaultChangeSummary")}
                       </span>
                       {idx === 0 && (
-                        <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-500 font-medium">
+                        <span className="rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-500 font-medium">
                           {t("vein.currentVersion")}
                         </span>
                       )}
@@ -698,7 +698,7 @@ export function VeinClient() {
             icon={(() => { const Icon = getFileIcon(selectedFile.mime_type); return <Icon size={16} className="shrink-0 text-primary" />; })()}
             title={selectedFile.name}
             subtitle={isMobile ? undefined : (
-              <span className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-xs text-primary">
+              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
                 {getFileTypeLabel(selectedFile.mime_type)}
               </span>
             )}
@@ -1077,9 +1077,9 @@ export function VeinClient() {
                       <div className="flex-1 min-w-0">
                         <p className="text-xs lg:text-sm font-medium truncate">{s.filename}</p>
                         <div className="flex items-center gap-2 mt-1">
-                          <div className="flex-1 h-1.5 rounded-md bg-muted overflow-hidden">
+                          <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
                             <div
-                              className="h-full bg-blue-500 rounded-md transition-all"
+                              className="h-full bg-blue-500 rounded-full transition-all"
                               style={{ width: `${s.progress || 0}%` }}
                             />
                           </div>
@@ -1356,10 +1356,10 @@ export function VeinClient() {
                   {formatBytes(stats.cache.current_size_bytes)} / {formatBytes(stats.cache.max_size_bytes)}
                 </span>
               </div>
-              <div className="h-3 rounded-md bg-muted overflow-hidden">
+              <div className="h-3 rounded-full bg-muted overflow-hidden">
                 <div
                   className={cn(
-                    "h-full rounded-md transition-all",
+                    "h-full rounded-full transition-all",
                     stats.cache.usage_percent > 80 ? "bg-red-500" :
                     stats.cache.usage_percent > 50 ? "bg-amber-500" : "bg-emerald-500"
                   )}
@@ -1426,9 +1426,9 @@ export function VeinClient() {
                       {((1 - stats.store.unique_blobs / stats.store.total_files) * 100).toFixed(1)}%
                     </span>
                   </div>
-                  <div className="h-2 rounded-md bg-muted overflow-hidden">
+                  <div className="h-2 rounded-full bg-muted overflow-hidden">
                     <div
-                      className="h-full bg-amber-500 rounded-md"
+                      className="h-full bg-amber-500 rounded-full"
                       style={{ width: `${Math.min((1 - stats.store.unique_blobs / stats.store.total_files) * 100, 100)}%` }}
                     />
                   </div>

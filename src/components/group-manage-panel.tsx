@@ -197,9 +197,9 @@ function AgentLeaderboard() {
                       )}
                     </div>
                   </div>
-                  <div className="w-full h-1.5 bg-muted rounded-md overflow-hidden">
+                  <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                     <div
-                      className="h-full rounded-md transition-all duration-500 bg-primary"
+                      className="h-full rounded-full transition-all duration-500 bg-primary"
                       style={{ width: `${Math.min(cap.avg_score * 10, 100)}%` }}
                     />
                   </div>

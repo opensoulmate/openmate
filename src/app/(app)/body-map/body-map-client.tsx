@@ -546,7 +546,7 @@ export function BodyMapClient() {
                 : "border border-border text-muted-foreground hover:bg-muted"
             )}
           >
-            <div className={cn("w-1.5 h-1.5 rounded-md", autoRefresh ? "bg-green-500 animate-pulse" : "bg-muted-foreground")} />
+            <div className={cn("w-1.5 h-1.5 rounded-full", autoRefresh ? "bg-green-500 animate-pulse" : "bg-muted-foreground")} />
             {t("bodyMap.auto", "Auto")}
           </button>
           <button
@@ -695,7 +695,7 @@ export function BodyMapClient() {
         </div>
 
         {/* 拖动提示 */}
-        <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-muted-foreground/70 bg-background/60 rounded-md px-3 py-1">
+        <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-muted-foreground/70 bg-background/60 rounded-full px-3 py-1">
           {t("bodyMap.dragHint", "拖动器官可重排布局（自动记住）；悬停看关联邻居，点击看关系说明")}
         </div>
 
@@ -790,7 +790,7 @@ function OrganDetailsBlock({
         <div className="space-y-1.5">
           {Object.entries(SYSTEM_COLORS).map(([system, colors]) => (
             <div key={system} className="flex items-center gap-2">
-              <div className="w-2.5 h-2.5 rounded-md" style={{ backgroundColor: colors.fill }} />
+              <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: colors.fill }} />
               <span className="text-xs capitalize">{system}</span>
             </div>
           ))}
@@ -814,15 +814,15 @@ function OrganDetailsBlock({
           </div>
           <div className="flex items-center gap-2">
             {selectedStatus.status === "ok" ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
                 <CheckCircle size={10} /> {t("bodyMap.healthy", "Healthy")}
               </span>
             ) : selectedStatus.status === "error" ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
+              <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
                 <XCircle size={10} /> {t("bodyMap.errors", "Error")}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                 <Loader2 size={10} className="animate-spin" /> {t("bodyMap.loading", "Checking...")}
               </span>
             )}

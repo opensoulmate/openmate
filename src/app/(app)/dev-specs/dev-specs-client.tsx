@@ -104,7 +104,7 @@ export function DevSpecsClient() {
               <span className="text-sm font-semibold">OpenSoulMate v1.0</span>
             </div>
             <div className="flex gap-1 px-2">
-              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">{specs.length} 项规范</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{specs.length} 项规范</span>
             </div>
           </div>
         }

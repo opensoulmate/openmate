@@ -97,7 +97,7 @@ function StepCard({
       onClick={() => hasDetails && setExpanded(!expanded)}
     >
       <div className="flex items-center gap-2.5">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-medium">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-medium">
           {index + 1}
         </span>
         {statusIcon(step.status)}

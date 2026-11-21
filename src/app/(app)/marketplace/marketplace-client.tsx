@@ -430,7 +430,7 @@ function TabButton({ active, onClick, icon: Icon, label, count }: { active: bool
     >
       <Icon className="h-4 w-4" />
       {label}
-      <span className={cn("ml-1 rounded-md px-1.5 py-0.5 text-[10px]", active ? "bg-primary/20" : "bg-muted")}>{count}</span>
+      <span className={cn("ml-1 rounded-full px-1.5 py-0.5 text-[10px]", active ? "bg-primary/20" : "bg-muted")}>{count}</span>
     </button>
   );
 }

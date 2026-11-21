@@ -16,12 +16,12 @@ interface AgentInfo {
 }
 
 // Agent visual config
-const AGENT_STYLES: Record<string, { icon: typeof Bot; bg: string; accent: string }> = {
-  hermes: { icon: Workflow, bg: 'bg-cyan-600', accent: 'text-cyan-400' },
-  mimo: { icon: Zap, bg: 'bg-purple-600', accent: 'text-purple-400' },
-  claude: { icon: MessageSquare, bg: 'bg-orange-600', accent: 'text-orange-400' },
-  codex: { icon: Code2, bg: 'bg-emerald-600', accent: 'text-emerald-400' },
-  aider: { icon: Bot, bg: 'bg-pink-600', accent: 'text-pink-400' },
+const AGENT_STYLES: Record<string, { icon: typeof Bot; gradient: string; accent: string }> = {
+  hermes: { icon: Workflow, gradient: 'from-cyan-500 to-blue-600', accent: 'text-cyan-400' },
+  mimo: { icon: Zap, gradient: 'from-purple-500 to-pink-600', accent: 'text-purple-400' },
+  claude: { icon: MessageSquare, gradient: 'from-orange-500 to-red-600', accent: 'text-orange-400' },
+  codex: { icon: Code2, gradient: 'from-emerald-500 to-teal-600', accent: 'text-emerald-400' },
+  aider: { icon: Bot, gradient: 'from-pink-500 to-rose-600', accent: 'text-pink-400' },
 };
 
 interface AgentSelectorProps {
@@ -85,7 +85,7 @@ export function AgentSelector({ onSelect, selectedAgent }: AgentSelectorProps) {
           <div className="mb-6">
             <div className="grid grid-cols-1 gap-2">
               {available.map(agent => {
-                const style = AGENT_STYLES[agent.id] || { icon: Bot, bg: 'bg-gray-600', accent: 'text-gray-400' };
+                const style = AGENT_STYLES[agent.id] || { icon: Bot, gradient: 'from-gray-500 to-gray-600', accent: 'text-gray-400' };
                 const Icon = style.icon;
                 const isSelected = selectedAgent?.id === agent.id;
 
@@ -100,7 +100,7 @@ export function AgentSelector({ onSelect, selectedAgent }: AgentSelectorProps) {
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-lg ${style.bg} flex items-center justify-center shadow-sm`}>
+                      <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${style.gradient} flex items-center justify-center shadow-sm`}>
                         <Icon className="w-5 h-5 text-white" />
                       </div>
                       <div className="flex-1 min-w-0">

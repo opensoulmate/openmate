@@ -54,12 +54,12 @@ const ORGAN_EMOJI: Record<string, string> = {
 function StatusBadge({ status }: { status: string }) {
   const { t } = useTranslation();
   if (status === "ok") {
-    return <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500"><CheckCircle className="h-3 w-3" /> {t("system.ok")}</span>;
+    return <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500"><CheckCircle className="h-3 w-3" /> {t("system.ok")}</span>;
   }
   if (status === "degraded") {
-    return <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500"><AlertTriangle className="h-3 w-3" /> {t("system.degraded")}</span>;
+    return <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500"><AlertTriangle className="h-3 w-3" /> {t("system.degraded")}</span>;
   }
-  return <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500"><XCircle className="h-3 w-3" /> {t("system.error")}</span>;
+  return <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500"><XCircle className="h-3 w-3" /> {t("system.error")}</span>;
 }
 
 function MetricBar({ label, value, max, icon: Icon, color, unit }: {
@@ -77,9 +77,9 @@ function MetricBar({ label, value, max, icon: Icon, color, unit }: {
         </div>
         <span className="text-xs lg:text-sm font-bold">{pct.toFixed(1)}%</span>
       </div>
-      <div className="h-2 rounded-md bg-muted overflow-hidden">
+      <div className="h-2 rounded-full bg-muted overflow-hidden">
         <div
-          className={cn("h-full rounded-md transition-all", pct > 90 ? "bg-red-500" : pct > 70 ? "bg-amber-500" : "bg-emerald-500")}
+          className={cn("h-full rounded-full transition-all", pct > 90 ? "bg-red-500" : pct > 70 ? "bg-amber-500" : "bg-emerald-500")}
           style={{ width: `${Math.min(pct, 100)}%` }}
         />
       </div>

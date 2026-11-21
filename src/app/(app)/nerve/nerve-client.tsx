@@ -297,7 +297,7 @@ export function NerveClient() {
                   <button
                     key={topic}
                     onClick={() => { setEventTopicFilter(topic); setActiveTab("events") }}
-                    className="px-3 py-1.5 rounded-md text-xs font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors"
+                    className="px-3 py-1.5 rounded-full text-xs font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors"
                   >
                     {topic}
                   </button>
@@ -584,7 +584,7 @@ export function NerveClient() {
               <div className="space-y-2">
                 {nodes.map(node => (
                   <div key={node.node_id} className="flex items-center gap-2 lg:gap-3 p-3 bg-muted/20 rounded-lg">
-                    <div className={`w-2.5 h-2.5 rounded-md ${node.status === "online" ? "bg-green-500" : "bg-muted-foreground/40"}`} />
+                    <div className={`w-2.5 h-2.5 rounded-full ${node.status === "online" ? "bg-green-500" : "bg-muted-foreground/40"}`} />
                     <Server className="w-4 h-4 text-muted-foreground" />
                     <div className="flex-1">
                       <div className="flex items-center gap-2">

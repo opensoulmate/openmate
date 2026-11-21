@@ -319,7 +319,7 @@ export function HealerClient() {
                       <XCircle size={18} className="text-red-500" />
                     )}
                     <span className="font-medium text-xs lg:text-sm capitalize">{r.organ}</span>
-                    <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium",
+                    <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium",
                       severityBg(r.severity), severityColor(r.severity))}>
                       {r.severity}
                     </span>
@@ -455,8 +455,8 @@ export function HealerClient() {
                   {Object.entries(stats.organ_failure_frequency).map(([organ, count]) => (
                     <div key={organ} className="flex items-center gap-2 lg:gap-3">
                       <span className="text-xs lg:text-sm font-medium w-24 capitalize">{organ}</span>
-                      <div className="flex-1 h-2 bg-muted rounded-md overflow-hidden">
-                        <div className="h-full bg-red-500/60 rounded-md"
+                      <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                        <div className="h-full bg-red-500/60 rounded-full"
                           style={{ width: `${Math.min(100, (count as number) / Math.max(...Object.values(stats.organ_failure_frequency).map(Number)) * 100)}%` }} />
                       </div>
                       <span className="text-xs text-muted-foreground w-8 text-right">{count as number}</span>

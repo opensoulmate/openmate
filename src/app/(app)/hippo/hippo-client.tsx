@@ -335,8 +335,8 @@ export function HippoClient() {
                           <span className={cn("text-xs font-medium", retentionColor(m.retention))}>
                             {Math.round(m.retention * 100)}%
                           </span>
-                          <div className="w-16 h-1.5 rounded-md bg-muted overflow-hidden">
-                            <div className={cn("h-full rounded-md", retentionBar(m.retention))}
+                          <div className="w-16 h-1.5 rounded-full bg-muted overflow-hidden">
+                            <div className={cn("h-full rounded-full", retentionBar(m.retention))}
                               style={{ width: `${m.retention * 100}%` }} />
                           </div>
                         </div>
@@ -354,7 +354,7 @@ export function HippoClient() {
                     {m.tags.length > 0 && (
                       <div className="flex gap-1">
                         {m.tags.map((tag) => (
-                          <span key={tag} className="inline-block rounded-md bg-indigo-500/10 px-2 py-0.5 text-[10px] text-indigo-500">
+                          <span key={tag} className="inline-block rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] text-indigo-500">
                             {tag}
                           </span>
                         ))}
@@ -510,8 +510,8 @@ export function HippoClient() {
                         {Math.round(simResult.retention * 100)}%
                       </span>
                     </div>
-                    <div className="w-32 h-2 rounded-md bg-muted overflow-hidden">
-                      <div className={cn("h-full rounded-md", retentionBar(simResult.retention))}
+                    <div className="w-32 h-2 rounded-full bg-muted overflow-hidden">
+                      <div className={cn("h-full rounded-full", retentionBar(simResult.retention))}
                         style={{ width: `${simResult.retention * 100}%` }} />
                     </div>
                   </div>

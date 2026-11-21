@@ -253,8 +253,8 @@ function TaskReviewPanel({ task }: { task: AITask }) {
               {review.scores.map((s, i) => (
                 <div key={i} className="flex items-center gap-2 text-xs">
                   <span className="text-muted-foreground w-16 truncate">{s.scorer_name}</span>
-                  <div className="flex-1 h-1.5 bg-background rounded-md overflow-hidden">
-                    <div className="h-full bg-amber-400 rounded-md" style={{ width: `${s.score * 10}%` }} />
+                  <div className="flex-1 h-1.5 bg-background rounded-full overflow-hidden">
+                    <div className="h-full bg-amber-400 rounded-full" style={{ width: `${s.score * 10}%` }} />
                   </div>
                   <span className="font-medium w-6 text-right">{s.score}</span>
                   <span className="text-muted-foreground flex-1 truncate">{s.reason}</span>
@@ -432,8 +432,8 @@ function TaskExecutionTimeline({ targetLabel }: { targetLabel: string }) {
         {wsConnected && (
           <span className="flex items-center gap-1 text-[10px] text-green-500">
             <span className="relative flex h-1.5 w-1.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-md bg-green-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-md h-1.5 w-1.5 bg-green-500"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
             </span>
             实时
           </span>

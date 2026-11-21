@@ -292,7 +292,7 @@ export function RegistryClient() {
                       </div>
                     </div>
                     <div className={cn(
-                      "flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium",
+                      "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
                       badge.cls
                     )}>
                       {badge.icon}
@@ -303,13 +303,13 @@ export function RegistryClient() {
                   <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{comp.description}</p>
 
                   <div className="mt-3 flex flex-wrap gap-1">
-                    <span className={cn("rounded-md border px-2 py-0.5 text-[10px]", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
+                    <span className={cn("rounded-full border px-2 py-0.5 text-[10px]", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
                       {comp.category}
                     </span>
-                    <span className={cn("rounded-md border px-2 py-0.5 text-[10px]", PHASE_COLORS[comp.phase] || "border-border text-muted-foreground")}>
+                    <span className={cn("rounded-full border px-2 py-0.5 text-[10px]", PHASE_COLORS[comp.phase] || "border-border text-muted-foreground")}>
                       {comp.phase}
                     </span>
-                    <span className="rounded-md border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
+                    <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
                       v{comp.version}
                     </span>
                   </div>
@@ -373,15 +373,15 @@ export function RegistryClient() {
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-xs lg:text-sm">{comp.name}</span>
                         <span className={cn(
-                          "flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium",
+                          "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
                           badge.cls
                         )}>
                           {badge.label}
                         </span>
-                        <span className={cn("rounded-md border px-2 py-0.5 text-[10px]", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
+                        <span className={cn("rounded-full border px-2 py-0.5 text-[10px]", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
                           {comp.category}
                         </span>
-                        <span className={cn("rounded-md border px-2 py-0.5 text-[10px]", PHASE_COLORS[comp.phase] || "border-border text-muted-foreground")}>
+                        <span className={cn("rounded-full border px-2 py-0.5 text-[10px]", PHASE_COLORS[comp.phase] || "border-border text-muted-foreground")}>
                           {comp.phase}
                         </span>
                       </div>

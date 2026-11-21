@@ -349,8 +349,8 @@ export function LimbClient() {
                   </div>
                   {/* Progress bar */}
                   <div className="flex items-center gap-3">
-                    <div className="flex-1 h-1.5 rounded-md bg-muted overflow-hidden">
-                      <div className={cn("h-full rounded-md transition-all",
+                    <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                      <div className={cn("h-full rounded-full transition-all",
                         task.status === "completed" ? "bg-emerald-500" :
                         task.status === "failed" ? "bg-red-500" : "bg-orange-500")}
                         style={{ width: `${task.progress}%` }} />
@@ -380,7 +380,7 @@ export function LimbClient() {
                     <h3 className="font-semibold text-xs lg:text-sm">{tpl.name}</h3>
                     <p className="text-xs text-muted-foreground mt-1">{tpl.description}</p>
                   </div>
-                  <span className="rounded-md bg-orange-500/10 px-2 py-0.5 text-[10px] text-orange-500 font-medium">
+                  <span className="rounded-full bg-orange-500/10 px-2 py-0.5 text-[10px] text-orange-500 font-medium">
                     {tpl.category}
                   </span>
                 </div>
@@ -390,7 +390,7 @@ export function LimbClient() {
                 </div>
                 <div className="flex gap-1">
                   {tpl.tags.map((tag) => (
-                    <span key={tag} className="rounded-md bg-muted px-2 py-0.5 text-[10px]">{tag}</span>
+                    <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{tag}</span>
                   ))}
                 </div>
                 <button onClick={() => setShowTemplate(tpl)}

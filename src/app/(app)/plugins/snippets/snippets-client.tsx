@@ -463,7 +463,7 @@ export function SnippetsClient() {
                 <label className="mb-1.5 block text-xs font-medium text-muted-foreground">{t('plugins.tags')}</label>
                 <div className="flex flex-wrap items-center gap-2">
                   {form.tags.map(tag => (
-                    <span key={tag} className="flex items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-xs text-primary">
+                    <span key={tag} className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary">
                       {tag}
                       <button onClick={() => removeTag(tag)} className="ml-0.5 hover:text-red-500"><X className="h-3 w-3" /></button>
                     </span>

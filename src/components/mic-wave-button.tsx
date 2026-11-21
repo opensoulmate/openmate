@@ -38,7 +38,7 @@ export function MicWaveButton({ status, onClick, className }: MicWaveButtonProps
       title={meta.title}
       aria-label={meta.label}
       className={cn(
-        'flex items-center justify-center h-9 w-9 rounded-md transition-colors',
+        'flex items-center justify-center h-9 w-9 rounded-full transition-colors',
         // fg 配对规则（全 16 主题实算≥3:1）：亮主题族白字（最低 3.49），暗主题族深墨字（最低 4.02）
         // ——经 globals.css 的 --voice-wave-fg 挂 .dark 主题类切换（dark: 变体只看系统偏好，不可用）
         'text-[color:var(--voice-wave-fg)]',
@@ -53,7 +53,7 @@ export function MicWaveButton({ status, onClick, className }: MicWaveButtonProps
           {BAR_DELAYS.map((delay) => (
             <span
               key={delay}
-              className="mic-wave-bar block h-3.5 w-[2.5px] rounded-md bg-current"
+              className="mic-wave-bar block h-3.5 w-[2.5px] rounded-full bg-current"
               style={{ animationDelay: delay, animationDuration: status === 'recording' ? '0.9s' : '1.5s' }}
             />
           ))}

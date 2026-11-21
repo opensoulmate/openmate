@@ -109,7 +109,7 @@ export function DevlogClient() {
               <span className="text-sm font-semibold">开发记录</span>
             </div>
             <div className="flex gap-1 px-2">
-              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">{logs.length} 条记录</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{logs.length} 条记录</span>
             </div>
           </div>
         }

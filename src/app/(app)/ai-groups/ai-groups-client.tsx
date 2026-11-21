@@ -217,14 +217,14 @@ export default function AIGroupsClient() {
             {wsConnected ? (
               <>
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-md bg-green-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-md h-2.5 w-2.5 bg-green-500"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
                 </span>
                 <span className="text-[10px] text-green-500 hidden lg:inline">已连接</span>
               </>
             ) : (
               <>
-                <span className="flex h-2.5 w-2.5 rounded-md bg-red-500"></span>
+                <span className="flex h-2.5 w-2.5 rounded-full bg-red-500"></span>
                 <span className="text-[10px] text-red-500 hidden lg:inline">未连接</span>
               </>
             )}
@@ -319,7 +319,7 @@ export default function AIGroupsClient() {
           if (msg.role === 'system') {
             return (
               <div key={msg.id} className="flex justify-center">
-                <div className="bg-muted/50 rounded-md px-3 py-1">
+                <div className="bg-muted/50 rounded-full px-3 py-1">
                   <p className="text-[11px] text-muted-foreground text-center">{msg.content}</p>
                 </div>
               </div>
@@ -370,7 +370,7 @@ export default function AIGroupsClient() {
         {/* 讨论进行中指示器 — Agent 们正在思考讨论 */}
         {discussionLoading && (
           <div className="flex gap-3">
-            <div className="w-8 h-8 rounded-md bg-amber-500/20 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center">
               <MessageSquare className="w-4 h-4 text-amber-400" />
             </div>
             <div className="bg-muted/70 rounded-xl px-3 lg:px-4 py-2.5 flex items-center gap-2">

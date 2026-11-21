@@ -362,7 +362,7 @@ export function TimelineClient() {
               <Filter className="w-3.5 h-3.5" />
               {t("timeline.filterAction")}
               {(filterOrgan || filterType) && (
-                <span className="w-1.5 h-1.5 rounded-md bg-primary" />
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
               )}
             </button>
           </div>
@@ -469,7 +469,7 @@ function EventsList({
       {Object.entries(grouped).map(([date, evts]) => (
         <div key={date}>
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-md">{date}</span>
+            <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{date}</span>
             <span className="text-xs text-muted-foreground">{t("timeline.eventsCount", { count: evts.length })}</span>
           </div>
           <div className="relative pl-6 border-l-2 border-border space-y-1">
@@ -482,7 +482,7 @@ function EventsList({
                 <div key={ev.event_id} className="relative group">
                   {/* Timeline dot */}
                   <div
-                    className="absolute -left-[31px] top-2 w-3 h-3 rounded-md border-2 border-background"
+                    className="absolute -left-[31px] top-2 w-3 h-3 rounded-full border-2 border-background"
                     style={{ backgroundColor: color }}
                   />
 
@@ -499,7 +499,7 @@ function EventsList({
                       <span className="text-base">{ev.emoji || "📌"}</span>
                       <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color }} />
                       <span className="text-xs font-medium text-foreground flex-1 truncate">{ev.summary}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-md" style={{ backgroundColor: color + "20", color }}>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ backgroundColor: color + "20", color }}>
                         {ev.event_type}
                       </span>
                       <span className="text-[10px] text-muted-foreground">{ev.organ}</span>

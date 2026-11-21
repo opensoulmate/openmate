@@ -141,7 +141,7 @@ export function OrganNavSidebar() {
                       right={
                         <span
                           className={cn(
-                            "ml-auto w-2 h-2 rounded-md shrink-0",
+                            "ml-auto w-2 h-2 rounded-full shrink-0",
                             status === "ok" && "bg-emerald-500",
                             status === "error" && "bg-red-500",
                             (!status || status === "loading") && "bg-muted-foreground/30 animate-pulse",

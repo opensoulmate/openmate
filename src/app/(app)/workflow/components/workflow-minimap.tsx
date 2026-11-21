@@ -131,7 +131,7 @@ export function WorkflowMiniMap() {
           overflow: hidden;
           border-radius: var(--radius-md);
           box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18), 0 0 0 1px color-mix(in srgb, var(--color-border) 55%, transparent);
-          background: var(--color-card);
+          backdrop-filter: blur(6px);
         }
         .wf-minimap .${VIEWPORT_FILL_CLASS} {
           fill: color-mix(in srgb, var(--color-primary) 10%, transparent);

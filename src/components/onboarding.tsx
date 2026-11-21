@@ -42,7 +42,7 @@ function StepIndicator({
         <div key={i} className="flex items-center gap-2">
           <div
             className={cn(
-              "h-2 rounded-md transition-all duration-300",
+              "h-2 rounded-full transition-all duration-300",
               i === current
                 ? "w-8 bg-primary"
                 : i < current
@@ -66,7 +66,7 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
   return (
     <div className="flex flex-col items-center text-center max-w-lg mx-auto">
       <div className="relative mb-8">
-        <div className="w-24 h-24 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20">
+        <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center border border-primary/20">
           <Zap className="w-12 h-12 text-primary" />
         </div>
         <div className="absolute -top-2 -right-2">
@@ -192,7 +192,7 @@ function ThemeStep({
                 opt.preview,
               )}
             >
-              <div className="absolute top-2 left-2 w-3 h-3 rounded-md bg-primary/60" />
+              <div className="absolute top-2 left-2 w-3 h-3 rounded-full bg-primary/60" />
               <div className="absolute top-2 left-7 w-8 h-1.5 rounded bg-foreground/10" />
               <div className="absolute bottom-2 left-2 right-2 h-1 rounded bg-foreground/10" />
               <div className="absolute bottom-4 left-2 right-6 h-1 rounded bg-foreground/10" />
@@ -397,7 +397,7 @@ function CompleteStep({ onEnter }: { onEnter: () => void }) {
   return (
     <div className="flex flex-col items-center text-center max-w-lg mx-auto">
       <div className="relative mb-6">
-        <div className="w-20 h-20 rounded-md bg-emerald-500/10 flex items-center justify-center">
+        <div className="w-20 h-20 rounded-full bg-emerald-500/10 flex items-center justify-center">
           <CheckCircle2 className="w-10 h-10 text-emerald-500" />
         </div>
         <div className="absolute -top-1 -right-1">

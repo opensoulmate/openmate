@@ -348,7 +348,7 @@ export default function SoulClient() {
                         <td className="px-2 lg:px-4 py-2">
                           <div className="flex flex-wrap gap-1">
                             {(item.tags || []).map((tag: string) => (
-                              <span key={tag} className="rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{tag}</span>
+                              <span key={tag} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{tag}</span>
                             ))}
                           </div>
                         </td>
@@ -464,7 +464,7 @@ export default function SoulClient() {
                           <p className="text-xs text-muted-foreground font-mono">{agent.type || agent.agent_type || "-"}</p>
                         </div>
                       </div>
-                      <span className={cn("text-xs font-medium px-2 py-0.5 rounded-md",
+                      <span className={cn("text-xs font-medium px-2 py-0.5 rounded-full",
                         agent.status === "online" || agent.status === "running" ? "bg-emerald-500/10 text-emerald-500" :
                         agent.status === "error" ? "bg-red-500/10 text-red-500" :
                         "bg-muted-foreground/10 text-muted-foreground")}>
@@ -474,7 +474,7 @@ export default function SoulClient() {
                     {agent.capabilities && (
                       <div className="flex flex-wrap gap-1 mt-2">
                         {(Array.isArray(agent.capabilities) ? agent.capabilities : []).map((cap: string) => (
-                          <span key={cap} className="rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{cap}</span>
+                          <span key={cap} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{cap}</span>
                         ))}
                       </div>
                     )}

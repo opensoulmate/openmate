@@ -139,7 +139,7 @@ export function TagsClient() {
               }`}
             >
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-md shrink-0" style={{ backgroundColor: tagColor }} />
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: tagColor }} />
                 <span className="text-xs font-medium truncate flex-1">{tag.name}</span>
               </div>
               {usageCount != null && (
@@ -174,7 +174,7 @@ export function TagsClient() {
     >
       <div className="space-y-3 p-3">
         <div className="flex items-center gap-2">
-          <span className="w-3 h-3 rounded-md" style={{ backgroundColor: selectedTag.color || "#6366f1" }} />
+          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: selectedTag.color || "#6366f1" }} />
           <span className="text-xs font-medium">{selectedTag.name}</span>
         </div>
         {(selectedTag.count ?? selectedTag.usage_count) != null && (
@@ -348,7 +348,7 @@ export function TagsClient() {
               >
                 <div className="flex items-center gap-2.5 mb-2">
                   <div
-                    className="w-3 h-3 rounded-md shrink-0 ring-2 ring-offset-1 ring-offset-card"
+                    className="w-3 h-3 rounded-full shrink-0 ring-2 ring-offset-1 ring-offset-card"
                     style={{
                       backgroundColor: tagColor,
                       boxShadow: `0 0 0 2px var(--bg-card, #1a1a2e), 0 0 0 4px ${tagColor}40`,

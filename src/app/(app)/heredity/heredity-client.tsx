@@ -216,7 +216,7 @@ export function HeredityClient() {
                       <h4 className="text-xs text-muted-foreground mb-2">{t('heredity.dependencies') || t('heredity.dependencies')}</h4>
                       <div className="flex flex-wrap gap-2">
                         {Object.entries(componentDetail.current.dependencies).map(([dep, ver]) => (
-                          <span key={dep} className="rounded-md bg-teal-500/10 px-3 py-1 text-xs text-teal-600">
+                          <span key={dep} className="rounded-full bg-teal-500/10 px-3 py-1 text-xs text-teal-600">
                             {dep} {String(ver)}
                           </span>
                         ))}
@@ -230,7 +230,7 @@ export function HeredityClient() {
                     <div className="space-y-1">
                       {componentDetail.versions?.map((v: any, i: number) => (
                         <div key={i} className="flex items-center gap-2 lg:gap-3 text-xs lg:text-sm py-1">
-                          <span className={cn("rounded-md px-2 py-0.5 text-[10px]", STATUS_COLORS[v.status] || "bg-muted")}>
+                          <span className={cn("rounded-full px-2 py-0.5 text-[10px]", STATUS_COLORS[v.status] || "bg-muted")}>
                             {v.status}
                           </span>
                           <span className="font-mono text-xs lg:text-sm">v{v.version}</span>
@@ -260,7 +260,7 @@ export function HeredityClient() {
         headerActions={
           <div className="flex items-center gap-2 lg:gap-3">
             {platform && (
-              <span className="rounded-md bg-muted px-1.5 lg:px-2 py-0.5 text-[10px] lg:text-xs text-muted-foreground shrink-0">
+              <span className="rounded-full bg-muted px-1.5 lg:px-2 py-0.5 text-[10px] lg:text-xs text-muted-foreground shrink-0">
                 v{platform.platform_version}
               </span>
             )}
@@ -323,7 +323,7 @@ export function HeredityClient() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="text-xs lg:text-sm font-medium">{c.component_name}</span>
-                        <span className={cn("rounded-md px-2 py-0.5 text-[10px]", STATUS_COLORS[c.status] || "bg-muted")}>
+                        <span className={cn("rounded-full px-2 py-0.5 text-[10px]", STATUS_COLORS[c.status] || "bg-muted")}>
                           {c.status}
                         </span>
                       </div>
@@ -385,14 +385,14 @@ export function HeredityClient() {
                   <div key={m.migration_id} className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 lg:gap-3">
-                        <span className={cn("rounded-md px-2 py-0.5 text-[10px]", STATUS_COLORS[m.status] || "bg-muted")}>
+                        <span className={cn("rounded-full px-2 py-0.5 text-[10px]", STATUS_COLORS[m.status] || "bg-muted")}>
                           {m.status}
                         </span>
                         <span className="text-xs lg:text-sm font-medium">{m.component_id}</span>
                         <span className="font-mono text-xs lg:text-sm text-muted-foreground">
                           {m.from_version} → {m.to_version}
                         </span>
-                        {m.dry_run && <span className="rounded-md bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-600">试运行</span>}
+                        {m.dry_run && <span className="rounded-full bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-600">试运行</span>}
                       </div>
                       <div className="flex items-center gap-2">
                         {(m.status === "pending") && (
@@ -443,7 +443,7 @@ export function HeredityClient() {
                         <div className="flex items-center gap-2">
                           <span className="text-xs lg:text-sm font-medium">{entry.component_id}</span>
                           <span className="font-mono text-xs text-muted-foreground">v{entry.version}</span>
-                          <span className={cn("rounded-md px-1.5 py-0.5 text-[10px]", STATUS_COLORS[entry.change_type] || "bg-muted")}>
+                          <span className={cn("rounded-full px-1.5 py-0.5 text-[10px]", STATUS_COLORS[entry.change_type] || "bg-muted")}>
                             {entry.change_type}
                           </span>
                         </div>

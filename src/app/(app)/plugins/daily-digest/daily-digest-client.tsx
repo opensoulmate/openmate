@@ -223,9 +223,9 @@ export function DailyDigestClient() {
                 {score.toFixed(0)}
               </div>
               <div className="text-xs text-muted-foreground mt-1">/ 100</div>
-              <div className="mt-3 w-full h-2 bg-muted/30 rounded-md overflow-hidden">
+              <div className="mt-3 w-full h-2 bg-muted/30 rounded-full overflow-hidden">
                 <div
-                  className={cn('h-full rounded-md transition-all duration-1000', score >= 80 ? 'bg-emerald-500' : score >= 60 ? 'bg-amber-500' : 'bg-red-500')}
+                  className={cn('h-full rounded-full transition-all duration-1000', score >= 80 ? 'bg-emerald-500' : score >= 60 ? 'bg-amber-500' : 'bg-red-500')}
                   style={{ width: `${Math.min(score, 100)}%` }}
                 />
               </div>
@@ -342,9 +342,9 @@ export function DailyDigestClient() {
                         return (
                           <div key={organ} className="flex items-center gap-2">
                             <span className="text-xs w-20 truncate capitalize text-muted-foreground">{organ}</span>
-                            <div className="flex-1 h-4 bg-muted/20 rounded-md overflow-hidden">
+                            <div className="flex-1 h-4 bg-muted/20 rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-violet-500 rounded-md"
+                                className="h-full bg-violet-500 rounded-full"
                                 style={{ width: `${(count / maxCount) * 100}%` }}
                               />
                             </div>
@@ -367,9 +367,9 @@ export function DailyDigestClient() {
                         return (
                           <div key={type} className="flex items-center gap-2">
                             <span className="text-xs w-32 truncate text-muted-foreground">{type}</span>
-                            <div className="flex-1 h-4 bg-muted/20 rounded-md overflow-hidden">
+                            <div className="flex-1 h-4 bg-muted/20 rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-cyan-500 rounded-md"
+                                className="h-full bg-cyan-500 rounded-full"
                                 style={{ width: `${(count / maxCount) * 100}%` }}
                               />
                             </div>

@@ -185,7 +185,7 @@ export function CronClient() {
               )}
             >
               <div className="flex items-center gap-1.5 min-w-0" onClick={() => router.push(`/cron/${jobId}`)}>
-                <span className={cn('w-2 h-2 rounded-md shrink-0', isActive ? 'bg-green-500' : 'bg-amber-500')} />
+                <span className={cn('w-2 h-2 rounded-full shrink-0', isActive ? 'bg-green-500' : 'bg-amber-500')} />
                 <span className="text-xs font-medium truncate flex-1 cursor-pointer">{job.name || jobId}</span>
                 {/* Action buttons */}
                 <button
@@ -303,11 +303,11 @@ export function CronClient() {
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-md bg-green-500" />
+            <span className="w-2 h-2 rounded-full bg-green-500" />
             <span className="text-[10px] text-muted-foreground">启用</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-md bg-amber-500" />
+            <span className="w-2 h-2 rounded-full bg-amber-500" />
             <span className="text-[10px] text-muted-foreground">已暂停</span>
           </div>
         </div>

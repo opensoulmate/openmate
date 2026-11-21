@@ -243,9 +243,9 @@ function SchemaComponent({ component, context, handleEvent }: RenderProps): Reac
           <button
             disabled={disabled}
             onClick={() => handleEvent(component.onChange || { action: 'update', target: component.id }, !value)}
-            className={cn("relative w-10 h-5 rounded-md transition-colors", value ? "bg-primary" : "bg-muted")}
+            className={cn("relative w-10 h-5 rounded-full transition-colors", value ? "bg-primary" : "bg-muted")}
           >
-            <div className={cn("absolute top-0.5 w-4 h-4 rounded-md bg-white transition-transform", value ? "left-5" : "left-0.5")} />
+            <div className={cn("absolute top-0.5 w-4 h-4 rounded-full bg-white transition-transform", value ? "left-5" : "left-0.5")} />
           </button>
         </div>
       );
@@ -338,7 +338,7 @@ function SchemaComponent({ component, context, handleEvent }: RenderProps): Reac
 
     case 'badge':
       return (
-        <span className={cn("inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium",
+        <span className={cn("inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium",
           component.variant === 'primary' ? "bg-primary/15 text-primary" :
           component.variant === 'danger' ? "bg-red-500/15 text-red-500" :
           "bg-muted text-muted-foreground"
@@ -352,8 +352,8 @@ function SchemaComponent({ component, context, handleEvent }: RenderProps): Reac
       return (
         <div className="space-y-1">
           {component.label && <span className="text-xs text-muted-foreground">{component.label}</span>}
-          <div className="w-full h-2 bg-muted rounded-md overflow-hidden">
-            <div className="h-full bg-primary rounded-md transition-all" style={{ width: `${value || 0}%` }} />
+          <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+            <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${value || 0}%` }} />
           </div>
         </div>
       );

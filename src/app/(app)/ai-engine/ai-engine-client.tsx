@@ -56,11 +56,11 @@ interface GraphStatus {
 
 function StatusBadge({ online }: { online: boolean }) {
   return online ? (
-    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
       <CheckCircle size={10} /> Active
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
+    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
       <XCircle size={10} /> Inactive
     </span>
   );
@@ -105,8 +105,8 @@ function TokenBar({ label, tokens, percent, color }: { label: string; tokens: nu
         <span className="text-muted-foreground">{label}</span>
         <span className="font-mono">{tokens.toLocaleString()} tokens ({percent}%)</span>
       </div>
-      <div className="h-2 rounded-md bg-muted overflow-hidden">
-        <div className={cn("h-full rounded-md transition-all", color)} style={{ width: `${Math.min(percent, 100)}%` }} />
+      <div className="h-2 rounded-full bg-muted overflow-hidden">
+        <div className={cn("h-full rounded-full transition-all", color)} style={{ width: `${Math.min(percent, 100)}%` }} />
       </div>
     </div>
   );
@@ -280,7 +280,7 @@ export function AiEngineClient() {
             <h2 className="text-xs lg:text-sm font-semibold flex items-center gap-2">
               <Gauge size={14} />{t("aiEngine.contextUsage", "Context Token Usage")}
               {contextState.compression_needed && (
-                <span className="ml-2 inline-flex items-center gap-1 rounded-md bg-yellow-500/10 px-2 py-0.5 text-[10px] font-medium text-yellow-500">
+                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-yellow-500/10 px-2 py-0.5 text-[10px] font-medium text-yellow-500">
                   <AlertTriangle size={10} /> Compression Needed
                 </span>
               )}
@@ -310,8 +310,8 @@ export function AiEngineClient() {
                   <span>{data.tokens.toLocaleString()} tokens</span>
                   <span>{data.percent}%</span>
                 </div>
-                <div className="mt-1 h-1.5 rounded-md bg-muted overflow-hidden">
-                  <div className="h-full rounded-md bg-primary/60" style={{ width: `${data.percent}%` }} />
+                <div className="mt-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                  <div className="h-full rounded-full bg-primary/60" style={{ width: `${data.percent}%` }} />
                 </div>
               </div>
             ))}

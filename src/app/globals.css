@@ -1162,7 +1162,7 @@ html.tauri-shell.tauri-maximized body { border-radius: 0; }
   --xy-selection-border-default: 1px dotted color-mix(in srgb, var(--color-primary) 55%, transparent);
 }
 
-/* 控件组：实底圆角壳（与鹰眼图同语言：圆角+柔影），按钮=普通圆角矩形 chip；禁毛玻璃 */
+/* 控件组：毛玻璃圆角壳（与鹰眼图同语言：圆角+柔影），按钮=普通圆角矩形 chip */
 .wf-controls.react-flow__controls {
   --xy-controls-button-background-color-default: transparent;
   --xy-controls-button-background-color-hover-default: color-mix(in srgb, var(--color-primary) 14%, transparent);
@@ -1172,7 +1172,8 @@ html.tauri-shell.tauri-maximized body { border-radius: 0; }
   gap: 2px;
   padding: 2px;
   border: 0;
-  background: var(--color-card);
+  background: color-mix(in srgb, var(--color-card) 88%, transparent);
+  backdrop-filter: blur(8px);
   border-radius: var(--radius-md);
   box-shadow:
     0 4px 16px rgba(0, 0, 0, 0.18),

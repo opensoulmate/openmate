@@ -261,7 +261,7 @@ export function SenseClient() {
             }`}
           >
             <div className="flex items-center gap-2 mb-2">
-              <div className={`w-2.5 h-2.5 rounded-md ${eng.available ? "bg-green-500" : "bg-muted-foreground/40"}`} />
+              <div className={`w-2.5 h-2.5 rounded-full ${eng.available ? "bg-green-500" : "bg-muted-foreground/40"}`} />
               <span className="font-semibold text-xs lg:text-sm uppercase">{name}</span>
             </div>
             <div className="text-xs text-muted-foreground">

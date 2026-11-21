@@ -244,7 +244,7 @@ export function EchoClient() {
             icon={<span>{selectedTemplate.icon}</span>}
             title={selectedTemplate.name}
             subtitle={
-              <span className={cn("text-[10px] px-1.5 py-0.5 rounded-md", categoryColor(selectedTemplate.category))}>
+              <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", categoryColor(selectedTemplate.category))}>
                 {selectedTemplate.category}
               </span>
             }
@@ -452,7 +452,7 @@ export function EchoClient() {
                         <span>{tpl.icon}</span>
                         <span className="font-medium text-xs lg:text-sm">{tpl.name}</span>
                       </div>
-                      <span className={cn("text-[10px] px-1.5 py-0.5 rounded-md", categoryColor(tpl.category))}>
+                      <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", categoryColor(tpl.category))}>
                         {tpl.category}
                       </span>
                     </div>
@@ -568,7 +568,7 @@ export function EchoClient() {
                     </div>
                     <div className="flex items-center gap-2">
                       {healthInfo && (
-                        <span className={cn("text-[10px] px-1.5 py-0.5 rounded-md",
+                        <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full",
                           healthInfo.status === "ok" ? "bg-emerald-500/20 text-emerald-500" :
                           healthInfo.status === "unconfigured" ? "bg-yellow-500/20 text-yellow-500" :
                           "bg-red-500/20 text-red-500")}>

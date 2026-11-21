@@ -2432,7 +2432,7 @@ export function ChatClient() {
                     {p.type === 'text' && msg.role === 'agent' && <SecretScanBadge text={p.text || ''} minRisk="high" />}
                     {p.type === 'image' && p.data && <img src={`data:${p.mime_type || 'image/png'};base64,${p.data}`} alt={p.name || 'image'} className="max-w-xs w-auto max-h-64 rounded-lg mt-1 object-contain" />}
                     {p.type === 'audio' && (
-                      <div className="mt-2 rounded-xl border border-border/60 bg-background overflow-hidden">
+                      <div className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                         {/* 日期在上（与文件视图音频卡片同布局，3e 统一布局铁律） */}
                         <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
                           <span className="text-[10px] text-muted-foreground/60">
@@ -2482,7 +2482,7 @@ export function ChatClient() {
                         disabled={false}
                       />
                     )}
-                    {p.type === 'file' && <div className="mt-2 rounded-xl border border-border/60 bg-background overflow-hidden">
+                    {p.type === 'file' && <div className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       {/* 日期在上 */}
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
                         <span className="text-[10px] text-muted-foreground/60">
@@ -2565,7 +2565,7 @@ export function ChatClient() {
           {showScrollDown && (
             <button
               onClick={() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })}
-              className="sticky bottom-2 left-1/2 -translate-x-1/2 flex items-center justify-center w-8 h-8 rounded-md bg-background border border-border shadow-md hover:bg-muted active:scale-95 transition-all z-10"
+              className="sticky bottom-2 left-1/2 -translate-x-1/2 flex items-center justify-center w-8 h-8 rounded-full bg-background border border-border shadow-md hover:bg-muted active:scale-95 transition-all z-10"
               aria-label="滚动到底部"
             >
               <ChevronDown className="w-4 h-4 text-muted-foreground" />
