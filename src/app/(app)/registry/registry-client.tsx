@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PageLayout } from '@/components/page-layout';
-import { PanelTitleRow } from '@opensoulmate/openface';
 
 interface ComponentInfo {
   id: string;
@@ -169,21 +168,15 @@ export function RegistryClient() {
   const healthyComponents = components.filter((c) => getHealthStatus(c.id) === "ok").length;
 
   return (
-      <PageLayout title="注册表">
-        
-    <div className="flex h-full flex-col overflow-hidden">
-      {/* Header — 标题行同壳（PanelTitleRow h-12 统一标题行，只归位壳；统计/筛选/卡片内容零触碰） */}
-      <div className="shrink-0 border-b border-border">
-        <PanelTitleRow
-          icon={<Package />}
-          title={t("registry.title", "Component Registry")}
-          subtitle={t("registry.subtitle", "System organ registry — {{total}} components across {{phases}} phases", {
-            total: stats?.total_components || components.length,
-            phases: phases.length,
-          })}
-          divider={false}
-          actions={
-            <div className="flex items-center gap-2">
+      <PageLayout
+        title={t("registry.title", "Component Registry")}
+        icon={<Package size={20} className="text-primary" />}
+        badge={t("registry.subtitle", "System organ registry — {{total}} components across {{phases}} phases", {
+          total: stats?.total_components || components.length,
+          phases: phases.length,
+        })}
+        headerActions={
+          <div className="flex items-center gap-2">
             <button
               onClick={() => setViewMode(viewMode === "grid" ? "list" : "grid")}
               className="rounded-lg border border-border p-2 hover:bg-accent transition-colors"
@@ -197,10 +190,13 @@ export function RegistryClient() {
             >
               <RefreshCw className="h-4 w-4" />
             </button>
-            </div>
-          }
-        />
-        <div className="px-3 lg:px-6 py-4">
+          </div>
+        }
+      >
+        
+    <div className="flex h-full flex-col overflow-hidden">
+      {/* 统一页头（自造大头归位 MainHeader banner slots：标题/副签/操作钮原样迁移零删减）；统计/筛选/卡片内容零触碰 */}
+        <div className="shrink-0 border-b border-border px-3 lg:px-6 py-4">
         {/* Stats Summary（口径统一：全部数字=28 组件口径，健康数与组件数同框同口径） */}
         <div className="flex flex-wrap gap-3">
           <div className="rounded-lg border border-border bg-card px-3 py-2">
@@ -269,7 +265,6 @@ export function RegistryClient() {
           </span>
         </div>
         </div>
-      </div>
 
       {/* Component List */}
       <div className="flex-1 overflow-y-auto p-3 lg:p-6">
