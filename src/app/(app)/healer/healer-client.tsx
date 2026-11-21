@@ -9,6 +9,7 @@ import {
   Activity, Wrench, History, ChevronDown, ChevronRight,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { PanelTitleRow } from '@opensoulmate/openface';
 
 interface OrganResult {
   organ: string;
@@ -203,14 +204,16 @@ export function HealerClient() {
       <PageLayout title="自愈">
         
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3">
-          <Stethoscope size={20} className="text-teal-500" />
-          <h1 className="text-lg font-semibold">{t("healer.title") || "Healer · Self-Diagnosis"}</h1>
+      {/* 标题行同壳（PanelTitleRow h-12，只归位壳；诊断内容零触碰） */}
+      <PanelTitleRow
+        icon={<Stethoscope className="text-teal-500" />}
+        title={t("healer.title") || "Healer · Self-Diagnosis"}
+        count={
           <span className="rounded-full bg-teal-500/10 px-2 py-0.5 text-xs font-medium text-teal-500">
             {t("healer.autoDiagnoseTitle")}
           </span>
-        </div>
+        }
+        actions={
         <div className="flex items-center gap-2">
           <button onClick={handleDiagnoseAll} disabled={loading}
             className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted disabled:opacity-50">
@@ -230,7 +233,8 @@ export function HealerClient() {
             <RefreshCw size={14} />
           </button>
         </div>
-      </div>
+        }
+      />
 
       <div className="flex-1 overflow-y-auto p-3 lg:p-6 space-y-3 lg:space-y-6">
         {/* Stats Cards */}
