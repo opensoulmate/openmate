@@ -73,7 +73,7 @@ AUDIT_53 = [
     {"href": "/workflow", "label": "工作流", "home": "bottombar"},
     {"href": "/skills", "label": "技能市场", "home": "bottombar"},
     {"href": "/mcp", "label": "MCP客户端", "home": "bottombar"},
-    {"href": "/workspace", "label": "工作区", "home": "bottombar"},
+    # /workspace 撤下一级菜单（2026-11-21 用户令）：归位统一面板族（/chat /ai-groups 顶栏切换钮），审计不再计数
     {"href": "/capture", "label": "采集", "home": "bottombar"},
     {"href": "/tags", "label": "标签管理", "home": "bottombar"},
     {"href": "/body-map", "label": "器官", "home": "bottombar"},
@@ -147,7 +147,8 @@ TOOLS_11 = [
     {"href": "/cron", "label": "定时任务", "home": "bottombar"},
     {"href": "/skills", "label": "技能市场", "home": "bottombar"},
     {"href": "/mcp", "label": "MCP客户端", "home": "bottombar"},
-    {"href": "/workspace", "label": "工作区", "home": "bottombar"},
+    # /workspace 落位变更（2026-11-21）：工作区一级菜单位撤销，改落统一面板族（/chat /ai-groups 顶栏面板切换钮），
+    # 不再计入顶/底栏落位核对；页面/功能零删减
     {"href": "/learn", "label": "学习", "home": "bottombar"},
 ]
 

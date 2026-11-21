@@ -84,7 +84,6 @@ export function CommandMenu() {
     // Tools
     { id: "nav-skills", label: "技能", labelEn: "Skills", labelJa: "スキル", icon: <Puzzle size={16} />, action: () => router.push("/skills"), keywords: ["skills", "技能"], group: "工具", groupEn: "Tools", groupJa: "ツール" },
     { id: "nav-mcp", label: "MCP", labelEn: "MCP", labelJa: "MCP", icon: <Plug size={16} />, action: () => router.push("/mcp"), keywords: ["mcp", "protocol"], group: "工具", groupEn: "Tools", groupJa: "ツール" },
-    { id: "nav-workspace", label: "工作区", labelEn: "Workspace", labelJa: "ワークスペース", icon: <FolderKanban size={16} />, action: () => router.push("/workspace"), keywords: ["workspace", "工作区", "file"], group: "工具", groupEn: "Tools", groupJa: "ツール" },
     { id: "nav-capture", label: "采集", labelEn: "Capture", labelJa: "キャプチャ", icon: <Camera size={16} />, action: () => router.push("/capture"), keywords: ["capture", "采集", "scrape"], group: "工具", groupEn: "Tools", groupJa: "ツール" },
     { id: "nav-download", label: "下载", labelEn: "Download", labelJa: "ダウンロード", icon: <Download size={16} />, action: () => router.push("/download"), keywords: ["download", "下载"], group: "工具", groupEn: "Tools", groupJa: "ツール" },
 
