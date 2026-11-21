@@ -126,3 +126,31 @@
 3. 桌面端内嵌内容列（/limb w-96、/nest w-80 等列表右侧详情列）为内容栅格列非面板，判"非右面板"未动。
 4. chat 检查点面板按令暂缓；MainHeader/头部样式双口径只列不动。
 5. 逐页"并排对比"截图以 .verify-shots/layout-unify/ 为准（桌面 1512 为主证，移动 393 覆盖 /docs 报障页）。
+
+> **待用户拍板三项（2026-11-21 复核令：留报告不动）**：①C 类移动浮层标题行二批归位统一 PanelTitleRow
+> ②层级色 ±3 明度 vs 规范 ±8~15 的主题色板调整 ③全量逐页截图批（27 页 × 桌面 1512 + 移动 393 并排图）。
+
+## 八、检查点面板归位（2026-11-21 放行令）
+
+> "对话里的检查点面板抽象进 OpenFace 统一面板（PanelShell/PanelTitleRow 同壳，只做壳 slots 内容照旧，高度不动）"
+
+- **改法**：openface `BoardPanel` 组合 `PanelShell`（`bodyClassName="contents"` 布局零扰动，
+  子项自管滚动=原样）——检查点面板（chat-client.tsx BoardPanel 实例）与任务看板/群组设置面板
+  同壳同源：标题行=PanelTitleRow、面色/边框=PanelShell 同一实现。内容 `renderCheckpointList()` 逐字未动。
+- **message-bubble.tsx 判定**：checkpoint 相关仅有"保存检查点"动作钮（ActionButton），非面板，无需归位。
+- **高度不动**：aside 340×757、顶边 -mt-px 1px 校准、标题行 339×48 全部与改前一致（本就是 BoardPanel 几何）。
+
+### 验收（真点 /chat 打开检查点面板，桌面 1512，截图+取色器）
+
+| 验收点 | 实测 | 判定 |
+|---|---|---|
+| 面板壳=PanelShell 同壳 | `flex h-full min-h-0 flex-col bg-card border-t border-l border-border` | ✅ 同源 |
+| 标题行=PanelTitleRow | `flex h-12 shrink-0 items-center gap-1.5 border-b border-border px-3`，339×48 | ✅ 同源 |
+| 标题行内容 | icon 14px（rgb(189,147,249)=primary）+ 标题 + 计数"0 个检查点"（text-[10px]） | ✅ token 同源 |
+| 取色器：标题行底色 (1340,115) | **#2d2f3c**（=统一面板 bg-card #2d2f3d，同左栏/右列证据值） | ✅ 同色值 |
+| 取色器：标题行分割线 (1340,143) | **#454756 1px**（=LeftPanel/统一右列分割线同值） | ✅ 同色同源 |
+| 面板高度 | 340×757，top y=95（-mt-px 校准原样） | ✅ 高度不动 |
+| tsc | openface + app 双 0 错误 | ✅ |
+
+证据：`docs/reports/right-panel-unify-shots/checkpoint-panel-1512.png` + `checkpoint-panel-geom.json`。
+构建纪律：commit 后收尾一次 build，BUILD_ID ≥ commit 时戳（正文给出）。

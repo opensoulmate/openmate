@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { PanelTitleRow } from './panel-shell';
+import { PanelShell } from './panel-shell';
 
 export interface BoardPanelProps {
   /** 是否展开（0↔width 平移动画，leftpanel 同款手感） */
@@ -23,9 +23,10 @@ export interface BoardPanelProps {
 /**
  * 看板式侧栏面板（检查点/任务看板/群组管理统一壳）：
  * - 宽度 0↔width 平移展开（transition-[width] duration-200 ease-linear，leftpanel 同款）
- * - 标题行与 RightPanel/LeftPanel 共用 PanelTitleRow（相同 UI 共用同一组件）：
- *   h-12 + border-b，48px 高度节奏，分割线跨面板同一水平线
- * - border-t 上边线带 -mt-px 1px 校准：与 topbar 下边线同一像素行
+ * - **PanelShell 同壳**（2026-11-21 检查点面板归位令）：标题行=PanelTitleRow、面色/边框=
+ *   PanelShell 同一实现，与固定布局右列（RightPanel）逐像素同源；内容经 body 槽原样进
+ *   （只做壳 slots，内容照旧；bodyClassName="contents" 布局零扰动，子项自管滚动=原样）
+ * - border-t 上边线带 -mt-px 1px 校准：与 topbar 下边线同一像素行（高度节奏不动）
  */
 export function BoardPanel({ open, fullWidth, width = 340, icon, title, count, extra, children }: BoardPanelProps) {
   return (
@@ -33,12 +34,18 @@ export function BoardPanel({ open, fullWidth, width = 340, icon, title, count, e
       className="relative flex flex-col min-h-0 overflow-hidden shrink-0 -mt-px transition-[width] duration-200 ease-linear"
       style={{ width: open ? (fullWidth ? '100%' : width) : 0 }}
     >
-      <div
-        className="h-full flex flex-col bg-card border-t border-l border-border"
-        style={{ width: fullWidth ? '100%' : width }}
-      >
-        <PanelTitleRow icon={icon} title={title} count={count} actions={extra} />
-        {children}
+      {/* width 钉住：展开动画期间内容不随宽度塌缩（原样） */}
+      <div className="h-full flex flex-col" style={{ width: fullWidth ? '100%' : width }}>
+        <PanelShell
+          className="border-t border-l border-border"
+          bodyClassName="contents"
+          icon={icon}
+          title={title}
+          count={count}
+          actions={extra}
+        >
+          {children}
+        </PanelShell>
       </div>
     </aside>
   );

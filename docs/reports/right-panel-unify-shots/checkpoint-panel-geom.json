@@ -1,0 +1,40 @@
+{
+ "asideRect": {
+  "x": 1172,
+  "y": 95,
+  "width": 340,
+  "height": 757,
+  "top": 95,
+  "right": 1512,
+  "bottom": 852,
+  "left": 1172
+ },
+ "shellBg": {
+  "backgroundColor": "rgb(45, 47, 61)"
+ },
+ "shellBorder": {
+  "borderTopColor": "rgb(68, 71, 90)",
+  "borderLeftColor": "rgb(68, 71, 90)"
+ },
+ "titleRowRect": {
+  "x": 1173,
+  "y": 96,
+  "width": 339,
+  "height": 48,
+  "top": 96,
+  "right": 1512,
+  "bottom": 144,
+  "left": 1173
+ },
+ "titleRowCls": "flex h-12 shrink-0 items-center gap-1.5 border-b border-border px-3",
+ "titleRowText": "Checkpoints | 0 个检查点",
+ "divider": {
+  "borderBottomWidth": "1px",
+  "borderBottomColor": "rgb(68, 71, 90)"
+ },
+ "iconSize": {
+  "width": "14px",
+  "height": "14px",
+  "color": "rgb(189, 147, 249)"
+ }
+}
