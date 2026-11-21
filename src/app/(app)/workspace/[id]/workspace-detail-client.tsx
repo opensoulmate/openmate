@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useAppStore, type FileNode, type TerminalLine } from "@/stores/app-store";
 import { listDir, readFile, writeFile, executeCommand } from "@/lib/tauri-bridge";
-import { FileViewer as OpenFaceFileViewer } from "@opensoulmate/openface";
+import { FileViewer as OpenFaceFileViewer, PanelShell } from "@opensoulmate/openface";
 import { SCMPanel } from "@/components/scm-panel";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -20,7 +20,6 @@ import {
   Send,
   GitBranch,
   PanelRightOpen,
-  PanelRightClose,
   PanelLeft,
   ArrowLeft,
 } from "lucide-react";
@@ -607,7 +606,7 @@ export function WorkspaceDetailClient() {
       {isMobile ? (
         scmOpen && (
           <div
-            className="absolute inset-y-0 right-0 z-10 h-full w-72 min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
+            className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
             style={{ right: 0 }}
           >
             <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
@@ -618,22 +617,16 @@ export function WorkspaceDetailClient() {
           </div>
         )
       ) : scmOpen ? (
-        <div className="w-72 shrink-0 border-l border-border bg-sidebar flex flex-col">
-          <div className="flex h-10 shrink-0 items-center justify-between border-b border-border px-3">
-            <div className="flex items-center gap-2">
-              <GitBranch size={14} className="text-primary" />
-              <span className="text-xs font-medium text-foreground">
-                SCM
-              </span>
-            </div>
-            <button
-              onClick={() => setScmOpen(false)}
-              className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              <PanelRightClose size={14} />
-            </button>
-          </div>
-          <SCMPanel workspacePath={workspace.path} className="flex-1" />
+        // 统一固定布局面板（PanelShell 壳 slots）：w-72/bg-sidebar/h-10 自造壳归位（宽度=固定布局 400px 右列）
+        <div className="lg:w-[400px] w-full shrink-0 border-l border-border flex flex-col">
+          <PanelShell
+            icon={<GitBranch size={14} className="text-primary" />}
+            title="SCM"
+            onClose={() => setScmOpen(false)}
+            closeTitle="收起源代码管理面板"
+          >
+            <SCMPanel workspacePath={workspace.path} className="flex-1" />
+          </PanelShell>
         </div>
       ) : (
         <div className="flex w-10 shrink-0 flex-col items-center border-l border-border bg-sidebar py-3">

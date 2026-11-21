@@ -8,6 +8,7 @@ import {
   Loader2, ChevronDown, ChevronRight, Layers,
 } from "lucide-react";
 import { PageLayout } from "@/components/page-layout";
+import { PanelShell } from "@opensoulmate/openface";
 import { LeftPanel } from "@/components/left-panel";
 import { useAppStore } from "@/stores/app-store";
 
@@ -297,7 +298,7 @@ function OverviewChart({ tasks }: { tasks: GanttTask[] }) {
 
 /* ── Detail Panel ── */
 
-function DetailPanel({ task }: { task: GanttTask | null }) {
+function TaskDetailBody({ task }: { task: GanttTask | null }) {
   if (!task) {
     return (
       <div style={{ display: "grid", placeContent: "center", minHeight: 200, textAlign: "center", color: "var(--muted-foreground)", gap: 8 }}>
@@ -848,9 +849,13 @@ export default function EvolutionPage() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4">
               <div className="overflow-auto"><GanttChart tasks={tasks} selectedId={selectedId} onSelect={setSelectedId} /></div>
-              <div className="border-l border-border pl-4 max-h-[500px] overflow-auto">
-                <h4 className="text-[10px] text-muted-foreground uppercase tracking-wider mb-3">任务详情</h4>
-                <DetailPanel task={selectedTask} />
+              <div className="border-l border-border max-h-[500px] overflow-hidden">
+                {/* 统一固定布局面板（PanelShell 壳 slots）：自造右列壳归位统一标题行，内容照旧 */}
+                <PanelShell title="任务详情" bodyClassName="overflow-y-auto">
+                  <div className="pl-4 pr-1 py-1">
+                    <TaskDetailBody task={selectedTask} />
+                  </div>
+                </PanelShell>
               </div>
             </div>
           )}

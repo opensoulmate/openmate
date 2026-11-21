@@ -1053,7 +1053,7 @@ export function VeinClient() {
               )}
               {selectedFile && isMobile ? (
                 <div
-                  className="absolute inset-y-0 right-0 z-10 h-full w-80 min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-y-auto bg-card"
+                  className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-y-auto bg-card"
                   style={{ right: 0 }}
                 >
                   <div className="h-12 shrink-0 flex items-center px-3 border-b border-border">

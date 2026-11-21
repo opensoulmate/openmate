@@ -11,6 +11,7 @@ import Link from "next/link";
 import type { TFunction } from "i18next";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { PageLayout } from '@/components/page-layout';
+import { PanelShell } from '@opensoulmate/openface';
 
 interface OrganStatus {
   key: string;
@@ -705,7 +706,7 @@ export function BodyMapClient() {
         {isMobile ? (
           showDetails && (
             <div
-              className="absolute inset-y-0 right-0 z-10 h-full w-72 min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-y-auto bg-card"
+              className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-y-auto bg-card"
               style={{ right: 0 }}
             >
               <div className="p-4 space-y-4">
@@ -731,7 +732,10 @@ export function BodyMapClient() {
           )
         ) : (
           showDetails && (
-            <div className="w-72 shrink-0 border-l border-border overflow-y-auto p-3 lg:p-4 space-y-4">
+            // 统一固定布局面板（PanelShell 壳 slots）：w-72 自造壳归位（宽度=固定布局 400px 右列，内容照旧）
+            <div className="lg:w-[400px] w-full shrink-0 border-l border-border flex flex-col">
+              <PanelShell title={selectedOrgan ? organLabel(selectedOrgan) : undefined}>
+                <div className="p-3 lg:p-4 space-y-4">
               <OrganDetailsBlock
                 selectedOrganData={selectedOrganData}
                 selectedStatus={selectedStatus}
@@ -749,6 +753,8 @@ export function BodyMapClient() {
                 totalCount={totalCount}
                 t={t}
               />
+                </div>
+              </PanelShell>
             </div>
           )
         )}

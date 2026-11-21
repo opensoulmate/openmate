@@ -18,6 +18,8 @@ export type { MainPanelProps } from './components/main-panel';
 export { LeftPanel } from './components/left-panel';
 export { RightPanel, useRightPanel } from './components/right-panel';
 export type { RightPanelProps, RightPanelSection, RightPanelItem } from './components/right-panel';
+export { PanelShell, PanelTitleRow } from './components/panel-shell';
+export type { PanelShellProps } from './components/panel-shell';
 
 export { TopBar } from './components/top-bar';
 export type { TopBarProps } from './components/top-bar';

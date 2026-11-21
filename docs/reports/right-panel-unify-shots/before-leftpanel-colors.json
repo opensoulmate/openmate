@@ -1,0 +1,47 @@
+{
+ "input": {
+  "bg": "oklab(0.340197 0.00282042 -0.026478 / 0.5)",
+  "bt": "rgb(68, 71, 90)",
+  "bbw": "1px",
+  "rect": {
+   "x": 8,
+   "y": 57,
+   "width": 239,
+   "height": 30,
+   "top": 57,
+   "right": 247,
+   "bottom": 87,
+   "left": 8
+  }
+ },
+ "row": {
+  "bg": "rgba(0, 0, 0, 0)",
+  "bt": "rgb(68, 71, 90)",
+  "bbw": "0px",
+  "rect": {
+   "x": 0,
+   "y": 48,
+   "width": 255,
+   "height": 48,
+   "top": 48,
+   "right": 255,
+   "bottom": 96,
+   "left": 0
+  }
+ },
+ "sidebar": {
+  "bg": "rgb(33, 34, 44)",
+  "bt": "rgb(68, 71, 90)",
+  "bbw": "0px",
+  "rect": {
+   "x": 0,
+   "y": 48,
+   "width": 255,
+   "height": 804,
+   "top": 48,
+   "right": 255,
+   "bottom": 852,
+   "left": 0
+  }
+ }
+}

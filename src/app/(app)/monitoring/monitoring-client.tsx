@@ -6,7 +6,7 @@ import { assembleECharts } from 'flint-chart';
 import { getApiBaseUrl } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { PageLayout } from '@/components/page-layout';
-import { DetailPanel } from '@/components/detail-panel';
+import { RightPanel } from "@opensoulmate/openface";
 import { LeftPanel } from '@/components/left-panel';
 import { useAppStore } from '@/stores/app-store';
 import {
@@ -1363,7 +1363,7 @@ export function MonitoringClient() {
   // 塞进全局 workspace 面板；selectedOrganDetail/selectedEvent（纯展示型 detail
   // 状态）原样保留。
   const pageDetail = activeTab === 'overview' && selectedOrganDetail ? (
-    <DetailPanel
+    <RightPanel
           title={selectedOrganDetail.label}
           subtitle={selectedOrganDetail.key}
           icon={<Server className="w-5 h-5 text-orange-500" />}
@@ -1383,7 +1383,7 @@ export function MonitoringClient() {
           ]}
         />
   ) : activeTab === 'activity' && selectedEvent ? (
-    <DetailPanel
+    <RightPanel
           title={selectedEvent.summary}
           subtitle={`${selectedEvent.organ} · ${selectedEvent.type}`}
           icon={<span className="text-lg">{selectedEvent.emoji}</span>}

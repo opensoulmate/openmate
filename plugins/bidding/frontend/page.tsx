@@ -13,7 +13,7 @@ import {
   AlertTriangle, AlertCircle, Clock, Trash2, Eye,
 } from "lucide-react";
 import { LeftPanel } from "@/components/left-panel";
-import { DetailPanel } from "@/components/detail-panel";
+import { RightPanel } from "@opensoulmate/openface";
 import { PageLayout } from "@/components/page-layout";
 
 /* ── 类型定义 ─────────────────────────────────────── */
@@ -335,7 +335,7 @@ export default function BiddingClient() {
      菜单点击劫持全局根修（2026-11-19）：项目详情渲染在页面自身右列，绝不再
      塞进全局 workspace 面板；selected/selectedId（纯展示型 detail 状态）原样保留。 */
   const pageDetail = selected ? (
-    <DetailPanel
+    <RightPanel
         title={selected.name}
         subtitle={STATUS_LABEL[selected.status]}
         icon={<FileText className="w-5 h-5 text-primary" />}
@@ -391,7 +391,7 @@ export default function BiddingClient() {
             </div>
           )}
         </div>
-      </DetailPanel>
+      </RightPanel>
   ) : null;
 
   /* ── MainPanel ──────────────────────────────────── */

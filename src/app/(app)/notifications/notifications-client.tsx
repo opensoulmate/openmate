@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { PageLayout } from '@/components/page-layout'
-import { DetailPanel } from '@/components/detail-panel'
+import { RightPanel } from "@opensoulmate/openface";
 import { LeftPanel } from '@/components/left-panel'
 import { useAppStore } from '@/stores/app-store'
 import { NotificationCharts } from './notification-charts'
@@ -232,7 +232,7 @@ export function NotificationsClient() {
     const Icon = meta.icon
     const createdDate = new Date(n.created_at)
     return (
-      <DetailPanel
+      <RightPanel
         title={n.title}
         subtitle={n.read ? t('notifications.read', '已读') : t('notifications.unread', '未读')}
         icon={<Icon className={cn('w-5 h-5', meta.color)} />}

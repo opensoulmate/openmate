@@ -40,9 +40,10 @@ export function LeftPanel<T>({
   }, [items, query, filter]);
 
   return (
-    <div className={cn('flex flex-col h-full min-w-0', className)}>
-      {/* Search bar */}
-      <div className="px-2 flex items-center justify-center h-12 shrink-0">
+    // bg-card：LeftPanel 配色与统一面板（PanelShell/BoardPanel）完全同一套色值（2026-11-21 用户令）
+    <div className={cn('flex flex-col h-full min-w-0 bg-card', className)}>
+      {/* Search bar — h-12 + border-b：分割线与 MainHeader banner / 统一标题行同一水平线 */}
+      <div className="px-2 flex items-center justify-center h-12 shrink-0 border-b border-border">
         <div className="relative flex-1 ">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input

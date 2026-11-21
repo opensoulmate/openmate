@@ -5,6 +5,7 @@ import { Network, Loader2, Plus, Trash2, RefreshCw, ZoomIn, ZoomOut, Maximize2, 
 import { api, getUserId, getApiBaseUrl } from '@/lib/api-client';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/page-layout';
+import { PanelShell } from '@opensoulmate/openface';
 
 interface Entity { id: string; name: string; entity_type?: string; type?: string; description?: string; properties?: Record<string, unknown>; }
 interface Relation { id: string; source_entity_id?: string; source_id?: string; target_entity_id?: string; target_id?: string; relation_type?: string; type?: string; }
@@ -503,24 +504,25 @@ export function GraphClient() {
         <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setSelected(null)} aria-hidden="true" />
       )}
       {selected && isMobile ? (
+        // 统一固定布局面板（PanelShell 壳 slots）：半屏浮层归位契约宽度（移动端=全宽视图），内容照旧
         <div
-          className="absolute inset-y-0 right-0 z-10 h-full w-72 min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
+          className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
           style={{ right: 0 }}
         >
-          <div className="p-4 overflow-y-auto flex-1">
-            <h2 className="font-bold text-sm mb-3">{selected.name}</h2>
-            <EntityDetail entity={selected} entities={entities} relations={relations} onDelete={handleDeleteEntity} onSelectEntity={setSelected} />
-          </div>
+          <PanelShell title={selected.name} onClose={() => setSelected(null)}>
+            <div className="p-4">
+              <EntityDetail entity={selected} entities={entities} relations={relations} onDelete={handleDeleteEntity} onSelectEntity={setSelected} />
+            </div>
+          </PanelShell>
         </div>
       ) : selected ? (
-        <div className="w-80 border-l bg-card overflow-y-auto">
-          <div className="p-4 border-b flex items-center justify-between">
-            <h2 className="font-bold text-xs lg:text-sm">{selected.name}</h2>
-            <button onClick={() => setSelected(null)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
-          </div>
-          <div className="p-4">
-            <EntityDetail entity={selected} entities={entities} relations={relations} onDelete={handleDeleteEntity} onSelectEntity={setSelected} />
-          </div>
+        // 统一固定布局面板（PanelShell 壳 slots）：w-80 自造壳归位（宽度=固定布局 400px 右列），内容照旧
+        <div className="lg:w-[400px] w-full border-l border-border flex flex-col">
+          <PanelShell title={selected.name} onClose={() => setSelected(null)}>
+            <div className="p-4">
+              <EntityDetail entity={selected} entities={entities} relations={relations} onDelete={handleDeleteEntity} onSelectEntity={setSelected} />
+            </div>
+          </PanelShell>
         </div>
       ) : null}
     </div>

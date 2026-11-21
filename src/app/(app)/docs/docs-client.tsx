@@ -24,7 +24,7 @@ import {
   ChevronRight, ChevronDown, X,
 } from "lucide-react";
 import { LeftPanel } from "@/components/left-panel";
-import { DetailPanel } from "@/components/detail-panel";
+import { RightPanel } from "@opensoulmate/openface";
 import { PageLayout } from "@/components/page-layout";
 import { FileViewer } from "@opensoulmate/openface";
 
@@ -257,7 +257,7 @@ export function DocsClient() {
       ? `data:application/octet-stream;base64,${btoa(unescape(encodeURIComponent(docContent)))}`
       : "";
     return (
-    <DetailPanel
+    <RightPanel
         title={selectedFile.name}
         subtitle={selectedFile.group}
         icon={<FileText className="w-5 h-5 text-primary" />}
@@ -301,7 +301,7 @@ export function DocsClient() {
             </div>
           )}
         </div>
-      </DetailPanel>
+      </RightPanel>
     );
   })() : null;
 

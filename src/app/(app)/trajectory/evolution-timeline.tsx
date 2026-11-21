@@ -10,6 +10,7 @@ import {
   Copy, Terminal, MessageSquare, Bot, Wrench, ArrowLeft, Gauge,
 } from "lucide-react"
 import { PageLayout } from '@/components/page-layout'
+import { PanelShell } from '@opensoulmate/openface'
 
 // ── Types ──────────────────────────────────────────────────────
 
@@ -390,7 +391,7 @@ function OverviewChart({ tasks }: { tasks: EvolutionTask[] }) {
 
 // ── Detail Panel ───────────────────────────────────────────────
 
-function DetailPanel({ task, onClose }: { task: EvolutionTask | null; onClose: () => void }) {
+function TaskDetailBody({ task, onClose }: { task: EvolutionTask | null; onClose: () => void }) {
   if (!task) {
     return (
       <div style={{
@@ -718,16 +719,13 @@ export function EvolutionTimeline() {
             )}
           </div>
 
-          {/* Detail Panel */}
-          <div style={{
-            border: "1px solid var(--border)", borderRadius: 16, padding: 16,
-            background: "linear-gradient(180deg, rgba(255,255,255,0.025), transparent 40%), var(--card)",
-            position: "sticky", top: 16, maxHeight: "calc(100vh - 120px)", overflow: "auto",
-          }}>
-            <h3 style={{ margin: "0 0 12px", fontSize: 12, color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-              任务详情
-            </h3>
-            <DetailPanel task={selectedTask} onClose={() => setSelectedId(null)} />
+          {/* Detail Panel — 统一固定布局面板（PanelShell 壳 slots）：自造圆角卡片壳归位统一标题行，内容照旧 */}
+          <div style={{ position: "sticky", top: 16, maxHeight: "calc(100vh - 120px)" }} className="flex min-h-0 flex-col">
+            <PanelShell title="任务详情" onClose={() => setSelectedId(null)}>
+              <div style={{ padding: 16 }}>
+                <TaskDetailBody task={selectedTask} onClose={() => setSelectedId(null)} />
+              </div>
+            </PanelShell>
           </div>
         </div>
       </div>

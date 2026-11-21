@@ -4,7 +4,7 @@ import { Bot, CheckCircle, XCircle, Loader2, Download, RefreshCw, Play, Pause, T
 import { getApiBaseUrl, getToken } from '@/lib/api-client';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/page-layout';
-import { DetailPanel, useDetailPanel } from '@/components/detail-panel';
+import { RightPanel, useRightPanel as useDetailPanel } from "@opensoulmate/openface";
 import { SuperAvatar } from '@/components/ui/super-ellipse';
 
 interface AgentInfo {
@@ -318,7 +318,7 @@ export function AgentsClient() {
 
   // Build workspace content from detail item
   const workspaceContent = detailItem?.type === 'agent' ? (
-    <DetailPanel
+    <RightPanel
       title={detailItem.data.name}
       subtitle={detailItem.data.description}
       icon={<SuperAvatar src={(detailItem.data as any).logo || detailItem.data.icon} size={28} fallback={<span className="text-lg">{detailItem.data.icon}</span>} />}

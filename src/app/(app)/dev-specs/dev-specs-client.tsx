@@ -12,7 +12,7 @@ import {
   FileText, Layers, Shield, Radio, Database, Eye, Search,
 } from "lucide-react";
 import { LeftPanel } from "@/components/left-panel";
-import { DetailPanel } from "@/components/detail-panel";
+import { RightPanel } from "@opensoulmate/openface";
 import { PageLayout } from "@/components/page-layout";
 import { FileViewer } from "@opensoulmate/openface";
 
@@ -163,7 +163,7 @@ export function DevSpecsClient() {
       ? `data:application/octet-stream;base64,${btoa(unescape(encodeURIComponent(specContent)))}`
       : "";
     return (
-    <DetailPanel
+    <RightPanel
         title={selected.name}
         subtitle={selected.desc}
         icon={<FileText className="w-5 h-5 text-primary" />}
@@ -189,7 +189,7 @@ export function DevSpecsClient() {
             <div className="flex items-center justify-center h-full text-muted-foreground text-sm">无法加载规范文件</div>
           )}
         </div>
-      </DetailPanel>
+      </RightPanel>
     );
   })() : null;
 

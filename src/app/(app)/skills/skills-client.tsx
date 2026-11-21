@@ -5,7 +5,7 @@ import { getApiBaseUrl, getToken } from '@/lib/api-client';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { PageLayout } from '@/components/page-layout';
-import { DetailPanel } from '@/components/detail-panel';
+import { RightPanel } from "@opensoulmate/openface";
 import { LeftPanel } from '@/components/left-panel';
 import { useAppStore } from '@/stores/app-store';
 
@@ -218,7 +218,7 @@ export function SkillsClient() {
   // 菜单点击劫持全局根修（2026-11-19）：详情绝不塞进全局 workspace 面板；
   // 选中态 selectedSkill（纯展示型 detail 状态）原样保留。
   const pageDetail = selectedSkill ? (
-    <DetailPanel
+    <RightPanel
         title={selectedSkill.name}
         subtitle={selectedSkill.description || undefined}
         icon={<Puzzle className="w-5 h-5 text-primary" />}

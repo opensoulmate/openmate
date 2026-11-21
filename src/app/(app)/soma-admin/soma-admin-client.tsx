@@ -322,7 +322,7 @@ export default function SomaAdminClient() {
                 {isMobile ? (
                   !!selectedConnector && (
                     <div
-                      className="absolute inset-y-0 right-0 z-10 h-full w-72 min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
+                      className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
                       style={{ right: 0 }}
                     >
                       <div className="flex-1 overflow-y-auto p-3 lg:p-4 space-y-4">

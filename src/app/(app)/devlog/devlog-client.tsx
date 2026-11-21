@@ -13,7 +13,7 @@ import {
   FileText, Search, Calendar, Code2, CheckCircle2, Clock, AlertCircle,
 } from "lucide-react";
 import { LeftPanel } from "@/components/left-panel";
-import { DetailPanel } from "@/components/detail-panel";
+import { RightPanel } from "@opensoulmate/openface";
 import { PageLayout } from "@/components/page-layout";
 import { FileViewer } from "@opensoulmate/openface";
 
@@ -171,7 +171,7 @@ export function DevlogClient() {
       ? `data:application/octet-stream;base64,${btoa(unescape(encodeURIComponent(logContent)))}`
       : "";
     return (
-    <DetailPanel
+    <RightPanel
         title={selected.name}
         subtitle={selected.desc}
         icon={<FileText className="w-5 h-5 text-primary" />}
@@ -197,7 +197,7 @@ export function DevlogClient() {
             <div className="flex items-center justify-center h-full text-muted-foreground text-sm">无法加载开发记录文件</div>
           )}
         </div>
-      </DetailPanel>
+      </RightPanel>
     );
   })() : null;
 

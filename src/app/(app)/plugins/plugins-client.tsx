@@ -9,7 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getApiBaseUrl, getToken } from "@/lib/api-client";
 import { PageLayout } from '@/components/page-layout';
-import { DetailPanel } from '@/components/detail-panel';
+import { RightPanel } from "@opensoulmate/openface";
 import { LeftPanel } from '@/components/left-panel';
 import { useAppStore } from '@/stores/app-store';
 
@@ -485,7 +485,7 @@ export function PluginsClient() {
   // 菜单点击劫持全局根修（2026-11-19）：详情绝不塞进全局 workspace 面板；
   // 选中态（纯展示型 detail 状态）原样保留。
   const pageDetail = selectedPlugin ? (
-    <DetailPanel
+    <RightPanel
         title={selectedPlugin.name}
         subtitle={selectedPlugin.description || `v${selectedPlugin.version}`}
         icon={<Puzzle className="w-5 h-5 text-primary" />}

@@ -7,7 +7,7 @@ import { getApiBaseUrl, getToken } from '@/lib/api-client';
 import { api } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { PageLayout } from '@/components/page-layout';
-import { DetailPanel } from '@/components/detail-panel';
+import { RightPanel } from "@opensoulmate/openface";
 import { LeftPanel } from '@/components/left-panel';
 import { useAppStore } from '@/stores/app-store';
 import {
@@ -511,7 +511,7 @@ export function KnowledgeClient() {
   // detail 状态）原样保留。
   const requestCfg = selectedRequest ? (requestStatusConfig[selectedRequest.status] || requestStatusConfig.pending) : requestStatusConfig.pending;
   const pageDetail = activeTab === 'items' && selectedItem ? (
-    <DetailPanel
+    <RightPanel
           title={selectedItem.title}
           subtitle={selectedItem.description || (selectedItem.content ? selectedItem.content.slice(0, 120) + '...' : undefined)}
           icon={<BookOpen className="w-5 h-5 text-violet-400" />}
@@ -580,7 +580,7 @@ export function KnowledgeClient() {
           ]}
         />
   ) : activeTab === 'requests' && selectedRequest ? (
-    <DetailPanel
+    <RightPanel
           title={selectedRequest.kb_name}
           subtitle={selectedRequest.kb_description}
           icon={<FileText className="w-5 h-5 text-primary" />}

@@ -1,7 +1,8 @@
 "use client";
 import { useCallback } from "react";
 import { useWorkflowStore, type WorkflowNodeData } from "@/stores/workflow-store";
-import { X, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
+import { PanelShell } from "@opensoulmate/openface";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 
@@ -33,31 +34,25 @@ export function NodeConfigPanel({ nodeId, data, onClose }: NodeConfigPanelProps)
   }, [nodeId, nodes, edges, setNodes, setEdges, selectNode, onClose]);
 
   return (
-    <div className="flex h-full w-80 flex-col border-l border-border bg-card">
-      {/* Header */}
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
-        <h3 className="text-xs font-medium text-foreground">{t("nodeConfig.title")}</h3>
-        <div className="flex items-center gap-1">
-          {data.type !== "start" && (
-            <button
-              onClick={handleDelete}
-              className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              title={t("nodeConfig.deleteNode")}
-            >
-              <Trash2 size={13} />
-            </button>
-          )}
+    // 统一固定布局面板（PanelShell 壳 slots）：废弃自造 w-80 头（h-11 双层壳），
+    // 归位统一标题行 h-12 + 统一色值；面板宽度由外层固定布局（400px 右列）决定
+    <PanelShell
+      title={t("nodeConfig.title")}
+      onClose={onClose}
+      actions={
+        data.type !== "start" ? (
           <button
-            onClick={onClose}
-            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+            onClick={handleDelete}
+            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            title={t("nodeConfig.deleteNode")}
           >
-            <X size={14} />
+            <Trash2 size={13} />
           </button>
-        </div>
-      </div>
-
+        ) : undefined
+      }
+    >
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-4">
+      <div className="p-3 space-y-4">
         {/* Common: label + description */}
         <Field label={t("nodeConfig.name")}>
           <input
@@ -89,7 +84,7 @@ export function NodeConfigPanel({ nodeId, data, onClose }: NodeConfigPanelProps)
         {data.type === "script" && <ScriptConfig data={data} update={update} />}
         {data.type === "end" && <EndConfig data={data} update={update} />}
       </div>
-    </div>
+    </PanelShell>
   );
 }
 

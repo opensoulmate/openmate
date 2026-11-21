@@ -25,7 +25,7 @@ import {
 import { getApiBaseUrl, getToken } from "@/lib/api-client";
 import { useTranslation } from "react-i18next";
 import { PageLayout } from '@/components/page-layout';
-import { DetailPanel } from '@/components/detail-panel';
+import { RightPanel } from "@opensoulmate/openface";
 import { useAppStore } from '@/stores/app-store';
 import { LeftPanel } from '@/components/left-panel';
 import { cn } from "@/lib/utils";
@@ -342,7 +342,7 @@ export function McpClient() {
   // 选中态（纯展示型 detail 状态）原样保留。
   const detailBusy = selectedServer ? actionLoading[selectedServer.id] : undefined;
   const pageDetail = selectedServer ? (
-    <DetailPanel
+    <RightPanel
         title={selectedServer.name}
         subtitle={selectedServer.description || selectedServer.url}
         icon={<Server className="w-5 h-5 text-primary" />}

@@ -15,6 +15,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PanelShell } from "@opensoulmate/openface";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 
@@ -155,11 +156,13 @@ export function WorkflowExecutionPanel() {
   if (!showExecutionPanel) return null;
 
   return (
-    <div className="flex flex-col h-72 border-t border-border bg-card shrink-0">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-2 border-b border-border">
-        <div className="flex items-center gap-3">
-          <h3 className="text-sm font-medium">{t("workflowBuilder.workflowExecution")}</h3>
+    // 统一固定布局面板（PanelShell 壳 slots）：自造 h-72 面板壳归位统一标题行（高度维持原样）
+    <PanelShell
+      className="h-72 shrink-0"
+      title={t("workflowBuilder.workflowExecution")}
+      onClose={toggleExecutionPanel}
+      actions={
+        <div className="flex items-center gap-1.5">
           <div className="flex gap-1">
             <button
               onClick={() => setTab("current")}
@@ -184,8 +187,6 @@ export function WorkflowExecutionPanel() {
               {t("workflowBuilder.history")}
             </button>
           </div>
-        </div>
-        <div className="flex items-center gap-1.5">
           {isExecuting && (
             <button
               onClick={cancelExecution}
@@ -202,17 +203,11 @@ export function WorkflowExecutionPanel() {
           >
             <RefreshCw size={14} />
           </button>
-          <button
-            onClick={toggleExecutionPanel}
-            className="rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-          >
-            <X size={14} />
-          </button>
         </div>
-      </div>
-
+      }
+    >
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="p-4">
         {tab === "current" && (
           <div className="space-y-3">
             {!currentExecution ? (
@@ -357,6 +352,6 @@ export function WorkflowExecutionPanel() {
           </div>
         )}
       </div>
-    </div>
+    </PanelShell>
   );
 }

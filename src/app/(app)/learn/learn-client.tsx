@@ -9,7 +9,7 @@ import {
 import ReactMarkdown from 'react-markdown';
 import { getApiBaseUrl } from '@/lib/api-client';
 import { PageLayout } from '@/components/page-layout';
-import { DetailPanel } from '@/components/detail-panel';
+import { RightPanel } from "@opensoulmate/openface";
 import { LeftPanel } from '@/components/left-panel';
 import { useAppStore } from '@/stores/app-store';
 import { useTranslation } from 'react-i18next';
@@ -390,7 +390,7 @@ export function LearnClient() {
   // 塞进全局 workspace 面板；课程/章节选中态（纯展示型 detail 状态）原样保留。
   const chapterDetail = currentChapter && courseDetail ? (
 
-      <DetailPanel
+      <RightPanel
         title={currentChapter.title}
         subtitle={`${courseDetail.title} · ${t('learn.chapter') || 'Chapter'} ${(selectedChapterIndex ?? 0) + 1}/${chapters.length}`}
         icon={<BookOpen className="w-5 h-5 text-primary" />}
@@ -503,7 +503,7 @@ export function LearnClient() {
             </div>
           )}
         </div>
-      </DetailPanel>
+      </RightPanel>
   ) : null;
 
   // ── Loading state ──────────────────────────────────────────
