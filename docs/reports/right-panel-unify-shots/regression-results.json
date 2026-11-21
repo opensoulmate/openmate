@@ -1,0 +1,9 @@
+{
+ "R1 toggle collapse/expand": "PASS (visible False->True)",
+ "R2 scroll": "PASS {\"before\":0,\"after\":200}",
+ "R3 mobile offcanvas open": "PASS (True->False)",
+ "R3b mobile backdrop close": "FAIL (False->False)",
+ "R4 session tree expand": "PASS (e2e改名验收01 | Untitled | Untitled)"
+}
+R3b-redo: FAIL (start=False opened=False afterBackdrop=False, backdrop-clicked)
+R3-clean: PASS: opened x=0, after backdrop x=-256 (backdrop)

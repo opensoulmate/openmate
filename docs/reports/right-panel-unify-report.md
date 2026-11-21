@@ -154,3 +154,50 @@
 
 证据：`docs/reports/right-panel-unify-shots/checkpoint-panel-1512.png` + `checkpoint-panel-geom.json`。
 构建纪律：commit 后收尾一次 build，BUILD_ID ≥ commit 时戳（正文给出）。
+
+## 九、LeftPanel 容器链清剿 + 三面/四面四角同色（2026-11-21 追加令）
+
+> 用户报障："leftpanel的右侧和底部颜色为什么还是不对"→"是不是还有什么容器"→
+> "为什么要套这么多容器，如果不是必要就删掉"（不许只改色糊弄，纯装饰/重复嵌套整层删掉，结构拍平）
+
+### 容器链逐层判定（Sidebar→SidebarContent→LeftPanel 及外层）
+
+**已删 5 层：**
+| # | 层 | 删除理由 |
+|---|---|---|
+| ① | `sidebar-inner`（ui/sidebar.tsx） | 纯装饰壳：自带 `bg-sidebar` 异色=右/底透底主源；floating 变体圆角/边框/阴影全未用（app 只用 offcanvas） |
+| ② | `SidebarFooter`（组件+app-shell 空用法 `<SidebarFooter />`） | 空壳纯装饰层：底部旧色 #21222c 透底条即此层 |
+| ③ | `SidebarRail`（组件+用法） | 边缘悬停折叠条=用户已判死的"边缘折叠钮/悬停唤出条"模式（"太复杂了…整删"），且与顶栏切换钮重复 |
+| ④ | app-shell `L2_SHELL_CLASS` 包装 div | 与 SidebarContent 滚动容器**重复嵌套**（双滚动区）；整栏单滚动区由 SidebarContent 承担 |
+| ⑤ | app-shell main 区中间包装 div | 与 SidebarInset 自带 `flex flex-1 flex-col` 重复，children 直落 |
+
+**留 6 层（功能理由）：**
+| # | 层 | 功能 |
+|---|---|---|
+| ① | `sidebar-wrapper` | offcanvas 布局上下文 + overflow-hidden 裁剪（滑出部分必须剪掉） |
+| ② | peer 根（data-state/data-collapsible） | 状态机：驱动全部 offcanvas CSS（收起/展开的真源） |
+| ③ | `sidebar-gap` | 桌面宽度占位 + 收起归零（主区被挤开/回填的机制本体） |
+| ④ | `sidebar-container` | offcanvas 平移行为（left 过渡）+ border-r 分界线（统一 border 色） |
+| ⑤ | `SidebarContent` | 整栏单滚动区（滚动容器=明令保留的功能层） |
+| ⑥ | `LeftPanel` | 搜索行+列表+header/内容 slots（内容壳本体） |
+
+**右面板/主区包装链（app-shell）审查：** 全留（各带真功能）：右面板 gap 宽度占位 div（面板宽度动画预留）、
+滑动容器（webview VizSurface 隐藏态约束——注释在案的硬约束）、SidebarInset（inset 变体布局）、SwipeablePanels（滑动翻页）。
+**同类杂项：** 六个未用 import（SidebarHeader/Menu/MenuItem/MenuButton/Footer/Rail）随层删除；om-glass 磨砂规则
+（globals.css `[data-sidebar]` !important 基色）从 `--color-sidebar` 旧色对齐为 `--color-card`（防磨砂模式透回旧色）。
+
+### 验收：取色器四面+四角逐处同色（dev 1512 实测）
+
+| 取样点 | 改前 | 改后 | 判定 |
+|---|---|---|---|
+| 左面 (2,120)/(2,450)/(2,845) | 面 #2d2f3d（上轮已修） | **#2d2f3d** | ✅ |
+| 顶边 (127,50) | — | **#2d2f3d** | ✅ |
+| 底边 (127,848)/(30,845)（原透底区 y=834-852） | **#21222c/#22222c（旧色透底）** | **#2d2f3d** | ✅ 透底清零 |
+| 右面 (250,300)/(250,700)（原滚动条透底杂色 #2b2d3a~#2f313e） | 杂色 | **#2d2f3d** | ✅ |
+| 右分界线 (255,y) | #454756 | **#44475a**（=统一 border token，同全站面板分割线） | ✅ 同源 |
+| 四角 (3,52)/(252,52)/(3,848)/(252,848) | 底部两角旧色 | **全 #2d2f3d** | ✅ 无圆角透底（radius=0） |
+
+### 回归（全真点）
+R1 侧栏收起/展开（顶栏钮）PASS（x=-256↔0，pixel+hit-test 双证）；R2 左栏滚动 PASS（scrollTop 0→200）；
+R3 移动端 offcanvas 开→x=0、background 遮罩点击关→x=-256 PASS；R4 会话树展开/选中 PASS（含改名持久会话仍在）。
+证据：`docs/reports/right-panel-unify-shots/sidebar-flatten-1512.png`、`sidebar-colors-4sides.json`、`regression-results.json`。

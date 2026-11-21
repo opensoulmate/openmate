@@ -17,7 +17,7 @@ import { installBehaviorSensor } from "@/lib/behavior-sensor";
 import { WorkspacePanel } from '@opensoulmate/openface';
 import { AIGroupsSidebar } from "@/components/ai-groups-sidebar";
 import { OrganNavSidebar, isOrganRoute } from "@/components/organ-nav-sidebar";
-import { L2_SHELL_CLASS } from "@/components/l2-layout";
+
 import { useAIGroupsStore } from "@/stores/ai-groups-store";
 
 import { useVisibilityPoll } from "@/hooks/use-visibility-poll";
@@ -35,12 +35,6 @@ import {
   SidebarProvider,
   Sidebar,
   SidebarContent,
-  SidebarHeader,
-  SidebarFooter,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarRail,
   SidebarInset,
 } from "@/components/ui/sidebar";
 import { ConversationTree, type AgentInfo } from "@/components/conversation-tree";
@@ -747,12 +741,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   // 形态①：器官二级菜单（25 器官一个不多一个不少）——仅器官上下文
                   <OrganNavSidebar />
                 ) : pageSidebar ? (
-                  // 形态②：该域原生子功能（页面自注册二级/紧凑导航，原样）+ 统一布局容器
-                  <div className={L2_SHELL_CLASS}>{pageSidebar}</div>
+                  // 形态②：该域原生子功能（页面自注册二级/紧凑导航，原样）——容器拍平（2026-11-21 用户令）：
+                  // 原 L2_SHELL 包装层与 SidebarContent 滚动容器重复嵌套，删除；整栏单滚动区由 SidebarContent 承担
+                  pageSidebar
                 ) : null}
               </SidebarContent>
-              <SidebarFooter />
-              <SidebarRail />
             </Sidebar>
             )}
 
@@ -763,11 +756,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           if (rightPanelOpen) setRightPanelOpen(false);
         }
       }}>
-        <div className="flex flex-1 flex-col overflow-hidden min-h-0">
-          <SwipeablePanels isHomePage={getPanelIndex(pathname) >= 0}>
-            {children}
-          </SwipeablePanels>
-        </div>
+        <SwipeablePanels isHomePage={getPanelIndex(pathname) >= 0}>
+          {children}
+        </SwipeablePanels>
       </SidebarInset>
 
       {/* Terminal Panel */}

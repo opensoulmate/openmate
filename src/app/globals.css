@@ -244,7 +244,8 @@ html.om-glass body {
 /* 侧栏磨砂：在原 token 上做透明化（不改 token 本体，暗/亮主题通用）
    可读性优先：不透明度 78%+重模糊 26px——玻璃质感在，文字对比度不掉 */
 html.om-glass [data-sidebar] {
-  background: color-mix(in srgb, var(--color-sidebar) 88%, transparent) !important;
+  /* 统一面板色值对齐（2026-11-21）：磨砂层基色=bg-card（原 --color-sidebar 旧色会透底） */
+  background: color-mix(in srgb, var(--color-card) 88%, transparent) !important;
   backdrop-filter: blur(32px) saturate(1.2);
   -webkit-backdrop-filter: blur(32px) saturate(1.2);
 }
