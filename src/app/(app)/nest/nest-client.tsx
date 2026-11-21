@@ -10,6 +10,7 @@ import {
   CheckCircle, XCircle, Search, Activity, PanelRightOpen,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { PanelShell } from '@opensoulmate/openface';
 
 interface Tenant {
   tenant_id: string;
@@ -200,30 +201,108 @@ export function NestClient() {
   ];
 
   return (
-      <PageLayout title="巢穴">
+      <PageLayout
+        title={t('nest.text4')}
+        icon={<Home size={20} className="text-rose-500" />}
+        badge={t('organTag.nest')}
+        headerActions={
+          <div className="flex items-center gap-2">
+            <button onClick={() => setShowCreate(true)}
+              className="flex items-center gap-1.5 rounded-lg bg-rose-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-rose-600">
+              <Plus size={14} /> {t('nest.createTenant1')}
+            </button>
+            <button onClick={() => { fetchStats(); fetchTenants(); }}
+              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
+              <RefreshCw size={14} />
+            </button>
+          </div>
+        }
+        workspace={selected ? (
+          // 统一固定布局面板（PanelShell 壳 slots）：自造移动浮层(w-full)+桌面内联卡(w-80)归位标准右列（宽度=壳 16rem 与左栏对称），租户详情/配额检查正文原样零删减
+          <PanelShell title={selected.name} onClose={() => setSelected(null)}>
+            <div className="p-3 lg:p-4 space-y-4">
+              <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-semibold text-xs lg:text-sm">{selected.name}</h3>
+                  <div className="flex gap-1">
+                    {selected.status === "active" ? (
+                      <button onClick={() => handleSuspend(selected.tenant_id)}
+                        className="rounded-md p-1.5 text-amber-500 hover:bg-amber-500/10" title={t('nest.suspend')}>
+                        <AlertTriangle size={14} />
+                      </button>
+                    ) : (
+                      <button onClick={() => handleReactivate(selected.tenant_id)}
+                        className="rounded-md p-1.5 text-emerald-500 hover:bg-emerald-500/10" title={t('nest.activate')}>
+                        <CheckCircle size={14} />
+                      </button>
+                    )}
+                    <button onClick={() => handleDelete(selected.tenant_id)}
+                      className="rounded-md p-1.5 text-red-500 hover:bg-red-500/10" title={t('nest.delete3')}>
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">ID</span>
+                    <span className="font-mono">{selected.tenant_id}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">{t('nest.text13')}</span>
+                    <span className="font-mono">{selected.namespace}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">{t('nest.text14')}</span>
+                    <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", tierColor(selected.tier))}>
+                      {selected.tier}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">{t('nest.status')}</span>
+                    <span>{selected.status}</span>
+                  </div>
+                  {selected.description && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">{t('nest.text15')}</span>
+                      <span className="text-right max-w-[160px] truncate">{selected.description}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Quota Check */}
+              <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-3">
+                <h4 className="text-xs lg:text-sm font-medium">{t('nest.text16')}</h4>
+                <div className="flex gap-2">
+                  <select value={quotaResource} onChange={(e) => setQuotaResource(e.target.value)}
+                    className="flex-1 rounded-lg border border-border bg-background px-2 py-1.5 text-xs">
+                    <option value="storage">{t('nest.text17')}</option>
+                    <option value="documents">{t('nest.text18')}</option>
+                    <option value="api_calls">{t('nest.apiCalls')}</option>
+                    <option value="tokens">Token</option>
+                    <option value="agents">Agent</option>
+                  </select>
+                  <button onClick={() => handleQuotaCheck(selected.tenant_id)}
+                    className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs text-white hover:bg-rose-600">
+                    {t('nest.checkBtn')}
+                  </button>
+                </div>
+                {quotaResult && (
+                  <div className={cn("rounded-lg p-3 text-xs",
+                    quotaResult.allowed ? "bg-emerald-500/10 text-emerald-500" : "bg-red-500/10 text-red-500")}>
+                    <p>{quotaResult.allowed ? t('nest.text20') : t('nest.text21')}</p>
+                    {quotaResult.current !== undefined && (
+                      <p>{t('nest.currentLimit', { current: quotaResult.current, limit: quotaResult.limit, percent: quotaResult.percent }) || `当前: ${quotaResult.current} / 上限: ${quotaResult.limit} (${quotaResult.percent}%)`}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </PanelShell>
+        ) : null}
+      >
         
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-500/10">
-            <Home size={20} className="text-rose-500" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t('nest.text4')}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.nest')}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setShowCreate(true)}
-            className="flex items-center gap-1.5 rounded-lg bg-rose-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-rose-600">
-            <Plus size={14} /> {t('nest.createTenant1')}
-          </button>
-          <button onClick={() => { fetchStats(); fetchTenants(); }}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
-            <RefreshCw size={14} />
-          </button>
-        </div>
-      </div>
 
       <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
         {/* Stats */}
@@ -315,182 +394,6 @@ export function NestClient() {
               ))}
             </div>
 
-            {/* Detail Panel — sidebar sliding on mobile, inline on desktop */}
-            {isMobile && !!selected && (
-              <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setSelected(null)} aria-hidden="true" />
-            )}
-            {isMobile ? (
-              !!selected && (
-                <div
-                  className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
-                  style={{ right: 0 }}
-                >
-                  <div className="flex-1 overflow-y-auto p-3 lg:p-4 space-y-4">
-                    {selected && (
-                      <>
-                        <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-3">
-                          <div className="flex items-center justify-between">
-                            <h3 className="font-semibold text-xs lg:text-sm">{selected.name}</h3>
-                            <div className="flex gap-1">
-                              {selected.status === "active" ? (
-                                <button onClick={() => handleSuspend(selected.tenant_id)}
-                                  className="rounded-md p-1.5 text-amber-500 hover:bg-amber-500/10" title={t('nest.suspend')}>
-                                  <AlertTriangle size={14} />
-                                </button>
-                              ) : (
-                                <button onClick={() => handleReactivate(selected.tenant_id)}
-                                  className="rounded-md p-1.5 text-emerald-500 hover:bg-emerald-500/10" title={t('nest.activate')}>
-                                  <CheckCircle size={14} />
-                                </button>
-                              )}
-                              <button onClick={() => handleDelete(selected.tenant_id)}
-                                className="rounded-md p-1.5 text-red-500 hover:bg-red-500/10" title={t('nest.delete3')}>
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </div>
-                          <div className="space-y-2 text-xs">
-                            <div className="flex justify-between">
-                              <span className="text-muted-foreground">ID</span>
-                              <span className="font-mono">{selected.tenant_id}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-muted-foreground">{t('nest.text13')}</span>
-                              <span className="font-mono">{selected.namespace}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-muted-foreground">{t('nest.text14')}</span>
-                              <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", tierColor(selected.tier))}>
-                                {selected.tier}
-                              </span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-muted-foreground">{t('nest.status')}</span>
-                              <span>{selected.status}</span>
-                            </div>
-                            {selected.description && (
-                              <div className="flex justify-between">
-                                <span className="text-muted-foreground">{t('nest.text15')}</span>
-                                <span className="text-right max-w-[160px] truncate">{selected.description}</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Quota Check */}
-                        <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-3">
-                          <h4 className="text-xs lg:text-sm font-medium">{t('nest.text16')}</h4>
-                          <div className="flex gap-2">
-                            <select value={quotaResource} onChange={(e) => setQuotaResource(e.target.value)}
-                              className="flex-1 rounded-lg border border-border bg-background px-2 py-1.5 text-xs">
-                              <option value="storage">{t('nest.text17')}</option>
-                              <option value="documents">{t('nest.text18')}</option>
-                              <option value="api_calls">{t('nest.apiCalls')}</option>
-                              <option value="tokens">Token</option>
-                              <option value="agents">Agent</option>
-                            </select>
-                            <button onClick={() => handleQuotaCheck(selected.tenant_id)}
-                              className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs text-white hover:bg-rose-600">
-                              {t('nest.checkBtn')}
-                            </button>
-                          </div>
-                          {quotaResult && (
-                            <div className={cn("rounded-lg p-3 text-xs",
-                              quotaResult.allowed ? "bg-emerald-500/10 text-emerald-500" : "bg-red-500/10 text-red-500")}>
-                              <p>{quotaResult.allowed ? t('nest.text20') : t('nest.text21')}</p>
-                              {quotaResult.current !== undefined && (
-                                <p>{t('nest.currentLimit', { current: quotaResult.current, limit: quotaResult.limit, percent: quotaResult.percent }) || `当前: ${quotaResult.current} / 上限: ${quotaResult.limit} (${quotaResult.percent}%)`}</p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )
-            ) : (
-              selected && (
-                <div className="w-80 space-y-4">
-                  <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-xs lg:text-sm">{selected.name}</h3>
-                      <div className="flex gap-1">
-                        {selected.status === "active" ? (
-                          <button onClick={() => handleSuspend(selected.tenant_id)}
-                            className="rounded-md p-1.5 text-amber-500 hover:bg-amber-500/10" title={t('nest.suspend')}>
-                            <AlertTriangle size={14} />
-                          </button>
-                        ) : (
-                          <button onClick={() => handleReactivate(selected.tenant_id)}
-                            className="rounded-md p-1.5 text-emerald-500 hover:bg-emerald-500/10" title={t('nest.activate')}>
-                            <CheckCircle size={14} />
-                          </button>
-                        )}
-                        <button onClick={() => handleDelete(selected.tenant_id)}
-                          className="rounded-md p-1.5 text-red-500 hover:bg-red-500/10" title={t('nest.delete3')}>
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
-                    <div className="space-y-2 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">ID</span>
-                        <span className="font-mono">{selected.tenant_id}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">{t('nest.text13')}</span>
-                        <span className="font-mono">{selected.namespace}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">{t('nest.text14')}</span>
-                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", tierColor(selected.tier))}>
-                          {selected.tier}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">{t('nest.status')}</span>
-                        <span>{selected.status}</span>
-                      </div>
-                      {selected.description && (
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">{t('nest.text15')}</span>
-                          <span className="text-right max-w-[160px] truncate">{selected.description}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Quota Check */}
-                  <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-3">
-                    <h4 className="text-xs lg:text-sm font-medium">{t('nest.text16')}</h4>
-                    <div className="flex gap-2">
-                      <select value={quotaResource} onChange={(e) => setQuotaResource(e.target.value)}
-                        className="flex-1 rounded-lg border border-border bg-background px-2 py-1.5 text-xs">
-                        <option value="storage">{t('nest.text17')}</option>
-                        <option value="documents">{t('nest.text18')}</option>
-                        <option value="api_calls">{t('nest.apiCalls')}</option>
-                        <option value="tokens">Token</option>
-                        <option value="agents">Agent</option>
-                      </select>
-                      <button onClick={() => handleQuotaCheck(selected.tenant_id)}
-                        className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs text-white hover:bg-rose-600">
-                        {t('nest.checkBtn')}
-                      </button>
-                    </div>
-                    {quotaResult && (
-                      <div className={cn("rounded-lg p-3 text-xs",
-                        quotaResult.allowed ? "bg-emerald-500/10 text-emerald-500" : "bg-red-500/10 text-red-500")}>
-                        <p>{quotaResult.allowed ? t('nest.text20') : t('nest.text21')}</p>
-                        {quotaResult.current !== undefined && (
-                          <p>{t('nest.currentLimit', { current: quotaResult.current, limit: quotaResult.limit, percent: quotaResult.percent }) || `当前: ${quotaResult.current} / 上限: ${quotaResult.limit} (${quotaResult.percent}%)`}</p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )
-            )}
           </div>
         )}
 
