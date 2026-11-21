@@ -10,6 +10,7 @@ import {
   Monitor, Database, Zap, HardDrive, Cpu, BarChart3,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { PanelShell, PanelTitleRow } from '@opensoulmate/openface';
 
 interface SystemStatus {
   status: string;
@@ -155,22 +156,24 @@ export default function SomaAdminClient() {
       <PageLayout title="Soma 管理">
         
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-3 lg:py-4 gap-2">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <Bot size={18} className="text-cyan-500 shrink-0" />
-          <h1 className="text-sm lg:text-lg font-semibold truncate">{t("somaAdmin.title")}</h1>
+      {/* 标题行同壳（PanelTitleRow h-12，只归位壳；管理内容照旧） */}
+      <PanelTitleRow
+        icon={<Bot className="text-cyan-500" />}
+        title={t("somaAdmin.title")}
+        count={
           <span className="rounded-full bg-cyan-500/10 px-1.5 lg:px-2 py-0.5 text-[10px] lg:text-xs font-medium text-cyan-500 shrink-0">
             {t("somaAdmin.badge")}
           </span>
-        </div>
+        }
+        actions={
         <div className="flex items-center gap-2 shrink-0">
           <button onClick={() => { fetchDashboard(); if (activeTab === "connectors") fetchConnectors(); if (activeTab === "collectors") fetchCollectors(); }}
             className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted touch-manipulation">
             <RefreshCw size={14} />
           </button>
         </div>
-      </div>
+        }
+      />
 
       {/* Tab Bar */}
       <div className="flex items-center gap-1 border-b border-border px-3 lg:px-6 py-2 overflow-x-auto">
@@ -321,18 +324,18 @@ export default function SomaAdminClient() {
                 )}
                 {isMobile ? (
                   !!selectedConnector && (
-                    <div
-                      className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
-                      style={{ right: 0 }}
+                    <PanelShell
+                      className="absolute inset-y-0 right-0 z-10 w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear overflow-hidden"
+                      icon={<Plug className="text-cyan-500" />}
+                      title={selectedConnector.name}
+                      subtitle={<span className="font-mono">{selectedConnector.id}</span>}
+                      onClose={() => setSelectedConnector(null)}
+                      closeTitle="关闭"
+                      titleDivider={false}
+                      bodyClassName="p-3 lg:p-4 space-y-4"
                     >
-                      <div className="flex-1 overflow-y-auto p-3 lg:p-4 space-y-4">
-                        {selectedConnector && (
-                          <>
-                            <div>
-                              <h3 className="font-semibold">{selectedConnector.name}</h3>
-                              <span className="text-xs text-muted-foreground font-mono">{selectedConnector.id}</span>
-                            </div>
-
+                      {selectedConnector && (
+                        <>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-4 text-xs lg:text-sm">
                               <div><span className="text-muted-foreground">{t("somaAdmin.connType")}:</span> {selectedConnector.type}</div>
                               <div><span className="text-muted-foreground">{t("somaAdmin.connStatus")}:</span>{" "}
@@ -387,8 +390,7 @@ export default function SomaAdminClient() {
                             )}
                           </>
                         )}
-                      </div>
-                    </div>
+                    </PanelShell>
                   )
                 ) : (
                   selectedConnector && (
