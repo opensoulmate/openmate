@@ -10,6 +10,7 @@ import {
   Sparkles, FileText, Zap, Copy,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { PanelShell } from '@opensoulmate/openface';
 
 interface Sandbox {
   sandbox_id: string;
@@ -233,40 +234,128 @@ export function MirrorClient() {
   ];
 
   return (
-      <PageLayout title="镜像">
-        
-    <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/10">
-            <Layers size={18} className="text-indigo-500 shrink-0" />
+      <PageLayout
+        title={t("mirror.title") || "Mirror · Sandbox Testing"}
+        icon={<Layers size={18} className="text-indigo-500 shrink-0" />}
+        badge={t('organTag.mirror')}
+        headerActions={
+          <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
+            {tab === "sandboxes" && (
+              <>
+                <button onClick={handleCleanup}
+                  className="flex items-center gap-1 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted touch-manipulation">
+                  <Sparkles size={12} />
+                  <span className="hidden sm:inline">{t("mirror.cleanup") || "Cleanup"}</span>
+                </button>
+                <button onClick={() => setShowCreate(true)}
+                  className="flex items-center gap-1.5 rounded-lg bg-indigo-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-indigo-600">
+                  <Plus size={14} /> {t("mirror.t40266") || "Create Sandbox"}
+                </button>
+              </>
+            )}
+            <button onClick={() => { fetchHealth(); tab === "sandboxes" && fetchSandboxes(); tab === "templates" && fetchTemplates(); }}
+              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
+              <RefreshCw size={14} />
+            </button>
           </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("mirror.title") || "Mirror · Sandbox Testing"}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.mirror')}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
-          {tab === "sandboxes" && (
-            <>
-              <button onClick={handleCleanup}
-                className="flex items-center gap-1 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted touch-manipulation">
-                <Sparkles size={12} />
-                <span className="hidden sm:inline">{t("mirror.cleanup") || "Cleanup"}</span>
-              </button>
-              <button onClick={() => setShowCreate(true)}
-                className="flex items-center gap-1.5 rounded-lg bg-indigo-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-indigo-600">
-                <Plus size={14} /> {t("mirror.t40266") || "Create Sandbox"}
-              </button>
-            </>
-          )}
-          <button onClick={() => { fetchHealth(); tab === "sandboxes" && fetchSandboxes(); tab === "templates" && fetchTemplates(); }}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
-            <RefreshCw size={14} />
-          </button>
-        </div>
-      </div>
+        }
+        workspace={selected ? (
+          // 统一固定布局面板（PanelShell 壳 slots）：自造移动浮层+桌面内联详情列归位标准右列（宽度=壳 16rem 与左栏对称），内容照旧
+          <PanelShell
+            title={selected.name}
+            subtitle={
+              <span className={cn("text-xs px-2 py-0.5 rounded-full",
+                selected.status === "active" ? "bg-emerald-500/10 text-emerald-500" :
+                selected.status === "paused" ? "bg-amber-500/10 text-amber-500" :
+                "bg-muted text-muted-foreground"
+              )}>{selected.status}</span>
+            }
+            actions={
+              <div className="flex gap-2">
+                {selected.status === "active" ? (
+                  <button onClick={() => handlePause(selected.sandbox_id)}
+                    className="flex items-center gap-1 rounded-lg border border-amber-500/30 px-3 py-1.5 text-xs text-amber-600 hover:bg-amber-500/10">
+                    <Pause size={12} /> {t("mirror.pause") || "Pause"}
+                  </button>
+                ) : selected.status === "paused" ? (
+                  <button onClick={() => handleResume(selected.sandbox_id)}
+                    className="flex items-center gap-1 rounded-lg border border-emerald-500/30 px-3 py-1.5 text-xs text-emerald-600 hover:bg-emerald-500/10">
+                    <Play size={12} /> {t("mirror.resume") || "Resume"}
+                  </button>
+                ) : null}
+                <button onClick={() => handleSnapshot(selected.sandbox_id)}
+                  className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                  <Camera size={12} /> {t("mirror.snapshot") || "Snapshot"}
+                </button>
+                <button onClick={() => handleDestroy(selected.sandbox_id)}
+                  className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
+                  <Trash2 size={12} /> {t("mirror.destroy") || "Destroy"}
+                </button>
+              </div>
+            }
+            onClose={() => setSelected(null)}
+          >
+            <div className="p-3 lg:p-4 space-y-4">
+              {/* Variables */}
+              <div className="rounded-xl border border-border p-3 lg:p-4">
+                <h4 className="text-xs lg:text-sm font-medium mb-2">{t("mirror.variables") || "Variables"}</h4>
+                {Object.keys(variables).length === 0 ? (
+                  <p className="text-xs text-muted-foreground">{t("mirror.t74225") || "No variables"}</p>
+                ) : (
+                  <div className="space-y-1 mb-3">
+                    {Object.entries(variables).map(([k, v]) => (
+                      <div key={k} className="flex gap-2 text-xs">
+                        <span className="font-mono text-indigo-500">{k}</span>
+                        <span className="text-muted-foreground">=</span>
+                        <span className="font-mono">{String(v)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="flex gap-2 mt-2">
+                  <input value={varKey} onChange={(e) => setVarKey(e.target.value)}
+                    placeholder={t("mirror.t13221") || "Key"} className="flex-1 rounded border border-border bg-background px-2 py-1 text-xs" />
+                  <input value={varValue} onChange={(e) => setVarValue(e.target.value)}
+                    placeholder={t("mirror.t13221") || "Value"} className="flex-1 rounded border border-border bg-background px-2 py-1 text-xs" />
+                  <button onClick={() => handleSetVariable(selected.sandbox_id)}
+                    className="rounded bg-indigo-500 px-2 py-1 text-xs text-white hover:bg-indigo-600">
+                    {t("mirror.t85783") || "Set"}
+                  </button>
+                </div>
+              </div>
 
+              {/* Logs */}
+              <div className="rounded-xl border border-border p-3 lg:p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="text-xs lg:text-sm font-medium">{t("mirror.log") || "Logs"} ({logs.length})</h4>
+                </div>
+                <div className="flex gap-2 mb-2">
+                  <input value={logMessage} onChange={(e) => setLogMessage(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleAddLog(selected.sandbox_id)}
+                    placeholder={t("mirror.t74580") || "Enter log message"} className="flex-1 rounded border border-border bg-background px-2 py-1 text-xs" />
+                  <button onClick={() => handleAddLog(selected.sandbox_id)}
+                    className="rounded bg-indigo-500 px-2 py-1 text-xs text-white hover:bg-indigo-600">
+                    {t("mirror.logAction") || "Record"}
+                  </button>
+                </div>
+                <div className="max-h-60 overflow-y-auto space-y-1">
+                  {logs.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">{t("mirror.t59742") || "No logs"}</p>
+                  ) : logs.map((l, i) => (
+                    <div key={i} className="flex gap-2 text-xs">
+                      <span className="text-muted-foreground shrink-0">{new Date(l.ts * 1000).toLocaleTimeString('zh-CN', { fractionalSecondDigits: 3 })}</span>
+                      <span className={cn("font-mono", l.level === "error" ? "text-red-500" : l.level === "warn" ? "text-amber-500" : "text-foreground")}>
+                        {l.message}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </PanelShell>
+        ) : null}
+      >
+    <div className="flex h-full flex-col overflow-hidden">
       <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
         {/* Stats */}
         {health && (
@@ -308,8 +397,8 @@ export function MirrorClient() {
         {/* Sandboxes Tab */}
         {tab === "sandboxes" && (
           <div className="flex gap-2 lg:gap-6 relative">
-            {/* Sandbox List — full width on mobile, w-80 on desktop */}
-            <div className={`${isMobile ? (selected ? "hidden" : "w-full") : "w-80"} space-y-3`}>
+            {/* Sandbox List — 标准主区列表（右列详情归位 PanelShell 后全宽，内容照旧） */}
+            <div className={`w-full space-y-3 ${isMobile && selected ? "hidden" : ""}`}>
               {isMobile && (
                 <div className="flex items-center justify-between pb-2 border-b border-border">
                   <h3 className="text-xs lg:text-sm font-medium">{t("mirror.sandboxes") || "Sandboxes"}</h3>
@@ -342,203 +431,9 @@ export function MirrorClient() {
               ))}
             </div>
 
-            {/* Detail Panel — sidebar sliding on mobile, inline on desktop */}
+            {/* 移动端遮罩（详情列已归位 PanelShell 右列，点外关闭保留） */}
             {isMobile && !!selected && (
               <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setSelected(null)} aria-hidden="true" />
-            )}
-            {isMobile ? (
-              !!selected && (
-                <div
-                  className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
-                  style={{ right: 0 }}
-                >
-                  <div className="flex-1 overflow-y-auto p-3 lg:p-4 space-y-4">
-                    {selected && (
-                      <>
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-semibold">{selected.name}</h3>
-                            <span className={cn("text-xs px-2 py-0.5 rounded-full",
-                              selected.status === "active" ? "bg-emerald-500/10 text-emerald-500" :
-                              selected.status === "paused" ? "bg-amber-500/10 text-amber-500" :
-                              "bg-muted text-muted-foreground"
-                            )}>{selected.status}</span>
-                          </div>
-                          <div className="flex gap-2">
-                            {selected.status === "active" ? (
-                              <button onClick={() => handlePause(selected.sandbox_id)}
-                                className="flex items-center gap-1 rounded-lg border border-amber-500/30 px-3 py-1.5 text-xs text-amber-600 hover:bg-amber-500/10">
-                                <Pause size={12} /> {t("mirror.pause") || "Pause"}
-                              </button>
-                            ) : selected.status === "paused" ? (
-                              <button onClick={() => handleResume(selected.sandbox_id)}
-                                className="flex items-center gap-1 rounded-lg border border-emerald-500/30 px-3 py-1.5 text-xs text-emerald-600 hover:bg-emerald-500/10">
-                                <Play size={12} /> {t("mirror.resume") || "Resume"}
-                              </button>
-                            ) : null}
-                            <button onClick={() => handleSnapshot(selected.sandbox_id)}
-                              className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
-                              <Camera size={12} /> {t("mirror.snapshot") || "Snapshot"}
-                            </button>
-                            <button onClick={() => handleDestroy(selected.sandbox_id)}
-                              className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
-                              <Trash2 size={12} /> {t("mirror.destroy") || "Destroy"}
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Variables */}
-                        <div className="rounded-xl border border-border p-3 lg:p-4">
-                          <h4 className="text-xs lg:text-sm font-medium mb-2">{t("mirror.variables") || "Variables"}</h4>
-                          {Object.keys(variables).length === 0 ? (
-                            <p className="text-xs text-muted-foreground">{t("mirror.t74225") || "No variables"}</p>
-                          ) : (
-                            <div className="space-y-1 mb-3">
-                              {Object.entries(variables).map(([k, v]) => (
-                                <div key={k} className="flex gap-2 text-xs">
-                                  <span className="font-mono text-indigo-500">{k}</span>
-                                  <span className="text-muted-foreground">=</span>
-                                  <span className="font-mono">{String(v)}</span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          <div className="flex gap-2 mt-2">
-                            <input value={varKey} onChange={(e) => setVarKey(e.target.value)}
-                              placeholder={t("mirror.t13221") || "Key"} className="flex-1 rounded border border-border bg-background px-2 py-1 text-xs" />
-                            <input value={varValue} onChange={(e) => setVarValue(e.target.value)}
-                              placeholder={t("mirror.t13221") || "Value"} className="flex-1 rounded border border-border bg-background px-2 py-1 text-xs" />
-                            <button onClick={() => handleSetVariable(selected.sandbox_id)}
-                              className="rounded bg-indigo-500 px-2 py-1 text-xs text-white hover:bg-indigo-600">
-                              {t("mirror.t85783") || "Set"}
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Logs */}
-                        <div className="rounded-xl border border-border p-3 lg:p-4">
-                          <div className="flex items-center justify-between mb-2">
-                            <h4 className="text-xs lg:text-sm font-medium">{t("mirror.log") || "Logs"} ({logs.length})</h4>
-                            <div className="flex gap-2">
-                              <input value={logMessage} onChange={(e) => setLogMessage(e.target.value)}
-                                onKeyDown={(e) => e.key === "Enter" && handleAddLog(selected.sandbox_id)}
-                                placeholder={t("mirror.t74580") || "Enter log message"} className="rounded border border-border bg-background px-2 py-1 text-xs w-48" />
-                              <button onClick={() => handleAddLog(selected.sandbox_id)}
-                                className="rounded bg-indigo-500 px-2 py-1 text-xs text-white hover:bg-indigo-600">
-                                {t("mirror.logAction") || "Record"}
-                              </button>
-                            </div>
-                          </div>
-                          <div className="max-h-60 overflow-y-auto space-y-1">
-                            {logs.length === 0 ? (
-                              <p className="text-xs text-muted-foreground">{t("mirror.t59742") || "No logs"}</p>
-                            ) : logs.map((l, i) => (
-                              <div key={i} className="flex gap-2 text-xs">
-                                <span className="text-muted-foreground shrink-0">{new Date(l.ts * 1000).toLocaleTimeString('zh-CN', { fractionalSecondDigits: 3 })}</span>
-                                <span className={cn("font-mono", l.level === "error" ? "text-red-500" : l.level === "warn" ? "text-amber-500" : "text-foreground")}>
-                                  {l.message}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )
-            ) : (
-              selected && (
-                <div className="flex-1 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold">{selected.name}</h3>
-                      <span className={cn("text-xs px-2 py-0.5 rounded-full",
-                        selected.status === "active" ? "bg-emerald-500/10 text-emerald-500" :
-                        selected.status === "paused" ? "bg-amber-500/10 text-amber-500" :
-                        "bg-muted text-muted-foreground"
-                      )}>{selected.status}</span>
-                    </div>
-                    <div className="flex gap-2">
-                      {selected.status === "active" ? (
-                        <button onClick={() => handlePause(selected.sandbox_id)}
-                          className="flex items-center gap-1 rounded-lg border border-amber-500/30 px-3 py-1.5 text-xs text-amber-600 hover:bg-amber-500/10">
-                          <Pause size={12} /> {t("mirror.pause") || "Pause"}
-                        </button>
-                      ) : selected.status === "paused" ? (
-                        <button onClick={() => handleResume(selected.sandbox_id)}
-                          className="flex items-center gap-1 rounded-lg border border-emerald-500/30 px-3 py-1.5 text-xs text-emerald-600 hover:bg-emerald-500/10">
-                          <Play size={12} /> {t("mirror.resume") || "Resume"}
-                        </button>
-                      ) : null}
-                      <button onClick={() => handleSnapshot(selected.sandbox_id)}
-                        className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
-                        <Camera size={12} /> {t("mirror.snapshot") || "Snapshot"}
-                      </button>
-                      <button onClick={() => handleDestroy(selected.sandbox_id)}
-                        className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
-                        <Trash2 size={12} /> {t("mirror.destroy") || "Destroy"}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Variables */}
-                  <div className="rounded-xl border border-border p-3 lg:p-4">
-                    <h4 className="text-xs lg:text-sm font-medium mb-2">{t("mirror.variables") || "Variables"}</h4>
-                    {Object.keys(variables).length === 0 ? (
-                      <p className="text-xs text-muted-foreground">{t("mirror.t74225") || "No variables"}</p>
-                    ) : (
-                      <div className="space-y-1 mb-3">
-                        {Object.entries(variables).map(([k, v]) => (
-                          <div key={k} className="flex gap-2 text-xs">
-                            <span className="font-mono text-indigo-500">{k}</span>
-                            <span className="text-muted-foreground">=</span>
-                            <span className="font-mono">{String(v)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    <div className="flex gap-2 mt-2">
-                      <input value={varKey} onChange={(e) => setVarKey(e.target.value)}
-                        placeholder={t("mirror.t13221") || "Key"} className="flex-1 rounded border border-border bg-background px-2 py-1 text-xs" />
-                      <input value={varValue} onChange={(e) => setVarValue(e.target.value)}
-                        placeholder={t("mirror.t13221") || "Value"} className="flex-1 rounded border border-border bg-background px-2 py-1 text-xs" />
-                      <button onClick={() => handleSetVariable(selected.sandbox_id)}
-                        className="rounded bg-indigo-500 px-2 py-1 text-xs text-white hover:bg-indigo-600">
-                        {t("mirror.t85783") || "Set"}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Logs */}
-                  <div className="rounded-xl border border-border p-3 lg:p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-xs lg:text-sm font-medium">{t("mirror.log") || "Logs"} ({logs.length})</h4>
-                      <div className="flex gap-2">
-                        <input value={logMessage} onChange={(e) => setLogMessage(e.target.value)}
-                          onKeyDown={(e) => e.key === "Enter" && handleAddLog(selected.sandbox_id)}
-                          placeholder={t("mirror.t74580") || "Enter log message"} className="rounded border border-border bg-background px-2 py-1 text-xs w-48" />
-                        <button onClick={() => handleAddLog(selected.sandbox_id)}
-                          className="rounded bg-indigo-500 px-2 py-1 text-xs text-white hover:bg-indigo-600">
-                          {t("mirror.logAction") || "Record"}
-                        </button>
-                      </div>
-                    </div>
-                    <div className="max-h-60 overflow-y-auto space-y-1">
-                      {logs.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">{t("mirror.t59742") || "No logs"}</p>
-                      ) : logs.map((l, i) => (
-                        <div key={i} className="flex gap-2 text-xs">
-                          <span className="text-muted-foreground shrink-0">{new Date(l.ts * 1000).toLocaleTimeString('zh-CN', { fractionalSecondDigits: 3 })}</span>
-                          <span className={cn("font-mono", l.level === "error" ? "text-red-500" : l.level === "warn" ? "text-amber-500" : "text-foreground")}>
-                            {l.message}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )
             )}
           </div>
         )}
