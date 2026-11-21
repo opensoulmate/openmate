@@ -1584,6 +1584,35 @@ export function ChatClient() {
     });
   }, [messages, t]);
 
+  // 检查点列表（合并前原版样式，2026-11-22 用户令「把检查点恢复到合并之前的样式」）——
+  // 数据仍走 store 单一真源（保存/回滚链不动），渲染=原版逐字形
+  const renderCheckpointList = () => (
+    <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      {checkpoints.length === 0 ? (
+        <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
+          <Bookmark className="w-8 h-8 mb-2 opacity-40" />
+          <p className="text-xs">{t("chat.noCheckpoints", "No checkpoints saved")}</p>
+          <p className="text-[10px] text-muted-foreground mt-1">{t("chat.checkpointHint", "Click the bookmark icon on any agent message to save a checkpoint")}</p>
+        </div>
+      ) : (
+        checkpoints.map(cp => (
+          <div key={cp.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium truncate">{cp.label}</p>
+              <p className="text-[10px] text-muted-foreground">{new Date(cp.timestamp).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 })} · {cp.messages.length} msgs</p>
+            </div>
+            <button
+              onClick={() => useAppStore.getState().rollbackChatCheckpoint(cp.id)}
+              className="shrink-0 ml-2 px-2.5 py-1.5 rounded-md text-xs text-primary hover:bg-primary/10 transition-colors"
+            >
+              {t("chat.rollback", "Rollback")}
+            </button>
+          </div>
+        ))
+      )}
+    </div>
+  );
+
   // 回滚由右列检查点面板发起（store.pendingChatRollback）——聊天窗消费并落到消息链
   const pendingChatRollback = useAppStore((s) => s.pendingChatRollback);
   useEffect(() => {
@@ -2326,7 +2355,7 @@ export function ChatClient() {
             {(selectedAgent || storeAgentName) && <span className="text-[10px] lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">{selectedAgent?.name || storeAgentName}</span>}
             {/* 检查点开关（右列面板家族成员：与任务看板/群组管理/工作区同簇互斥） */}
             <button
-              onClick={(e) => { e.stopPropagation(); const next = !showCheckpoints; setShowCheckpoints(next); if (next) { if (isMobile && sidebarOpen) toggleSidebar(); } }}
+              onClick={(e) => { e.stopPropagation(); const next = !showCheckpoints; setShowCheckpoints(next); if (next) { setRightPanelOpen(false); if (isMobile && sidebarOpen) toggleSidebar(); } }}
               className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${showCheckpoints ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="切换检查点"
               title="检查点">
@@ -2334,7 +2363,7 @@ export function ChatClient() {
               <span className="text-[10px] font-medium">{checkpoints.length}</span>
             </button>
             {/* 工作区=当前工作目录查看器（右列面板家族成员，用户拍板定义） */}
-            <button onClick={(e) => { e.stopPropagation(); const next = !(rightPanelOpenNow && rightPanelView === 'preview'); setRightPanelView(next ? 'preview' : null); if (isMobile && sidebarOpen) toggleSidebar(); }} className={`shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${rightPanelOpenNow && rightPanelView === 'preview' ? 'text-primary' : 'text-muted-foreground'}`} aria-label="切换工作区">
+            <button onClick={(e) => { e.stopPropagation(); const next = !(rightPanelOpenNow && rightPanelView === 'preview'); setRightPanelView(next ? 'preview' : null); if (next) setShowCheckpoints(false); if (isMobile && sidebarOpen) toggleSidebar(); }} className={`shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${rightPanelOpenNow && rightPanelView === 'preview' ? 'text-primary' : 'text-muted-foreground'}`} aria-label="切换工作区">
               <PanelLeft className="w-4 h-4 scale-x-[-1]" />
             </button>
           </div>
@@ -2721,7 +2750,16 @@ export function ChatClient() {
         </div>
         </>)}
       </div>
-      {/* 检查点面板已整合进右列面板家族（任务看板/群组管理/检查点/工作区 同簇互斥，全部右列内切换） */}
+      {/* 检查点面板 — BoardPanel（openface 通用看板壳）——合并前原版样式恢复（行内滑出弹出，用户令 2026-11-22） */}
+        <BoardPanel
+          open={showCheckpoints}
+          fullWidth={isMobile}
+          icon={<Bookmark className="w-3.5 h-3.5 text-primary" />}
+          title={t("chat.checkpoints", "检查点")}
+          count={`${checkpoints.length} 个检查点`}
+        >
+          {renderCheckpointList()}
+        </BoardPanel>
       {/* Delete Confirmation Dialog */}
       <Dialog
         open={!!deleteConfirm}
