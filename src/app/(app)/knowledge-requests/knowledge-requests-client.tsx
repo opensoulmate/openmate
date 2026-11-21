@@ -4,6 +4,9 @@ import { FileText, Loader2, CheckCircle, XCircle, Clock, Send, Eye, Trash2 } fro
 import { api } from '@/lib/api-client';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/page-layout';
+import { LeftPanel } from '@/components/left-panel';
+import { RightPanel } from '@opensoulmate/openface';
+import { useAppStore } from '@/stores/app-store';
 
 interface KbRequest {
   id: string;
@@ -81,22 +84,94 @@ export function KnowledgeRequestsClient() {
     return 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20';
   };
 
-  return (
-      <PageLayout title="知识请求">
-        
-    <div className="px-3 lg:px-6 py-4 lg:py-6 space-y-4 lg:space-y-6 max-w-6xl mx-auto h-full overflow-y-auto">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl lg:text-2xl font-bold flex items-center gap-2">
-            <FileText className="w-6 h-6" /> {t('nav.knowledgeRequests', 'Knowledge Requests')}
-          </h1>
-          <p className="text-muted-foreground mt-1">{t('knowledgeRequests.description', 'Request new knowledge bases or review pending requests')}</p>
-        </div>
-        <button onClick={() => setShowCreate(!showCreate)} className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 flex items-center gap-2">
-          <Send className="w-4 h-4" /> {t('knowledgeRequests.newRequest', 'New Request')}
-        </button>
-      </div>
+  const [selectedRequest, setSelectedRequest] = useState<KbRequest | null>(null);
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar);
 
+  /* ── 注册左侧sidebar（LeftPanel）：请求清单（标准三区·左栏） ── */
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        items={requests}
+        filter={(r: KbRequest, q: string) =>
+          r.kb_name.toLowerCase().includes(q) || (r.kb_description || '').toLowerCase().includes(q)
+        }
+        placeholder={t('common.search', '搜索...')}
+        renderItem={(r: KbRequest) => (
+          <button
+            key={r.id}
+            onClick={() => setSelectedRequest(r)}
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+              selectedRequest?.id === r.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              {statusIcon(r.status)}
+              <span className="text-xs font-medium truncate flex-1">{r.kb_name}</span>
+            </div>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${statusColor(r.status)}`}>{r.status}</span>
+              {r.requester_name && <span className="text-[10px] text-muted-foreground truncate">{r.requester_name}</span>}
+            </div>
+          </button>
+        )}
+        emptyState={<div className="flex flex-col items-center justify-center h-24 text-muted-foreground"><FileText className="w-6 h-6 mb-2 opacity-40" /><p className="text-xs">{t('knowledgeRequests.empty', 'No knowledge requests found')}</p></div>}
+      />
+    );
+    return () => setPageSidebar(null);
+  }, [requests, selectedRequest, t, setPageSidebar]);
+
+  /* ── 页内 detail 右列（workspace prop）：选中请求详情 ── */
+  const pageDetail = selectedRequest ? (
+    <RightPanel
+      title={selectedRequest.kb_name}
+      subtitle={selectedRequest.status}
+      icon={<FileText className="w-4 h-4 text-primary" />}
+      onClose={() => setSelectedRequest(null)}
+    >
+      <div className="space-y-3 p-3">
+        <div className="flex items-center gap-2">
+          {statusIcon(selectedRequest.status)}
+          <span className={`px-2 py-0.5 rounded-full text-xs border ${statusColor(selectedRequest.status)}`}>{selectedRequest.status}</span>
+        </div>
+        <div>
+          <div className="text-[10px] text-muted-foreground mb-1">{t('knowledgeRequests.description', 'Description')}</div>
+          <p className="text-xs">{selectedRequest.kb_description}</p>
+        </div>
+        {selectedRequest.requester_name && (
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">{t('knowledgeRequests.requester', 'Requester')}</span>
+            <span className="font-medium">{selectedRequest.requester_name}</span>
+          </div>
+        )}
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted-foreground">创建时间</span>
+          <span className="font-medium">{selectedRequest.created_at ? new Date(selectedRequest.created_at).toLocaleString('zh-CN', { fractionalSecondDigits: 3 }) : ''}</span>
+        </div>
+        {selectedRequest.review_note && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">审核备注</div>
+            <p className="text-xs p-2 bg-muted rounded">{selectedRequest.review_note}</p>
+          </div>
+        )}
+      </div>
+    </RightPanel>
+  ) : null;
+
+  return (
+      <PageLayout
+        title={t('nav.knowledgeRequests', 'Knowledge Requests')}
+        icon={<FileText className="w-5 h-5" />}
+        workspace={pageDetail}
+        headerActions={
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground truncate hidden lg:inline">{t('knowledgeRequests.description', 'Request new knowledge bases or review pending requests')}</span>
+            <button onClick={() => setShowCreate(!showCreate)} className="px-3 py-1.5 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 flex items-center gap-2 text-xs">
+              <Send className="w-4 h-4" /> {t('knowledgeRequests.newRequest', 'New Request')}
+            </button>
+          </div>
+        }
+      >
+    <div className="px-3 lg:px-6 py-4 lg:py-6 space-y-4 lg:space-y-6 max-w-6xl mx-auto h-full overflow-y-auto">
       {error && <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-md text-red-600 text-xs lg:text-sm">{error}</div>}
 
       {showCreate && (
@@ -143,7 +218,7 @@ export function KnowledgeRequestsClient() {
       ) : (
         <div className="space-y-3">
           {requests.map((req) => (
-            <div key={req.id} className="p-4 border rounded-lg bg-card hover:shadow-sm transition-shadow">
+            <div key={req.id} onClick={() => setSelectedRequest(req)} className={`p-4 border rounded-lg bg-card transition-shadow cursor-pointer ${selectedRequest?.id === req.id ? 'border-primary ring-1 ring-primary/30' : 'hover:shadow-sm'}`}>
               <div className="flex items-start justify-between">
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center gap-2">
