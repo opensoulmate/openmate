@@ -15,6 +15,9 @@ import os
 import re
 import sqlite3
 import sys
+import urllib.parse
+import urllib.request
+from datetime import datetime
 from pathlib import Path
 import time
 from uuid import UUID
@@ -225,6 +228,65 @@ def _extract_acp_session_id(parsed: dict, session_new_id) -> str | None:
     return result.get("sessionId") or result.get("session_id") or None
 
 
+# 内容类 session/update 帧（"铁律：查看/打开会话=纯只读历史，绝不触发生成"，
+# 2026-11-21 用户报障）：opencode 等 agent 的 session/load 恢复会把上一回合
+# user/thought/message/tool 帧原样重发（实证：t=2.29s 一字不差回放"16"）——
+# 无在途 prompt 时这些帧=历史回放不是生成，绝不投递观察窗（否则用户"查看
+# 历史又看见它回一遍"）。chrome 类（available_commands_update 等）不受限。
+_ECHO_CONTENT_UPDATES = {
+    "agent_message_chunk", "agent_message",
+    "agent_thought_chunk", "agent_thought",
+    "user_message_chunk",
+    "tool_call", "tool_call_update",
+}
+
+
+def _is_echo_content_update(parsed) -> bool:
+    if not isinstance(parsed, dict) or parsed.get("method") != "session/update":
+        return False
+    update = (parsed.get("params") or {}).get("update") or {}
+    su = str(update.get("sessionUpdate") or update.get("session_update") or "")
+    return su in _ECHO_CONTENT_UPDATES
+
+
+_SOUL_API = "http://127.0.0.1:8090"
+
+
+async def _fetch_stored_assistant(sid: str, token: str) -> list[tuple]:
+    """读回该会话已落库 assistant 回复 [(epoch_ts, content)]（升序）。
+
+    铁律①（2026-11-21 用户口径）："agent 已答过但客户端没收到的帧，补投已有回复
+    而不是重新 prompt"——死亡重放对账面。读失败返回 []（降级=照旧重放，不阻断）。"""
+    if not sid or not token:
+        return []
+
+    def _get():
+        req = urllib.request.Request(
+            f"{_SOUL_API}/api/sessions/{urllib.parse.quote(sid)}/messages",
+            headers={"Authorization": f"Bearer {token}"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return json.loads(r.read())
+
+    try:
+        body = await asyncio.to_thread(_get)
+    except Exception as e:  # noqa: BLE001 — 对账面失败不阻断重放
+        logger.debug(f"[ACP] 补投对账读库失败（降级照旧重放）: {e}")
+        return []
+    out: list[tuple] = []
+    for m in (body.get("messages") or []):
+        if m.get("role") != "assistant":
+            continue
+        ts_raw = m.get("timestamp")
+        try:
+            tsv = (datetime.fromisoformat(str(ts_raw).replace("Z", "+00:00")).timestamp()
+                   if ts_raw else 0.0)
+        except Exception:
+            tsv = 0.0
+        out.append((tsv, str(m.get("content") or "")))
+    out.sort(key=lambda x: x[0])
+    return out
+
+
 class _StdinDead(Exception):
     """子进程写管道死亡信号：帧已抢救进防丢账本，主循环必须走 respawn 重放，
     绝不能误判成 WS 摘除（旧代码兜底 except 吞掉写异常 → t1 正常结束 →
@@ -255,7 +317,7 @@ class _InflightLedger:
     def record(self, rid, raw: str) -> int:
         """写前记账。返回 seq（通知帧写成功后用 drop 销账）。"""
         self._seq += 1
-        self._frames[self._seq] = {"id": rid, "raw": raw}
+        self._frames[self._seq] = {"id": rid, "raw": raw, "ts": time.time()}
         if rid is not None:
             self._by_id[rid] = self._seq
         return self._seq
@@ -279,6 +341,12 @@ class _InflightLedger:
     def replay_raws(self) -> list[str]:
         """死亡重放集：全部未销账帧按发送原序。"""
         return [e["raw"] for e in self._frames.values()]
+
+    def replay_items(self) -> list[tuple]:
+        """死亡重放集（带对账信息）：[(id, raw, ts)] 按发送原序——
+        补投已有回复（铁律①）用 id+ts 对账落库面，不再盲目重 prompt。"""
+        return [(e.get("id"), e["raw"], e.get("ts") or 0.0)
+                for e in self._frames.values()]
 
     def settle_replayed_notifications(self) -> None:
         """重放投递成功后清理通知帧（已重投，继续挂账只会在下次死亡时二次重放）；
@@ -510,6 +578,8 @@ async def ws_acp_endpoint(client_ws: WebSocket):
             traj_relay = entry["traj_relay"]
         elif traj_relay is not None:
             entry["traj_relay"] = traj_relay
+        # 在途 prompt 账本随会话共享（铁律"打开=只读"的判据：跨观察窗看同一只账）
+        entry.setdefault("prompt_ids", set())
         # 单观察窗替换语义（2026-10-22 双通道清理）：同一会话新 WS=顶替旧观察窗，
         # 绝不并存——双观察窗把同一生成流各推一份，前端逐块交错双写（表格语法被
         # 搅烂、回复复读）。被顶替方以 close 4000 'superseded' 退场，客户端见 4000
@@ -586,7 +656,8 @@ async def ws_acp_endpoint(client_ws: WebSocket):
         entry = {"proc": proc, "use_pty": use_pty,
                  "master_fd": master_fd if use_pty else None,
                  "subs": {client_ws}, "last": time.time(), "keys": set(),
-                 "traj_relay": traj_relay}
+                 "traj_relay": traj_relay,
+                 "prompt_ids": set()}  # 在途 session/prompt id（会话级：跨观察窗共享）
     if reg_key:
         entry["keys"].add(reg_key)
         _LIVE[reg_key] = entry
@@ -701,6 +772,11 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                 # 重放（旧代码兜底 except 吞帧+误判 WS 摘除=挂死 240s 实证）。
                 _rid = _m.get("id") if isinstance(_m, dict) else None
                 _seq = ledger.record(_rid, raw)
+                if (isinstance(_m, dict) and _m.get("method") == "session/prompt"
+                        and _rid is not None):
+                    # 在途回合账本（铁律"打开=只读"判据 + 三重对账）：prompt 上线即记，
+                    # 同 id 纯应答（回合结束帧）销账——空账时内容类帧=历史回放不投递
+                    entry.setdefault("prompt_ids", set()).add(_rid)
                 try:
                     if use_pty:
                         os.write(master_fd, (raw + "\n").encode())
@@ -763,21 +839,33 @@ async def ws_acp_endpoint(client_ws: WebSocket):
         """输出泵单行处理：投递到当前观察窗（entry["ws"]）；窗不在只排空不投递。
         投递失败不断排空（管道不堵塞，后台生成不中断）。"""
         entry["last"] = time.time()
+        try:
+            _parsed = json.loads(msg)
+        except (json.JSONDecodeError, ValueError):
+            _parsed = None
         # 防丢账本销账：纯应答帧到达即销账（无观察窗的后台应答同样销账——
         # 否则已应答帧会在下次死亡时被误重放）
-        try:
-            ledger.ack(json.loads(msg))
-        except (json.JSONDecodeError, ValueError):
-            pass
+        if isinstance(_parsed, dict):
+            ledger.ack(_parsed)
+            # 三重对账·回合结束帧销账：同 id 纯应答（stopReason 载于响应）=回合终
+            _pid = _parsed.get("id")
+            if (_pid is not None and "method" not in _parsed
+                    and ("result" in _parsed or "error" in _parsed)):
+                entry.get("prompt_ids", set()).discard(_pid)
         # 回合观察与观察窗解耦（2026-11-21 根修①"断tab回复丢"）：observe_agent
         # 曾挂在 _process_line（每观察窗一条、无窗早退整个跳过）→ tab 切走后
         # assistant 增量零观察、回合收口空文本、agent 回复不落库（user 落了回复丢）。
         # 现在每帧恰观察一次，落库只看会话（子进程）生命周期，不看客户端在不在线。
-        if traj_relay is not None:
-            try:
-                traj_relay.observe_agent(json.loads(msg))
-            except (json.JSONDecodeError, ValueError):
-                pass
+        if traj_relay is not None and isinstance(_parsed, dict):
+            traj_relay.observe_agent(_parsed)
+        # 铁律：查看/打开会话=纯只读历史（2026-11-21 用户报障"打开又回复一遍"）：
+        # 无在途 prompt（prompt_ids 空）时的内容类帧=agent 的 session/load 历史回放
+        # （opencode 实证 t=2.29s 一字不差回放上轮 user/thought/message），不是生成
+        # ——绝不投递观察窗。在途回合（prompt_ids 非空，含断tab中途回合的跨窗续流）
+        # 照常流式投递；chrome 类（available_commands_update 等）不受限。
+        if (isinstance(_parsed, dict) and not entry.get("prompt_ids")
+                and _is_echo_content_update(_parsed)):
+            return
         _sid = acp_state.get("acp_sid")
         if _sid and _sid not in entry["keys"]:
             entry["keys"].add(_sid)
@@ -971,13 +1059,54 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                     logger.warning(f"[ACP] session/load replay failed after respawn: {_e}")
             else:
                 logger.info("[ACP] no ACP sessionId captured yet, skip session replay (prompt侧仍可自愈)")
-            # 防丢帧重放（2026-11-21 根修死亡缝隙丢帧）：在途未应答请求+写失败
-            # 抢救帧按发送原序补投给新子进程（已应答帧销账时剔除=按 id 去重）。
-            # 顺序纪律：先 initialize/session/load 恢复会话连续性，再重放用户帧。
-            _replay = ledger.replay_raws()
-            if _replay:
+            # 防丢帧重放（2026-11-21 根修死亡缝隙丢帧；同帧全局恰好一次=铁律①）：
+            # 在途未应答请求+写失败抢救帧按发送原序处理。顺序纪律：先
+            # initialize/session/load 恢复会话连续性，再处理用户帧。
+            # 铁律①三重对账（应答销账/进程存活/回合结束帧 + 落库面对账）：prompt
+            # 帧重放前先对账落库面——assistant 行时间戳晚于发送时刻=agent 已答过
+            # （回复已落库但客户端没收到）→ 绝不重新 prompt，把已有回复以
+            # chunk+同 id 应答补投观察窗并销账（恰一次；重新 prompt=用户看到重复回复）。
+            _items = ledger.replay_items()
+            if _items:
                 try:
-                    for _raw in _replay:
+                    _stored = await _fetch_stored_assistant(
+                        acp_state.get("acp_sid") or "", token)
+                    _claimed = [False] * len(_stored)
+                    _rewrite: list[str] = []
+                    for _rid, _raw, _ts in _items:
+                        _m = None
+                        try:
+                            _m = json.loads(_raw)
+                        except (json.JSONDecodeError, ValueError):
+                            pass
+                        _hit = None
+                        if (isinstance(_m, dict) and _m.get("method") == "session/prompt"
+                                and _rid is not None):
+                            for _i, (_sts, _sc) in enumerate(_stored):
+                                if not _claimed[_i] and _sts >= _ts:
+                                    _hit, _claimed[_i] = _sc, True
+                                    break
+                        if _hit is not None:
+                            for _ws_t in list(entry.get("subs") or ()):
+                                try:
+                                    await _send_acp(_ws_t, {
+                                        "jsonrpc": "2.0", "method": "session/update",
+                                        "params": {"sessionId": acp_state.get("acp_sid"),
+                                                   "update": {"sessionUpdate": "agent_message_chunk",
+                                                              "content": {"type": "text",
+                                                                          "text": _hit}}}})
+                                    await _send_acp(_ws_t, {
+                                        "jsonrpc": "2.0", "id": _rid,
+                                        "result": {"stopReason": "endTurn"}})
+                                except Exception:
+                                    pass
+                            ledger.ack({"id": _rid, "result": {}})
+                            entry.get("prompt_ids", set()).discard(_rid)
+                            logger.info(
+                                f"[ACP] 防丢帧·补投已有回复（不再重prompt，恰一次） id={_rid}")
+                        else:
+                            _rewrite.append(_raw)
+                    for _raw in _rewrite:
                         if use_pty:
                             os.write(master_fd, (_raw + "\n").encode())
                         else:
@@ -985,7 +1114,9 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                     if not use_pty:
                         await proc.stdin.drain()
                     ledger.settle_replayed_notifications()
-                    logger.info(f"[ACP] 防丢帧重放 {len(_replay)} 帧（死亡缝隙写入未应答/写失败）")
+                    if _rewrite:
+                        logger.info(
+                            f"[ACP] 防丢帧重放 {len(_rewrite)} 帧（死亡缝隙写入未应答/写失败）")
                 except Exception as _e:
                     logger.warning(f"[ACP] 防丢帧重放失败（帧保留账本，下次重启续放）: {_e}")
             # 循环继续，重新创建t1/t2/t3

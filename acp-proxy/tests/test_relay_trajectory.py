@@ -326,7 +326,7 @@ def test_ws_acp_wiring_pins():
     assert 'route["cmd"] != DEFAULT_ROUTE["cmd"]' in src
     # 三个调用点在透传真实路径上（调用语法而非注释提及）
     assert re.search(r"traj_relay\.observe_client\(json\.loads\(raw\)\)", src)
-    assert re.search(r"traj_relay\.observe_agent\(json\.loads\(msg\)\)", src)
+    assert re.search(r"traj_relay\.observe_agent\(_parsed\)", src)
     assert re.search(r"await traj_relay\.close\(\)", src)
     # 调用点位置纪律（2026-11-21 根修①"断tab回复丢"后口径）：observe_client
     # 在 ws_to_stdin（客户端→子进程）内；observe_agent 在 _pump_line（会话级

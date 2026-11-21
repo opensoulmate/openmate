@@ -177,9 +177,10 @@ def test_wiring_main_loop_distinguishes_stdin_dead():
 
 
 def test_wiring_respawn_replays_ledger():
-    """respawn 后必须重放账本（顺序：session/load 恢复在前，用户帧重放在后）。"""
+    """respawn 后必须重放账本（顺序：session/load 恢复在前，用户帧重放在后；
+    2026-11-21 铁律①后口径：replay_items 带 ts 对账，已答过的补投不重prompt）。"""
     load_replay = _SRC.index("replayed initialize+session/load")
-    frame_replay = _SRC.index("ledger.replay_raws()")
+    frame_replay = _SRC.index("ledger.replay_items()")
     assert load_replay < frame_replay
     assert "ledger.settle_replayed_notifications()" in _SRC
 
