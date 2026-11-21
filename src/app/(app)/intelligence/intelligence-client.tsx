@@ -9,7 +9,6 @@ import {
   BarChart3, ChevronDown, ChevronUp, Lightbulb,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
-import { PanelTitleRow } from '@opensoulmate/openface';
 
 interface SystemSummary {
   health_score: number;
@@ -118,26 +117,11 @@ export function IntelligenceClient() {
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   return (
-      <PageLayout title="智能分析">
-        
-    <div className="flex flex-col h-full">
-      {/* 标题行同壳（PanelTitleRow h-12，只归位壳；指标内容照旧） */}
-      <PanelTitleRow
-        icon={<Brain />}
+      <PageLayout
         title={t("intelligence.title") || "System Intelligence"}
-        count={
-          summary && (
-            <span className={cn(
-              "px-1.5 lg:px-2 py-0.5 rounded-full text-[10px] lg:text-xs font-medium shrink-0",
-              summary.health_score >= 90 ? "bg-green-500/10 text-green-500" :
-              summary.health_score >= 70 ? "bg-yellow-500/10 text-yellow-500" :
-              "bg-red-500/10 text-red-500"
-            )}>
-              Score: {summary.health_score}
-            </span>
-          )
-        }
-        actions={
+        icon={<Brain size={20} className="text-primary" />}
+        badge={summary ? `Score: ${summary.health_score}` : undefined}
+        headerActions={
         <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
           <button
             onClick={collectMetrics}
@@ -157,7 +141,10 @@ export function IntelligenceClient() {
           </button>
         </div>
         }
-      />
+      >
+        
+    <div className="flex flex-col h-full">
+      {/* 统一页头（自造大头归位 MainHeader banner slots：标题/Score 徽标/操作钮原样迁移零删减）；指标内容照旧 */}
 
       {/* Tabs */}
       <div className="flex border-b border-border overflow-x-auto">
