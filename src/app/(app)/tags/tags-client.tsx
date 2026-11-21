@@ -115,13 +115,6 @@ export function TagsClient() {
     setShowForm(true)
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-      </div>
-    )
-  }
 
   const [selectedTag, setSelectedTag] = useState<TagItem | null>(null)
   const setPageSidebar = useAppStore((s) => s.setPageSidebar)
@@ -161,6 +154,14 @@ export function TagsClient() {
     );
     return () => setPageSidebar(null);
   }, [tags, selectedTag, t, setPageSidebar]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
 
   /* ── 页内 detail 右列（workspace prop）：选中标签详情 ── */
   const pageDetail = selectedTag ? (
