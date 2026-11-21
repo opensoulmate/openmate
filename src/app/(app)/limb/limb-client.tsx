@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { PageLayout } from '@/components/page-layout';
+import { PanelShell } from '@opensoulmate/openface';
 
 interface RPATask {
   task_id: string;
@@ -184,26 +185,92 @@ export function LimbClient() {
   ];
 
   return (
-      <PageLayout title="四肢">
+      <PageLayout
+        title={t("limb.title") || "Limb · RPA Executor"}
+        icon={<MousePointer size={20} className="text-orange-500" />}
+        badge={t('organTag.limb')}
+        headerActions={
+          <div className="flex items-center gap-2">
+            <button onClick={() => { fetchStats(); fetchTasks(); }}
+              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
+              <RefreshCw size={14} />
+            </button>
+          </div>
+        }
+        workspace={selected ? (
+          // 统一固定布局面板（PanelShell 壳 slots）：自造移动浮层(w-full)+桌面内联卡(w-96)归位标准右列（宽度=壳 16rem 与左栏等宽对称），任务详情/步骤/动作正文原样零删减
+          <PanelShell title={selected.name} onClose={() => setSelected(null)}>
+            <div className="p-3 lg:p-4 space-y-4">
+              <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-semibold text-xs lg:text-sm">{selected.name}</h3>
+                  <button onClick={() => handleDelete(selected.task_id)}
+                    className="rounded-md p-1.5 text-red-500 hover:bg-red-500/10">
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+                <div className="space-y-1 text-xs text-muted-foreground">
+                  <div className="flex justify-between">
+                    <span>ID</span><span className="font-mono">{selected.task_id}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>{t("limb.status") || "Status"}</span><span className={statusColor(selected.status)}>{selected.status}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>{t("limb.t97513") || "Progress"}</span><span>{selected.progress}%</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>{t("limb.elapsed") || "Elapsed"}</span><span>{selected.elapsed_seconds}s</span>
+                  </div>
+                </div>
+                {selected.error && (
+                  <div className="rounded-lg bg-red-500/10 p-3 text-xs text-red-500">
+                    {selected.error}
+                  </div>
+                )}
+              </div>
+
+              {/* Step Results */}
+              {selected.results && selected.results.length > 0 && (
+                <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-2">
+                  <h4 className="text-xs lg:text-sm font-medium">{t("limb.t62005") || "Execution steps"}</h4>
+                  {selected.results.map((r, i) => (
+                    <div key={i} className="flex items-start gap-2 text-xs">
+                      <span className="shrink-0">{ACTION_ICONS[r.action_type] || "⚡"}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1">
+                          {r.success ? <CheckCircle size={10} className="text-emerald-500" /> : <XCircle size={10} className="text-red-500" />}
+                          <span className="font-mono">{r.action_type}</span>
+                          <span className="text-muted-foreground ml-auto">{r.duration_ms}ms</span>
+                        </div>
+                        {r.output && <p className="text-muted-foreground truncate">{r.output}</p>}
+                        {r.error && <p className="text-red-500">{r.error}</p>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Actions list */}
+              {selected.actions && selected.actions.length > 0 && (
+                <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-2">
+                  <h4 className="text-xs lg:text-sm font-medium">{t("limb.t47867") || "Action List"}</h4>
+                  {selected.actions.map((a, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs">
+                      <span>{ACTION_ICONS[a.action_type] || "⚡"}</span>
+                      <span className="font-mono">{a.action_type}</span>
+                      {a.target && <span className="text-muted-foreground truncate">{a.target}</span>}
+                      {a.description && <span className="text-muted-foreground ml-auto truncate">{a.description}</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </PanelShell>
+        ) : null}
+      >
         
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-500/10">
-            <MousePointer size={20} className="text-orange-500" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("limb.title") || "Limb · RPA Executor"}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.limb')}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => { fetchStats(); fetchTasks(); }}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
-            <RefreshCw size={14} />
-          </button>
-        </div>
-      </div>
 
       <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
         {/* Stats */}
@@ -299,148 +366,6 @@ export function LimbClient() {
               ))}
             </div>
 
-            {/* Detail Panel — sidebar sliding on mobile, inline on desktop */}
-            {selected && isMobile && (
-              <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setSelected(null)} aria-hidden="true" />
-            )}
-            {selected && isMobile ? (
-              <div
-                className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
-                style={{ right: 0 }}
-              >
-                <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                  <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-xs lg:text-sm">{selected.name}</h3>
-                      <button onClick={() => handleDelete(selected.task_id)}
-                        className="rounded-md p-1.5 text-red-500 hover:bg-red-500/10">
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                    <div className="space-y-1 text-xs text-muted-foreground">
-                      <div className="flex justify-between">
-                        <span>ID</span><span className="font-mono">{selected.task_id}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>{t("limb.status") || "Status"}</span><span className={statusColor(selected.status)}>{selected.status}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>{t("limb.t97513") || "Progress"}</span><span>{selected.progress}%</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>{t("limb.elapsed") || "Elapsed"}</span><span>{selected.elapsed_seconds}s</span>
-                      </div>
-                    </div>
-                    {selected.error && (
-                      <div className="rounded-lg bg-red-500/10 p-3 text-xs text-red-500">
-                        {selected.error}
-                      </div>
-                    )}
-                  </div>
-
-                  {selected.results && selected.results.length > 0 && (
-                    <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-2">
-                      <h4 className="text-xs lg:text-sm font-medium">{t("limb.t62005") || "Execution steps"}</h4>
-                      {selected.results.map((r, i) => (
-                        <div key={i} className="flex items-start gap-2 text-xs">
-                          <span className="shrink-0">{ACTION_ICONS[r.action_type] || "⚡"}</span>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1">
-                              {r.success ? <CheckCircle size={10} className="text-emerald-500" /> : <XCircle size={10} className="text-red-500" />}
-                              <span className="font-mono">{r.action_type}</span>
-                              <span className="text-muted-foreground ml-auto">{r.duration_ms}ms</span>
-                            </div>
-                            {r.output && <p className="text-muted-foreground truncate">{r.output}</p>}
-                            {r.error && <p className="text-red-500">{r.error}</p>}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {selected.actions && selected.actions.length > 0 && (
-                    <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-2">
-                      <h4 className="text-xs lg:text-sm font-medium">{t("limb.t47867") || "Action List"}</h4>
-                      {selected.actions.map((a, i) => (
-                        <div key={i} className="flex items-center gap-2 text-xs">
-                          <span>{ACTION_ICONS[a.action_type] || "⚡"}</span>
-                          <span className="font-mono">{a.action_type}</span>
-                          {a.target && <span className="text-muted-foreground truncate">{a.target}</span>}
-                          {a.description && <span className="text-muted-foreground ml-auto truncate">{a.description}</span>}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : selected ? (
-              <div className="w-96 space-y-4">
-                <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-xs lg:text-sm">{selected.name}</h3>
-                    <button onClick={() => handleDelete(selected.task_id)}
-                      className="rounded-md p-1.5 text-red-500 hover:bg-red-500/10">
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                  <div className="space-y-1 text-xs text-muted-foreground">
-                    <div className="flex justify-between">
-                      <span>ID</span><span className="font-mono">{selected.task_id}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>{t("limb.status") || "Status"}</span><span className={statusColor(selected.status)}>{selected.status}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>{t("limb.t97513") || "Progress"}</span><span>{selected.progress}%</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>{t("limb.elapsed") || "Elapsed"}</span><span>{selected.elapsed_seconds}s</span>
-                    </div>
-                  </div>
-                  {selected.error && (
-                    <div className="rounded-lg bg-red-500/10 p-3 text-xs text-red-500">
-                      {selected.error}
-                    </div>
-                  )}
-                </div>
-
-                {/* Step Results */}
-                {selected.results && selected.results.length > 0 && (
-                  <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-2">
-                    <h4 className="text-xs lg:text-sm font-medium">{t("limb.t62005") || "Execution steps"}</h4>
-                    {selected.results.map((r, i) => (
-                      <div key={i} className="flex items-start gap-2 text-xs">
-                        <span className="shrink-0">{ACTION_ICONS[r.action_type] || "⚡"}</span>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1">
-                            {r.success ? <CheckCircle size={10} className="text-emerald-500" /> : <XCircle size={10} className="text-red-500" />}
-                            <span className="font-mono">{r.action_type}</span>
-                            <span className="text-muted-foreground ml-auto">{r.duration_ms}ms</span>
-                          </div>
-                          {r.output && <p className="text-muted-foreground truncate">{r.output}</p>}
-                          {r.error && <p className="text-red-500">{r.error}</p>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Actions list */}
-                {selected.actions && selected.actions.length > 0 && (
-                  <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-2">
-                    <h4 className="text-xs lg:text-sm font-medium">{t("limb.t47867") || "Action List"}</h4>
-                    {selected.actions.map((a, i) => (
-                      <div key={i} className="flex items-center gap-2 text-xs">
-                        <span>{ACTION_ICONS[a.action_type] || "⚡"}</span>
-                        <span className="font-mono">{a.action_type}</span>
-                        {a.target && <span className="text-muted-foreground truncate">{a.target}</span>}
-                        {a.description && <span className="text-muted-foreground ml-auto truncate">{a.description}</span>}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : null}
           </div>
         )}
 
