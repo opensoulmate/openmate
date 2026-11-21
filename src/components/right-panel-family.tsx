@@ -9,7 +9,7 @@ import { useAppStore, type ChatCheckpoint } from '@/stores/app-store';
 import { useAIGroupsStore } from '@/stores/ai-groups-store';
 import { AIGroupsTaskBoard } from '@/components/ai-groups-workspace';
 import { GroupManagePanel } from '@/components/group-manage-panel';
-import { WorkingDirViewer } from '@/components/working-dir-viewer';
+import { WorkspaceClient } from '@/app/(app)/workspace/workspace-client';
 
 /** 检查点列表内容（原聊天窗 renderCheckpointList 本体迁右列，内容照旧） */
 function CheckpointList() {
@@ -114,7 +114,7 @@ export function RightPanelFamily({
       </BoardPanel>
     );
   }
-  // 'cwd' —— 工作区=当前工作目录查看器（用户拍板定义）
+  // 'cwd' —— 工作区=底栏那个工作区本尊（用户令：把底栏的工作区合并到检查点所在的面板，/workspace 页原样不动）
   return (
     <BoardPanel
       open
@@ -124,7 +124,9 @@ export function RightPanelFamily({
       count="当前工作目录"
       extra={closeBtn}
     >
-      <WorkingDirViewer cwd="~" />
+      <div className="flex-1 min-h-0 overflow-auto">
+        <WorkspaceClient />
+      </div>
     </BoardPanel>
   );
 }
