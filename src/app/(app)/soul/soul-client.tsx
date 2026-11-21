@@ -158,28 +158,20 @@ export default function SoulClient() {
   ];
 
   return (
-      <PageLayout title="灵魂">
-        
+      <PageLayout
+        title={t("soul.title")}
+        icon={<Brain size={18} className="text-violet-500 shrink-0" />}
+        badge={t('organTag.soul')}
+        headerActions={
+          <div className="flex items-center gap-2 shrink-0">
+            <button onClick={() => { fetchDashboard(); }}
+              className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted touch-manipulation">
+              <RefreshCw size={14} />
+            </button>
+          </div>
+        }
+      >
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10">
-            <Brain size={18} className="text-violet-500 shrink-0" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("soul.title")}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.soul')}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button onClick={() => { fetchDashboard(); }}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted touch-manipulation">
-            <RefreshCw size={14} />
-          </button>
-        </div>
-      </div>
-
       {/* Tab Bar */}
       <div className="flex items-center gap-1 border-b border-border px-3 lg:px-6 py-2 overflow-x-auto">
         {tabs.map((tab) => (
