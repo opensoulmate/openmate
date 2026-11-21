@@ -11,7 +11,15 @@ const FILE_ENDPOINT_RE = /^\/api\/file(\?|$)/;
 export function isAppSelfWebUrl(raw: string | null | undefined): boolean {
   if (!raw || typeof window === 'undefined') return false;
   try {
-    const u = new URL(raw, window.location.href);
+    // 纯域名输入（如 baidu.com，无协议、非路径）必须先绝对化再判——
+    // 否则 new URL 按相对路径解析到自身 host 误判 app-self → window.location 整页跳走
+    // （报障原话「点击后是浏览器打开的」「访问百度怎么不好使」即此误判症状）。
+    const trimmed = String(raw).trim();
+    const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed);
+    const looksBareHost = !hasScheme && !trimmed.startsWith('/') && !trimmed.startsWith('.') &&
+      /^([a-z0-9-]+(\.[a-z0-9-]+)+|localhost)(:\d+)?([/?#]|$)/i.test(trimmed);
+    const candidate = looksBareHost ? 'https://' + trimmed : raw;
+    const u = new URL(candidate, window.location.href);
     if (u.host !== window.location.host) return false; // 外链：照旧进面板
     return !FILE_ENDPOINT_RE.test(u.pathname + u.search); // 文件端点：file-preview 例外
   } catch {
