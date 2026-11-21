@@ -226,25 +226,18 @@ export function HippoClient() {
   ];
 
   return (
-      <PageLayout title="海马体">
-        
+      <PageLayout
+        title={t("hippo.title") || "Hippocampus · Memory Lifecycle"}
+        icon={<Brain size={20} className="text-indigo-500" />}
+        badge={t('organTag.hippo')}
+        headerActions={
+          <button onClick={() => { fetchStats(); tab === "memories" && fetchMemories(); tab === "sessions" && fetchSessions(); }}
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
+            <RefreshCw size={14} /> {t("common.refresh") || "Refresh"}
+          </button>
+        }
+      >
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/10">
-            <Brain size={20} className="text-indigo-500" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("hippo.title") || "Hippocampus · Memory Lifecycle"}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.hippo')}</p>
-          </div>
-        </div>
-        <button onClick={() => { fetchStats(); tab === "memories" && fetchMemories(); tab === "sessions" && fetchSessions(); }}
-          className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
-          <RefreshCw size={14} /> {t("common.refresh") || "Refresh"}
-        </button>
-      </div>
 
       <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
         {/* Stats */}
