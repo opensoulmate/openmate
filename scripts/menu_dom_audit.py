@@ -14,7 +14,7 @@
   顶栏 9 直挂（指标/通知/仪表盘/下载/进化/插件/系统/⌘K/设置）
   底栏直挂全量（含监控、器官为单一 L1 入口、插件一级位、11 工具落位）
   左栏 organ-nav = 恰 25 器官（零工具零其他内容，仅器官上下文）
-  另附 AUDIT_55 覆盖清单（menu-audit 55 条底栏基线逐条落位核对，一条不少）
+  另附 AUDIT_53 覆盖清单（menu-audit 53 条底栏基线逐条落位核对，一条不少）
   + TOOLS_11 归属落位（11 工具移出器官区后顶/底栏一级直挂钉住，一个不丢）
 
 左栏策略口径（2026-11-20 用户铁律："左侧为二级菜单"=当前一级自己的二级清单，
@@ -58,10 +58,11 @@ POS_TOL_PX = 10.0
 SIZE_TOL_PX = 6.0
 ZONE_TOL_PX = 24.0
 
-# menu-audit 55 条底栏基线（520d2bca 前的正确态，来源 docs/reports/menu-restore2-report.md 逐项对照表）。
+# menu-audit 底栏基线（520d2bca 前的正确态，来源 docs/reports/menu-restore2-report.md 逐项对照表；
+# 2026-11-21 撤除令：/sessions /enterprise 两条 8-24 未授权页入口随页面撤除，pin 同步移除 55→53）。
 # home=落位区（bottombar=底栏直挂 / sidebar=左栏器官二级）；admin=True 仅 admin 角色渲染。
-# 覆盖核对：每条必须在 home 区渲染出来——"55 一个不少"以此钉死。
-AUDIT_55 = [
+# 覆盖核对：每条必须在 home 区渲染出来——"53 一个不少"以此钉死。
+AUDIT_53 = [
     {"href": "/chat", "label": "会话", "home": "bottombar"},
     {"href": "/ai-groups", "label": "AI 群组", "home": "bottombar"},
     {"href": "/knowledge", "label": "知识库", "home": "bottombar"},
@@ -80,8 +81,6 @@ AUDIT_55 = [
     {"href": "/soma-admin", "label": "Soma管理", "home": "bottombar", "admin": True},
     {"href": "/admin", "label": "系统管理", "home": "bottombar", "admin": True},
     {"href": "/permission", "label": "权限管理", "home": "bottombar", "admin": True},
-    {"href": "/enterprise", "label": "企业管理", "home": "bottombar"},
-    {"href": "/sessions", "label": "会话管理", "home": "bottombar"},
     {"href": "/spending", "label": "开销", "home": "bottombar"},
     {"href": "/intelligence", "label": "智能分析", "home": "bottombar"},
     {"href": "/ai-engine", "label": "AI 引擎", "home": "bottombar"},
@@ -165,7 +164,6 @@ SIDEBAR_POLICY = [
     {"route": "/workflow", "expect": "own-nav"},
     {"route": "/evolution", "expect": "own-nav"},
     {"route": "/plugins/business-opportunity/home", "expect": "leaf"},
-    {"route": "/sessions", "expect": "leaf"},
     {"route": "/spending", "expect": "leaf"},
     {"route": "/topology", "expect": "leaf"},
     {"route": "/timeline", "expect": "leaf"},
@@ -366,7 +364,11 @@ def do_login(pg, base_url, user, password):
         pg.wait_for_timeout(500)
         if "/login" not in pg.url:
             break
-        if pg.query_selector('input[placeholder*="验证码"], input[placeholder*="code" i]'):
+        try:
+            has_code = pg.query_selector('input[placeholder*="验证码"], input[placeholder*="code" i]')
+        except Exception:
+            continue  # 登录跳转导航与探测竞态（context destroyed）→ 下一轮以 URL 判定
+        if has_code:
             die("账号进入邮箱验证码环节（403 未验证/2FA），无法自动登录——请先人工验证账号")
     else:
         err = pg.evaluate("() => (document.body.innerText || '').slice(0, 300)")
@@ -548,7 +550,7 @@ def layout_zone(items):
 
 
 def check_coverage(live, role):
-    """AUDIT_55 覆盖清单：55 条一条不少（adminOnly 按角色裁剪并注明）。"""
+    """AUDIT_53 覆盖清单：53 条一条不少（adminOnly 按角色裁剪并注明）。"""
     fails, notes = [], []
     bot = set(it["href"] for it in live["desktop"]["bottombar"] if it.get("href"))
     side = set()
@@ -556,15 +558,15 @@ def check_coverage(live, role):
         side |= set(it["href"] for it in s["items"] if it.get("href"))
     pool = {"bottombar": bot, "sidebar": side}
     skipped = 0
-    for e in AUDIT_55:
+    for e in AUDIT_53:
         if e.get("admin") and role != "admin":
             skipped += 1
             continue
         if e["href"] not in pool[e["home"]]:
-            fails.append(f"[覆盖55] 缺失: {e['href']} ({e['label']}) 应在 {e['home']} 渲染")
+            fails.append(f"[覆盖53] 缺失: {e['href']} ({e['label']}) 应在 {e['home']} 渲染")
     if skipped:
-        notes.append(f"[覆盖55] adminOnly {skipped} 条本次角色(role={role})不渲染，已跳过（admin 角色跑一次可全量核对）")
-    return fails, notes, len(AUDIT_55) - skipped
+        notes.append(f"[覆盖53] adminOnly {skipped} 条本次角色(role={role})不渲染，已跳过（admin 角色跑一次可全量核对）")
+    return fails, notes, len(AUDIT_53) - skipped
 
 
 def check_sidebar_policy(pg, base_url):
@@ -728,7 +730,7 @@ def main():
 
     if args.update_baseline:
         out = dict(live)
-        out["coverage"] = {"audit55": AUDIT_55, "sidebar_policy": SIDEBAR_POLICY, "tools_11": TOOLS_11}
+        out["coverage"] = {"audit53": AUDIT_53, "sidebar_policy": SIDEBAR_POLICY, "tools_11": TOOLS_11}
         os.makedirs(base_dir, exist_ok=True)
         with open(args.baseline, "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, indent=1)
@@ -786,7 +788,7 @@ def main():
                                  base["layout"][vp][zone],
                                  live["layout"].get(vp, {}).get(zone, {"items": []}))
 
-    # AUDIT_55 覆盖
+    # AUDIT_53 覆盖
     f2, notes2, checked = check_coverage(live, role)
     fails += f2
     notes += notes2
@@ -818,7 +820,7 @@ def main():
         "弹出菜单": len(live["desktop"]["usermenu"]),
     }
     print(f"渲染清点: 顶栏 {counts['顶栏']} / 底栏 {counts['底栏']} / 左栏 {counts['左栏']} "
-          f"/ 弹出菜单 {counts['弹出菜单']} · 覆盖55: 核对 {checked} 条 · 左栏策略: {len(policy_rows)} 路由")
+          f"/ 弹出菜单 {counts['弹出菜单']} · 覆盖53: 核对 {checked} 条 · 左栏策略: {len(policy_rows)} 路由")
     if fails:
         print(f"结果: RED ✗ 共 {len(fails)} 项差异（缺失/降级/多余/顺序/位置）—— 不许上")
         sys.exit(1)

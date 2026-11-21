@@ -45,7 +45,6 @@ export const BUILTIN_DOMAINS: DomainDef[] = [
     home: "/chat", bar: "bottom",
     items: [
       { href: "/chat", labelKey: "nav.sub.session", fallback: "会话", icon: MessageSquare },
-      { href: "/sessions", labelKey: "nav.sessions", fallback: "会话管理", icon: History },
       { href: "/mate", labelKey: "nav.mate", fallback: "伙伴", icon: Users },
     ],
   },
@@ -198,7 +197,6 @@ export const BUILTIN_DOMAINS: DomainDef[] = [
       { href: "/healer", labelKey: "nav.healer", fallback: "自愈系统", icon: Pill },
       { href: "/admin", labelKey: "nav.sub.adminConsole", fallback: "管理后台", icon: Shield },
       { href: "/permission", labelKey: "nav.permission", fallback: "权限管理", icon: Shield, adminOnly: true },
-      { href: "/enterprise", labelKey: "nav.enterprise", fallback: "企业管理", icon: Shield },
       { href: "/soma-admin", labelKey: "nav.somaAdmin", fallback: "Soma管理", icon: Bot, adminOnly: true },
       { href: "/soul", labelKey: "nav.soul", fallback: "Soul管理", icon: Brain, organKey: "soul" },
       { href: "/nest", labelKey: "nav.nest", fallback: "巢穴", icon: Home, organKey: "nest" },

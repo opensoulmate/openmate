@@ -79,8 +79,6 @@ export const baseNavItems: BottomNavItem[] = [
   { href: "/soma-admin", adminOnly: true, label: "nav.somaAdmin", icon: Bot },
   { href: "/admin", adminOnly: true, label: "nav.admin", icon: Shield },
   { href: "/permission", adminOnly: true, label: "nav.permission", icon: Shield },
-  { href: "/enterprise", label: "nav.enterprise", icon: Shield },
-  { href: "/sessions", label: "nav.sessions", icon: History },
   { href: "/spending", label: "nav.spending", icon: DollarSign },
   { href: "/intelligence", label: "nav.intelligence", icon: Brain },
   { href: "/ai-engine", label: "nav.aiEngine", icon: Cpu },
