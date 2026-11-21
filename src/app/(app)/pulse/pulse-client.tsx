@@ -127,29 +127,26 @@ export function PulseClient() {
   const lastBeat = beats[0];
 
   return (
-    <PageLayout title="脉搏">
-      <div className="flex h-full flex-col overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-          <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-500/10">
-              <Heart size={20} className="text-red-500 animate-pulse" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-lg lg:text-xl font-semibold truncate">Pulse · 心跳层观察面</h1>
-              <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.pulse')}</p>
-            </div>
-            {status && (
-              <span className={cn("rounded-full px-2 py-0.5 text-[10px]",
-                status.running ? "text-emerald-500 bg-emerald-500/10" : "text-muted-foreground bg-muted")}>
-                {status.running ? "心跳运行中" : "心跳未运行"}
-              </span>
-            )}
-          </div>
+    <PageLayout
+      title="Pulse · 心跳层观察面"
+      icon={<Heart size={20} className="text-red-500 animate-pulse" />}
+      badge={t('organTag.pulse')}
+      headerActions={
+        <div className="flex items-center gap-2 lg:gap-3">
+          {status && (
+            <span className={cn("rounded-full px-2 py-0.5 text-[10px]",
+              status.running ? "text-emerald-500 bg-emerald-500/10" : "text-muted-foreground bg-muted")}>
+              {status.running ? "心跳运行中" : "心跳未运行"}
+            </span>
+          )}
           <button onClick={fetchAll}
             className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
             <RefreshCw size={14} /> 刷新
           </button>
         </div>
+      }
+    >
+      <div className="flex h-full flex-col overflow-hidden">
 
         <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
           {/* Stats */}
