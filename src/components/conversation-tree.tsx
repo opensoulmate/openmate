@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 import { MessageSquare, ChevronDown, ChevronRight, Plus, Trash2, Loader2 } from "lucide-react";
@@ -25,6 +25,10 @@ interface Session {
   message_count?: number;
   source?: string;
   tags?: string[];
+  /** DM 会话（kind='dm'）：peer 头像/身份——行头像+聊天窗复用 */
+  avatar?: string;
+  kind?: string;
+  peer_id?: string;
 }
 
 interface SourceGroup {
@@ -54,6 +58,7 @@ export interface AgentInfo {
    * 产品本体分类（概念归位 2026-11-20）：
    * agent=真 agent（会话树只留它）；model-direct/model-runner/…=非 agent——
    * 裸模型聊天入口不进会话树（撤入口不删路由）。与 support_tier（可对话实测）正交。缺省=agent。
+   * kind='dm'：用户私聊块（会话=DM 会话，peer 昵称+头像+未读徽标，与 agent 会话同列表共存）。
    */
   kind?: string;
 }
@@ -100,6 +105,8 @@ interface ConversationTreeProps {
   onUnreadJump?: (session: Session, agent: AgentInfo, count: number) => void;
   /** Optional search query — filters agents/sessions when non-empty */
   search?: string;
+  /** 筛选无命中时的诚实空态（如「提及」无数据源、「群组」不在本列表）——不传=维持加载态 */
+  emptyState?: ReactNode;
   /** Optional class for the root container */
   className?: string;
 }
@@ -117,6 +124,7 @@ export function ConversationTree({
   onDeleteSession,
   onUnreadJump,
   search,
+  emptyState,
   className,
 }: ConversationTreeProps) {
   const { t } = useTranslation();
@@ -162,8 +170,9 @@ export function ConversationTree({
   // ── 概念归位终版（2026-11-20 用户再拍板"模型直连有什么意义"）：会话树只留真 agent ──
   // 裸模型聊天入口整个从会话树撤掉（不是分组是移除）：Ollama / DeepSeek-R1 (Ollama) 等
   // 不进列表；acp 路由代码保留（路由在、入口无，不删能力）。Ollama 归位监控页
-  // "模型运行器"状态块。会话树=真 agent（含 DeepSeek Harness），一个不少。
-  const agentEntries = displayAgents.filter(a => (a.kind || 'agent') === 'agent');
+  // "模型运行器"状态块。会话树=真 agent（含 DeepSeek Harness）+ 用户私聊块（kind='dm'），
+  // 一个不少。
+  const agentEntries = displayAgents.filter(a => (a.kind || 'agent') === 'agent' || a.kind === 'dm');
 
   // 三段 mark 之「树可见」（2026-11-21 可观测性铁律，内容级）：首次渲染出非空 agent 行即打点
   const treeMarkedRef = useRef(false);
@@ -207,8 +216,8 @@ export function ConversationTree({
                   <span className="text-[10px] text-muted-foreground shrink-0">{agent.sessions.length}</span>
                 );
               })()}
-              {/* 缺凭据=禁新建会话（不进新建）：不渲染 + 按钮 */}
-              {!agent.needsCredentials && (
+              {/* 缺凭据=禁新建会话（不进新建）：不渲染 + 按钮；DM 块无"新建会话"语义（发起私聊走用户目录选人） */}
+              {!agent.needsCredentials && agent.kind !== 'dm' && (
                 <button
                   onClick={(e) => { e.stopPropagation(); onNewSession?.(agent.id); }}
                   className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-all shrink-0"
@@ -256,10 +265,16 @@ export function ConversationTree({
                           isActive && "bg-primary/12 text-primary"
                         )}>
                         <div className="flex items-center gap-1.5">
-                          <MessageSquare className={cn("w-3 h-3 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
+                          {session.kind === 'dm' ? (
+                        // DM 会话行：peer 头像（昵称在行标题）——与 agent 会话同列表共存
+                        <SuperAvatar src={session.avatar} alt={session.name || ''} size={20} fallback={<MessageSquare className={cn("w-3 h-3", isActive ? "text-primary" : "text-muted-foreground")} />} />
+                      ) : (
+                        <MessageSquare className={cn("w-3 h-3 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
+                      )}
                           <span className={cn("text-xs truncate flex-1", unread > 0 ? "font-bold" : "", isActive && "text-primary")}>{session.name || session.title || "未命名"}</span>
                           <UnreadBadge count={unread} onClick={(e) => { e.stopPropagation(); onUnreadJump?.(session, agent, unread); }} />
-                          {onDeleteSession && (
+                          {/* DM 会话无删除端点（语义删除留待 /api/dm 专用端点）——不落哑删除钮 */}
+                      {onDeleteSession && session.kind !== 'dm' && (
                             <button
                               onClick={(e) => { e.stopPropagation(); onDeleteSession(session.id); }}
                               className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-all"
@@ -298,10 +313,16 @@ export function ConversationTree({
                       isActive && "bg-primary/12 text-primary"
                     )}>
                     <div className="flex items-center gap-1.5">
-                      <MessageSquare className={cn("w-3 h-3 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
+                      {session.kind === 'dm' ? (
+                        // DM 会话行：peer 头像（昵称在行标题）——与 agent 会话同列表共存
+                        <SuperAvatar src={session.avatar} alt={session.name || ''} size={20} fallback={<MessageSquare className={cn("w-3 h-3", isActive ? "text-primary" : "text-muted-foreground")} />} />
+                      ) : (
+                        <MessageSquare className={cn("w-3 h-3 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
+                      )}
                       <span className={cn("text-xs truncate flex-1", unread > 0 ? "font-bold" : "", isActive && "text-primary")}>{session.name || session.title || "未命名"}</span>
                       <UnreadBadge count={unread} onClick={(e) => { e.stopPropagation(); onUnreadJump?.(session, agent, unread); }} />
-                      {onDeleteSession && (
+                      {/* DM 会话无删除端点（语义删除留待 /api/dm 专用端点）——不落哑删除钮 */}
+                      {onDeleteSession && session.kind !== 'dm' && (
                         <button
                           onClick={(e) => { e.stopPropagation(); onDeleteSession(session.id); }}
                           className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-all"
@@ -342,12 +363,14 @@ export function ConversationTree({
 
 
       {displayAgents.length === 0 ? (
+        emptyState || (
         <div className="flex-1 flex items-center justify-center min-h-[200px]">
           <div className="flex items-center gap-2 text-xs text-muted-foreground animate-pulse">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
             <span>{t("common.loading", "加载中...")}</span>
           </div>
         </div>
+        )
       ) : (
         <>
           {/* 真 agent（会话树只有真 agent；裸模型入口已撤） */}
