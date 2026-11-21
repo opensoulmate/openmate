@@ -10,6 +10,7 @@ import {
   ArrowUpCircle, AlertTriangle, Tag,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { PanelShell } from '@opensoulmate/openface';
 
 interface ComponentInfo {
   component_id: string;
@@ -187,107 +188,14 @@ export function HeredityClient() {
     { id: "platform" as const, label: t("heredity.platform") || t('heredity.platformVersion'), icon: Settings },
   ];
 
-  return (
-      <PageLayout title="遗传链">
-        
-    <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-500/10">
-            <GitBranch size={18} className="text-teal-500 shrink-0" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t('heredity.title') || t('heredity.text4')}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.heredity')}</p>
-          </div>
-          {platform && (
-            <span className="rounded-full bg-muted px-1.5 lg:px-2 py-0.5 text-[10px] lg:text-xs text-muted-foreground shrink-0">
-              v{platform.platform_version}
-            </span>
-          )}
-        </div>
-        <button onClick={() => { fetchPlatform(); tab === "migrations" && fetchMigrations(); tab === "changelog" && fetchChangelog(); }}
-          className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors shrink-0 touch-manipulation">
-          <RefreshCw size={14} />
-        </button>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
-        {/* Stats */}
-        {platform && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 lg:gap-4">
-            <StatCard icon={Database} label={t('heredity.totalComponents') || t('heredity.text6')} value={String(platform.total_components)}
-              sub={t('heredity.registered') || t('heredity.registered')} color="text-teal-500" bg="bg-teal-500/10" />
-            <StatCard icon={ArrowUpCircle} label={t('heredity.totalMigrations') || t('heredity.t84905')} value={String(platform.total_migrations)}
-              sub={t('heredity.plans') || t('heredity.text8')} color="text-blue-500" bg="bg-blue-500/10" />
-            <StatCard icon={History} label={t('heredity.changelogEntries') || t('heredity.t39839')} value={String(platform.total_changelog_entries)}
-              sub={t('heredity.entries') || t('heredity.text10')} color="text-violet-500" bg="bg-violet-500/10" />
-            <StatCard icon={Tag} label={t('heredity.platformVersion') || t('heredity.platformVersion')} value={`v${platform.platform_version}`}
-              sub={t('heredity.currentRelease') || t('heredity.currentRelease')} color="text-emerald-500" bg="bg-emerald-500/10" />
-          </div>
-        )}
-
-        {/* Tabs */}
-        <div className="flex gap-2">
-          {tabs.map((tabItem) => (
-            <button key={tabItem.id} onClick={() => setTab(tabItem.id)}
-              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs lg:text-sm transition-colors",
-                tab === tabItem.id ? "bg-teal-500/10 text-teal-600 font-medium" : "hover:bg-muted text-muted-foreground")}>
-              <tabItem.icon size={14} /> {tabItem.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Components Tab */}
-        {tab === "components" && (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 lg:gap-3">
-              <div className="relative flex-1 max-w-xs">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t("heredity.searchComponents") || "Search components..."}
-                  className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-teal-500/20" />
-              </div>
-              <span className="text-xs text-muted-foreground">{filteredComponents.length} {t('heredity.componentsCount') || t('heredity.t55429')}</span>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 lg:gap-4">
-              {/* Component List */}
-              <div className="space-y-2">
-                {filteredComponents.map((c) => (
-                  <button key={c.component_id}
-                    onClick={() => setSelectedComponent(c.component_id)}
-                    className={cn("w-full text-left rounded-xl border p-3 lg:p-4 transition-colors",
-                      selectedComponent === c.component_id ? "border-teal-500/50 bg-teal-500/5" : "border-border bg-card hover:border-teal-500/30")}>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs lg:text-sm font-medium">{c.component_name}</span>
-                        <span className={cn("rounded-full px-2 py-0.5 text-[10px]", STATUS_COLORS[c.status] || "bg-muted")}>
-                          {c.status}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs lg:text-sm font-bold text-teal-500">v{c.current_version}</span>
-                        <ChevronRight size={14} className="text-muted-foreground" />
-                      </div>
-                    </div>
-                    <div className="mt-2 flex items-center gap-2 lg:gap-3 text-xs text-muted-foreground">
-                      <span>ID: {c.component_id}</span>
-                      <span>{c.total_versions} {t('heredity.versions') || t('heredity.versions')}</span>
-                      <span>{Object.keys(c.dependencies).length} {t('heredity.deps') || t('heredity.dependencies')}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-
-              {/* Component Detail */}
-              {componentDetail && (
-                <div className="rounded-xl border border-border bg-card p-3 lg:p-4 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xs lg:text-sm font-semibold">{componentDetail.component_name}</h3>
-                    <span className="text-lg font-bold text-teal-500">v{componentDetail.current.version}</span>
-                  </div>
-
+  // ── 组件详情=页内 detail 右列（PageLayout workspace prop）——PanelShell 壳 slots 标题行同壳，内容照旧
+  const pageDetail = componentDetail ? (
+    <PanelShell
+      title={componentDetail.component_name}
+      count={`v${componentDetail.current.version}`}
+      onClose={() => setSelectedComponent(null)}
+    >
+      <div className="p-3 lg:p-4 space-y-4">
                   {/* Compatibility */}
                   {compatCheck && (
                     <div className={cn("rounded-lg border p-3 text-xs lg:text-sm",
@@ -339,8 +247,100 @@ export function HeredityClient() {
                       <p className="text-xs lg:text-sm text-muted-foreground">{componentDetail.current.release_notes}</p>
                     </div>
                   )}
-                </div>
-              )}
+      </div>
+    </PanelShell>
+  ) : null;
+
+  return (
+      <PageLayout
+        title={t('heredity.title') || t('heredity.text4')}
+        icon={<GitBranch size={18} className="text-teal-500 shrink-0" />}
+        badge={t('organTag.heredity')}
+        workspace={pageDetail}
+        headerActions={
+          <div className="flex items-center gap-2 lg:gap-3">
+            {platform && (
+              <span className="rounded-full bg-muted px-1.5 lg:px-2 py-0.5 text-[10px] lg:text-xs text-muted-foreground shrink-0">
+                v{platform.platform_version}
+              </span>
+            )}
+            <button onClick={() => { fetchPlatform(); tab === "migrations" && fetchMigrations(); tab === "changelog" && fetchChangelog(); }}
+              className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors shrink-0 touch-manipulation">
+              <RefreshCw size={14} />
+            </button>
+          </div>
+        }
+      >
+    <div className="flex h-full flex-col overflow-hidden">
+
+      <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
+        {/* Stats */}
+        {platform && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 lg:gap-4">
+            <StatCard icon={Database} label={t('heredity.totalComponents') || t('heredity.text6')} value={String(platform.total_components)}
+              sub={t('heredity.registered') || t('heredity.registered')} color="text-teal-500" bg="bg-teal-500/10" />
+            <StatCard icon={ArrowUpCircle} label={t('heredity.totalMigrations') || t('heredity.t84905')} value={String(platform.total_migrations)}
+              sub={t('heredity.plans') || t('heredity.text8')} color="text-blue-500" bg="bg-blue-500/10" />
+            <StatCard icon={History} label={t('heredity.changelogEntries') || t('heredity.t39839')} value={String(platform.total_changelog_entries)}
+              sub={t('heredity.entries') || t('heredity.text10')} color="text-violet-500" bg="bg-violet-500/10" />
+            <StatCard icon={Tag} label={t('heredity.platformVersion') || t('heredity.platformVersion')} value={`v${platform.platform_version}`}
+              sub={t('heredity.currentRelease') || t('heredity.currentRelease')} color="text-emerald-500" bg="bg-emerald-500/10" />
+          </div>
+        )}
+
+        {/* Tabs */}
+        <div className="flex gap-2">
+          {tabs.map((tabItem) => (
+            <button key={tabItem.id} onClick={() => setTab(tabItem.id)}
+              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs lg:text-sm transition-colors",
+                tab === tabItem.id ? "bg-teal-500/10 text-teal-600 font-medium" : "hover:bg-muted text-muted-foreground")}>
+              <tabItem.icon size={14} /> {tabItem.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Components Tab */}
+        {tab === "components" && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 lg:gap-3">
+              <div className="relative flex-1 max-w-xs">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t("heredity.searchComponents") || "Search components..."}
+                  className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-teal-500/20" />
+              </div>
+              <span className="text-xs text-muted-foreground">{filteredComponents.length} {t('heredity.componentsCount') || t('heredity.t55429')}</span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 lg:gap-4">
+              {/* Component List */}
+              <div className="space-y-2">
+                {filteredComponents.map((c) => (
+                  <button key={c.component_id}
+                    onClick={() => setSelectedComponent(c.component_id)}
+                    className={cn("w-full text-left rounded-xl border p-3 lg:p-4 transition-colors",
+                      selectedComponent === c.component_id ? "border-teal-500/50 bg-teal-500/5" : "border-border bg-card hover:border-teal-500/30")}>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs lg:text-sm font-medium">{c.component_name}</span>
+                        <span className={cn("rounded-full px-2 py-0.5 text-[10px]", STATUS_COLORS[c.status] || "bg-muted")}>
+                          {c.status}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs lg:text-sm font-bold text-teal-500">v{c.current_version}</span>
+                        <ChevronRight size={14} className="text-muted-foreground" />
+                      </div>
+                    </div>
+                    <div className="mt-2 flex items-center gap-2 lg:gap-3 text-xs text-muted-foreground">
+                      <span>ID: {c.component_id}</span>
+                      <span>{c.total_versions} {t('heredity.versions') || t('heredity.versions')}</span>
+                      <span>{Object.keys(c.dependencies).length} {t('heredity.deps') || t('heredity.dependencies')}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
             </div>
           </div>
         )}
