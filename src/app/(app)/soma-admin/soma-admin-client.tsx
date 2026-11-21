@@ -10,7 +10,7 @@ import {
   Monitor, Database, Zap, HardDrive, Cpu, BarChart3,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
-import { PanelShell, PanelTitleRow } from '@opensoulmate/openface';
+import { PanelShell } from '@opensoulmate/openface';
 
 interface SystemStatus {
   status: string;
@@ -223,19 +223,12 @@ export default function SomaAdminClient() {
   ) : null;
 
   return (
-      <PageLayout title="Soma 管理" workspace={connectorDetail}>
-        
-    <div className="flex h-full flex-col overflow-hidden">
-      {/* 标题行同壳（PanelTitleRow h-12，只归位壳；管理内容照旧） */}
-      <PanelTitleRow
-        icon={<Bot className="text-cyan-500" />}
+      <PageLayout
         title={t("somaAdmin.title")}
-        count={
-          <span className="rounded-full bg-cyan-500/10 px-1.5 lg:px-2 py-0.5 text-[10px] lg:text-xs font-medium text-cyan-500 shrink-0">
-            {t("somaAdmin.badge")}
-          </span>
-        }
-        actions={
+        icon={<Bot size={20} className="text-cyan-500" />}
+        badge={t("somaAdmin.badge")}
+        workspace={connectorDetail}
+        headerActions={
         <div className="flex items-center gap-2 shrink-0">
           <button onClick={() => { fetchDashboard(); if (activeTab === "connectors") fetchConnectors(); if (activeTab === "collectors") fetchCollectors(); }}
             className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted touch-manipulation">
@@ -243,7 +236,10 @@ export default function SomaAdminClient() {
           </button>
         </div>
         }
-      />
+      >
+        
+    <div className="flex h-full flex-col overflow-hidden">
+      {/* 统一页头（自造大头归位 MainHeader banner slots：标题/徽标/操作钮原样迁移零删减）；管理内容照旧 */}
 
       {/* Tab Bar */}
       <div className="flex items-center gap-1 border-b border-border px-3 lg:px-6 py-2 overflow-x-auto">
