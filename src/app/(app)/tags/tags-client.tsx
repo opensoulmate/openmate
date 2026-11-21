@@ -8,6 +8,9 @@ import {
   Tag, Loader2, Plus, Trash2, Edit3, X, Check, Palette, Hash, RefreshCw,
 } from "lucide-react"
 import { PageLayout } from '@/components/page-layout';
+import { LeftPanel } from '@/components/left-panel';
+import { RightPanel } from '@opensoulmate/openface';
+import { useAppStore } from '@/stores/app-store';
 
 interface TagItem {
   id: string
@@ -120,41 +123,118 @@ export function TagsClient() {
     )
   }
 
-  return (
-      <PageLayout title="标签">
-        
-    <div className="px-3 lg:px-6 py-4 lg:py-6 max-w-6xl mx-auto space-y-4 lg:space-y-6 h-full overflow-y-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-gradient-to-br from-amber-500/20 to-orange-500/20">
-            <Tag className="w-6 h-6 text-amber-400" />
-          </div>
-          <div>
-            <h1 className="text-xl lg:text-2xl font-bold">{t("tags.title") || "Tags"}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground">
-              {t("tags.subtitle") || "Organize your content with tags"}
-            </p>
-          </div>
-        </div>
+  const [selectedTag, setSelectedTag] = useState<TagItem | null>(null)
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar)
+
+  /* ── 注册左侧sidebar（LeftPanel）：标签清单（标准三区·左栏） ── */
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        items={tags}
+        filter={(tag: TagItem, q: string) => tag.name.toLowerCase().includes(q)}
+        placeholder={t("tags.searchPlaceholder") || "搜索标签..."}
+        renderItem={(tag: TagItem) => {
+          const tagColor = tag.color || "#6366f1"
+          const usageCount = tag.count ?? tag.usage_count
+          return (
+            <button
+              key={tag.id}
+              onClick={() => setSelectedTag(tag)}
+              className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+                selectedTag?.id === tag.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: tagColor }} />
+                <span className="text-xs font-medium truncate flex-1">{tag.name}</span>
+              </div>
+              {usageCount != null && (
+                <div className="mt-0.5">
+                  <span className="text-[10px] text-muted-foreground">{usageCount} {t("tags.uses") || "uses"}</span>
+                </div>
+              )}
+            </button>
+          )
+        }}
+        emptyState={<div className="flex flex-col items-center justify-center h-24 text-muted-foreground"><Tag className="w-6 h-6 mb-2 opacity-40" /><p className="text-xs">{t("tags.empty") || "No tags"}</p></div>}
+      />
+    );
+    return () => setPageSidebar(null);
+  }, [tags, selectedTag, t, setPageSidebar]);
+
+  /* ── 页内 detail 右列（workspace prop）：选中标签详情 ── */
+  const pageDetail = selectedTag ? (
+    <RightPanel
+      title={selectedTag.name}
+      subtitle={t("tags.detail") || "标签详情"}
+      icon={<Tag className="w-4 h-4 text-primary" />}
+      onClose={() => setSelectedTag(null)}
+    >
+      <div className="space-y-3 p-3">
         <div className="flex items-center gap-2">
+          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: selectedTag.color || "#6366f1" }} />
+          <span className="text-xs font-medium">{selectedTag.name}</span>
+        </div>
+        {(selectedTag.count ?? selectedTag.usage_count) != null && (
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">{t("tags.uses") || "uses"}</span>
+            <span className="font-medium">{selectedTag.count ?? selectedTag.usage_count}</span>
+          </div>
+        )}
+        {selectedTag.created_at && (
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">{t("tags.createdAt") || "创建时间"}</span>
+            <span className="font-medium">{selectedTag.created_at}</span>
+          </div>
+        )}
+        <div className="flex items-center gap-2 pt-1">
           <button
-            onClick={() => fetchTags()}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-card border border-border text-xs lg:text-sm hover:bg-muted/50 transition-colors"
+            onClick={() => startEdit(selectedTag)}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border text-xs hover:bg-muted/50 transition-colors"
           >
-            <RefreshCw className="w-4 h-4" />
-            {t("common.refresh") || "Refresh"}
+            <Edit3 className="w-3.5 h-3.5" /> {t("tags.editTag") || "Edit Tag"}
           </button>
           <button
-            onClick={() => { resetForm(); setShowForm(!showForm) }}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-500 text-white text-xs lg:text-sm font-medium hover:bg-amber-600 transition-colors"
+            onClick={() => handleDelete(selectedTag.id)}
+            disabled={deletingId === selectedTag.id}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-500/20 text-xs text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-50"
           >
-            <Plus className="w-4 h-4" />
-            {t("tags.addTag") || "Add Tag"}
+            <Trash2 className="w-3.5 h-3.5" /> {t("common.delete") || "Delete"}
           </button>
         </div>
       </div>
+    </RightPanel>
+  ) : null;
 
+  return (
+      <PageLayout
+        title={t("tags.title") || "Tags"}
+        icon={<Tag className="w-5 h-5 text-amber-400" />}
+        badge={tags.length ? `${tags.length}` : undefined}
+        workspace={pageDetail}
+        headerActions={
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground truncate hidden lg:inline">
+              {t("tags.subtitle") || "Organize your content with tags"}
+            </span>
+            <button
+              onClick={() => fetchTags()}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-card border border-border text-xs hover:bg-muted/50 transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" />
+              {t("common.refresh") || "Refresh"}
+            </button>
+            <button
+              onClick={() => { resetForm(); setShowForm(!showForm) }}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-medium hover:bg-amber-600 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              {t("tags.addTag") || "Add Tag"}
+            </button>
+          </div>
+        }
+      >
+      <div className="px-3 lg:px-6 py-4 lg:py-6 max-w-6xl mx-auto space-y-4 lg:space-y-6 h-full overflow-y-auto">
       {/* Create / Edit Form */}
       {showForm && (
         <div className="bg-card border border-border rounded-xl p-3 lg:p-4 space-y-4">
@@ -268,7 +348,8 @@ export function TagsClient() {
             return (
               <div
                 key={tag.id}
-                className="bg-card border border-border rounded-xl p-3 hover:border-border/80 transition-all group relative"
+                onClick={() => setSelectedTag(tag)}
+                className={`bg-card border rounded-xl p-3 transition-all group relative cursor-pointer ${selectedTag?.id === tag.id ? 'border-primary ring-1 ring-primary/30' : 'border-border hover:border-border/80'}`}
               >
                 <div className="flex items-center gap-2.5 mb-2">
                   <div
