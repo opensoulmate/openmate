@@ -1,0 +1,121 @@
+'use client';
+// 右列面板家族（2026-11-21 用户令「把群组的任务看板、群组管理和检查点、还有工作区整合到右侧列里面」）：
+// 任务看板 / 群组管理 / 检查点 / 工作区（=当前工作目录查看器，用户拍板定义）——
+// 四面板同簇互斥、全部右列内切换（PanelShell 同壳同款标题行，不做浮层不挪位）。
+// preview 态=文件/网页预览流专用（非按钮簇，预览按钮直达）——零删减边界。
+import { Bookmark, FolderOpen, ListChecks, Settings } from 'lucide-react';
+import { PanelShell, WorkspacePanel } from '@opensoulmate/openface';
+import { useAppStore, type ChatCheckpoint } from '@/stores/app-store';
+import { useAIGroupsStore } from '@/stores/ai-groups-store';
+import { AIGroupsTaskBoard } from '@/components/ai-groups-workspace';
+import { GroupManagePanel } from '@/components/group-manage-panel';
+import { WorkingDirViewer } from '@/components/working-dir-viewer';
+
+/** 检查点列表内容（原聊天窗 renderCheckpointList 本体迁右列，内容照旧） */
+function CheckpointList() {
+  const checkpoints = useAppStore((s) => s.chatCheckpoints);
+  const rollbackChatCheckpoint = useAppStore((s) => s.rollbackChatCheckpoint);
+  return (
+    <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      {checkpoints.length === 0 ? (
+        <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
+          <Bookmark className="w-8 h-8 mb-2 opacity-40" />
+          <p className="text-xs">暂无保存的检查点</p>
+          <p className="text-[10px] text-muted-foreground mt-1">点击任意 agent 消息上的书签图标保存检查点</p>
+        </div>
+      ) : (
+        checkpoints.map((cp: ChatCheckpoint) => (
+          <div key={cp.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium truncate">{cp.label}</p>
+              <p className="text-[10px] text-muted-foreground">{new Date(cp.timestamp).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 })} · {cp.messages.length} msgs</p>
+            </div>
+            <button
+              onClick={() => rollbackChatCheckpoint(cp.id)}
+              className="shrink-0 ml-2 px-2.5 py-1.5 rounded-md text-xs text-primary hover:bg-primary/10 transition-colors"
+            >
+              回滚
+            </button>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+/**
+ * 右列面板家族开关：互斥单选（rightPanelView 单一真源）。
+ * 工作区面板=当前工作目录查看器（cwd+文件树+文件预览）；预览态落 WorkspacePanel。
+ */
+export function RightPanelFamily({
+  sessionId,
+  pendingFilePreview,
+  pendingWebUrl,
+}: {
+  sessionId: string;
+  pendingFilePreview?: { url: string; name: string; mimeType?: string } | null;
+  pendingWebUrl?: string | null;
+}) {
+  const view = useAppStore((s) => s.rightPanelView);
+  const setRightPanelView = useAppStore((s) => s.setRightPanelView);
+  const tasks = useAIGroupsStore((s) => s.tasks);
+  const selectedGroup = useAIGroupsStore((s) => s.selectedGroup);
+  const checkpoints = useAppStore((s) => s.chatCheckpoints);
+  // 预览流（文件/网页）无按钮簇：rightPanelOpen 开而 view 未选=preview 态
+  const effective = view ?? 'preview';
+
+  if (effective === 'preview') {
+    return <WorkspacePanel sessionId={sessionId} className="h-full" pendingFilePreview={pendingFilePreview} pendingWebUrl={pendingWebUrl} />;
+  }
+  if (effective === 'tasks') {
+    return (
+      <PanelShell
+        className="h-full border-l border-border"
+        icon={<ListChecks className="w-3.5 h-3.5 text-primary" />}
+        title="任务看板"
+        count={`${tasks.length} 个任务`}
+        onClose={() => setRightPanelView(null)}
+      >
+        <AIGroupsTaskBoard />
+      </PanelShell>
+    );
+  }
+  if (effective === 'groupManage') {
+    return (
+      <PanelShell
+        className="h-full border-l border-border"
+        icon={<Settings className="w-3.5 h-3.5 text-primary" />}
+        title="群组管理"
+        count={`${selectedGroup?.agents?.length || 0} 个成员`}
+        onClose={() => setRightPanelView(null)}
+      >
+        <GroupManagePanel />
+      </PanelShell>
+    );
+  }
+  if (effective === 'checkpoints') {
+    return (
+      <PanelShell
+        className="h-full border-l border-border"
+        icon={<Bookmark className="w-3.5 h-3.5 text-primary" />}
+        title="检查点"
+        count={`${checkpoints.length} 个检查点`}
+        onClose={() => setRightPanelView(null)}
+      >
+        <CheckpointList />
+      </PanelShell>
+    );
+  }
+  // 'cwd' —— 工作区=当前工作目录查看器（用户拍板定义）
+  return (
+    <PanelShell
+      className="h-full border-l border-border"
+      icon={<FolderOpen className="w-3.5 h-3.5 text-primary" />}
+      title="工作区"
+      subtitle="当前工作目录"
+      onClose={() => setRightPanelView(null)}
+    >
+      <WorkingDirViewer cwd="~" />
+    </PanelShell>
+  );
+}

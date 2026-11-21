@@ -25,67 +25,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-// ─── File Tree ──────────────────────────────────────────────────────────────
-
-function FileTreeNode({
-  node,
-  depth,
-  onSelect,
-  selected,
-}: {
-  node: FileNode;
-  depth: number;
-  onSelect: (path: string) => void;
-  selected: string | null;
-}) {
-  const [expanded, setExpanded] = useState(depth < 2);
-
-  if (node.type === "directory") {
-    return (
-      <div>
-        <button
-          onClick={() => setExpanded(!expanded)}
-          className={cn(
-            "flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors hover:bg-accent",
-          )}
-          style={{ paddingLeft: `${depth * 12 + 8}px` }}
-        >
-          {expanded ? (
-            <ChevronDown size={12} className="shrink-0 text-muted-foreground" />
-          ) : (
-            <ChevronRight size={12} className="shrink-0 text-muted-foreground" />
-          )}
-          <FolderOpen size={14} className="shrink-0 text-amber-400" />
-          <span className="truncate text-foreground">{node.name}</span>
-        </button>
-        {expanded &&
-          node.children?.map((child) => (
-            <FileTreeNode
-              key={child.path}
-              node={child}
-              depth={depth + 1}
-              onSelect={onSelect}
-              selected={selected}
-            />
-          ))}
-      </div>
-    );
-  }
-
-  return (
-    <button
-      onClick={() => onSelect(node.path)}
-      className={cn(
-        "flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors hover:bg-accent",
-        selected === node.path && "bg-[rgba(124,58,237,0.12)] text-[#7c3aed]",
-      )}
-      style={{ paddingLeft: `${depth * 12 + 24}px` }}
-    >
-      <File size={14} className="shrink-0 text-muted-foreground" />
-      <span className="truncate">{node.name}</span>
-    </button>
-  );
-}
+// ─── File Tree（与右列工作目录查看器共用同一 FileTreeNode/buildFileTree 本体） ──
+import { FileTreeNode, buildFileTree } from "@/components/working-dir-viewer";
 
 // ─── Highlighted Code (lazy-loaded) ────────────────────────────────────────
 
@@ -322,38 +263,11 @@ export function WorkspaceDetailClient() {
   const dragStartY = useRef(0);
   const dragStartHeight = useRef(0);
 
-  // Build file tree from workspace path
+  // Build file tree from workspace path（树构建与右列工作目录查看器共用 buildFileTree 本体）
   const loadFileTree = useCallback(async () => {
     if (!workspace) return;
     try {
-      const entries = await listDir(workspace.path);
-      const nodes: FileNode[] = [];
-      for (const entry of entries) {
-        if (entry.startsWith(".")) continue;
-        const fullPath = `${workspace.path}/${entry}`;
-        try {
-          const children = await listDir(fullPath);
-          nodes.push({
-            name: entry,
-            path: fullPath,
-            type: "directory",
-            children: children
-              .filter((c) => !c.startsWith("."))
-              .map((c) => ({
-                name: c,
-                path: `${fullPath}/${c}`,
-                type: "file" as const,
-              })),
-          });
-        } catch {
-          nodes.push({
-            name: entry,
-            path: fullPath,
-            type: "file",
-          });
-        }
-      }
-      setFileTree(nodes);
+      setFileTree(await buildFileTree(workspace.path));
     } catch {
       // Fallback: show empty tree
     }

@@ -219,6 +219,15 @@ export interface SessionSpending {
   lastUpdated: number;
 }
 
+/** 检查点（聊天窗消息快照）——升 store：右列检查点面板渲染与聊天窗回滚共用一份状态 */
+export interface ChatCheckpoint {
+  id: string;
+  messageId: string;
+  timestamp: number;
+  messages: any[];
+  label: string;
+}
+
 export interface GlobalWSState {
   connected: boolean;
   unreadBySession: Record<string, number>;
@@ -247,6 +256,17 @@ interface AppState {
   toggleRightPanel: () => void;
   setRightPanelOpen: (open: boolean) => void;
   setPendingFilePreview: (file: { url: string; name: string; mimeType?: string } | null) => void;
+  // ── 右列面板家族（2026-11-21 用户令）：任务看板/群组管理/检查点/工作区（=当前
+  //    工作目录查看器）四面板同簇互斥、全部右列内切换；preview=文件/网页预览态
+  //    （预览流专用，非按钮簇）——互斥单选，null=收起 ──
+  rightPanelView: 'tasks' | 'groupManage' | 'checkpoints' | 'cwd' | 'preview' | null;
+  setRightPanelView: (v: 'tasks' | 'groupManage' | 'checkpoints' | 'cwd' | 'preview' | null) => void;
+  // 检查点状态（面板在右列渲染、回滚作用于聊天窗消息——跨组件共用一份真源）
+  chatCheckpoints: ChatCheckpoint[];
+  addChatCheckpoint: (cp: ChatCheckpoint) => void;
+  rollbackChatCheckpoint: (id: string) => void;
+  pendingChatRollback: { messages: any[] } | null;
+  consumeChatRollback: () => void;
 
   // Page-specific sidebar content (for PageLayout framework)
   // （pageWorkspace→workspace 面板通道已整体拆除：页面 detail 一律页内渲染——
@@ -429,10 +449,28 @@ export const useAppStore = create<AppState>((set, get) => ({
   pendingFilePreview: null,
   toggleRightPanel: () =>
     set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
+  // 预览流（文件/网页预览）统一落 preview 面（与四按钮簇互斥单选同一真源）
   setRightPanelOpen: (open: boolean) =>
-    set({ rightPanelOpen: open }),
+    set(open ? { rightPanelOpen: true, rightPanelView: 'preview' } : { rightPanelOpen: false }),
   setPendingFilePreview: (file) =>
     set({ pendingFilePreview: file }),
+
+  // 右列面板家族：互斥单选（开面板=选视图；null=收起）。预览流（文件/网页）落 preview 态
+  rightPanelView: null,
+  setRightPanelView: (v) =>
+    set({ rightPanelView: v, rightPanelOpen: v !== null }),
+
+  // 检查点（面板渲染 + 聊天窗回滚共用真源）
+  chatCheckpoints: [],
+  addChatCheckpoint: (cp) =>
+    set((s) => ({ chatCheckpoints: [...s.chatCheckpoints, cp] })),
+  rollbackChatCheckpoint: (id) =>
+    set((s) => {
+      const cp = s.chatCheckpoints.find((c) => c.id === id);
+      return cp ? { pendingChatRollback: { messages: cp.messages } } : s;
+    }),
+  pendingChatRollback: null,
+  consumeChatRollback: () => set({ pendingChatRollback: null }),
 
   // Page-specific sidebar content
   pageSidebar: null,
