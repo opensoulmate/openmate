@@ -456,7 +456,7 @@ export function KnowledgeClient() {
                 )}
               >
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className={cn('w-2 h-2 rounded-full shrink-0', cfg.dot)} />
+                  <span className={cn('w-2 h-2 rounded-md shrink-0', cfg.dot)} />
                   <span className="text-xs font-medium truncate flex-1">{req.kb_name}</span>
                 </div>
                 <div className="ml-3.5 mt-1">
@@ -684,7 +684,7 @@ export function KnowledgeClient() {
               <FileText className="w-3.5 h-3.5 inline mr-1.5" />
               {t('knowledge.tabRequests', '共享请求')}
               {pendingRequests > 0 && (
-                <span className="ml-1.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-yellow-500/15 text-yellow-600 text-[10px] font-semibold">
+                <span className="ml-1.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-md bg-yellow-500/15 text-yellow-600 text-[10px] font-semibold">
                   {pendingRequests}
                 </span>
               )}
@@ -958,7 +958,7 @@ export function KnowledgeClient() {
                   <div className="flex items-center gap-2 text-xs">
                     <span className="text-muted-foreground">{t('knowledgeRequests.status', 'Status')}:</span>
                     <span className={cn(
-                      'px-2 py-0.5 rounded-full text-xs border',
+                      'px-2 py-0.5 rounded-md text-xs border',
                       selectedRequest.status === 'approved' ? 'bg-green-500/10 text-green-600 border-green-500/20'
                         : selectedRequest.status === 'rejected' ? 'bg-red-500/10 text-red-600 border-red-500/20'
                         : 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20'

@@ -465,7 +465,7 @@ export function GeneClient() {
             <div className="flex flex-wrap gap-1.5">
               <button
                 onClick={() => setSkillCategory("")}
-                className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-all ${
                   skillCategory === ""
                     ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
                     : "bg-muted/30 border-border text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -479,7 +479,7 @@ export function GeneClient() {
                 <button
                   key={c.category}
                   onClick={() => setSkillCategory(c.category)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-all ${
                     skillCategory === c.category
                       ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
                       : "bg-muted/30 border-border text-muted-foreground hover:text-foreground hover:bg-muted/50"

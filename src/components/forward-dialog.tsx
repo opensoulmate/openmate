@@ -121,7 +121,7 @@ export function ForwardDialog({ open, onClose, text }: { open: boolean; onClose:
                         : [...dNewMembers, { agent_id: a.agent_id, name: a.name, role: a.role || 'executor', model: a.model || '' }];
                       useAIGroupsStore.setState({ newMembers: next });
                     }}
-                    className={`px-2.5 py-1 rounded-full text-xs border transition-colors ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}
+                    className={`px-2.5 py-1 rounded-md text-xs border transition-colors ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}
                   >
                     {a.name}
                   </button>

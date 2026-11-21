@@ -39,7 +39,7 @@ export default function AppLoading() {
           <div className="flex items-center gap-3">
             <div className="h-8 w-8 rounded-lg bg-muted" />
             <div className="h-6 w-48 rounded bg-muted" />
-            <div className="h-5 w-16 rounded-full bg-muted" />
+            <div className="h-5 w-16 rounded-md bg-muted" />
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

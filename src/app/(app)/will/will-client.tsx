@@ -738,7 +738,7 @@ export function WillClient() {
                     selectedRun?.run_id === run.run_id && "border-primary/40",
                   )}
                 >
-                  <span className={cn("w-2 h-2 rounded-full shrink-0", color.dot)} />
+                  <span className={cn("w-2 h-2 rounded-md shrink-0", color.dot)} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-medium">{run.flow_name}</span>
@@ -762,7 +762,7 @@ export function WillClient() {
                       <span>{run.trigger}</span>
                     </div>
                   </div>
-                  <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium",
+                  <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-medium",
                     run.status === "completed"
                       ? confidenceColor(run.verdict === "verified" ? "verified" : "reported done").badge
                       : color.badge)}>
@@ -914,13 +914,13 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
   return (
     <div className="rounded-xl border border-primary/30 bg-card">
       <div className="flex items-center gap-3 p-3 lg:p-4 border-b border-border">
-        <span className={cn("w-2 h-2 rounded-full", color.dot)} />
+        <span className={cn("w-2 h-2 rounded-md", color.dot)} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-semibold">{run.flow_name}</span>
             <code className="text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5">{run.run_id}</code>
             {run.status === "completed" && (
-              <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium",
+              <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-medium",
                 confidenceColor(run.verdict === "verified" ? "verified" : "reported done").badge)}>
                 {run.verdict === "verified"
                   ? t("will.verified", "已验证")
@@ -1012,10 +1012,10 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
                 "flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs",
                 isFailed ? "bg-red-500/10 border border-red-500/20" : "bg-muted/40",
               )}>
-                <span className={cn("w-1.5 h-1.5 rounded-full", c.dot)} />
+                <span className={cn("w-1.5 h-1.5 rounded-md", c.dot)} />
                 <code className="font-medium">{n.node}</code>
                 <span className="text-muted-foreground">({t(NODE_TYPE_LABEL[n.type] || n.type, n.type)})</span>
-                <span className={cn("rounded-full px-1.5 py-0.5 text-[10px]",
+                <span className={cn("rounded-md px-1.5 py-0.5 text-[10px]",
                   n.status === "ok" ? confidenceColor(n.confidence).badge : c.badge)}>
                   {n.status === "ok"
                     ? (n.verified

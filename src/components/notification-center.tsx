@@ -175,7 +175,7 @@ export function NotificationCenter() {
       >
         <Bell size={16} />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500 px-1 text-[9px] font-bold text-white">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -192,7 +192,7 @@ export function NotificationCenter() {
                 {t("notifications.title") || "Notification Center"}
               </h3>
               {unreadCount > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500/10 px-1.5 text-[10px] font-medium text-red-500">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-red-500/10 px-1.5 text-[10px] font-medium text-red-500">
                   {unreadCount}
                 </span>
               )}
@@ -293,7 +293,7 @@ export function NotificationCenter() {
                           {notif.title}
                         </p>
                         {!notif.read && (
-                          <div className="h-2 w-2 rounded-full bg-primary shrink-0 mt-1" />
+                          <div className="h-2 w-2 rounded-md bg-primary shrink-0 mt-1" />
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">

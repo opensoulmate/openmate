@@ -54,7 +54,7 @@ export function TopBar({ eventCount = 0 }: TopBarProps) {
         <div className="relative">
           <Icon size={14} />
           {item.badge && item.badge > 0 && (
-            <span className="absolute -top-1 -right-1.5 flex items-center justify-center min-w-[12px] h-3 px-0.5 rounded-full bg-red-500 text-white text-[6px] font-bold leading-none">
+            <span className="absolute -top-1 -right-1.5 flex items-center justify-center min-w-[12px] h-3 px-0.5 rounded-md bg-red-500 text-white text-[6px] font-bold leading-none">
               {item.badge > 99 ? '99+' : item.badge}
             </span>
           )}

@@ -276,7 +276,7 @@ export function DayView({ jobs, selectedJobId, onSelectJob }: DayViewProps) {
                   {/* Current time */}
                   {isCurrentHour && (
                     <div className="absolute left-0 right-0 z-10 flex items-center" style={{ top: `${(currentMinute / 60) * 100}%` }}>
-                      <div className="w-2.5 h-2.5 rounded-full bg-red-500 -ml-1" />
+                      <div className="w-2.5 h-2.5 rounded-md bg-red-500 -ml-1" />
                       <div className="flex-1 h-[2px] bg-red-500" />
                       <span className="text-[9px] text-red-500 ml-1 font-mono">
                         {String(currentHour).padStart(2, '0')}:{String(currentMinute).padStart(2, '0')}

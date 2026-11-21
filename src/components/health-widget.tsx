@@ -110,12 +110,12 @@ export function HealthWidget() {
         ) : overallStatus === "ok" ? (
           <div className="relative">
             <Activity size={16} />
-            <div className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500" />
+            <div className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-md bg-emerald-500" />
           </div>
         ) : (
           <div className="relative">
             <Activity size={16} />
-            <div className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-red-500 animate-pulse" />
+            <div className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-md bg-red-500 animate-pulse" />
           </div>
         )}
       </button>
@@ -131,7 +131,7 @@ export function HealthWidget() {
                 {t("health.title") || "System Health"}
               </h3>
               <span className={cn(
-                "text-[10px] px-1.5 py-0.5 rounded-full font-medium",
+                "text-[10px] px-1.5 py-0.5 rounded-md font-medium",
                 allHealthy
                   ? "bg-emerald-500/10 text-emerald-500"
                   : "bg-red-500/10 text-red-500"

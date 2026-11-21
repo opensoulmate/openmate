@@ -231,7 +231,7 @@ export function DashboardClient() {
             >
               <span
                 className={cn(
-                  "w-2 h-2 rounded-full shrink-0",
+                  "w-2 h-2 rounded-md shrink-0",
                   status === "ok" && "bg-emerald-500",
                   status === "error" && "bg-red-500",
                   status === "loading" && "bg-muted-foreground/30 animate-pulse",
@@ -244,11 +244,11 @@ export function DashboardClient() {
         header={
           <div className="px-3 pb-2 flex items-center gap-3 text-[10px] text-muted-foreground">
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span className="w-2 h-2 rounded-md bg-emerald-500" />
               {Object.values(organHealth).filter((s) => s === "ok").length}
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-red-500" />
+              <span className="w-2 h-2 rounded-md bg-red-500" />
               {Object.values(organHealth).filter((s) => s === "error").length}
             </span>
             <button

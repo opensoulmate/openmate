@@ -35,11 +35,11 @@ interface CaptureStats {
 
 function TypeBadge({ type, t }: { type: string; t: (k: string) => string }) {
   return type === "page" ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-500">
+    <span className="inline-flex items-center gap-1 rounded-md bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-500">
       <Globe size={10} /> {t("capture.page")}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-[10px] font-medium text-purple-500">
+    <span className="inline-flex items-center gap-1 rounded-md bg-purple-500/10 px-2 py-0.5 text-[10px] font-medium text-purple-500">
       <Type size={10} /> {t("capture.selection")}
     </span>
   );
@@ -52,7 +52,7 @@ function StatusBadge({ status, t }: { status: string; t: (k: string) => string }
     promoted: "bg-blue-500/10 text-blue-500",
   };
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium", colors[status] || "bg-muted-foreground/10 text-muted-foreground")}>
+    <span className={cn("inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium", colors[status] || "bg-muted-foreground/10 text-muted-foreground")}>
       {t(`capture.${status}`) || status}
     </span>
   );

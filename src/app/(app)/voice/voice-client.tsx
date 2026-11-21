@@ -71,11 +71,11 @@ function formatBytes(bytes: number): string {
 
 function StatusBadge({ online }: { online: boolean }) {
   return online ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
+    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
       <CheckCircle size={10} /> Online
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
+    <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
       <XCircle size={10} /> Offline
     </span>
   );
@@ -338,7 +338,7 @@ export function VoiceClient() {
             <h3 className="text-xs lg:text-sm font-semibold">
               {t("voice.outputs.title", "合成结果")}
             </h3>
-            <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
+            <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
               {outputs.length}
             </span>
           </div>
@@ -395,7 +395,7 @@ export function VoiceClient() {
             <h3 className="text-xs lg:text-sm font-semibold">
               {t("voice.kb.title", "知识库有声朗读")}
             </h3>
-            <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
+            <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
               {knowledge.length}
             </span>
           </div>
@@ -523,7 +523,7 @@ export function VoiceClient() {
                   {Object.entries(languages).map(([lang, count]) => (
                     <span
                       key={lang}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-500"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-500"
                     >
                       <Languages size={10} />
                       {lang}: {count}
@@ -545,7 +545,7 @@ export function VoiceClient() {
               <h3 className="text-xs lg:text-sm font-semibold flex items-center gap-2">
                 <Mic size={14} className="text-rose-500" />
                 {t("voice.voiceProfiles") || "Voice Profiles"}
-                <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
+                <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
                   {profiles.length}
                 </span>
               </h3>
@@ -557,14 +557,14 @@ export function VoiceClient() {
                     <div className="flex items-center gap-2">
                       <span className="text-xs lg:text-sm font-medium">{p.name}</span>
                       {p.builtin && (
-                        <span className="rounded-full bg-blue-500/10 px-1.5 py-0.5 text-[9px] text-blue-500">
+                        <span className="rounded-md bg-blue-500/10 px-1.5 py-0.5 text-[9px] text-blue-500">
                           {t("voice.builtin") || "builtin"}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">{p.description || p.voice_id}</p>
                   </div>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground">
+                  <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground">
                     {p.language}
                   </span>
                 </div>

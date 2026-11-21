@@ -449,7 +449,7 @@ export default function SomaAdminClient() {
                           <p className="text-xs text-muted-foreground font-mono">{col.id}</p>
                         </div>
                       </div>
-                      <span className={cn("text-xs font-medium px-2 py-0.5 rounded-full",
+                      <span className={cn("text-xs font-medium px-2 py-0.5 rounded-md",
                         col.status === "running" || col.status === "active" ? "bg-emerald-500/10 text-emerald-500" :
                         col.status === "error" ? "bg-red-500/10 text-red-500" :
                         "bg-muted-foreground/10 text-muted-foreground")}>

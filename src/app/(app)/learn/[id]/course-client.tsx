@@ -209,9 +209,9 @@ export function CourseClient({ courseId }: { courseId: string }) {
                     <span className="text-muted-foreground">{t("learn.progress")}</span>
                     <span className="font-medium">{progress}%</span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div className="h-1.5 w-full overflow-hidden rounded-md bg-muted">
                     <div
-                      className="h-full rounded-full bg-primary transition-all"
+                      className="h-full rounded-md bg-primary transition-all"
                       style={{ width: `${progress}%` }}
                     />
                   </div>
@@ -249,9 +249,9 @@ export function CourseClient({ courseId }: { courseId: string }) {
                 <span className="text-muted-foreground">{t("learn.progress")}</span>
                 <span className="font-medium">{progress}%</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div className="h-1.5 w-full overflow-hidden rounded-md bg-muted">
                 <div
-                  className="h-full rounded-full bg-primary transition-all"
+                  className="h-full rounded-md bg-primary transition-all"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -332,7 +332,7 @@ export function CourseClient({ courseId }: { courseId: string }) {
                                     : "border-border hover:bg-accent"
                             }`}
                           >
-                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border text-[10px]">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border text-[10px]">
                               {String.fromCharCode(65 + oi)}
                             </span>
                             {opt}
@@ -375,7 +375,7 @@ export function CourseClient({ courseId }: { courseId: string }) {
                   {course.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
+                      className="rounded-md bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
                     >
                       {tag}
                     </span>

@@ -106,9 +106,9 @@ function GaugeBar({ value, max = 100, color = "emerald", label, detail }: {
           {detail || `${pct.toFixed(1)}%`}
         </span>
       </div>
-      <div className="h-2 rounded-full bg-muted/50 overflow-hidden">
+      <div className="h-2 rounded-md bg-muted/50 overflow-hidden">
         <div
-          className={cn("h-full rounded-full transition-all duration-700 ease-out", colorClass)}
+          className={cn("h-full rounded-md transition-all duration-700 ease-out", colorClass)}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -311,7 +311,7 @@ export function VitalClient() {
               <Icon size={14} />
               {tab.label}
               {tab.badge !== undefined && tab.badge > 0 && (
-                <span className="ml-1 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-500">
+                <span className="ml-1 rounded-md bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-500">
                   {tab.badge}
                 </span>
               )}
@@ -424,7 +424,7 @@ export function VitalClient() {
                       {comp.name}
                     </span>
                     <span className={cn(
-                      "ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                      "ml-2 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
                       cfg.color, cfg.bg
                     )}>
                       {cfg.label}
@@ -577,7 +577,7 @@ export function VitalClient() {
                     {t("vital.alertSummary", { total: alerts.length, active: activeAlerts })}
                   </span>
                   {criticalAlerts > 0 && (
-                    <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-red-500">
+                    <span className="rounded-md bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-red-500">
                       {t("vital.criticalCount", { count: criticalAlerts })}
                     </span>
                   )}
@@ -613,7 +613,7 @@ export function VitalClient() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         <span className={cn(
-                          "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase",
+                          "rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase",
                           alert.severity === "critical"
                             ? "bg-red-500/15 text-red-500"
                             : "bg-yellow-500/15 text-yellow-500"
@@ -622,7 +622,7 @@ export function VitalClient() {
                         </span>
                         <span className="text-xs text-muted-foreground font-mono">{alert.rule}</span>
                         {alert.resolved && (
-                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-500">
+                          <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-500">
                             {t("vital.recoveredLabel")}
                           </span>
                         )}
@@ -857,7 +857,7 @@ function MiniChart({ data, series, height = 160 }: {
       <div className="flex items-center gap-2 lg:gap-4 justify-center">
         {series.map(s => (
           <div key={s.key} className="flex items-center gap-1.5">
-            <div className="w-3 h-0.5 rounded-full" style={{ backgroundColor: s.color }} />
+            <div className="w-3 h-0.5 rounded-md" style={{ backgroundColor: s.color }} />
             <span className="text-[11px] text-muted-foreground">{s.label}</span>
           </div>
         ))}

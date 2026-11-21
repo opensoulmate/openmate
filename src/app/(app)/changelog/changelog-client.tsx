@@ -153,7 +153,7 @@ export function ChangelogClient() {
     >
       <div className="space-y-3 p-3">
         <div className="flex items-center gap-2">
-          <span className={`text-xs px-2 py-0.5 rounded-full ${
+          <span className={`text-xs px-2 py-0.5 rounded-md ${
             selectedComponent.status === "active" ? "bg-emerald-500/10 text-emerald-500" : "bg-muted text-muted-foreground"
           }`}>{selectedComponent.status}</span>
           <span className="text-[10px] text-muted-foreground">{t("heredity.versions", "Total Versions")}: {selectedComponent.total_versions}</span>
@@ -267,7 +267,7 @@ export function ChangelogClient() {
                     <Package size={16} className="text-primary" />
                     <span className="font-medium text-xs lg:text-sm">{c.component_name}</span>
                   </div>
-                  <span className={cn("text-xs px-2 py-0.5 rounded-full",
+                  <span className={cn("text-xs px-2 py-0.5 rounded-md",
                     c.status === "active" ? "bg-emerald-500/10 text-emerald-500" : "bg-muted text-muted-foreground")}>
                     {c.status}
                   </span>
@@ -384,7 +384,7 @@ export function ChangelogClient() {
                       return (
                         <div key={dep} className="flex items-center justify-between">
                           <span className="text-xs font-medium">{comp?.component_name || dep}</span>
-                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                          <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
                             {count} {t("heredity.dependent", "dependent")}
                           </span>
                         </div>

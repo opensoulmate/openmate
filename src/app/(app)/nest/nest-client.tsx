@@ -253,7 +253,7 @@ export function NestClient() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">{t('nest.text14')}</span>
-                    <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", tierColor(selected.tier))}>
+                    <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-medium", tierColor(selected.tier))}>
                       {selected.tier}
                     </span>
                   </div>
@@ -359,7 +359,7 @@ export function NestClient() {
                     <div className="flex items-center gap-2">
                       {statusIcon(tenant.status)}
                       <span className="font-medium text-xs lg:text-sm">{tenant.name}</span>
-                      <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", tierColor(tenant.tier))}>
+                      <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-medium", tierColor(tenant.tier))}>
                         {tenant.tier}
                       </span>
                     </div>
@@ -369,7 +369,7 @@ export function NestClient() {
                     <span>NS: {tenant.namespace}</span>
                     <span>{t('nest.status2')} {tenant.status}</span>
                     {tenant.tags.length > 0 && tenant.tags.map((tag) => (
-                      <span key={tag} className="rounded-full bg-rose-500/10 px-1.5 py-0.5 text-rose-500">{tag}</span>
+                      <span key={tag} className="rounded-md bg-rose-500/10 px-1.5 py-0.5 text-rose-500">{tag}</span>
                     ))}
                   </div>
                   {/* Usage bars */}
@@ -381,8 +381,8 @@ export function NestClient() {
                             <span>{key}</span>
                             <span>{pct}%</span>
                           </div>
-                          <div className="h-1 rounded-full bg-muted overflow-hidden">
-                            <div className={cn("h-full rounded-full",
+                          <div className="h-1 rounded-md bg-muted overflow-hidden">
+                            <div className={cn("h-full rounded-md",
                               pct > 80 ? "bg-red-500" : pct > 50 ? "bg-amber-500" : "bg-emerald-500")}
                               style={{ width: `${Math.min(pct, 100)}%` }} />
                           </div>

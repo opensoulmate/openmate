@@ -27,7 +27,7 @@ export function TopbarLine({ panelOpen, fullWidth, width = 340, expanded, onTogg
       <div className="flex-1 relative bg-border">
         <button
           onClick={onToggleExpanded}
-          className="absolute left-1/2 -translate-x-1/2 -top-[9px] z-10 p-0.5 rounded-full bg-background border border-border hover:bg-muted/50 active:bg-muted transition-colors text-muted-foreground touch-manipulation"
+          className="absolute left-1/2 -translate-x-1/2 -top-[9px] z-10 p-0.5 rounded-md bg-background border border-border hover:bg-muted/50 active:bg-muted transition-colors text-muted-foreground touch-manipulation"
           title={toggleTitle}
         >
           <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${expanded ? 'rotate-180' : 'rotate-0'}`} />

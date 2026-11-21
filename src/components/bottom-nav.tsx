@@ -239,7 +239,7 @@ export function BottomNav({ totalUnread = 0, onOpenConversations }: BottomNavPro
                 <div className="relative">
                   <Icon size={16} strokeWidth={2.2} />
                   {totalUnread > 0 && (
-                    <span className="absolute -top-1.5 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-red-500 text-white text-[7px] font-bold leading-none">
+                    <span className="absolute -top-1.5 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-md bg-red-500 text-white text-[7px] font-bold leading-none">
                       {totalUnread > 99 ? '99+' : totalUnread}
                     </span>
                   )}
@@ -261,7 +261,7 @@ export function BottomNav({ totalUnread = 0, onOpenConversations }: BottomNavPro
                 <div className="relative">
                   <Icon size={16} strokeWidth={active ? 2.2 : 1.5} />
                   {isChat && totalUnread > 0 && (
-                    <span className="absolute -top-1.5 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-red-500 text-white text-[7px] font-bold leading-none">
+                    <span className="absolute -top-1.5 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-md bg-red-500 text-white text-[7px] font-bold leading-none">
                       {totalUnread > 99 ? '99+' : totalUnread}
                     </span>
                   )}

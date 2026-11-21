@@ -171,7 +171,7 @@ export function SystemDoctorClient() {
           <h1 className="text-lg font-semibold">系统医生</h1>
           {report && (
             <span className={cn(
-              'rounded-full border px-2.5 py-0.5 text-xs lg:text-sm font-bold',
+              'rounded-md border px-2.5 py-0.5 text-xs lg:text-sm font-bold',
               GRADE_COLORS[report.grade] || 'text-muted-foreground/60'
             )}>
               {report.grade}
@@ -231,10 +231,10 @@ export function SystemDoctorClient() {
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                 <span className="text-xs text-muted-foreground">健康评分</span>
                 <p className="text-2xl lg:text-3xl font-bold mt-1">{report.health_score}<span className="text-base text-muted-foreground">/100</span></p>
-                <div className="mt-2 h-1.5 rounded-full bg-muted overflow-hidden">
+                <div className="mt-2 h-1.5 rounded-md bg-muted overflow-hidden">
                   <div
                     className={cn(
-                      'h-full rounded-full transition-all',
+                      'h-full rounded-md transition-all',
                       report.health_score >= 80 ? 'bg-emerald-500' :
                       report.health_score >= 50 ? 'bg-amber-500' : 'bg-red-500'
                     )}
@@ -418,9 +418,9 @@ export function SystemDoctorClient() {
                 {report.storage_breakdown.map((item) => (
                   <div key={item.name} className="flex items-center gap-2 lg:gap-3">
                     <span className="text-xs text-muted-foreground w-40 truncate">{item.name}</span>
-                    <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
+                    <div className="flex-1 h-2 rounded-md bg-muted overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-blue-500"
+                        className="h-full rounded-md bg-blue-500"
                         style={{
                           width: `${Math.min(
                             (item.size_bytes / Math.max(report.summary.storage.total_bytes, 1)) * 100,

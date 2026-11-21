@@ -130,7 +130,7 @@ export function SkirtTabs({
         <span
           role="button"
           onClick={(e) => { e.stopPropagation(); tab.onClose!(); }}
-          className="shrink-0 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-70 group-active:opacity-70 hover:!opacity-100 hover:bg-[rgba(255,255,255,0.1)] transition-all cursor-pointer touch-manipulation"
+          className="shrink-0 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-70 group-active:opacity-70 hover:!opacity-100 hover:bg-[rgba(255,255,255,0.1)] transition-all cursor-pointer touch-manipulation"
           style={{ width: 20, height: 20 }}
         >
           <X className="w-3 h-3 text-muted-foreground" />

@@ -407,8 +407,8 @@ export function BookmarksClient() {
                       {stats.top_domains.map(d => (
                         <div key={d.domain} className="flex items-center gap-2 lg:gap-3">
                           <span className="text-xs text-muted-foreground w-40 truncate">{d.domain}</span>
-                          <div className="flex-1 bg-muted rounded-full h-2">
-                            <div className="bg-violet-500 rounded-full h-2 transition-all" style={{ width: `${Math.min(100, (d.count / (stats.top_domains[0]?.count || 1)) * 100)}%` }} />
+                          <div className="flex-1 bg-muted rounded-md h-2">
+                            <div className="bg-violet-500 rounded-md h-2 transition-all" style={{ width: `${Math.min(100, (d.count / (stats.top_domains[0]?.count || 1)) * 100)}%` }} />
                           </div>
                           <span className="text-xs text-muted-foreground w-8 text-right">{d.count}</span>
                         </div>
@@ -583,7 +583,7 @@ function BookmarkSidebar({
                 <button
                   key={tag.name}
                   onClick={() => { setActiveTag(activeTag === tag.name ? null : tag.name); setActiveCollection(null); }}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs transition ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs transition ${
                     activeTag === tag.name
                       ? "bg-violet-600/30 text-violet-300"
                       : "bg-muted text-muted-foreground hover:text-foreground"

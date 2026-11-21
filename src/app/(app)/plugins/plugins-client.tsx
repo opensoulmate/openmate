@@ -113,7 +113,7 @@ function StatusBadge({ enabled }: { enabled: boolean }) {
   const { t } = useTranslation();
   return (
     <span className={cn(
-      "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+      "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium",
       enabled
         ? "bg-green-500/10 text-green-600 dark:text-green-400"
         : "bg-muted text-muted-foreground"
@@ -133,7 +133,7 @@ function TypeBadge({ type }: { type: string }) {
   };
   return (
     <span className={cn(
-      "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
+      "inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium",
       colors[type] || "bg-muted text-muted-foreground"
     )}>
       {type}
@@ -425,9 +425,9 @@ export function PluginsClient() {
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-medium truncate">{plugin.name}</span>
                       {plugin.enabled ? (
-                        <span className="h-1.5 w-1.5 rounded-full bg-green-400 shrink-0" />
+                        <span className="h-1.5 w-1.5 rounded-md bg-green-400 shrink-0" />
                       ) : (
-                        <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/30 shrink-0" />
+                        <span className="h-1.5 w-1.5 rounded-md bg-muted-foreground/30 shrink-0" />
                       )}
                     </div>
                     <p className="text-[10px] text-muted-foreground truncate">v{plugin.version} · {plugin.type}</p>
@@ -607,7 +607,7 @@ export function PluginsClient() {
             </div>
           ) : error ? (
             <div className="flex flex-col items-center justify-center py-24">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive mb-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-md bg-destructive/10 text-destructive mb-4">
                 <AlertCircle size={24} />
               </div>
               <p className="text-xs lg:text-sm font-medium mb-1">{t("plugins.loadFailed") || "Load failed"}</p>

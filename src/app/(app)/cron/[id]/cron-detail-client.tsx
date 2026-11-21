@@ -177,7 +177,7 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
           <div className="flex items-center gap-2">
             <span className="text-xl">{icon}</span>
             <h1 className="text-xl lg:text-2xl font-bold">{job.name || job.id}</h1>
-            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+            <span className={`px-2 py-0.5 rounded-md text-xs font-medium ${
               job.status === 'active'
                 ? 'bg-green-500/10 text-green-500'
                 : 'bg-amber-500/10 text-amber-500'
@@ -334,7 +334,7 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
               <div key={entry.id} className="p-4 hover:bg-muted/20 transition-colors">
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${
+                    <span className={`w-2 h-2 rounded-md ${
                       entry.status === 'success' ? 'bg-green-500' :
                       entry.status === 'failed' ? 'bg-destructive' :
                       'bg-amber-500 animate-pulse'

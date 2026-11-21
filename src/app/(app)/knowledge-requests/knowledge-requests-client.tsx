@@ -110,7 +110,7 @@ export function KnowledgeRequestsClient() {
               <span className="text-xs font-medium truncate flex-1">{r.kb_name}</span>
             </div>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${statusColor(r.status)}`}>{r.status}</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-md border ${statusColor(r.status)}`}>{r.status}</span>
               {r.requester_name && <span className="text-[10px] text-muted-foreground truncate">{r.requester_name}</span>}
             </div>
           </button>
@@ -132,7 +132,7 @@ export function KnowledgeRequestsClient() {
       <div className="space-y-3 p-3">
         <div className="flex items-center gap-2">
           {statusIcon(selectedRequest.status)}
-          <span className={`px-2 py-0.5 rounded-full text-xs border ${statusColor(selectedRequest.status)}`}>{selectedRequest.status}</span>
+          <span className={`px-2 py-0.5 rounded-md text-xs border ${statusColor(selectedRequest.status)}`}>{selectedRequest.status}</span>
         </div>
         <div>
           <div className="text-[10px] text-muted-foreground mb-1">{t('knowledgeRequests.description', 'Description')}</div>
@@ -222,7 +222,7 @@ export function KnowledgeRequestsClient() {
                   <div className="flex items-center gap-2">
                     {statusIcon(req.status)}
                     <span className="font-medium">{req.kb_name}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-xs border ${statusColor(req.status)}`}>{req.status}</span>
+                    <span className={`px-2 py-0.5 rounded-md text-xs border ${statusColor(req.status)}`}>{req.status}</span>
                   </div>
                   <p className="text-xs lg:text-sm text-muted-foreground">{req.kb_description}</p>
                   {req.requester_name && <p className="text-xs text-muted-foreground">{t('knowledgeRequests.requester', 'Requester')}: {req.requester_name}</p>}

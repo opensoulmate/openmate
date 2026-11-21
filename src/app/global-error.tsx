@@ -13,7 +13,7 @@ export default function GlobalError({
     <html lang="en">
       <body className="flex h-screen items-center justify-center bg-background text-foreground">
         <div className="w-full max-w-sm text-center p-8">
-          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-red-500/10">
+          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-md bg-red-500/10">
             <AlertTriangle size={28} className="text-red-500" />
           </div>
           <h1 className="text-lg font-bold">应用错误</h1>

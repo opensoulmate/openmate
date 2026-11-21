@@ -531,11 +531,11 @@ function wakeupActivityColor(kind: string): string {
 
 function StatusBadge({ status }: { status: 'ok' | 'error' }) {
   return status === 'ok' ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
+    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
       <CheckCircle size={10} /> OK
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
+    <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
       <XCircle size={10} /> ERROR
     </span>
   );
@@ -550,8 +550,8 @@ function GaugeBar({ value, max, label }: { value: number; max: number; label: st
         <span className="text-muted-foreground">{label}</span>
         <span className="font-mono font-medium">{pct.toFixed(1)}%</span>
       </div>
-      <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-        <div className={cn('h-full rounded-full transition-all duration-500', barColor)} style={{ width: `${pct}%` }} />
+      <div className="h-2 w-full rounded-md bg-muted overflow-hidden">
+        <div className={cn('h-full rounded-md transition-all duration-500', barColor)} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -562,8 +562,8 @@ function ResponseTimeBar({ ms }: { ms: number }) {
   const color = ms < 50 ? 'bg-emerald-500' : ms < 200 ? 'bg-amber-500' : 'bg-red-500';
   return (
     <div className="flex items-center gap-2">
-      <div className="h-1.5 w-16 rounded-full bg-muted overflow-hidden">
-        <div className={cn('h-full rounded-full transition-all', color)} style={{ width: `${width}%` }} />
+      <div className="h-1.5 w-16 rounded-md bg-muted overflow-hidden">
+        <div className={cn('h-full rounded-md transition-all', color)} style={{ width: `${width}%` }} />
       </div>
       <span className="text-[10px] font-mono text-muted-foreground w-14 text-right">{ms.toFixed(1)}ms</span>
     </div>
@@ -1157,7 +1157,7 @@ export function MonitoringClient() {
               )}
             >
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className={cn('w-2 h-2 rounded-full shrink-0', organ.status === 'ok' ? 'bg-emerald-500' : 'bg-red-500')} />
+                <span className={cn('w-2 h-2 rounded-md shrink-0', organ.status === 'ok' ? 'bg-emerald-500' : 'bg-red-500')} />
                 <span className="text-xs font-medium truncate flex-1">{organ.label}</span>
               </div>
               <div className="ml-3.5 mt-1">
@@ -1201,7 +1201,7 @@ export function MonitoringClient() {
               )}
             >
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className={cn('w-2 h-2 rounded-full shrink-0', o.healthy ? 'bg-emerald-500' : 'bg-red-500')} />
+                <span className={cn('w-2 h-2 rounded-md shrink-0', o.healthy ? 'bg-emerald-500' : 'bg-red-500')} />
                 <span className="text-xs font-medium truncate flex-1">{o.organ}</span>
                 <span className="text-[10px]">{o.healthy ? '✅' : '❌'}</span>
               </div>
@@ -1218,7 +1218,7 @@ export function MonitoringClient() {
                     : 'bg-muted border border-border text-muted-foreground',
                 )}
               >
-                <div className={cn('w-1.5 h-1.5 rounded-full', autoRefreshMetrics ? 'bg-green-500 animate-pulse' : 'bg-muted-foreground')} />
+                <div className={cn('w-1.5 h-1.5 rounded-md', autoRefreshMetrics ? 'bg-green-500 animate-pulse' : 'bg-muted-foreground')} />
                 {autoRefreshMetrics ? '自动刷新已开' : '自动刷新已关'}
               </button>
             </div>
@@ -1249,7 +1249,7 @@ export function MonitoringClient() {
               )}
             >
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className={cn('w-2 h-2 rounded-full shrink-0', selectedOrgans.has(target.organ) ? 'bg-primary' : 'bg-muted-foreground/30')} />
+                <span className={cn('w-2 h-2 rounded-md shrink-0', selectedOrgans.has(target.organ) ? 'bg-primary' : 'bg-muted-foreground/30')} />
                 <span className="text-xs font-medium truncate flex-1">{target.label}</span>
               </div>
               <div className="ml-3.5 mt-1 flex gap-2">
@@ -1327,7 +1327,7 @@ export function MonitoringClient() {
                     : 'border border-border text-muted-foreground hover:bg-muted',
                 )}
               >
-                <div className={cn('w-1.5 h-1.5 rounded-full', autoRefreshActivity ? 'bg-green-500 animate-pulse' : 'bg-muted-foreground')} />
+                <div className={cn('w-1.5 h-1.5 rounded-md', autoRefreshActivity ? 'bg-green-500 animate-pulse' : 'bg-muted-foreground')} />
                 {autoRefreshActivity && sseConnected ? 'SSE 实时' : 'Live'}
               </button>
               <button
@@ -1513,8 +1513,8 @@ export function MonitoringClient() {
                   <h3 className="text-xs lg:text-sm font-semibold flex items-center gap-2">
                     <Cpu size={14} className="text-violet-500" />
                     模型运行器（Ollama）
-                    <span className={`ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ${ollama?.online ? 'text-emerald-500 bg-emerald-500/10' : 'text-red-500 bg-red-500/10'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${ollama?.online ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                    <span className={`ml-2 inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[10px] font-medium ${ollama?.online ? 'text-emerald-500 bg-emerald-500/10' : 'text-red-500 bg-red-500/10'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-md ${ollama?.online ? 'bg-emerald-500' : 'bg-red-500'}`} />
                       {ollama?.online ? '在线' : '离线'}
                     </span>
                   </h3>
@@ -1576,7 +1576,7 @@ export function MonitoringClient() {
                         <div key={organ.key} className="flex items-center gap-2 lg:gap-4 px-5 py-3 hover:bg-muted/30 transition-colors">
                           <StatusBadge status={organ.status} />
                           <span className="text-xs lg:text-sm font-medium flex-1">{organ.label}</span>
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground">{organ.key}</span>
+                          <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground">{organ.key}</span>
                           <ResponseTimeBar ms={organ.response_time_ms} />
                         </div>
                       ))}
@@ -1627,7 +1627,7 @@ export function MonitoringClient() {
           <div className="p-3 lg:p-6 space-y-4 lg:space-y-6 max-w-7xl mx-auto">
             {metricsLoading && !metrics ? (
               <div className="flex items-center justify-center h-64">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+                <div className="animate-spin rounded-md h-8 w-8 border-b-2 border-primary" />
               </div>
             ) : !metrics ? (
               <div className="p-3 lg:p-6 text-center text-muted-foreground">
@@ -1696,8 +1696,8 @@ export function MonitoringClient() {
                   </div>
                   <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                     <div className="text-xs lg:text-sm font-medium mb-3">🧠 {t('metrics.systemMemory', 'System Memory')}</div>
-                    <div className="w-full bg-muted rounded-full h-2.5 mb-2">
-                      <div className={cn('h-2.5 rounded-full', memUsedPercent > 90 ? 'bg-red-500' : memUsedPercent > 70 ? 'bg-yellow-500' : 'bg-green-500')} style={{ width: `${Math.min(memUsedPercent, 100)}%` }} />
+                    <div className="w-full bg-muted rounded-md h-2.5 mb-2">
+                      <div className={cn('h-2.5 rounded-md', memUsedPercent > 90 ? 'bg-red-500' : memUsedPercent > 70 ? 'bg-yellow-500' : 'bg-green-500')} style={{ width: `${Math.min(memUsedPercent, 100)}%` }} />
                     </div>
                     <div className="flex justify-between text-xs text-muted-foreground">
                       <span>{formatBytes(metrics.system.memTotal - metrics.system.memAvailable)} {t('metrics.used', 'used')}</span>
@@ -1706,8 +1706,8 @@ export function MonitoringClient() {
                   </div>
                   <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                     <div className="text-xs lg:text-sm font-medium mb-3">💾 {t('metrics.disk', 'Disk')}</div>
-                    <div className="w-full bg-muted rounded-full h-2.5 mb-2">
-                      <div className={cn('h-2.5 rounded-full', diskUsedPercent > 90 ? 'bg-red-500' : diskUsedPercent > 70 ? 'bg-yellow-500' : 'bg-green-500')} style={{ width: `${Math.min(diskUsedPercent, 100)}%` }} />
+                    <div className="w-full bg-muted rounded-md h-2.5 mb-2">
+                      <div className={cn('h-2.5 rounded-md', diskUsedPercent > 90 ? 'bg-red-500' : diskUsedPercent > 70 ? 'bg-yellow-500' : 'bg-green-500')} style={{ width: `${Math.min(diskUsedPercent, 100)}%` }} />
                     </div>
                     <div className="flex justify-between text-xs text-muted-foreground">
                       <span>{formatBytes(metrics.system.diskTotal - metrics.system.diskFree)} {t('metrics.used', 'used')}</span>
@@ -1915,8 +1915,8 @@ export function MonitoringClient() {
                           return (
                             <div key={r.organ} className="flex items-center gap-3">
                               <span className="w-24 shrink-0 text-xs font-medium truncate">{r.label}</span>
-                              <div className="flex-1 h-5 rounded-full bg-muted/50 overflow-hidden">
-                                <div className={cn('h-full rounded-full transition-all', getLatencyBg(r.latency.avg_ms))} style={{ width: `${Math.max(pct, 1)}%` }} />
+                              <div className="flex-1 h-5 rounded-md bg-muted/50 overflow-hidden">
+                                <div className={cn('h-full rounded-md transition-all', getLatencyBg(r.latency.avg_ms))} style={{ width: `${Math.max(pct, 1)}%` }} />
                               </div>
                               <span className={cn('w-16 text-right text-xs font-mono', getLatencyColor(r.latency.avg_ms))}>{formatMs(r.latency.avg_ms)}</span>
                             </div>
@@ -1966,8 +1966,8 @@ export function MonitoringClient() {
                           >
                             <span className="w-8 text-center text-xs lg:text-sm">{medal}</span>
                             <span className="w-24 shrink-0 text-xs font-medium">{item.label}</span>
-                            <div className="flex-1 h-6 rounded-full bg-muted/50 overflow-hidden">
-                              <div className={cn('h-full rounded-full transition-all', getLatencyBg(item.avg_ms))} style={{ width: `${Math.max(pct, 1)}%` }} />
+                            <div className="flex-1 h-6 rounded-md bg-muted/50 overflow-hidden">
+                              <div className={cn('h-full rounded-md transition-all', getLatencyBg(item.avg_ms))} style={{ width: `${Math.max(pct, 1)}%` }} />
                             </div>
                             <div className="flex items-center gap-2 lg:gap-4 text-xs">
                               <span className={cn('font-mono font-medium', getLatencyColor(item.avg_ms))}>{formatMs(item.avg_ms)}</span>
@@ -2090,7 +2090,7 @@ export function MonitoringClient() {
                   ))}
                 </div>
               )}
-              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
+              <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
                 {events.length} {t('activity.events') || 'events'}
               </span>
             </div>
@@ -2173,14 +2173,14 @@ export function MonitoringClient() {
           <div className="p-3 lg:p-6 space-y-3 lg:space-y-6">
             {/* Toolbar */}
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="rounded-full bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-500">
+              <span className="rounded-md bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-500">
                 {agentPeek?.summary.total_sessions ?? 0} sessions
               </span>
-              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
+              <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
                 {jobsHealth?.total ?? 0} jobs
               </span>
               <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-md bg-green-500 animate-pulse" />
                 auto 10s
               </span>
               {agentsUpdated && (
@@ -2492,9 +2492,9 @@ export function MonitoringClient() {
                           {c.kind}
                         </span>
                         <span className="font-mono truncate max-w-[220px]" title={c.name}>{c.name}</span>
-                        <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                        <div className="flex-1 h-1.5 rounded-md bg-muted overflow-hidden">
                           <div
-                            className="h-full bg-amber-500/70 rounded-full"
+                            className="h-full bg-amber-500/70 rounded-md"
                             style={{ width: `${Math.max(3, Math.round((tokens / Math.max(1, maxTokens)) * 100))}%` }}
                           />
                         </div>

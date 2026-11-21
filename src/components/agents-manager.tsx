@@ -441,12 +441,12 @@ export function AgentsClient() {
                   <div className="flex items-center gap-2">
                     <h3 className="font-medium truncate text-sm">{agent.name}</h3>
                     {agent.available ? (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-green-500/10 text-green-600 shrink-0">{t('agents.installed')}{agent.version ? formatVersion(agent.version) : ''}</span>
+                      <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-green-500/10 text-green-600 shrink-0">{t('agents.installed')}{agent.version ? formatVersion(agent.version) : ''}</span>
                     ) : (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-muted text-muted-foreground shrink-0">{t('agents.unavailable')}</span>
+                      <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-muted text-muted-foreground shrink-0">{t('agents.unavailable')}</span>
                     )}
                     {agent.support_tier && (
-                      <span className={`px-1.5 py-0.5 rounded-full text-[10px] border shrink-0 ${TIER_LABEL[agent.support_tier]?.cls || ''}`}>
+                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] border shrink-0 ${TIER_LABEL[agent.support_tier]?.cls || ''}`}>
                         {TIER_LABEL[agent.support_tier]?.text || agent.support_tier}
                       </span>
                     )}

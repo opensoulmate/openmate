@@ -224,7 +224,7 @@ export function VisionWorkspace() {
             {current?.title || t('vision.canvas.title', '画布')}
           </h2>
           {current && (
-            <span className="shrink-0 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-medium text-indigo-500">
+            <span className="shrink-0 rounded-md bg-indigo-500/10 px-2 py-0.5 text-[10px] font-medium text-indigo-500">
               {current.kind}
             </span>
           )}
@@ -239,7 +239,7 @@ export function VisionWorkspace() {
         <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
           <HistoryIcon size={14} className="text-indigo-500" />
           <h2 className="text-xs lg:text-sm font-semibold">{t('vision.history.title', '历史')}</h2>
-          <span className="rounded-full bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium text-indigo-500">
+          <span className="rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium text-indigo-500">
             {history.length}
           </span>
         </div>

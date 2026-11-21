@@ -193,11 +193,11 @@ export function WorkflowToolbar({ onCreateNew }: WorkflowToolbarProps) {
           {isExecuting ? (
             <Loader2 size={12} className="animate-spin" />
           ) : execStatus === "completed" ? (
-            <span className="inline-block h-2 w-2 rounded-full bg-success" />
+            <span className="inline-block h-2 w-2 rounded-md bg-success" />
           ) : execStatus === "failed" ? (
-            <span className="inline-block h-2 w-2 rounded-full bg-destructive" />
+            <span className="inline-block h-2 w-2 rounded-md bg-destructive" />
           ) : (
-            <span className="inline-block h-2 w-2 rounded-full bg-warning" />
+            <span className="inline-block h-2 w-2 rounded-md bg-warning" />
           )}
           <span>{currentExecution.status}</span>
         </button>

@@ -340,7 +340,7 @@ export function LearnClient() {
               )}
             >
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className={cn('w-2 h-2 rounded-full shrink-0', cfg.dot)} />
+                <span className={cn('w-2 h-2 rounded-md shrink-0', cfg.dot)} />
                 <span className="text-xs font-medium truncate flex-1">{course.title}</span>
               </div>
               <div className="ml-3.5 mt-1">
@@ -348,8 +348,8 @@ export function LearnClient() {
                   <span>{course.completedChapters}/{course.totalChapters} ch.</span>
                   <span>{prog}%</span>
                 </div>
-                <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${prog}%` }} />
+                <div className="h-1 w-full overflow-hidden rounded-md bg-muted">
+                  <div className="h-full rounded-md bg-primary transition-all" style={{ width: `${prog}%` }} />
                 </div>
               </div>
             </button>
@@ -432,7 +432,7 @@ export function LearnClient() {
                               : 'border-border hover:bg-accent',
                           )}
                         >
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-border text-[10px]">
+                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-border text-[10px]">
                             {String.fromCharCode(65 + oi)}
                           </span>
                           {opt}
@@ -470,7 +470,7 @@ export function LearnClient() {
               {courseDetail.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-2">
                   {courseDetail.tags.map((tag) => (
-                    <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                    <span key={tag} className="rounded-md bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
                       {tag}
                     </span>
                   ))}
@@ -535,8 +535,8 @@ export function LearnClient() {
                       <p className="text-xs text-muted-foreground line-clamp-1 mb-3">{recent.description}</p>
                       <div className="flex items-center gap-3">
                         <div className="flex-1">
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${prog}%` }} />
+                          <div className="h-1.5 w-full overflow-hidden rounded-md bg-muted">
+                            <div className="h-full rounded-md bg-primary transition-all" style={{ width: `${prog}%` }} />
                           </div>
                         </div>
                         <span className="text-[10px] text-muted-foreground shrink-0">
@@ -643,8 +643,8 @@ export function LearnClient() {
 
             {/* Progress bar */}
             <div className="mb-4 lg:mb-6">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+              <div className="h-2 w-full overflow-hidden rounded-md bg-muted">
+                <div className="h-full rounded-md bg-primary transition-all" style={{ width: `${progress}%` }} />
               </div>
             </div>
 
@@ -812,7 +812,7 @@ export function LearnClient() {
               </div>
               <div className="flex flex-wrap gap-1">
                 {selectedCourse.tags.map((tag) => (
-                  <span key={tag} className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-700">{tag}</span>
+                  <span key={tag} className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] text-amber-700">{tag}</span>
                 ))}
               </div>
             </div>

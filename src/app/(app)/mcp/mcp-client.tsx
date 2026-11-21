@@ -281,10 +281,10 @@ export function McpClient() {
         placeholder={t("mcp.searchPlaceholder") || "搜索服务器..."}
         header={
           <div className="flex items-center gap-2 px-2 pb-2 shrink-0">
-            <span className="flex items-center gap-1 rounded-full bg-green-500/10 px-2 py-0.5 text-[10px] text-green-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-green-400" />{stats.connected}
+            <span className="flex items-center gap-1 rounded-md bg-green-500/10 px-2 py-0.5 text-[10px] text-green-400">
+              <span className="h-1.5 w-1.5 rounded-md bg-green-400" />{stats.connected}
             </span>
-            <span className="flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+            <span className="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
               <Wrench size={9} />{stats.total_tools} {t("mcp.tools") || "Tools"}
             </span>
           </div>
@@ -311,9 +311,9 @@ export function McpClient() {
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-medium truncate">{server.name}</span>
                   {server.connected ? (
-                    <span className="h-1.5 w-1.5 rounded-full bg-green-400 shrink-0" />
+                    <span className="h-1.5 w-1.5 rounded-md bg-green-400 shrink-0" />
                   ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/30 shrink-0" />
+                    <span className="h-1.5 w-1.5 rounded-md bg-muted-foreground/30 shrink-0" />
                   )}
                   {!server.enabled && (
                     <span className="text-[9px] px-1 py-0.5 rounded bg-yellow-500/10 text-yellow-400 shrink-0">Off</span>
@@ -457,10 +457,10 @@ export function McpClient() {
             MCP 服务器 · {t("mcp.serviceManagement") || "Model Context Protocol service management"}
           </span>
           <div className="hidden md:flex items-center gap-2">
-            <span className="flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-1 text-xs text-green-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-green-400" />{stats.connected} {t("mcp.connectedBadge") || "Connected"}
+            <span className="flex items-center gap-1 rounded-md bg-green-500/10 px-2.5 py-1 text-xs text-green-400">
+              <span className="h-1.5 w-1.5 rounded-md bg-green-400" />{stats.connected} {t("mcp.connectedBadge") || "Connected"}
             </span>
-            <span className="flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1 rounded-md bg-muted px-2.5 py-1 text-xs text-muted-foreground">
               <Wrench size={10} />{stats.total_tools} {t("mcp.tools") || "Tools"}
             </span>
           </div>
@@ -553,16 +553,16 @@ export function McpClient() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="text-xs lg:text-sm font-medium">{server.name}</span>
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{server.transport}</span>
+                          <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{server.transport}</span>
                           {server.connected ? (
                             <span className="flex items-center gap-1 text-[10px] text-green-400">
-                              <span className="h-1.5 w-1.5 rounded-full bg-green-400" /> {t("mcp.connectedBadge") || "Connected"}
+                              <span className="h-1.5 w-1.5 rounded-md bg-green-400" /> {t("mcp.connectedBadge") || "Connected"}
                             </span>
                           ) : (
                             <span className="text-[10px] text-muted-foreground">{t("mcp.notConnected") || "Not connected"}</span>
                           )}
                           {!server.enabled && (
-                            <span className="rounded-full bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-400">{t("mcp.disabledBadge") || "Disabled"}</span>
+                            <span className="rounded-md bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-400">{t("mcp.disabledBadge") || "Disabled"}</span>
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground truncate mt-0.5">{server.description || server.url}</p>

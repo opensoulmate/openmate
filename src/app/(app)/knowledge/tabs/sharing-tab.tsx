@@ -147,7 +147,7 @@ export function SharingTab() {
                   <div className="flex items-center gap-2">
                     {statusIcon(req.status)}
                     <span className="font-medium text-sm">{req.kb_name}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-xs border ${statusColor(req.status)}`}>{req.status}</span>
+                    <span className={`px-2 py-0.5 rounded-md text-xs border ${statusColor(req.status)}`}>{req.status}</span>
                   </div>
                   <p className="text-xs lg:text-sm text-muted-foreground">ID: {req.kb_id}</p>
                   {req.requester_name && <p className="text-xs lg:text-sm text-muted-foreground">{t('kbSharing.requester', 'Requester')}: {req.requester_name}</p>}

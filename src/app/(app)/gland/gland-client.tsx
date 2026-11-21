@@ -243,7 +243,7 @@ export function GlandClient() {
               <div className="space-y-2">
                 {providers.map(p => (
                   <div key={p.name} className="flex items-center gap-2 lg:gap-3 p-3 lg:p-4 rounded-xl border border-border bg-card">
-                    <div className={cn("w-2.5 h-2.5 rounded-full", p.enabled ? "bg-green-500" : "bg-red-400")} />
+                    <div className={cn("w-2.5 h-2.5 rounded-md", p.enabled ? "bg-green-500" : "bg-red-400")} />
                     <div className="flex-1 min-w-0">
                       <div className="text-xs lg:text-sm font-medium text-foreground">{p.name}</div>
                       <div className="text-xs text-muted-foreground truncate">{p.base_url}</div>
@@ -369,7 +369,7 @@ export function GlandClient() {
                 <div key={p.name} className="p-3 lg:p-4 rounded-xl border border-border bg-card">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2 lg:gap-3">
-                      <div className={cn("w-3 h-3 rounded-full", p.enabled ? "bg-green-500" : "bg-red-400")} />
+                      <div className={cn("w-3 h-3 rounded-md", p.enabled ? "bg-green-500" : "bg-red-400")} />
                       <div>
                         <div className="text-xs lg:text-sm font-semibold text-foreground">{p.name}</div>
                         <div className="text-xs text-muted-foreground">{p.base_url}</div>
@@ -479,8 +479,8 @@ export function GlandClient() {
                             <span className="text-xs lg:text-sm text-foreground font-medium">{model}</span>
                             <span className="text-xs text-muted-foreground">{formatNumber(tokens)} tokens</span>
                           </div>
-                          <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
-                            <div className="h-full rounded-full bg-violet-500 transition-all" style={{ width: `${pct}%` }} />
+                          <div className="w-full h-1.5 rounded-md bg-muted overflow-hidden">
+                            <div className="h-full rounded-md bg-violet-500 transition-all" style={{ width: `${pct}%` }} />
                           </div>
                         </div>
                       )

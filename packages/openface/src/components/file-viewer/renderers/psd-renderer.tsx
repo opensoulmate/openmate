@@ -197,7 +197,7 @@ export function PsdRenderer({ fileName, fileUrl, fileBuffer, onError, className 
               <div className="space-y-1">
                 {info.layers.map((layer, i) => (
                   <div key={i} className="flex items-center gap-2 px-2 py-1.5 rounded bg-muted/20 text-xs">
-                    <div className={`w-2 h-2 rounded-full ${layer.visible ? 'bg-green-400' : 'bg-muted-foreground/30'}`} />
+                    <div className={`w-2 h-2 rounded-md ${layer.visible ? 'bg-green-400' : 'bg-muted-foreground/30'}`} />
                     <span className="flex-1 truncate">{layer.name}</span>
                     <span className="text-muted-foreground">
                       {layer.right - layer.left}×{layer.bottom - layer.top}

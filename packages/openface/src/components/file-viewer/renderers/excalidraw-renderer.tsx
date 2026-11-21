@@ -636,7 +636,7 @@ export function ExcalidrawRenderer({
         </div>
         <div className="flex-1 flex items-center justify-center text-muted-foreground">
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+            <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-md animate-spin" />
             <span className="text-sm">正在解析 Excalidraw 文件...</span>
           </div>
         </div>

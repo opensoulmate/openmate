@@ -202,7 +202,7 @@ export function NotificationsClient() {
               <span className="flex-1 truncate">{cat.label}</span>
               {cat.count > 0 && (
                 <span className={cn(
-                  'text-[11px] px-1.5 py-0.5 rounded-full shrink-0',
+                  'text-[11px] px-1.5 py-0.5 rounded-md shrink-0',
                   isActive ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
                 )}>
                   {cat.count}
@@ -318,7 +318,7 @@ export function NotificationsClient() {
           <div className="relative shrink-0">
             <Bell className="w-5 h-5 lg:w-7 lg:h-7 text-foreground" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 lg:w-5 lg:h-5 flex items-center justify-center">
+              <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold rounded-md w-4 h-4 lg:w-5 lg:h-5 flex items-center justify-center">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
@@ -361,7 +361,7 @@ export function NotificationsClient() {
         <button
           onClick={markAllRead}
           disabled={actionLoading === 'read-all' || unreadCount === 0}
-          className="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border border-border bg-card hover:bg-accent text-muted-foreground disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
+          className="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium transition-colors border border-border bg-card hover:bg-accent text-muted-foreground disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
         >
           {t('notifications.markAllRead', '全部已读')}
         </button>
@@ -369,7 +369,7 @@ export function NotificationsClient() {
         <button
           onClick={clearAll}
           disabled={actionLoading === 'clear-all' || notifications.length === 0}
-          className="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border border-border bg-card hover:bg-red-900/20 text-muted-foreground hover:text-red-400 disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
+          className="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium transition-colors border border-border bg-card hover:bg-red-900/20 text-muted-foreground hover:text-red-400 disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
         >
           {t('notifications.clearAll', '清空')}
         </button>
@@ -377,7 +377,7 @@ export function NotificationsClient() {
         <button
           onClick={sendTest}
           disabled={actionLoading === 'test'}
-          className="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border border-border bg-card hover:bg-accent text-muted-foreground disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
+          className="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium transition-colors border border-border bg-card hover:bg-accent text-muted-foreground disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
         >
           {t('notifications.test', '测试')}
         </button>
@@ -429,7 +429,7 @@ export function NotificationsClient() {
                       {/* Unread dot */}
                       <div className="flex-shrink-0 mt-1.5">
                         {!n.read ? (
-                          <span className={cn('block w-2 h-2 rounded-full', meta.dot)} />
+                          <span className={cn('block w-2 h-2 rounded-md', meta.dot)} />
                         ) : (
                           <span className="block w-2 h-2" />
                         )}

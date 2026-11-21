@@ -442,7 +442,7 @@ export function MermaidRenderer({
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center text-muted-foreground text-sm z-10 bg-background/80">
             <div className="flex flex-col items-center gap-2">
-              <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+              <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-md animate-spin" />
               <span>渲染中...</span>
             </div>
           </div>

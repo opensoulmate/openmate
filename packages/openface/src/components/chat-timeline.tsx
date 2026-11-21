@@ -189,7 +189,7 @@ export function MessageTimelineRail({ entries, activeIndex, onJump, side, classN
                 {/* 动态宽度走内联样式（Tailwind 动态类名扫不到） */}
                 <span
                   aria-hidden
-                  className={`block h-px rounded-full transition-[width] duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
+                  className={`block h-px rounded-md transition-[width] duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
                     isActive ? 'bg-primary opacity-100' : 'bg-muted-foreground/65'
                   }`}
                   style={{ width: w }}

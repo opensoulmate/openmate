@@ -63,7 +63,7 @@ export function ContactsSectionHeader({ label, count, expanded, onToggle }: {
 function RowUnreadBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
-    <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none shrink-0">
+    <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-md bg-red-500 text-white text-[9px] font-bold leading-none shrink-0">
       {count > 99 ? '99+' : count}
     </span>
   );

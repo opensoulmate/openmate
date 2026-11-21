@@ -565,7 +565,7 @@ export function WorkspacePanel({
             <>
               {tabIcon(tabs.find((t) => t.id === tab.id)?.type || 'new-tab')}
               <span className={`truncate flex-1 text-[13px] transition-colors ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{tab.title}</span>
-              <span role="button" onClick={(e) => { e.stopPropagation(); closeTab(tab.id); }} className="shrink-0 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-70 group-active:opacity-70 hover:!opacity-100 hover:bg-[rgba(255,255,255,0.1)] transition-all cursor-pointer touch-manipulation" style={{ width: 20, height: 20 }}>
+              <span role="button" onClick={(e) => { e.stopPropagation(); closeTab(tab.id); }} className="shrink-0 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-70 group-active:opacity-70 hover:!opacity-100 hover:bg-[rgba(255,255,255,0.1)] transition-all cursor-pointer touch-manipulation" style={{ width: 20, height: 20 }}>
                 <X className="w-3 h-3 text-muted-foreground" />
               </span>
             </>
@@ -578,7 +578,7 @@ export function WorkspacePanel({
             title={recUI.recording ? `录制中（${recUI.count} 步）——点击停止` : '录制业务流程：录一段操作，沉淀为可回放流程'}
             className={`shrink-0 flex items-center gap-1 px-1.5 py-1.5 rounded transition-colors mr-1 ${recUI.recording ? 'bg-red-500/15 text-red-500' : 'hover:bg-muted/30 text-muted-foreground'}`}
           >
-            <span className={`w-2.5 h-2.5 rounded-full ${recUI.recording ? 'bg-red-500 animate-pulse' : 'bg-red-400/60'}`} />
+            <span className={`w-2.5 h-2.5 rounded-md ${recUI.recording ? 'bg-red-500 animate-pulse' : 'bg-red-400/60'}`} />
             {recUI.recording && <span className="text-xs tabular-nums">{recUI.count}</span>}
           </button>
         )}

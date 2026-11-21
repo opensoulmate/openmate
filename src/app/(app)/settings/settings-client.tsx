@@ -1080,7 +1080,7 @@ export function SettingsClient() {
                           const stMap: Record<string, string> = { ok: "settings.statusOk", low_balance: "settings.statusLowBalance", invalid_key: "settings.statusInvalidKey", unreachable: "settings.statusUnreachable", not_configured: "settings.statusNotConfigured", unsupported_model: "settings.statusUnsupportedModel", unknown: "settings.statusUnknown" };
                           return (
                             <div key={variant.id} className="flex items-center gap-1" title={`${vLabel}: ${t(stMap[st]) || STATUS_TEXT[st] || st}`}>
-                              <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${STATUS_DOT[st] || "bg-gray-300"}`} />
+                              <div className={`w-1.5 h-1.5 rounded-md flex-shrink-0 ${STATUS_DOT[st] || "bg-gray-300"}`} />
                               <span className="text-[9px] text-muted-foreground">
                                 {vLabel}
                               </span>
@@ -1645,7 +1645,7 @@ export function SettingsClient() {
                 <div className="grid grid-cols-2 gap-1.5 text-xs">
                   {["OpenSoul", "OpenMate", "OpenSoma", "OpenCortex", "OpenNerve", "OpenVein", "OpenSense", "OpenWill", "OpenVital", "OpenGland", "OpenImmune", "OpenMarrow", "OpenGene", "OpenEcho", "OpenMirror", "OpenLink", "OpenHippo", "OpenReflex", "OpenHeredity", "OpenNest", "OpenPulse", "OpenLimb", "OpenVoice", "OpenVision", "OpenMind"].map(name => (
                     <div key={name} className="flex items-center gap-1.5 p-1.5 rounded bg-muted/50">
-                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      <span className="inline-block h-1.5 w-1.5 rounded-md bg-emerald-500" />
                       <span>{name}</span>
                     </div>
                   ))}
@@ -1754,12 +1754,12 @@ function OrgansSection({ apiBase }: { apiBase: string }) {
                 <button
                   onClick={() => toggleOrgan(organ.key, !organ.enabled)}
                   className={cn(
-                    "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
+                    "relative inline-flex h-5 w-9 items-center rounded-md transition-colors",
                     organ.enabled ? "bg-green-500" : "bg-muted-foreground/30"
                   )}
                 >
                   <span className={cn(
-                    "inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform",
+                    "inline-block h-3.5 w-3.5 rounded-md bg-white transition-transform",
                     organ.enabled ? "translate-x-4" : "translate-x-0.5"
                   )} />
                 </button>

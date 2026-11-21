@@ -107,9 +107,9 @@ export default function SplashGate() {
       </div>
 
       {phase === 'boot' ? (
-        <div className="mt-6 w-64 h-1 rounded-full overflow-hidden bg-white/10">
+        <div className="mt-6 w-64 h-1 rounded-md overflow-hidden bg-white/10">
           <div
-            className="h-full rounded-full transition-all duration-300"
+            className="h-full rounded-md transition-all duration-300"
             style={{ width: `${pct}%`, background: 'linear-gradient(90deg, var(--cyan, #3d9fc4), var(--cyan-hi, #55b9dc))' }}
           />
         </div>

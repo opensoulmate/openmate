@@ -96,7 +96,7 @@ export function TerminalPanel({ apiBase, token }: TerminalPanelProps) {
             <div className="flex items-center gap-2">
               <TerminalIcon className="w-4 h-4 text-muted-foreground" />
               <span className="text-xs text-muted-foreground">{t('terminal.title')}</span>
-              <span className={`w-2 h-2 rounded-full ${connected ? 'bg-green-500' : 'bg-red-500'}`} />
+              <span className={`w-2 h-2 rounded-md ${connected ? 'bg-green-500' : 'bg-red-500'}`} />
             </div>
             <div className="flex items-center gap-1">
               <button onClick={() => setMaximized(!maximized)} className="p-1 rounded hover:bg-muted text-muted-foreground">

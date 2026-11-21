@@ -158,7 +158,7 @@ export function WeekSchedule({ jobs, selectedJobId, onSelectJob }: WeekScheduleP
             <div key={i} className={cn('flex-1 text-center py-2 border-l border-border', isToday && 'bg-primary/5')}>
               <div className="text-[10px] text-muted-foreground">{dayLabels[i]}</div>
               <div className={cn(
-                'text-sm font-medium inline-flex items-center justify-center w-7 h-7 rounded-full',
+                'text-sm font-medium inline-flex items-center justify-center w-7 h-7 rounded-md',
                 isToday ? 'bg-primary text-primary-foreground' : isWeekend ? 'text-muted-foreground' : '',
               )}>
                 {date.getDate()}
@@ -197,7 +197,7 @@ export function WeekSchedule({ jobs, selectedJobId, onSelectJob }: WeekScheduleP
                         className="absolute left-0 right-0 z-10 flex items-center"
                         style={{ top: `${(currentMinute / 60) * 100}%` }}
                       >
-                        <div className="w-2 h-2 rounded-full bg-red-500 -ml-1" />
+                        <div className="w-2 h-2 rounded-md bg-red-500 -ml-1" />
                         <div className="flex-1 h-[1.5px] bg-red-500" />
                       </div>
                     )}

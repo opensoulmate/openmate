@@ -72,7 +72,7 @@ function OriginBadge({ origin }: { origin: DownloadOrigin }) {
   const { t } = useTranslation();
   const isLocal = origin === 'local';
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full shrink-0 ${isLocal ? 'bg-sky-500/10 text-sky-500' : 'bg-violet-500/10 text-violet-500'}`}>
+    <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md shrink-0 ${isLocal ? 'bg-sky-500/10 text-sky-500' : 'bg-violet-500/10 text-violet-500'}`}>
       {isLocal ? <HardDrive className="w-2.5 h-2.5" /> : <Server className="w-2.5 h-2.5" />}
       {isLocal ? t('download.targetLocal', '本机') : t('download.targetRemote', '后端')}
     </span>
@@ -131,7 +131,7 @@ export function DownloadClient() {
               <item.icon className="w-4 h-4 shrink-0" />
               <span className="flex-1 text-left truncate">{item.label}</span>
               {item.count > 0 && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${item.selected ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'}`}>{item.count}</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${item.selected ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'}`}>{item.count}</span>
               )}
             </button>
           ))}
@@ -230,9 +230,9 @@ export function DownloadClient() {
           /* 进行中：进度条 + 状态文字 +（仅传输态）速度/大小/ETA */
           <>
             <div className="flex items-center gap-2 mt-1.5">
-              <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden max-w-md">
+              <div className="flex-1 h-1.5 bg-muted rounded-md overflow-hidden max-w-md">
                 <div
-                  className={`h-full rounded-full transition-all duration-500 ${task.status === 'paused' ? 'bg-yellow-500' : 'bg-primary'}`}
+                  className={`h-full rounded-md transition-all duration-500 ${task.status === 'paused' ? 'bg-yellow-500' : 'bg-primary'}`}
                   style={{ width: `${task.progress || 0}%` }}
                 />
               </div>
@@ -309,7 +309,7 @@ export function DownloadClient() {
               }`}
             >
               {label}
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${tab === key ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{count}</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${tab === key ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{count}</span>
             </button>
           ))}
           {view !== 'tasks' && (

@@ -12,7 +12,7 @@ import { EngineTargetSelect } from './engine-target-select';
 /** 来源徽标（结果行内）：内置源低饱和分层色 */
 function SourceBadge({ name }: { name: string }) {
   return (
-    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 shrink-0">
+    <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 shrink-0">
       {name}
     </span>
   );

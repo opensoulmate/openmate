@@ -167,7 +167,7 @@ export function SearchClient() {
     >
       <div className="space-y-3 p-3">
         <div className="flex items-center gap-2">
-          <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${getSourceStyle(selectedResult.source || selectedResult.type || "default")}`}>
+          <span className={`text-[10px] px-1.5 py-0.5 rounded-md border ${getSourceStyle(selectedResult.source || selectedResult.type || "default")}`}>
             {selectedResult.source || selectedResult.type || "default"}
           </span>
           {(selectedResult.score ?? selectedResult.relevance) != null && (

@@ -449,7 +449,7 @@ export function SomaConnectorClient() {
                         <h4 className="text-xs text-muted-foreground mb-2">{t("soma.capabilityTags")}</h4>
                         <div className="flex flex-wrap gap-2">
                           {selected.capabilities.map((cap) => (
-                            <span key={cap} className="rounded-full bg-cyan-500/10 px-3 py-1 text-xs text-cyan-600">
+                            <span key={cap} className="rounded-md bg-cyan-500/10 px-3 py-1 text-xs text-cyan-600">
                               {cap}
                             </span>
                           ))}
@@ -502,7 +502,7 @@ export function SomaConnectorClient() {
                       <h4 className="text-xs text-muted-foreground mb-2">{t("soma.capabilityTags")}</h4>
                       <div className="flex flex-wrap gap-2">
                         {selected.capabilities.map((cap) => (
-                          <span key={cap} className="rounded-full bg-cyan-500/10 px-3 py-1 text-xs text-cyan-600">
+                          <span key={cap} className="rounded-md bg-cyan-500/10 px-3 py-1 text-xs text-cyan-600">
                             {cap}
                           </span>
                         ))}
@@ -568,7 +568,7 @@ export function SomaConnectorClient() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className={cn("text-xs font-medium px-2 py-0.5 rounded-full",
+                        <span className={cn("text-xs font-medium px-2 py-0.5 rounded-md",
                           col.status === "running" ? "bg-emerald-500/10 text-emerald-500" :
                           col.status === "error" ? "bg-red-500/10 text-red-500" :
                           "bg-muted-foreground/10 text-muted-foreground")}>
@@ -693,7 +693,7 @@ export function SomaConnectorClient() {
                           <span className="font-mono text-xs">{record.component_id}</span>
                         </td>
                         <td className="px-2 lg:px-4 py-2">
-                          <span className="rounded-full bg-cyan-500/10 px-2 py-0.5 text-xs text-cyan-600">{record.data_type}</span>
+                          <span className="rounded-md bg-cyan-500/10 px-2 py-0.5 text-xs text-cyan-600">{record.data_type}</span>
                         </td>
                         <td className="px-2 lg:px-4 py-2">
                           <span className={cn("flex items-center gap-1 text-xs",
