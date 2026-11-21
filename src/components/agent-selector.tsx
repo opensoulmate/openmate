@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { Bot, CheckCircle, XCircle, Loader2, Cpu, MessageSquare, Code2, Terminal, Workflow, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getApiBaseUrl, getToken } from '@/lib/api-client';
+import { chatEntryAllowed } from '@/lib/chat-entry-filter';
 
 const getApiUrl = () => getApiBaseUrl();
 
@@ -62,8 +63,9 @@ export function AgentSelector({ onSelect, selectedAgent }: AgentSelectorProps) {
     );
   }
 
-  const available = agents.filter(a => a.available);
-  const unavailable = agents.filter(a => !a.available);
+  // 对话入口准入（用户令：需要凭据/不可用的不出现在对话里）：只留真能收发消息的
+  // agent（装+凭据+可用），其余直接不显示——零分类措辞（不灰标不解释不贴标签）
+  const available = agents.filter((a) => chatEntryAllowed(a.id, a));
 
   return (
     <div className="flex flex-col h-full">
@@ -81,9 +83,6 @@ export function AgentSelector({ onSelect, selectedAgent }: AgentSelectorProps) {
         {/* Available agents */}
         {available.length > 0 && (
           <div className="mb-6">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 px-1">
-              {t('agent.available', { count: available.length })}
-            </p>
             <div className="grid grid-cols-1 gap-2">
               {available.map(agent => {
                 const style = AGENT_STYLES[agent.id] || { icon: Bot, gradient: 'from-gray-500 to-gray-600', accent: 'text-gray-400' };
@@ -113,50 +112,8 @@ export function AgentSelector({ onSelect, selectedAgent }: AgentSelectorProps) {
                           {agent.description}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                        <span className="text-xs text-green-500">{t('agent.ready')}</span>
-                      </div>
                     </div>
                   </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Unavailable agents */}
-        {unavailable.length > 0 && (
-          <div>
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 px-1">
-              {t('agent.unavailable', { count: unavailable.length })}
-            </p>
-            <div className="grid grid-cols-1 gap-2">
-              {unavailable.map(agent => {
-                const style = AGENT_STYLES[agent.id] || { icon: Bot, gradient: 'from-gray-400 to-gray-500', accent: 'text-gray-400' };
-                const Icon = style.icon;
-
-                return (
-                  <div
-                    key={agent.id}
-                    className="w-full text-left p-4 rounded-xl border border-muted bg-muted/30 opacity-60"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
-                        <Icon className="w-5 h-5 text-muted-foreground" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <span className="font-medium text-sm text-muted-foreground">{agent.name}</span>
-                        <p className="text-xs text-muted-foreground/70 mt-0.5">
-                          {agent.description}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <XCircle className="w-3.5 h-3.5 text-muted-foreground" />
-                        <span className="text-xs text-muted-foreground">{t('agent.notInstalled')}</span>
-                      </div>
-                    </div>
-                  </div>
                 );
               })}
             </div>
