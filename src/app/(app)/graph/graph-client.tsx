@@ -6,6 +6,8 @@ import { api, getUserId, getApiBaseUrl } from '@/lib/api-client';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/page-layout';
 import { PanelShell } from '@opensoulmate/openface';
+import { LeftPanel } from '@/components/left-panel';
+import { useAppStore } from '@/stores/app-store';
 
 interface Entity { id: string; name: string; entity_type?: string; type?: string; description?: string; properties?: Record<string, unknown>; }
 interface Relation { id: string; source_entity_id?: string; source_id?: string; target_entity_id?: string; target_id?: string; relation_type?: string; type?: string; }
@@ -411,10 +413,41 @@ export function GraphClient() {
     } catch (e) { console.error(e); }
   };
 
+  /* ── 注册左侧sidebar（LeftPanel）：实体清单（标准三区·左栏，计划:实体列表按类型过滤） ── */
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar);
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        items={entities}
+        filter={(e: Entity, q: string) => e.name.toLowerCase().includes(q) || entityType(e).toLowerCase().includes(q)}
+        placeholder={t("graph.searchPlaceholder") || "搜索实体..."}
+        renderItem={(e: Entity) => (
+          <button
+            key={e.id}
+            onClick={() => setSelected(e)}
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+              selected?.id === e.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[entityType(e)] || COLORS.default }} />
+              <span className="text-xs font-medium truncate flex-1">{e.name}</span>
+            </div>
+            <div className="mt-0.5">
+              <span className="text-[10px] text-muted-foreground">{entityType(e)}</span>
+            </div>
+          </button>
+        )}
+        emptyState={<div className="flex flex-col items-center justify-center h-24 text-muted-foreground"><Network className="w-6 h-6 mb-2 opacity-40" /><p className="text-xs">{t("graph.noEntities") || "暂无实体"}</p></div>}
+      />
+    );
+    return () => setPageSidebar(null);
+  }, [entities, selected, t, setPageSidebar]);
+
   if (loading) return <div className="flex items-center justify-center h-full"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
 
   return (
-      <PageLayout title="知识图谱">
+      <PageLayout title="知识图谱" icon={<Network className="w-5 h-5" />}>
         
     <div className="flex h-full overflow-hidden relative">
       {/* Canvas area */}
@@ -506,7 +539,7 @@ export function GraphClient() {
       {selected && isMobile ? (
         // 统一固定布局面板（PanelShell 壳 slots）：半屏浮层归位契约宽度（移动端=全宽视图），内容照旧
         <div
-          className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
+          className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-background"
           style={{ right: 0 }}
         >
           <PanelShell title={selected.name} onClose={() => setSelected(null)}>
@@ -516,7 +549,7 @@ export function GraphClient() {
           </PanelShell>
         </div>
       ) : selected ? (
-        // 统一固定布局面板（PanelShell 壳 slots）：w-80 自造壳归位（宽度=固定布局 400px 右列），内容照旧
+        // 统一固定布局面板（PanelShell 壳 slots）：w-80 自造壳归位（宽度=与左栏等宽对称 16rem），内容照旧
         <div className="lg:w-[16rem] w-full border-l border-border flex flex-col">
           <PanelShell title={selected.name} onClose={() => setSelected(null)}>
             <div className="p-4">
