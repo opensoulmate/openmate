@@ -355,12 +355,12 @@ export function MarrowClient() {
           <div className="space-y-3 lg:space-y-6">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-4">
               {[
-                { label: t("marrow.totalBackups") || "Total Backups", value: health?.backup.total_backups ?? 0, icon: Archive, color: "text-blue-400", bg: "from-blue-500/20 to-blue-600/10" },
-                { label: t("marrow.totalSize") || "Total Size", value: formatSize(health?.backup.total_size_bytes ?? 0), icon: HardDrive, color: "text-amber-400", bg: "from-amber-500/20 to-amber-600/10" },
-                { label: t("marrow.scheduledTasks") || "Scheduled Tasks", value: health?.scheduler.active_schedules ?? 0, icon: CalendarClock, color: "text-cyan-400", bg: "from-cyan-500/20 to-cyan-600/10" },
-                { label: t("marrow.status") || "Status", value: health?.status === "ok" ? (t("common.normal") || "Normal") : (t("common.abnormal") || "Abnormal"), icon: CheckCircle, color: health?.status === "ok" ? "text-green-400" : "text-red-400", bg: health?.status === "ok" ? "from-green-500/20 to-green-600/10" : "from-red-500/20 to-red-600/10" },
+                { label: t("marrow.totalBackups") || "Total Backups", value: health?.backup.total_backups ?? 0, icon: Archive, color: "text-blue-400", bg: "bg-blue-500/10" },
+                { label: t("marrow.totalSize") || "Total Size", value: formatSize(health?.backup.total_size_bytes ?? 0), icon: HardDrive, color: "text-amber-400", bg: "bg-amber-500/10" },
+                { label: t("marrow.scheduledTasks") || "Scheduled Tasks", value: health?.scheduler.active_schedules ?? 0, icon: CalendarClock, color: "text-cyan-400", bg: "bg-cyan-500/10" },
+                { label: t("marrow.status") || "Status", value: health?.status === "ok" ? (t("common.normal") || "Normal") : (t("common.abnormal") || "Abnormal"), icon: CheckCircle, color: health?.status === "ok" ? "text-green-400" : "text-red-400", bg: health?.status === "ok" ? "bg-green-500/10" : "bg-red-500/10" },
               ].map(s => (
-                <div key={s.label} className={cn("rounded-xl border border-border bg-gradient-to-br p-3 lg:p-4", s.bg)}>
+                <div key={s.label} className={cn("rounded-xl border border-border p-3 lg:p-4", s.bg)}>
                   <s.icon className={cn("w-4 h-4 mb-2", s.color)} />
                   <div className={cn("text-xl lg:text-2xl font-bold", s.color)}>{s.value}</div>
                   <div className="text-xs text-muted-foreground mt-1">{s.label}</div>
