@@ -532,28 +532,11 @@ export function BodyMapClient() {
     RELATIONS.filter((r) => r.from === key || r.to === key);
 
   return (
-      <PageLayout title="身体地图">
-        
-    <div ref={containerRef} className="flex h-full flex-col overflow-hidden bg-background">
-      {/* Header */}
-      <div className="body-map-header flex items-center justify-between border-b border-border px-4 lg:px-6 py-3 lg:py-4">
-        <div className="flex items-center gap-3">
-          <Activity size={20} className="text-primary" />
-          <h1 className="text-base lg:text-lg font-semibold">{t("bodyMap.title", "System Body Map")}</h1>
-          <span className="rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-            {okCount}/{totalCount} {t("bodyMap.healthy", "Online")}
-          </span>
-          {errorCount > 0 && (
-            <span className="rounded-sm bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500">
-              {errorCount} {t("bodyMap.errors", "Error")}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">
-            <Clock size={12} className="inline mr-1" />
-            {lastRefresh.toLocaleTimeString('zh-CN', { fractionalSecondDigits: 3 })}
-          </span>
+      <PageLayout
+        title="身体地图"
+        icon={<Activity size={16} className="text-primary" />}
+        headerActions={
+          <div className="flex items-center gap-2">
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
             className={cn(
@@ -591,9 +574,26 @@ export function BodyMapClient() {
           >
             {showDetails ? <PanelRightClose size={12} /> : <PanelRightOpen size={12} />}
           </button>
-        </div>
+          </div>
+        }
+      >
+        
+    <div ref={containerRef} className="flex h-full flex-col overflow-hidden bg-background">
+      {/* 标题/动作归位 MainHeader banner（禁双层头）；状态签保留为内容行 */}
+      <div className="body-map-header flex items-center gap-2 border-b border-border px-4 lg:px-6 py-2">
+        <span className="rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+          {okCount}/{totalCount} {t("bodyMap.healthy", "Online")}
+        </span>
+        {errorCount > 0 && (
+          <span className="rounded-sm bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500">
+            {errorCount} {t("bodyMap.errors", "Error")}
+          </span>
+        )}
+        <span className="text-xs text-muted-foreground ml-auto">
+          <Clock size={12} className="inline mr-1" />
+          {lastRefresh.toLocaleTimeString('zh-CN', { fractionalSecondDigits: 3 })}
+        </span>
       </div>
-
       <div className="flex flex-1 overflow-hidden relative">
         {/* SVG Body Map */}
         <div className="body-map-content flex-1 flex items-center justify-center p-3 lg:p-6">

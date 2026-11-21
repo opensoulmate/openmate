@@ -154,20 +154,9 @@ export function WorkspaceClient() {
   };
 
   return (
-      <PageLayout title="工作区">
-        
-    <div className="flex h-full flex-col">
-      {/* Header */}
-      <div className="shrink-0 border-b border-border px-2 lg:px-4 md:px-3 lg:px-6 py-4">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h1 className="text-lg font-semibold text-foreground">
-              {t("workspace.listTitle", "Workspaces")}
-            </h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {t("workspace.listDescription", "Browse and manage server file system")}
-            </p>
-          </div>
+      <PageLayout
+        title="工作区"
+        headerActions={
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowMkdir(true)}
@@ -185,7 +174,15 @@ export function WorkspaceClient() {
               {t("workspace.refresh", "Refresh")}
             </button>
           </div>
-        </div>
+        }
+      >
+        
+    <div className="flex h-full flex-col">
+      {/* 标题/动作归位 MainHeader banner（禁双层头）；副题保留为内容行 */}
+      <div className="shrink-0 border-b border-border px-2 lg:px-4 md:px-3 lg:px-6 py-3">
+        <p className="text-xs text-muted-foreground">
+          {t("workspace.listDescription", "Browse and manage server file system")}
+        </p>
 
         {/* Breadcrumb */}
         <div className="mt-3 flex items-center gap-1 text-sm overflow-x-auto">

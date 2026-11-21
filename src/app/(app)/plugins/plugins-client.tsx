@@ -535,44 +535,40 @@ export function PluginsClient() {
   ) : null;
 
   return (
-    <PageLayout title="插件" workspace={pageDetail}>
+    <PageLayout
+      title="插件"
+      icon={<Puzzle size={16} className="text-primary" />}
+      workspace={pageDetail}
+      headerActions={
+        <div className="flex items-center gap-2">
+          <button
+            onClick={loadPlugins}
+            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          >
+            <RefreshCw size={14} />
+            {t("plugins.refresh") || "Refresh"}
+          </button>
+          <button
+            onClick={() => setShowInstall(true)}
+            className="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+          >
+            <Plus size={14} />
+            {t("plugins.installPlugin") || "Install Plugin"}
+          </button>
+        </div>
+      }
+    >
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl px-3 lg:px-6 py-4 lg:py-8">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h1 className="text-xl lg:text-2xl font-bold tracking-tight flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Puzzle size={22} />
-                </div>
-                {t("plugins.pluginManagement") || "Plugin Management"}
-              </h1>
-              <p className="text-xs lg:text-sm text-muted-foreground mt-1.5">
-                {t("plugins.managePlugins") || "Install, configure, and manage system plugins"}
-                {plugins.length > 0 && (
-                  <span className="ml-2 text-xs">
-                    · {t("plugins.pluginCount", { total: plugins.length, enabled: enabledCount }) || `${plugins.length} plugins, ${enabledCount} enabled`}
-                  </span>
-                )}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={loadPlugins}
-                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs lg:text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              >
-                <RefreshCw size={14} />
-                {t("plugins.refresh") || "Refresh"}
-              </button>
-              <button
-                onClick={() => setShowInstall(true)}
-                className="flex items-center gap-1.5 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-              >
-                <Plus size={14} />
-                {t("plugins.installPlugin") || "Install Plugin"}
-              </button>
-            </div>
-          </div>
+          {/* 副题+计数保留为内容行（自造页头壳归位 MainHeader banner，禁双层头） */}
+          <p className="text-xs lg:text-sm text-muted-foreground mb-6">
+            {t("plugins.managePlugins") || "Install, configure, and manage system plugins"}
+            {plugins.length > 0 && (
+              <span className="ml-2 text-xs">
+                · {t("plugins.pluginCount", { total: plugins.length, enabled: enabledCount }) || `${plugins.length} plugins, ${enabledCount} enabled`}
+              </span>
+            )}
+          </p>
 
           {/* Filters */}
           <div className="flex items-center gap-3 mb-3 lg:mb-6">

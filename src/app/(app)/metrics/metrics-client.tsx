@@ -209,47 +209,49 @@ export function MetricsClient() {
       : 0;
 
   return (
-      <PageLayout title="指标">
+      <PageLayout
+        title="指标"
+        headerActions={
+          <div className="flex items-center gap-3">
+            {lastUpdate && (
+              <span className="text-xs text-muted-foreground">
+                {t("metrics.updated", "Updated")}: {lastUpdate.toLocaleTimeString('zh-CN', { fractionalSecondDigits: 3 })}
+              </span>
+            )}
+            <button
+              onClick={() => setAutoRefresh(!autoRefresh)}
+              className={`px-3 py-1.5 text-xs rounded-md border ${
+                autoRefresh
+                  ? "bg-green-500/10 border-green-500/30 text-green-600"
+                  : "bg-muted border-border text-muted-foreground"
+              }`}
+            >
+              {autoRefresh
+                ? t("metrics.autoRefresh", "Auto-refresh ON")
+                : t("metrics.autoRefreshOff", "Auto-refresh OFF")}
+            </button>
+            <button
+              onClick={fetchMetrics}
+              className="px-3 py-1.5 text-xs rounded-md border border-border hover:bg-accent"
+            >
+              {t("metrics.refresh", "Refresh")}
+            </button>
+          </div>
+        }
+      >
         
     <div className="px-3 lg:px-6 py-4 lg:py-6 space-y-4 lg:space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl lg:text-2xl font-bold flex items-center gap-2">
-            📊 {t("metrics.title", "Prometheus Metrics")}
-          </h1>
-          <p className="text-xs lg:text-sm text-muted-foreground mt-1">
-            {t(
-              "metrics.subtitle",
-              "OpenTelemetry-compatible metrics for Grafana dashboards"
-            )}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          {lastUpdate && (
-            <span className="text-xs text-muted-foreground">
-              {t("metrics.updated", "Updated")}: {lastUpdate.toLocaleTimeString('zh-CN', { fractionalSecondDigits: 3 })}
-            </span>
+      {/* 标题/动作归位 MainHeader banner（禁双层头）；原标题+副题保留为内容行 */}
+      <div>
+        <p className="text-sm font-medium flex items-center gap-2">
+          📊 {t("metrics.title", "Prometheus Metrics")}
+        </p>
+        <p className="text-xs text-muted-foreground mt-1">
+          {t(
+            "metrics.subtitle",
+            "OpenTelemetry-compatible metrics for Grafana dashboards"
           )}
-          <button
-            onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`px-3 py-1.5 text-xs rounded-md border ${
-              autoRefresh
-                ? "bg-green-500/10 border-green-500/30 text-green-600"
-                : "bg-muted border-border text-muted-foreground"
-            }`}
-          >
-            {autoRefresh
-              ? t("metrics.autoRefresh", "Auto-refresh ON")
-              : t("metrics.autoRefreshOff", "Auto-refresh OFF")}
-          </button>
-          <button
-            onClick={fetchMetrics}
-            className="px-3 py-1.5 text-xs rounded-md border border-border hover:bg-accent"
-          >
-            {t("metrics.refresh", "Refresh")}
-          </button>
-        </div>
+        </p>
       </div>
 
       {/* Summary Cards */}

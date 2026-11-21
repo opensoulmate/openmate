@@ -432,34 +432,29 @@ export function WillClient() {
   const waitingRuns = runs.filter((r) => r.status === "waiting-approval").length;
 
   return (
-    <PageLayout title={t("will.title", "意志 · 工作流引擎")}>
-      <div className="flex h-full flex-col overflow-hidden">
-        {/* 头部 */}
-        <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-          <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-              <Sparkles size={20} className="text-primary" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-lg lg:text-xl font-semibold truncate">{t("will.title", "意志 · 工作流引擎")}</h1>
-              <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.will')}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {message && (
-              <span className={cn(
-                "rounded-lg px-3 py-1.5 text-xs",
-                message.type === "ok" ? "bg-emerald-500/10 text-emerald-500" : "bg-red-500/10 text-red-500",
-              )}>{message.text}</span>
-            )}
-            <button
-              onClick={() => { setLoading(true); refresh(); }}
-              className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
-            >
-              <RefreshCw size={12} /> {t("will.refresh", "刷新")}
-            </button>
-          </div>
+    <PageLayout
+      title={t("will.title", "意志 · 工作流引擎")}
+      icon={<Sparkles size={16} className="text-primary" />}
+      headerActions={
+        <div className="flex items-center gap-2">
+          {message && (
+            <span className={cn(
+              "rounded-md px-3 py-1.5 text-xs",
+              message.type === "ok" ? "bg-emerald-500/10 text-emerald-500" : "bg-red-500/10 text-red-500",
+            )}>{message.text}</span>
+          )}
+          <button
+            onClick={() => { setLoading(true); refresh(); }}
+            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
+          >
+            <RefreshCw size={12} /> {t("will.refresh", "刷新")}
+          </button>
         </div>
+      }
+    >
+      <div className="flex h-full flex-col overflow-hidden">
+        {/* 副题保留为内容行（自造页头壳归位 MainHeader banner，禁双层头） */}
+        <p className="px-3 lg:px-6 pt-3 text-xs text-muted-foreground truncate">{t('organTag.will')}</p>
         <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
 
         {/* 统计条 */}

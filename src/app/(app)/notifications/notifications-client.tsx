@@ -309,35 +309,27 @@ export function NotificationsClient() {
   }
 
   return (
-      <PageLayout title="通知" workspace={workspaceContent}>
+      <PageLayout
+        title="通知"
+        icon={<Bell size={16} className="text-foreground" />}
+        badge={unreadCount > 0 ? (unreadCount > 99 ? '99+' : String(unreadCount)) : undefined}
+        workspace={workspaceContent}
+        headerActions={
+          <button
+            onClick={fetchAll}
+            className={cn(
+              'p-2 rounded-md bg-card border border-border hover:bg-accent transition-colors shrink-0 touch-manipulation',
+              loading && 'opacity-50 pointer-events-none'
+            )}
+            title={t('notifications.refresh', 'Refresh')}
+          >
+            <RefreshCw className={cn('w-3.5 h-3.5 lg:w-4 lg:h-4 text-muted-foreground', loading && 'animate-spin')} />
+          </button>
+        }
+      >
         
     <div className="px-3 lg:px-6 py-4 lg:py-6 space-y-4 lg:space-y-6 h-full overflow-y-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0">
-          <div className="relative shrink-0">
-            <Bell className="w-5 h-5 lg:w-7 lg:h-7 text-foreground" />
-            {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold rounded-sm w-4 h-4 lg:w-5 lg:h-5 flex items-center justify-center">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
-            )}
-          </div>
-          <h1 className="text-lg lg:text-2xl font-bold text-foreground truncate">
-            {t('notifications.title', 'Notifications')}
-          </h1>
-        </div>
-        <button
-          onClick={fetchAll}
-          className={cn(
-            'p-2 rounded-md bg-card border border-border hover:bg-accent transition-colors shrink-0 touch-manipulation',
-            loading && 'opacity-50 pointer-events-none'
-          )}
-          title={t('notifications.refresh', 'Refresh')}
-        >
-          <RefreshCw className={cn('w-3.5 h-3.5 lg:w-4 lg:h-4 text-muted-foreground', loading && 'animate-spin')} />
-        </button>
-      </div>
+      {/* 标题/未读数/刷新归位 MainHeader banner（禁双层头） */}
 
       {error && (
         <div className="p-3 rounded-lg bg-red-900/20 border border-red-800 text-red-300 text-xs lg:text-sm">

@@ -545,7 +545,7 @@ export function TrajectoryTab() {
         )}
         {view === "detail" && isMobile && sessionListOpen && (
           <div
-            className="absolute inset-y-0 left-0 z-10 h-full w-80 min-w-0 border-r border-border transition-[left] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
+            className="absolute inset-y-0 left-0 z-10 h-full w-64 min-w-0 border-r border-border transition-[left] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
             style={{ left: 0 }}
           >
             <div className="h-12 shrink-0 flex items-center px-3 border-b border-border">
