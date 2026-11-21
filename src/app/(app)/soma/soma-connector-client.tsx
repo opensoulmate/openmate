@@ -252,36 +252,29 @@ export function SomaConnectorClient() {
   ];
 
   return (
-      <PageLayout title="Soma">
-        
+      <PageLayout
+        title={t("soma.title")}
+        icon={<Bot size={20} className="text-cyan-500" />}
+        badge={t('organTag.soma')}
+        headerActions={
+          <div className="flex items-center gap-2">
+            <button onClick={() => setShowCapabilities(!showCapabilities)}
+              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs lg:text-sm transition-colors",
+                showCapabilities ? "bg-cyan-500 text-white" : "border border-border hover:bg-muted")}>
+              <Info size={14} /> {t("soma.platformCapabilities")}
+            </button>
+            <button onClick={() => setShowRegister(true)}
+              className="flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-cyan-600">
+              <Plus size={14} /> {t("soma.registerComponent")}
+            </button>
+            <button onClick={() => { fetchHealth(); fetchComponents(); }}
+              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
+              <RefreshCw size={14} />
+            </button>
+          </div>
+        }
+      >
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10">
-            <Bot size={20} className="text-cyan-500" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("soma.title")}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.soma')}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setShowCapabilities(!showCapabilities)}
-            className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs lg:text-sm transition-colors",
-              showCapabilities ? "bg-cyan-500 text-white" : "border border-border hover:bg-muted")}>
-            <Info size={14} /> {t("soma.platformCapabilities")}
-          </button>
-          <button onClick={() => setShowRegister(true)}
-            className="flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-cyan-600">
-            <Plus size={14} /> {t("soma.registerComponent")}
-          </button>
-          <button onClick={() => { fetchHealth(); fetchComponents(); }}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
-            <RefreshCw size={14} />
-          </button>
-        </div>
-      </div>
 
       {/* Tab Bar */}
       <div className="flex items-center gap-1 border-b border-border px-3 lg:px-6 py-2">
