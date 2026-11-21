@@ -115,23 +115,18 @@ export function ReflexClient() {
   const openCircuits = (stats?.rules || []).filter(r => r.circuit === "open").length;
 
   return (
-    <PageLayout title="反射">
+    <PageLayout
+      title="Reflex · 反射层观察面"
+      icon={<Zap size={20} className="text-yellow-500" />}
+      badge={t('organTag.reflex')}
+      headerActions={
+        <button onClick={fetchAll}
+          className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
+          <RefreshCw size={14} /> 刷新
+        </button>
+      }
+    >
       <div className="flex h-full flex-col overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-          <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-yellow-500/10">
-              <Zap size={20} className="text-yellow-500" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-lg lg:text-xl font-semibold truncate">Reflex · 反射层观察面</h1>
-              <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.reflex')}</p>
-            </div>
-          </div>
-          <button onClick={fetchAll}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
-            <RefreshCw size={14} /> 刷新
-          </button>
-        </div>
 
         <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
           {/* Stats */}
