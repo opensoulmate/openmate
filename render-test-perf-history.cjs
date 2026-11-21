@@ -57,10 +57,21 @@ assert(rep.navToMessages === null, '③messages 未见=报表 null（不谎报�
 perfMark('messages-visible');
 assert(perfReport().navToMessages !== null, '③messages 可见后报表有数');
 
-const { bumpHistoryEpoch, getHistoryEpoch } = require(compile('src/app/(app)/chat/progressive-render.ts', 'chat/progressive-render.js'));
+const { bumpHistoryEpoch, getHistoryEpoch, deriveWindow } = require(compile('src/app/(app)/chat/progressive-render.ts', 'chat/progressive-render.js'));
 const e0 = getHistoryEpoch();
 bumpHistoryEpoch();
 assert(getHistoryEpoch() === e0 + 1, '④bumpHistoryEpoch 单调+1（整表替换重置信号）');
+// 首帧即窗口（2026-11-21 真机实测教训：effect 重置=首帧仍全量渲染，渐进失效）：
+// resetKey 变化的同一次派生就必须返回窗口下标，不许先全量再缩窗
+const w1 = deriveWindow({ key: '', total: 0, hidden: 0 }, 's1:1', 400);
+assert(w1.hidden === 340, '④首帧即窗口：整表 400 条 → 首帧只渲染尾部 60 条');
+const w2 = deriveWindow(w1, 's1:1', 401);
+assert(w2.hidden === 340, '④流式追加 +1 条：已渲染头部保持（不重置回全量）');
+const w3 = deriveWindow({ key: '', total: 0, hidden: 0 }, 's1:1', 400);
+const w4 = deriveWindow(w3, 's1:2', 400);
+assert(w4.hidden === 340, '④epoch 变化（整表替换）：窗口重置到新尾部');
+const w5 = deriveWindow({ key: 's', total: 400, hidden: 340 }, 's', 20);
+assert(w5.hidden === 0, '④总数缩水：hidden 夹紧到 0');
 
 // ── extractViewData（message-views 编译整文件需 React 依赖，切片真实函数体） ──
 const mvSrc = fs.readFileSync(path.join(ROOT, 'src/components/message-views.tsx'), 'utf8').split('\n');

@@ -6,6 +6,10 @@
 //
 // 重置时机（确定性，非启发式）：会话切换 或 loadHistory 整表替换（bumpHistoryEpoch）
 // ——流式追加（每 chunk +1 条）只夹紧窗口不重置。
+//
+// 关键纪律：窗口必须**渲染期同步派生**（ref 派生，非 effect）——整表替换的首帧就只出
+// 尾部窗口。若走 effect 重置，首帧仍全量渲染 400 条（实测把 splash 放行计时器和树
+// 提交饿死 3.8s），渐进等于没渐进。
 import { useEffect, useRef, useState } from 'react';
 
 const INITIAL_WINDOW = 60; // 首屏直接渲染的尾部条数
@@ -20,37 +24,49 @@ export function getHistoryEpoch(): number {
   return historyEpoch;
 }
 
+interface WindowState {
+  key: string;
+  total: number;
+  hidden: number;
+}
+
+/**
+ * 窗口派生（纯函数，渲染期同步调用）：resetKey 变化=同步重置到尾部窗口——
+ * **首帧即窗口视图**（effect 重置会让整表替换的首帧仍全量渲染，渐进失效）。
+ * delta>0（流式追加）只夹紧不重置；delta<0 夹紧防越界。
+ */
+export function deriveWindow(prev: WindowState, resetKey: string, total: number): WindowState {
+  if (prev.key !== resetKey) {
+    return { key: resetKey, total, hidden: Math.max(0, total - INITIAL_WINDOW) };
+  }
+  if (prev.total === total) return prev;
+  const delta = total - prev.total;
+  if (delta > 0) {
+    return { key: resetKey, total, hidden: Math.min(prev.hidden, Math.max(0, total - INITIAL_WINDOW)) };
+  }
+  return { key: resetKey, total, hidden: Math.max(0, Math.min(prev.hidden, Math.max(0, total - INITIAL_WINDOW))) };
+}
+
 /**
  * 返回当前应渲染的起始下标（隐藏最旧的 hidden 条）：messages.slice(renderStart)。
- * resetKey 变化（换会话/整表替换）→ 窗口重置为尾部 INITIAL_WINDOW 条；
+ * resetKey 变化（换会话/整表替换）→ 窗口同步重置为尾部 INITIAL_WINDOW 条；
  * 之后每个 idle 分片补 CHUNK 条头部，直到全量渲染。
  */
 export function useProgressiveRenderStart(resetKey: string, total: number): number {
-  const [hidden, setHidden] = useState(0);
-  const keyRef = useRef<string | null>(null);
-  const totalRef = useRef(total);
+  const stateRef = useRef<WindowState>({ key: '', total: 0, hidden: 0 });
+  const [, forceRender] = useState(0);
 
-  useEffect(() => {
-    if (keyRef.current !== resetKey) {
-      keyRef.current = resetKey;
-      totalRef.current = total;
-      setHidden(Math.max(0, total - INITIAL_WINDOW));
-      return;
-    }
-    const delta = total - totalRef.current;
-    totalRef.current = total;
-    if (delta > 0) {
-      // 尾部追加（流式/新消息）：已渲染的头部保持，窗口上限夹紧
-      setHidden(h => Math.min(h, Math.max(0, total - INITIAL_WINDOW)));
-    } else if (delta < 0) {
-      setHidden(h => Math.max(0, Math.min(h, Math.max(0, total - INITIAL_WINDOW))));
-    }
-  }, [resetKey, total]);
+  // 渲染期同步派生（不可挪进 effect：首帧必须就是窗口视图）
+  stateRef.current = deriveWindow(stateRef.current, resetKey, total);
+  const hidden = stateRef.current.hidden;
 
   // idle 分片补头部（每次 CHUNK 条），到 0 为止
   useEffect(() => {
     if (hidden <= 0) return;
-    const step = () => setHidden(h => Math.max(0, h - CHUNK));
+    const step = () => {
+      stateRef.current.hidden = Math.max(0, stateRef.current.hidden - CHUNK);
+      forceRender(n => n + 1);
+    };
     const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void });
     if (typeof ric.requestIdleCallback === 'function') {
       const id = ric.requestIdleCallback(step, { timeout: 150 });
