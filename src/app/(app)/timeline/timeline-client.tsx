@@ -10,6 +10,9 @@ import {
   XCircle, Zap, Settings, Database,
 } from "lucide-react"
 import { PageLayout } from '@/components/page-layout';
+import { LeftPanel } from '@/components/left-panel';
+import { RightPanel } from '@opensoulmate/openface';
+import { useAppStore } from '@/stores/app-store';
 
 // ── Types ──────────────────────────────────────────────────────
 
@@ -207,49 +210,113 @@ export function TimelineClient() {
 
   // ── Render ─────────────────────────────────────────────────
 
-  return (
-      <PageLayout title="时间线">
-        
-    <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between px-3 lg:px-6 py-4 border-b border-border">
-        <div className="flex items-center gap-2 lg:gap-3">
-          <Clock className="w-5 h-5 text-primary" />
-          <h1 className="text-lg font-semibold">{t("timeline.title")}</h1>
-          {stats && (
-            <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-              {t("timeline.eventsSummary", { total: stats.total_events, recent: stats.recent_24h })}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
+  const [selectedEvent, setSelectedEvent] = useState<TimelineEvent | null>(null)
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar)
+
+  /* ── 注册左侧sidebar（LeftPanel）：事件清单（标准三区·左栏） ── */
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        items={events}
+        filter={(ev: TimelineEvent, q: string) => ev.summary.toLowerCase().includes(q) || ev.organ.toLowerCase().includes(q) || ev.event_type.toLowerCase().includes(q)}
+        placeholder={t("timeline.searchPlaceholder") || "搜索事件..."}
+        renderItem={(ev: TimelineEvent) => (
           <button
-            onClick={handleSync}
-            disabled={syncing}
-            className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-border hover:bg-accent transition-colors",
-              syncing && "opacity-50"
-            )}
+            key={ev.event_id}
+            onClick={() => setSelectedEvent(ev)}
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+              selectedEvent?.event_id === ev.event_id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
+            }`}
           >
-            <FolderSync className={cn("w-3.5 h-3.5", syncing && "animate-spin")} />
-            {t("timeline.syncEvents")}
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-sm shrink-0">{ev.emoji || "📌"}</span>
+              <span className="text-xs font-medium truncate flex-1">{ev.summary}</span>
+            </div>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="text-[10px] text-muted-foreground">{ev.organ}</span>
+              <span className="text-[10px] text-muted-foreground">{ev.time_ago}</span>
+            </div>
           </button>
-          <button
-            onClick={() => loadAll()}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-border hover:bg-accent transition-colors"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            {t("timeline.refreshAction")}
-          </button>
-          <button
-            onClick={() => handleClearOld(30)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            {t("timeline.cleanOldEvents")}
-          </button>
-        </div>
+        )}
+        emptyState={<div className="flex flex-col items-center justify-center h-24 text-muted-foreground"><Activity className="w-6 h-6 mb-2 opacity-40" /><p className="text-xs">{t("timeline.emptyEvents") || "暂无事件"}</p></div>}
+      />
+    );
+    return () => setPageSidebar(null);
+  }, [events, selectedEvent, t, setPageSidebar]);
+
+  /* ── 页内 detail 右列（workspace prop）：选中事件详情 ── */
+  const pageDetail = selectedEvent ? (
+    <RightPanel
+      title={selectedEvent.summary}
+      subtitle={selectedEvent.event_type}
+      icon={<span>{selectedEvent.emoji || "📌"}</span>}
+      onClose={() => setSelectedEvent(null)}
+    >
+      <div className="space-y-3 p-3">
+        {[
+          { label: t("timeline.organ") || "器官", value: selectedEvent.organ },
+          { label: t("timeline.eventType") || "事件类型", value: selectedEvent.event_type },
+          { label: t("timeline.time") || "时间", value: selectedEvent.time_ago },
+        ].map((item, i) => (
+          <div key={i} className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">{item.label}</span>
+            <span className="font-medium">{item.value}</span>
+          </div>
+        ))}
+        {selectedEvent.detail && Object.keys(selectedEvent.detail).length > 0 && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">{t("timeline.detail") || "详情"}</div>
+            <div className="space-y-1">
+              {Object.entries(selectedEvent.detail).map(([k, v]) => (
+                <div key={k} className="flex items-start justify-between gap-2 text-xs">
+                  <span className="text-muted-foreground shrink-0">{k}</span>
+                  <span className="font-medium text-right break-all">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
+    </RightPanel>
+  ) : null;
+
+  return (
+      <PageLayout
+        title={t("timeline.title")}
+        icon={<Clock className="w-5 h-5 text-primary" />}
+        badge={stats ? t("timeline.eventsSummary", { total: stats.total_events, recent: stats.recent_24h }) : undefined}
+        workspace={pageDetail}
+        headerActions={
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleSync}
+              disabled={syncing}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-border hover:bg-accent transition-colors",
+                syncing && "opacity-50"
+              )}
+            >
+              <FolderSync className={cn("w-3.5 h-3.5", syncing && "animate-spin")} />
+              {t("timeline.syncEvents")}
+            </button>
+            <button
+              onClick={() => loadAll()}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-border hover:bg-accent transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              {t("timeline.refreshAction")}
+            </button>
+            <button
+              onClick={() => handleClearOld(30)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {t("timeline.cleanOldEvents")}
+            </button>
+          </div>
+        }
+      >
+    <div className="flex flex-col h-full">
 
       {/* Tabs */}
       <div className="flex items-center gap-1 px-3 lg:px-6 pt-3">
@@ -352,6 +419,7 @@ export function TimelineClient() {
             expandedEvent={expandedEvent}
             onToggleExpand={id => setExpandedEvent(expandedEvent === id ? null : id)}
             onDelete={handleDeleteEvent}
+            onSelect={setSelectedEvent}
           />
         ) : activeTab === "stats" ? (
           <StatsPanel stats={stats} types={types} />
@@ -368,12 +436,13 @@ export function TimelineClient() {
 // ── Events List ────────────────────────────────────────────────
 
 function EventsList({
-  events, expandedEvent, onToggleExpand, onDelete,
+  events, expandedEvent, onToggleExpand, onDelete, onSelect,
 }: {
   events: TimelineEvent[]
   expandedEvent: string | null
   onToggleExpand: (id: string) => void
   onDelete: (id: string) => void
+  onSelect?: (ev: TimelineEvent) => void
 }) {
   const { t } = useTranslation();
   if (events.length === 0) {
@@ -425,7 +494,7 @@ function EventsList({
                   >
                     <div
                       className="flex items-center gap-2 lg:gap-3 px-3 py-2"
-                      onClick={() => onToggleExpand(ev.event_id)}
+                      onClick={() => { onToggleExpand(ev.event_id); onSelect?.(ev); }}
                     >
                       <span className="text-base">{ev.emoji || "📌"}</span>
                       <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color }} />
