@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { getApiBaseUrl } from "@/lib/api-client";
+import { PanelTitleRow } from "@opensoulmate/openface";
 import {
   Shield,
   Trash2,
@@ -104,12 +105,11 @@ export function SystemTab() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-3 lg:py-4">
-        <div className="flex items-center gap-2">
-          <Shield size={20} className="text-primary" />
-          <h1 className="text-lg font-semibold">系统管理</h1>
-        </div>
+      {/* 标题行同壳（PanelTitleRow h-12，只归位壳；系统内容照旧） */}
+      <PanelTitleRow
+        icon={<Shield />}
+        title="系统管理"
+        actions={
         <button
           onClick={fetchOverview}
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-muted px-3 text-xs font-medium hover:bg-accent"
@@ -117,7 +117,8 @@ export function SystemTab() {
           <RefreshCw size={14} />
           Refresh
         </button>
-      </div>
+        }
+      />
 
       <div className="flex-1 overflow-y-auto p-3 lg:p-6">
         {/* System Status */}

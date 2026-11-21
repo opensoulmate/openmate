@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react"
 import { useTranslation } from "react-i18next"
 import { getApiBaseUrl, getToken } from "@/lib/api-client"
+import { PanelTitleRow } from "@opensoulmate/openface"
 import {
   Shield, Users, FileText, Loader2, Plus, Search, RefreshCw,
   CheckCircle, XCircle, Clock, UserPlus,
@@ -296,15 +297,12 @@ export function EnterpriseTab() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-3 lg:px-6 py-2 lg:py-4 border-b border-border">
-        <div className="flex items-center gap-2 lg:gap-3">
-          <Shield className="w-6 h-6 text-blue-400" />
-          <div>
-            <h1 className="text-lg lg:text-xl font-semibold text-foreground">{t("enterprise.title", "Enterprise Management")}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground">{t("enterprise.subtitle", "Users, roles, permissions & audit trail")}</p>
-          </div>
-        </div>
+      {/* 标题行同壳（PanelTitleRow h-12，只归位壳；企业内容照旧） */}
+      <PanelTitleRow
+        icon={<Shield className="text-blue-400" />}
+        title={t("enterprise.title", "Enterprise Management")}
+        subtitle={t("enterprise.subtitle", "Users, roles, permissions & audit trail")}
+        actions={
         <div className="flex items-center gap-2 lg:gap-3">
           <div className={`flex items-center gap-1.5 text-xs lg:text-sm ${statusColor}`}>
             <StatusIcon className="w-4 h-4" />
@@ -315,7 +313,8 @@ export function EnterpriseTab() {
             <RefreshCw className="w-4 h-4" />
           </button>
         </div>
-      </div>
+        }
+      />
 
       {/* Tabs */}
       <div className="flex gap-1 px-3 lg:px-6 pt-3 border-b border-border">
