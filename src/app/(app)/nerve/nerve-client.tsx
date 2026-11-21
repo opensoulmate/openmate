@@ -656,7 +656,7 @@ export function NerveClient() {
             <button
               onClick={handlePublish}
               disabled={!pubTopic || pubLoading}
-              className="w-full py-2.5 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:from-blue-600 hover:to-purple-600 transition-all flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-blue-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-blue-600 transition-all flex items-center justify-center gap-2"
             >
               {pubLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               {pubLoading ? t('nerve.text35') : t('nerve.publishEvent')}
