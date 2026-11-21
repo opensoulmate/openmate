@@ -706,9 +706,11 @@ export function BodyMapClient() {
         {isMobile ? (
           showDetails && (
             <div
-              className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-y-auto bg-card"
+              className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-background"
               style={{ right: 0 }}
             >
+              {/* 统一固定布局面板（PanelShell 壳 slots）：移动端全宽视图同壳（标题行同壳），内容照旧 */}
+              <PanelShell title={selectedOrgan ? organLabel(selectedOrgan) : undefined} titleDivider={false}>
               <div className="p-4 space-y-4">
                 <OrganDetailsBlock
                   selectedOrganData={selectedOrganData}
@@ -728,12 +730,13 @@ export function BodyMapClient() {
                   t={t}
                 />
               </div>
+              </PanelShell>
             </div>
           )
         ) : (
           showDetails && (
-            // 统一固定布局面板（PanelShell 壳 slots）：w-72 自造壳归位（宽度=固定布局 400px 右列，内容照旧）
-            <div className="lg:w-[400px] w-full shrink-0 border-l border-border flex flex-col">
+            // 统一固定布局面板（PanelShell 壳 slots）：w-72 自造壳归位（宽度=壳 16rem 与左栏等宽对称，内容照旧）
+            <div className="lg:w-[16rem] w-full shrink-0 border-l border-border flex flex-col">
               <PanelShell title={selectedOrgan ? organLabel(selectedOrgan) : undefined} titleDivider={false}>
                 <div className="p-3 lg:p-4 space-y-4">
               <OrganDetailsBlock
