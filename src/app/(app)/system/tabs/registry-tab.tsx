@@ -146,14 +146,14 @@ export function RegistryTab() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setViewMode(viewMode === "grid" ? "list" : "grid")}
-              className="rounded-md border border-border p-2 hover:bg-accent transition-colors"
+              className="rounded-lg border border-border p-2 hover:bg-accent transition-colors"
               title={viewMode === "grid" ? "列表视图" : "网格视图"}
             >
               {viewMode === "grid" ? <List className="h-4 w-4" /> : <Grid3X3 className="h-4 w-4" />}
             </button>
             <button
               onClick={() => fetchAll()}
-              className="rounded-md border border-border p-2 hover:bg-accent transition-colors"
+              className="rounded-lg border border-border p-2 hover:bg-accent transition-colors"
             >
               <RefreshCw className="h-4 w-4" />
             </button>
@@ -208,7 +208,7 @@ export function RegistryTab() {
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm"
+            className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm"
           >
             <option value="">{t("registry.allCategories", "All Categories")}</option>
             {categories.map((c) => (
@@ -218,7 +218,7 @@ export function RegistryTab() {
           <select
             value={phaseFilter}
             onChange={(e) => setPhaseFilter(e.target.value)}
-            className="rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm"
+            className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm"
           >
             <option value="">{t("registry.allPhases", "All Phases")}</option>
             {phases.map((p) => (
@@ -256,7 +256,7 @@ export function RegistryTab() {
                       </div>
                     </div>
                     <div className={cn(
-                      "flex items-center gap-1 rounded-sm px-2 py-0.5 text-[10px] font-medium",
+                      "flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium",
                       hs === "ok" ? "bg-emerald-500/10 text-emerald-400" :
                       hs === "unknown" ? "bg-muted text-muted-foreground" :
                       "bg-red-500/10 text-red-400"
@@ -271,13 +271,13 @@ export function RegistryTab() {
                   <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{comp.description}</p>
 
                   <div className="mt-3 flex flex-wrap gap-1">
-                    <span className={cn("rounded-sm border px-2 py-0.5 text-[10px]", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
+                    <span className={cn("rounded-md border px-2 py-0.5 text-[10px]", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
                       {comp.category}
                     </span>
-                    <span className={cn("rounded-sm border px-2 py-0.5 text-[10px]", PHASE_COLORS[comp.phase] || "border-border text-muted-foreground")}>
+                    <span className={cn("rounded-md border px-2 py-0.5 text-[10px]", PHASE_COLORS[comp.phase] || "border-border text-muted-foreground")}>
                       {comp.phase}
                     </span>
-                    <span className="rounded-sm border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
+                    <span className="rounded-md border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
                       v{comp.version}
                     </span>
                   </div>
@@ -290,7 +290,7 @@ export function RegistryTab() {
                         </div>
                         <div className="flex flex-wrap gap-1">
                           {comp.capabilities.map((cap) => (
-                            <span key={cap} className="rounded-sm bg-accent px-1.5 py-0.5 text-[10px] text-foreground">
+                            <span key={cap} className="rounded bg-accent px-1.5 py-0.5 text-[10px] text-foreground">
                               {cap}
                             </span>
                           ))}
@@ -303,7 +303,7 @@ export function RegistryTab() {
                           </div>
                           <div className="flex flex-wrap gap-1">
                             {comp.dependencies.map((dep) => (
-                              <span key={dep} className="flex items-center gap-1 rounded-sm bg-accent px-1.5 py-0.5 text-[10px] text-foreground">
+                              <span key={dep} className="flex items-center gap-1 rounded bg-accent px-1.5 py-0.5 text-[10px] text-foreground">
                                 <Link2 className="h-2.5 w-2.5" />
                                 {dep}
                               </span>
@@ -340,17 +340,17 @@ export function RegistryTab() {
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-xs lg:text-sm">{comp.name}</span>
                         <span className={cn(
-                          "flex items-center gap-1 rounded-sm px-2 py-0.5 text-[10px] font-medium",
+                          "flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium",
                           hs === "ok" ? "bg-emerald-500/10 text-emerald-400" :
                           hs === "unknown" ? "bg-muted text-muted-foreground" :
                           "bg-red-500/10 text-red-400"
                         )}>
                           {hs === "ok" ? "UP" : hs === "unknown" ? "N/A" : hs.toUpperCase()}
                         </span>
-                        <span className={cn("rounded-sm border px-2 py-0.5 text-[10px]", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
+                        <span className={cn("rounded-md border px-2 py-0.5 text-[10px]", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
                           {comp.category}
                         </span>
-                        <span className={cn("rounded-sm border px-2 py-0.5 text-[10px]", PHASE_COLORS[comp.phase] || "border-border text-muted-foreground")}>
+                        <span className={cn("rounded-md border px-2 py-0.5 text-[10px]", PHASE_COLORS[comp.phase] || "border-border text-muted-foreground")}>
                           {comp.phase}
                         </span>
                       </div>
@@ -367,7 +367,7 @@ export function RegistryTab() {
                           <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1">能力</div>
                           <div className="flex flex-wrap gap-1">
                             {comp.capabilities.map((cap) => (
-                              <span key={cap} className="rounded-sm bg-accent px-1.5 py-0.5 text-[10px]">{cap}</span>
+                              <span key={cap} className="rounded bg-accent px-1.5 py-0.5 text-[10px]">{cap}</span>
                             ))}
                           </div>
                         </div>
@@ -375,7 +375,7 @@ export function RegistryTab() {
                           <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1">依赖</div>
                           <div className="flex flex-wrap gap-1">
                             {comp.dependencies.length > 0 ? comp.dependencies.map((dep) => (
-                              <span key={dep} className="flex items-center gap-1 rounded-sm bg-accent px-1.5 py-0.5 text-[10px]">
+                              <span key={dep} className="flex items-center gap-1 rounded bg-accent px-1.5 py-0.5 text-[10px]">
                                 <Link2 className="h-2.5 w-2.5" />{dep}
                               </span>
                             )) : <span className="text-xs text-muted-foreground">None</span>}

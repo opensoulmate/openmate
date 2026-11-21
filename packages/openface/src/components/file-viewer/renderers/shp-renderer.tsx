@@ -164,10 +164,10 @@ export function ShpRenderer({ fileName, fileUrl, fileBuffer, onError, className 
         <div className="absolute top-2 right-2 z-[1000] flex items-center gap-1 bg-background/90 backdrop-blur-sm rounded-lg p-1 border border-border shadow-sm">
           <span className="text-xs text-muted-foreground px-2">SHP · {featureCount} 要素</span>
           <div className="w-px h-4 bg-border" />
-          <button onClick={zoomIn} className="p-1.5 hover:bg-accent rounded-md"><ZoomIn className="w-4 h-4" /></button>
-          <button onClick={zoomOut} className="p-1.5 hover:bg-accent rounded-md"><ZoomOut className="w-4 h-4" /></button>
-          <button onClick={toggleDark} className="p-1.5 hover:bg-accent rounded-md"><Layers className="w-4 h-4" /></button>
-          <button onClick={toggleFullscreen} className="p-1.5 hover:bg-accent rounded-md">
+          <button onClick={zoomIn} className="p-1.5 hover:bg-accent rounded"><ZoomIn className="w-4 h-4" /></button>
+          <button onClick={zoomOut} className="p-1.5 hover:bg-accent rounded"><ZoomOut className="w-4 h-4" /></button>
+          <button onClick={toggleDark} className="p-1.5 hover:bg-accent rounded"><Layers className="w-4 h-4" /></button>
+          <button onClick={toggleFullscreen} className="p-1.5 hover:bg-accent rounded">
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
         </div>

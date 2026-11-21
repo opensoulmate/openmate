@@ -220,7 +220,7 @@ function VersionHistoryPanel({ fileId, apiBase, onRollback }: {
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Layers size={12} /> {t("vein.versionHistoryTitle")}
           {versions.length > 0 && (
-            <span className="rounded-sm bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary font-medium">
+            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary font-medium">
               v{versions[0]?.version_number || 0}
             </span>
           )}
@@ -266,7 +266,7 @@ function VersionHistoryPanel({ fileId, apiBase, onRollback }: {
                         {v.change_summary || t("vein.defaultChangeSummary")}
                       </span>
                       {idx === 0 && (
-                        <span className="rounded-sm bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-500 font-medium">
+                        <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-500 font-medium">
                           {t("vein.currentVersion")}
                         </span>
                       )}
@@ -289,7 +289,7 @@ function VersionHistoryPanel({ fileId, apiBase, onRollback }: {
                     <button
                       onClick={(e) => { e.stopPropagation(); handleRollback(v.version_number); }}
                       disabled={rollingBack === v.version_number}
-                      className="shrink-0 rounded-sm border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50"
+                      className="shrink-0 rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50"
                       title={t("vein.rollbackToVersion", { version: v.version_number })}
                     >
                       {rollingBack === v.version_number ? (
@@ -676,7 +676,7 @@ export function VeinClient() {
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="flex items-center gap-1.5 rounded-md bg-primary px-3.5 py-1.5 text-xs lg:text-sm text-white hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-xs lg:text-sm text-white hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 <Upload size={14} />
                 {uploading ? (t("vein.uploading") || "Uploading...") : (t("vein.upload") || "Upload File")}
@@ -686,7 +686,7 @@ export function VeinClient() {
           )}
           <button
             onClick={() => { fetchFiles(); fetchStats(); fetchChunkedUploads(); }}
-            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors"
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors"
           >
             <RefreshCw size={14} /> {t("common.refresh") || "Refresh"}
           </button>
@@ -698,7 +698,7 @@ export function VeinClient() {
             icon={(() => { const Icon = getFileIcon(selectedFile.mime_type); return <Icon size={16} className="shrink-0 text-primary" />; })()}
             title={selectedFile.name}
             subtitle={isMobile ? undefined : (
-              <span className="shrink-0 rounded-sm bg-primary/10 px-2 py-0.5 text-xs text-primary">
+              <span className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-xs text-primary">
                 {getFileTypeLabel(selectedFile.mime_type)}
               </span>
             )}
@@ -713,11 +713,11 @@ export function VeinClient() {
                                         <span className="text-xs">{t("vein.loadingPreviewText")}</span>
                                       </div>
                                     ) : previewType === "image" && previewContent ? (
-                                      <div className="rounded-md border border-border bg-muted/20 p-2 flex items-center justify-center">
+                                      <div className="rounded-lg border border-border bg-muted/20 p-2 flex items-center justify-center">
                                         <img src={previewContent} alt={selectedFile.name} className="max-h-48 max-w-full object-contain rounded" />
                                       </div>
                                     ) : previewType === "text" && previewContent ? (
-                                      <div className="rounded-md border border-border bg-muted/20 p-2">
+                                      <div className="rounded-lg border border-border bg-muted/20 p-2">
                                         <pre className="text-[11px] font-mono whitespace-pre-wrap break-words max-h-36 overflow-y-auto text-foreground/80">{previewContent}</pre>
                                       </div>
                                     ) : null}
@@ -745,15 +745,15 @@ export function VeinClient() {
                                     {/* Actions */}
                                     <div className="flex gap-2 pt-2 border-t border-border">
                                       <button onClick={() => handleDownload(selectedFile.file_id, selectedFile.name)}
-                                        className="flex-1 flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs text-white hover:bg-primary/90 transition-colors">
+                                        className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs text-white hover:bg-primary/90 transition-colors">
                                         <Download size={14} /> {t("vein.downloadFileAction")}
                                       </button>
                                       <button onClick={() => { if (confirm(t("vein.confirmDeleteFile", { name: selectedFile.name }))) handleDelete(selectedFile.file_id); }}
-                                        className="flex items-center justify-center gap-1.5 rounded-md border border-red-500/30 px-3 py-2 text-xs text-red-500 hover:bg-red-500/10 transition-colors">
+                                        className="flex items-center justify-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-500 hover:bg-red-500/10 transition-colors">
                                         <Trash2 size={14} />
                                       </button>
                                       <button onClick={() => handleAutoProcess(selectedFile.file_id)} disabled={autoProcessing}
-                                        className="flex items-center justify-center gap-1.5 rounded-md border border-amber-500/30 px-3 py-2 text-xs text-amber-500 hover:bg-amber-500/10 transition-colors disabled:opacity-50">
+                                        className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/30 px-3 py-2 text-xs text-amber-500 hover:bg-amber-500/10 transition-colors disabled:opacity-50">
                                         {autoProcessing ? <RefreshCw size={14} className="animate-spin" /> : <Zap size={14} />}
                                       </button>
                                     </div>
@@ -768,7 +768,7 @@ export function VeinClient() {
                                       <span className="text-xs lg:text-sm">{t("vein.loadingPreviewText")}</span>
                                     </div>
                                   ) : previewType === "image" && previewContent ? (
-                                    <div className="rounded-md border border-border bg-muted/20 p-3 flex items-center justify-center">
+                                    <div className="rounded-lg border border-border bg-muted/20 p-3 flex items-center justify-center">
                                       <img
                                         src={previewContent}
                                         alt={selectedFile.name}
@@ -868,7 +868,7 @@ export function VeinClient() {
                                   <div className="flex gap-2 pt-2 border-t border-border">
                                     <button
                                       onClick={() => handleDownload(selectedFile.file_id, selectedFile.name)}
-                                      className="flex-1 flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs lg:text-sm text-white hover:bg-primary/90 transition-colors"
+                                      className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs lg:text-sm text-white hover:bg-primary/90 transition-colors"
                                     >
                                       <Download size={14} /> {t("vein.downloadFileAction")}
                                     </button>
@@ -897,20 +897,20 @@ export function VeinClient() {
                                     </label>
                                     <button
                                       onClick={() => { if (confirm(t("vein.confirmDeleteFile", { name: selectedFile.name }))) handleDelete(selectedFile.file_id); }}
-                                      className="flex items-center justify-center gap-1.5 rounded-md border border-red-500/30 px-3 py-2 text-xs lg:text-sm text-red-500 hover:bg-red-500/10 transition-colors"
+                                      className="flex items-center justify-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs lg:text-sm text-red-500 hover:bg-red-500/10 transition-colors"
                                     >
                                       <Trash2 size={14} /> {t("vein.deleteAction")}
                                     </button>
                                     <button
                                       onClick={() => { if (confirm(t("vein.confirmPromoteFile", { name: selectedFile.name }))) handlePromote(selectedFile.file_id); }}
-                                      className="flex items-center justify-center gap-1.5 rounded-md border border-emerald-500/30 px-3 py-2 text-xs lg:text-sm text-emerald-500 hover:bg-emerald-500/10 transition-colors"
+                                      className="flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/30 px-3 py-2 text-xs lg:text-sm text-emerald-500 hover:bg-emerald-500/10 transition-colors"
                                     >
                                       <BookOpen size={14} /> {t("vein.promoteToKnowledgeAction")}
                                     </button>
                                     <button
                                       onClick={() => handleAutoProcess(selectedFile.file_id)}
                                       disabled={autoProcessing}
-                                      className="flex items-center justify-center gap-1.5 rounded-md border border-amber-500/30 px-3 py-2 text-xs lg:text-sm text-amber-500 hover:bg-amber-500/10 transition-colors disabled:opacity-50"
+                                      className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/30 px-3 py-2 text-xs lg:text-sm text-amber-500 hover:bg-amber-500/10 transition-colors disabled:opacity-50"
                                     >
                                       {autoProcessing ? <RefreshCw size={14} className="animate-spin" /> : <Zap size={14} />}
                                       {autoProcessing ? t("vein.processingBtn") : t("vein.smartRecognizeAction")}
@@ -936,7 +936,7 @@ export function VeinClient() {
                                             <span>{t("vein.promotedLabel")}: <b className={autoProcessResult.promoted_to_knowledge ? "text-emerald-500" : "text-muted-foreground"}>{autoProcessResult.promoted_to_knowledge ? `✅ ${t("vein.yesLabel")}` : t("vein.no")}</b></span>
                                           </div>
                                           {autoProcessResult.text_preview && (
-                                            <div className="mt-2 rounded-md bg-muted/50 p-2 max-h-24 overflow-y-auto">
+                                            <div className="mt-2 rounded bg-muted/50 p-2 max-h-24 overflow-y-auto">
                                               <p className="text-[11px] text-muted-foreground whitespace-pre-wrap">{autoProcessResult.text_preview}</p>
                                             </div>
                                           )}
@@ -963,7 +963,7 @@ export function VeinClient() {
             key={t.id}
             onClick={() => setTab(t.id)}
             className={cn(
-              "flex items-center gap-1.5 px-2 lg:px-4 py-2.5 text-xs lg:text-sm font-medium rounded-md transition-colors",
+              "flex items-center gap-1.5 px-2 lg:px-4 py-2.5 text-xs lg:text-sm font-medium rounded-lg transition-colors",
               tab === t.id
                 ? "bg-primary/10 text-primary"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -1116,14 +1116,14 @@ export function VeinClient() {
                 </div>
                 <button
                   onClick={handleSearch}
-                  className="rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-primary/90 transition-colors"
+                  className="rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-primary/90 transition-colors"
                 >
                   {t("common.search") || "Search"}
                 </button>
                 <button
                   onClick={handleBatchAutoProcess}
                   disabled={batchProcessing}
-                  className="flex items-center gap-1.5 rounded-md border border-amber-500/30 px-3 py-2 text-xs lg:text-sm text-amber-600 hover:bg-amber-500/10 transition-colors disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 px-3 py-2 text-xs lg:text-sm text-amber-600 hover:bg-amber-500/10 transition-colors disabled:opacity-50"
                 >
                   {batchProcessing ? <RefreshCw size={14} className="animate-spin" /> : <Zap size={14} />}
                   {batchProcessing ? t("vein.batchProcessingBtn") : t("vein.batchRecognizeBtn")}
@@ -1196,19 +1196,19 @@ export function VeinClient() {
                         <div className="flex gap-1.5 mt-2">
                           <button
                             onClick={(e) => { e.stopPropagation(); handleDownload(f.file_id, f.name); }}
-                            className="rounded-sm border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted transition-colors flex items-center gap-1"
+                            className="rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted transition-colors flex items-center gap-1"
                           >
                             <Download size={10} /> {t("vein.download") || "Download"}
                           </button>
                           <button
                             onClick={(e) => { e.stopPropagation(); handleDelete(f.file_id); }}
-                            className="rounded-sm border border-red-500/30 px-2 py-1 text-[10px] text-red-500 hover:bg-red-500/10 transition-colors flex items-center gap-1"
+                            className="rounded-md border border-red-500/30 px-2 py-1 text-[10px] text-red-500 hover:bg-red-500/10 transition-colors flex items-center gap-1"
                           >
                             <Trash2 size={10} />
                           </button>
                           <button
                             onClick={(e) => { e.stopPropagation(); handlePromote(f.file_id); }}
-                            className="rounded-sm border border-emerald-500/30 px-2 py-1 text-[10px] text-emerald-500 hover:bg-emerald-500/10 transition-colors flex items-center gap-1"
+                            className="rounded-md border border-emerald-500/30 px-2 py-1 text-[10px] text-emerald-500 hover:bg-emerald-500/10 transition-colors flex items-center gap-1"
                           >
                             <BookOpen size={10} />
                           </button>
@@ -1380,14 +1380,14 @@ export function VeinClient() {
               <div className="flex flex-col sm:flex-row gap-2 lg:gap-3">
                 <button
                   onClick={handleCacheCleanup}
-                  className="flex items-center gap-1.5 rounded-md border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted transition-colors"
+                  className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted transition-colors"
                 >
                   <RefreshCw size={14} />
                   {t("vein.cleanupExpiredBtn")}
                 </button>
                 <button
                   onClick={handleCacheClear}
-                  className="flex items-center gap-1.5 rounded-md border border-red-500/30 px-2 lg:px-4 py-2 text-xs lg:text-sm text-red-500 hover:bg-red-500/10 transition-colors"
+                  className="flex items-center gap-1.5 rounded-lg border border-red-500/30 px-2 lg:px-4 py-2 text-xs lg:text-sm text-red-500 hover:bg-red-500/10 transition-colors"
                 >
                   <Trash2 size={14} />
                   {t("vein.clearAllCacheBtn")}

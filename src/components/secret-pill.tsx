@@ -45,7 +45,7 @@ export function SecretPill({ meta }: { meta: SecretFinding }) {
         <button
           type="button"
           onClick={() => setRevealed(false)}
-          className="shrink-0 rounded-md p-0.5 text-red-500/80 transition-colors hover:bg-red-500/15 hover:text-red-600"
+          className="shrink-0 rounded p-0.5 text-red-500/80 transition-colors hover:bg-red-500/15 hover:text-red-600"
           aria-label={t('secretRedaction.pill.ariaHide', { defaultValue: '隐藏敏感数据' })}
         >
           <EyeOff className="h-3 w-3" />
@@ -67,14 +67,14 @@ export function SecretPill({ meta }: { meta: SecretFinding }) {
         {maskSecret(meta.matched)}
       </code>
       <span
-        className={`inline-flex shrink-0 items-center rounded-sm border px-1 py-px text-[10px] font-medium ${riskChip}`}
+        className={`inline-flex shrink-0 items-center rounded border px-1 py-px text-[10px] font-medium ${riskChip}`}
       >
         {label}
       </span>
       <button
         type="button"
         onClick={() => setRevealed(true)}
-        className="shrink-0 rounded-md p-0.5 text-muted-foreground/70 transition-colors hover:bg-foreground/10 hover:text-foreground"
+        className="shrink-0 rounded p-0.5 text-muted-foreground/70 transition-colors hover:bg-foreground/10 hover:text-foreground"
         aria-label={t('secretRedaction.pill.ariaShow', { defaultValue: '显示敏感数据' })}
       >
         <Eye className="h-3 w-3" />

@@ -420,7 +420,7 @@ function SessionDetailsView() {
       {/* Agent Info */}
       <div className="space-y-2">
         <div className="text-xs text-muted-foreground">Agent</div>
-        <div className="flex items-center gap-2 p-2 rounded-md bg-muted/50">
+        <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
           <span className="text-lg shrink-0">{details.agentIcon}</span>
           <div className="min-w-0 flex-1">
             <div className="text-sm font-medium truncate">{details.agentName}</div>
@@ -448,11 +448,11 @@ function SessionDetailsView() {
       <div>
         <div className="text-xs text-muted-foreground mb-2">统计</div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="p-2 rounded-md bg-muted/50 text-center">
+          <div className="p-2 rounded bg-muted/50 text-center">
             <div className="text-lg font-bold">{details.imageCount}</div>
             <div className="text-[10px] text-muted-foreground">图片</div>
           </div>
-          <div className="p-2 rounded-md bg-muted/50 text-center">
+          <div className="p-2 rounded bg-muted/50 text-center">
             <div className="text-lg font-bold">{details.fileCount}</div>
             <div className="text-[10px] text-muted-foreground">文件</div>
           </div>

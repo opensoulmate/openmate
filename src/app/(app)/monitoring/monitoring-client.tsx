@@ -531,11 +531,11 @@ function wakeupActivityColor(kind: string): string {
 
 function StatusBadge({ status }: { status: 'ok' | 'error' }) {
   return status === 'ok' ? (
-    <span className="inline-flex items-center gap-1 rounded-sm bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
+    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
       <CheckCircle size={10} /> OK
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-sm bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
+    <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
       <XCircle size={10} /> ERROR
     </span>
   );
@@ -1152,7 +1152,7 @@ export function MonitoringClient() {
               onClick={() => { setSelectedOrganDetail(organ); setSelectedEvent(null); }}
               className={cn(
                 // l2-layout 行样式 token 同套（不许各页各画一套）：圆角/间距/悬停同模板，选中=primary 语言
-                'w-full text-left rounded-md px-3 py-2 transition-colors hover:bg-muted/50',
+                'w-full text-left rounded px-3 py-2 transition-colors hover:bg-muted/50',
                 selectedOrganDetail?.key === organ.key ? L2_ROW_ACTIVE : 'hover:text-foreground',
               )}
             >
@@ -1170,7 +1170,7 @@ export function MonitoringClient() {
               <button
                 onClick={runDiagnostics}
                 disabled={diagLoading}
-                className="flex items-center justify-center gap-1.5 rounded-md bg-orange-500/10 border border-orange-500/30 px-3 py-1.5 text-xs font-medium text-orange-500 hover:bg-orange-500/20 transition-colors w-full"
+                className="flex items-center justify-center gap-1.5 rounded-lg bg-orange-500/10 border border-orange-500/30 px-3 py-1.5 text-xs font-medium text-orange-500 hover:bg-orange-500/20 transition-colors w-full"
               >
                 <RefreshCw size={12} className={diagLoading ? 'animate-spin' : ''} />
                 {diagLoading ? '检查中...' : '刷新'}
@@ -1197,7 +1197,7 @@ export function MonitoringClient() {
               key={o.organ}
               className={cn(
                 // l2-layout 行样式 token 同套
-                'w-full text-left rounded-md px-3 py-2 transition-colors hover:bg-muted/50 hover:text-foreground',
+                'w-full text-left rounded px-3 py-2 transition-colors hover:bg-muted/50 hover:text-foreground',
               )}
             >
               <div className="flex items-center gap-1.5 min-w-0">
@@ -1212,7 +1212,7 @@ export function MonitoringClient() {
               <button
                 onClick={() => setAutoRefreshMetrics(!autoRefreshMetrics)}
                 className={cn(
-                  'flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors w-full',
+                  'flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors w-full',
                   autoRefreshMetrics
                     ? 'bg-green-500/10 border border-green-500/30 text-green-600'
                     : 'bg-muted border border-border text-muted-foreground',
@@ -1244,7 +1244,7 @@ export function MonitoringClient() {
               onClick={() => toggleOrgan(target.organ)}
               className={cn(
                 // l2-layout 行样式 token 同套
-                'w-full text-left rounded-md px-3 py-2 transition-colors hover:bg-muted/50',
+                'w-full text-left rounded px-3 py-2 transition-colors hover:bg-muted/50',
                 selectedOrgans.has(target.organ) ? L2_ROW_ACTIVE : 'hover:text-foreground',
               )}
             >
@@ -1267,13 +1267,13 @@ export function MonitoringClient() {
             <div className="px-2 pb-2 flex gap-1.5">
               <button
                 onClick={() => setSelectedOrgans(new Set(targets.map(t => t.organ)))}
-                className="flex-1 flex items-center justify-center gap-1 rounded-md border border-border px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
+                className="flex-1 flex items-center justify-center gap-1 rounded-lg border border-border px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
               >
                 All
               </button>
               <button
                 onClick={() => setSelectedOrgans(new Set())}
-                className="flex-1 flex items-center justify-center gap-1 rounded-md border border-border px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
+                className="flex-1 flex items-center justify-center gap-1 rounded-lg border border-border px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
               >
                 None
               </button>
@@ -1300,7 +1300,7 @@ export function MonitoringClient() {
               onClick={() => { setSelectedEvent(event); setSelectedOrganDetail(null); }}
               className={cn(
                 // l2-layout 行样式 token 同套
-                'w-full text-left rounded-md px-3 py-2 transition-colors hover:bg-muted/50',
+                'w-full text-left rounded px-3 py-2 transition-colors hover:bg-muted/50',
                 selectedEvent?.id === event.id ? L2_ROW_ACTIVE : 'hover:text-foreground',
               )}
             >
@@ -1309,7 +1309,7 @@ export function MonitoringClient() {
                 <span className="text-xs font-medium truncate flex-1">{event.summary}</span>
               </div>
               <div className="ml-5 mt-1 flex items-center gap-2">
-                <span className={cn('rounded-sm px-1.5 py-0.5 text-[10px] font-medium', TYPE_COLORS[event.type] || 'text-muted-foreground bg-muted')}>
+                <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', TYPE_COLORS[event.type] || 'text-muted-foreground bg-muted')}>
                   {event.type}
                 </span>
                 <span className="text-[10px] text-muted-foreground">{formatTimestamp(event.timestamp, t)}</span>
@@ -1321,7 +1321,7 @@ export function MonitoringClient() {
               <button
                 onClick={() => setAutoRefreshActivity(!autoRefreshActivity)}
                 className={cn(
-                  'flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors flex-1',
+                  'flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors flex-1',
                   autoRefreshActivity
                     ? 'bg-green-500/10 border border-green-500/30 text-green-500'
                     : 'border border-border text-muted-foreground hover:bg-muted',
@@ -1333,7 +1333,7 @@ export function MonitoringClient() {
               <button
                 onClick={handleActivityRefresh}
                 disabled={activityLoading}
-                className="flex items-center justify-center rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted transition-colors disabled:opacity-50"
+                className="flex items-center justify-center rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-muted transition-colors disabled:opacity-50"
               >
                 {activityLoading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
               </button>
@@ -1433,7 +1433,7 @@ export function MonitoringClient() {
                   setSelectedEvent(null);
                 }}
                 className={cn(
-                  'px-3 py-2 text-xs font-medium rounded-md transition-colors',
+                  'px-3 py-2 text-xs font-medium rounded-lg transition-colors',
                   activeTab === tab.id
                     ? `border-current ${tab.color}`
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1462,7 +1462,7 @@ export function MonitoringClient() {
                   <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs font-medium text-muted-foreground">{t('diagnostics.totalOrgans') || 'Total'}</span>
-                      <div className="rounded-md p-1.5 bg-blue-500/10"><Server size={14} className="text-blue-500" /></div>
+                      <div className="rounded-lg p-1.5 bg-blue-500/10"><Server size={14} className="text-blue-500" /></div>
                     </div>
                     <p className="text-xl lg:text-2xl font-bold">{diagData.summary.total}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
@@ -1473,7 +1473,7 @@ export function MonitoringClient() {
                   <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs font-medium text-muted-foreground">{t('diagnostics.avgResponse') || 'Avg Response'}</span>
-                      <div className="rounded-md p-1.5 bg-amber-500/10"><Clock size={14} className="text-amber-500" /></div>
+                      <div className="rounded-lg p-1.5 bg-amber-500/10"><Clock size={14} className="text-amber-500" /></div>
                     </div>
                     <p className="text-xl lg:text-2xl font-bold">{diagData.summary.avg_response_ms}<span className="text-xs lg:text-sm font-normal ml-0.5">ms</span></p>
                     <p className="text-xs text-muted-foreground mt-0.5">max {diagData.summary.max_response_ms.toFixed(1)}ms</p>
@@ -1481,7 +1481,7 @@ export function MonitoringClient() {
                   <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs font-medium text-muted-foreground">CPU</span>
-                      <div className="rounded-md p-1.5 bg-violet-500/10"><Cpu size={14} className="text-violet-500" /></div>
+                      <div className="rounded-lg p-1.5 bg-violet-500/10"><Cpu size={14} className="text-violet-500" /></div>
                     </div>
                     <p className="text-xl lg:text-2xl font-bold">{diagData.system.cpu_percent}%</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{diagData.system.cpu_count} cores</p>
@@ -1489,7 +1489,7 @@ export function MonitoringClient() {
                   <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs font-medium text-muted-foreground">{t('diagnostics.memory') || 'Memory'}</span>
-                      <div className="rounded-md p-1.5 bg-emerald-500/10"><MemoryStick size={14} className="text-emerald-500" /></div>
+                      <div className="rounded-lg p-1.5 bg-emerald-500/10"><MemoryStick size={14} className="text-emerald-500" /></div>
                     </div>
                     <p className="text-xl lg:text-2xl font-bold">{diagData.system.memory_percent}%</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{diagData.system.memory_used_gb}G / {diagData.system.memory_total_gb}G</p>
@@ -1513,7 +1513,7 @@ export function MonitoringClient() {
                   <h3 className="text-xs lg:text-sm font-semibold flex items-center gap-2">
                     <Cpu size={14} className="text-violet-500" />
                     模型运行器（Ollama）
-                    <span className={`ml-2 inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-[10px] font-medium ${ollama?.online ? 'text-emerald-500 bg-emerald-500/10' : 'text-red-500 bg-red-500/10'}`}>
+                    <span className={`ml-2 inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[10px] font-medium ${ollama?.online ? 'text-emerald-500 bg-emerald-500/10' : 'text-red-500 bg-red-500/10'}`}>
                       <span className={`w-1.5 h-1.5 rounded-md ${ollama?.online ? 'bg-emerald-500' : 'bg-red-500'}`} />
                       {ollama?.online ? '在线' : '离线'}
                     </span>
@@ -1576,7 +1576,7 @@ export function MonitoringClient() {
                         <div key={organ.key} className="flex items-center gap-2 lg:gap-4 px-5 py-3 hover:bg-muted/30 transition-colors">
                           <StatusBadge status={organ.status} />
                           <span className="text-xs lg:text-sm font-medium flex-1">{organ.label}</span>
-                          <span className="rounded-sm bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground">{organ.key}</span>
+                          <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground">{organ.key}</span>
                           <ResponseTimeBar ms={organ.response_time_ms} />
                         </div>
                       ))}
@@ -1649,7 +1649,7 @@ export function MonitoringClient() {
                     <button
                       onClick={() => setAutoRefreshMetrics(!autoRefreshMetrics)}
                       className={cn(
-                        'px-3 py-1.5 text-xs rounded-md border',
+                        'px-3 py-1.5 text-xs rounded-lg border',
                         autoRefreshMetrics
                           ? 'bg-green-500/10 border-green-500/30 text-green-600'
                           : 'bg-muted border-border text-muted-foreground',
@@ -1657,7 +1657,7 @@ export function MonitoringClient() {
                     >
                       {autoRefreshMetrics ? t('metrics.autoRefresh', '自动刷新已开') : t('metrics.autoRefreshOff', '自动刷新已关')}
                     </button>
-                    <button onClick={fetchMetrics} className="px-3 py-1.5 text-xs rounded-md border border-border hover:bg-accent">
+                    <button onClick={fetchMetrics} className="px-3 py-1.5 text-xs rounded-lg border border-border hover:bg-accent">
                       {t('metrics.refresh', 'Refresh')}
                     </button>
                   </div>
@@ -1741,9 +1741,9 @@ export function MonitoringClient() {
                     <div className="text-xs lg:text-sm font-medium mb-3">🔥 {t('metrics.topEndpoints', 'Top HTTP Endpoints')}</div>
                     <div className="space-y-1 max-h-80 overflow-y-auto">
                       {metrics.httpRequests.map((r, i) => (
-                        <div key={i} className="flex items-center justify-between text-xs py-1 px-2 rounded-sm hover:bg-accent">
+                        <div key={i} className="flex items-center justify-between text-xs py-1 px-2 rounded hover:bg-accent">
                           <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <span className={cn('px-1.5 py-0.5 rounded-sm text-[10px] font-mono', r.method === 'GET' ? 'bg-blue-500/10 text-blue-600' : r.method === 'POST' ? 'bg-green-500/10 text-green-600' : 'bg-orange-500/10 text-orange-600')}>{r.method}</span>
+                            <span className={cn('px-1.5 py-0.5 rounded text-[10px] font-mono', r.method === 'GET' ? 'bg-blue-500/10 text-blue-600' : r.method === 'POST' ? 'bg-green-500/10 text-green-600' : 'bg-orange-500/10 text-orange-600')}>{r.method}</span>
                             <span className="font-mono truncate">{r.path}</span>
                           </div>
                           <span className="font-bold ml-2">{r.count}</span>
@@ -1758,8 +1758,8 @@ export function MonitoringClient() {
                     ) : (
                       <div className="space-y-1">
                         {metrics.httpErrors.map((e, i) => (
-                          <div key={i} className="flex items-center justify-between text-xs py-1 px-2 rounded-sm hover:bg-accent">
-                            <span className={cn('px-1.5 py-0.5 rounded-sm text-[10px] font-mono', e.status.startsWith('4') ? 'bg-yellow-500/10 text-yellow-600' : 'bg-red-500/10 text-red-600')}>{e.status}</span>
+                          <div key={i} className="flex items-center justify-between text-xs py-1 px-2 rounded hover:bg-accent">
+                            <span className={cn('px-1.5 py-0.5 rounded text-[10px] font-mono', e.status.startsWith('4') ? 'bg-yellow-500/10 text-yellow-600' : 'bg-red-500/10 text-red-600')}>{e.status}</span>
                             <span className="font-bold">{e.count}</span>
                           </div>
                         ))}
@@ -1804,7 +1804,7 @@ export function MonitoringClient() {
                   key={tab.id}
                   onClick={() => setBenchTab(tab.id)}
                   className={cn(
-                    'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                    'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
                     benchTab === tab.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                   )}
                 >
@@ -1822,8 +1822,8 @@ export function MonitoringClient() {
                   <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-xs lg:text-sm font-semibold">{t('benchmark.testConfig')}</h2>
                     <div className="flex items-center gap-2">
-                      <button onClick={() => setSelectedOrgans(new Set(targets.map(t => t.organ)))} className="rounded-sm px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">{t('benchmark.selectAll')}</button>
-                      <button onClick={() => setSelectedOrgans(new Set())} className="rounded-sm px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">{t('benchmark.clearAll')}</button>
+                      <button onClick={() => setSelectedOrgans(new Set(targets.map(t => t.organ)))} className="rounded px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">{t('benchmark.selectAll')}</button>
+                      <button onClick={() => setSelectedOrgans(new Set())} className="rounded px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">{t('benchmark.clearAll')}</button>
                     </div>
                   </div>
                   <div className="mb-4 flex flex-wrap gap-1.5">
@@ -1832,7 +1832,7 @@ export function MonitoringClient() {
                         key={t.organ}
                         onClick={() => toggleOrgan(t.organ)}
                         className={cn(
-                          'flex items-center gap-1 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors',
+                          'flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
                           selectedOrgans.has(t.organ)
                             ? 'bg-primary/10 text-primary border border-primary/30'
                             : 'bg-muted text-muted-foreground border border-transparent hover:border-border',
@@ -1845,13 +1845,13 @@ export function MonitoringClient() {
                   <div className="flex items-center gap-3 lg:gap-6 flex-wrap">
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground">{t('benchmark.iterations')}</span>
-                      <input type="number" value={iterations} onChange={e => setIterations(Math.max(1, Math.min(200, Number(e.target.value))))} className="w-16 rounded-sm border border-border bg-background px-2 py-1 text-center text-xs" min={1} max={200} />
+                      <input type="number" value={iterations} onChange={e => setIterations(Math.max(1, Math.min(200, Number(e.target.value))))} className="w-16 rounded-lg border border-border bg-background px-2 py-1 text-center text-xs" min={1} max={200} />
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground">{t('benchmark.concurrency')}</span>
-                      <input type="number" value={concurrency} onChange={e => setConcurrency(Math.max(1, Math.min(50, Number(e.target.value))))} className="w-16 rounded-sm border border-border bg-background px-2 py-1 text-center text-xs" min={1} max={50} />
+                      <input type="number" value={concurrency} onChange={e => setConcurrency(Math.max(1, Math.min(50, Number(e.target.value))))} className="w-16 rounded-lg border border-border bg-background px-2 py-1 text-center text-xs" min={1} max={50} />
                     </div>
-                    <button onClick={runBenchmark} disabled={benchRunning || selectedOrgans.size === 0} className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50">
+                    <button onClick={runBenchmark} disabled={benchRunning || selectedOrgans.size === 0} className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50">
                       {benchRunning ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                       {benchRunning ? t('benchmark.testing') : t('benchmark.runTest', { count: selectedOrgans.size })}
                     </button>
@@ -1942,7 +1942,7 @@ export function MonitoringClient() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xs lg:text-sm font-semibold">{t('benchmark.comparisonTitle')}</h2>
-                  <button onClick={fetchComparison} className="flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <button onClick={fetchComparison} className="flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
                     <RefreshCw size={12} /> {t('common.refresh')}
                   </button>
                 </div>
@@ -2003,12 +2003,12 @@ export function MonitoringClient() {
                 <div className="flex items-center justify-between">
                   <h2 className="text-xs lg:text-sm font-semibold">{t('benchmark.historyTitle')}</h2>
                   <div className="flex items-center gap-2">
-                    <select value={historyFilter} onChange={e => setHistoryFilter(e.target.value)} className="rounded-sm border border-border bg-background px-2 py-1 text-xs">
+                    <select value={historyFilter} onChange={e => setHistoryFilter(e.target.value)} className="rounded-lg border border-border bg-background px-2 py-1 text-xs">
                       <option value="">{t('benchmark.allOrgans')}</option>
                       {targets.map(t => (<option key={t.organ} value={t.organ}>{t.label}</option>))}
                     </select>
-                    <button onClick={fetchHistory} className="flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"><RefreshCw size={12} /></button>
-                    <button onClick={deleteHistory} className="flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-red-400 hover:bg-red-500/10"><Trash2 size={12} /> {t('common.delete')}</button>
+                    <button onClick={fetchHistory} className="flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"><RefreshCw size={12} /></button>
+                    <button onClick={deleteHistory} className="flex items-center gap-1 rounded px-2 py-1 text-xs text-red-400 hover:bg-red-500/10"><Trash2 size={12} /> {t('common.delete')}</button>
                   </div>
                 </div>
                 {history.length === 0 ? (
@@ -2063,7 +2063,7 @@ export function MonitoringClient() {
               <button
                 onClick={() => setShowFilters(!showFilters)}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs transition-colors',
+                  'flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors',
                   selectedOrgan ? 'border-primary/30 bg-primary/5 text-primary' : 'border-border text-muted-foreground hover:bg-muted',
                 )}
               >
@@ -2075,7 +2075,7 @@ export function MonitoringClient() {
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     onClick={() => { setSelectedOrgan(null); setShowFilters(false); }}
-                    className={cn('rounded-md px-3 py-1.5 text-xs transition-colors', !selectedOrgan ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted')}
+                    className={cn('rounded-lg px-3 py-1.5 text-xs transition-colors', !selectedOrgan ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted')}
                   >
                     {t('activity.all') || 'All'}
                   </button>
@@ -2083,14 +2083,14 @@ export function MonitoringClient() {
                     <button
                       key={organ}
                       onClick={() => { setSelectedOrgan(organ); setShowFilters(false); }}
-                      className={cn('rounded-md px-3 py-1.5 text-xs transition-colors flex items-center gap-1.5', selectedOrgan === organ ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted')}
+                      className={cn('rounded-lg px-3 py-1.5 text-xs transition-colors flex items-center gap-1.5', selectedOrgan === organ ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted')}
                     >
                       {events.find(e => e.organ === organ)?.emoji} {organ}
                     </button>
                   ))}
                 </div>
               )}
-              <span className="rounded-sm bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
+              <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
                 {events.length} {t('activity.events') || 'events'}
               </span>
             </div>
@@ -2146,7 +2146,7 @@ export function MonitoringClient() {
                               <span className="text-sm font-medium truncate">{event.summary}</span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className={cn('rounded-sm px-1.5 py-0.5 text-[10px] font-medium', typeColor)}>{event.type}</span>
+                              <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', typeColor)}>{event.type}</span>
                               <span className="text-[10px] text-muted-foreground capitalize">{event.organ}</span>
                               {event.timestamp && (
                                 <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
@@ -2173,10 +2173,10 @@ export function MonitoringClient() {
           <div className="p-3 lg:p-6 space-y-3 lg:space-y-6">
             {/* Toolbar */}
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="rounded-sm bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-500">
+              <span className="rounded-md bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-500">
                 {agentPeek?.summary.total_sessions ?? 0} sessions
               </span>
-              <span className="rounded-sm bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
+              <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
                 {jobsHealth?.total ?? 0} jobs
               </span>
               <span className="text-[10px] text-muted-foreground flex items-center gap-1">
@@ -2191,7 +2191,7 @@ export function MonitoringClient() {
               <button
                 onClick={fetchAgentsData}
                 disabled={agentsLoading}
-                className="ml-auto flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted transition-colors disabled:opacity-50"
+                className="ml-auto flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-muted transition-colors disabled:opacity-50"
               >
                 {agentsLoading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
                 Refresh
@@ -2288,12 +2288,12 @@ export function MonitoringClient() {
                   {agentPeek.sessions.map(s => (
                     <div key={s.session_id} className="py-2.5 first:pt-0 last:pb-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className={cn('rounded-sm px-1.5 py-0.5 text-[10px] font-medium', sessionStatusColor(s.status))}>
+                        <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', sessionStatusColor(s.status))}>
                           {s.status}
                         </span>
                         <span className="text-xs font-mono truncate flex-1">{s.session_id}</span>
                         {s.aborted > 0 && (
-                          <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-medium text-red-500 bg-red-500/10">
+                          <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-red-500 bg-red-500/10">
                             aborted {s.aborted}
                           </span>
                         )}
@@ -2322,7 +2322,7 @@ export function MonitoringClient() {
                 <Sparkles size={14} className="text-amber-500" />
                 <h4 className="text-xs font-medium">后台任务（will job_queue）</h4>
                 {jobsHealth && Object.entries(jobsHealth.by_status).map(([status, count]) => (
-                  <span key={status} className={cn('rounded-sm px-1.5 py-0.5 text-[10px] font-medium', jobStatusColor(status))}>
+                  <span key={status} className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', jobStatusColor(status))}>
                     {status}: {count}
                   </span>
                 ))}
@@ -2343,7 +2343,7 @@ export function MonitoringClient() {
                   {jobsList.map(j => (
                     <div key={j.id} className="py-2 first:pt-0 last:pb-0">
                       <div className="flex items-center gap-2">
-                        <span className={cn('rounded-sm px-1.5 py-0.5 text-[10px] font-medium shrink-0', jobStatusColor(j.status))}>
+                        <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium shrink-0', jobStatusColor(j.status))}>
                           {j.status}
                         </span>
                         <span className="text-xs font-medium truncate">{j.name}</span>
@@ -2371,11 +2371,11 @@ export function MonitoringClient() {
                 {evoStats ? (
                   <>
                     {evoStats.breaker?.open ? (
-                      <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-medium text-red-500 bg-red-500/10">
+                      <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-red-500 bg-red-500/10">
                         breaker open: {evoStats.breaker.error_type} ×{evoStats.breaker.consecutive}
                       </span>
                     ) : (
-                      <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-medium text-emerald-500 bg-emerald-500/10">
+                      <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-emerald-500 bg-emerald-500/10">
                         breaker closed
                       </span>
                     )}
@@ -2394,7 +2394,7 @@ export function MonitoringClient() {
                       <span
                         key={status}
                         className={cn(
-                          'rounded-sm px-1.5 py-0.5 text-[10px] font-medium',
+                          'rounded px-1.5 py-0.5 text-[10px] font-medium',
                           status === 'applied' ? 'text-emerald-500 bg-emerald-500/10'
                             : status === 'rejected' || status === 'apply_failed' ? 'text-red-500 bg-red-500/10'
                             : status === 'pending' ? 'text-blue-500 bg-blue-500/10'
@@ -2441,7 +2441,7 @@ export function MonitoringClient() {
                     <div key={i} className="py-2 first:pt-0 last:pb-0 flex items-center gap-2 text-xs">
                       <span
                         className={cn(
-                          'rounded-sm px-1.5 py-0.5 text-[10px] font-medium shrink-0',
+                          'rounded px-1.5 py-0.5 text-[10px] font-medium shrink-0',
                           e.error ? 'text-red-500 bg-red-500/10' : 'text-emerald-500 bg-emerald-500/10',
                         )}
                       >
@@ -2469,7 +2469,7 @@ export function MonitoringClient() {
                 <Bot size={14} className="text-amber-500" />
                 <h4 className="text-xs font-medium">上下文归因（SDKContextUsage）</h4>
                 {tokenAttr?.summary?.latest?.over_limit && (
-                  <span className="text-[10px] text-amber-500 bg-amber-500/10 rounded-sm px-1.5 py-0.5">
+                  <span className="text-[10px] text-amber-500 bg-amber-500/10 rounded px-1.5 py-0.5">
                     over_limit: {tokenAttr.summary.latest.over_limit.kind} +{tokenAttr.summary.latest.over_limit.tokens_over}
                   </span>
                 )}
@@ -2488,7 +2488,7 @@ export function MonitoringClient() {
                     const tokens = c.tokens_total ?? c.tokens ?? 0;
                     return (
                       <div key={i} className="flex items-center gap-2 text-xs">
-                        <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-medium shrink-0 bg-muted text-muted-foreground">
+                        <span className="rounded px-1.5 py-0.5 text-[10px] font-medium shrink-0 bg-muted text-muted-foreground">
                           {c.kind}
                         </span>
                         <span className="font-mono truncate max-w-[220px]" title={c.name}>{c.name}</span>
@@ -2521,14 +2521,14 @@ export function MonitoringClient() {
                   <>
                     <span
                       className={cn(
-                        'rounded-sm px-1.5 py-0.5 text-[10px] font-medium',
+                        'rounded px-1.5 py-0.5 text-[10px] font-medium',
                         wakeupOverview.active_count > 0 ? 'text-emerald-500 bg-emerald-500/10' : 'text-muted-foreground bg-muted',
                       )}
                     >
                       {wakeupOverview.active_count} active / {wakeupOverview.total_keys} loops
                     </span>
                     {wakeupOverview.due_count > 0 && (
-                      <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-medium text-amber-500 bg-amber-500/10">
+                      <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-amber-500 bg-amber-500/10">
                         due {wakeupOverview.due_count}
                       </span>
                     )}
@@ -2548,7 +2548,7 @@ export function MonitoringClient() {
                     <div className="flex items-center gap-2 mb-1.5">
                       <span
                         className={cn(
-                          'rounded-sm px-1.5 py-0.5 text-[10px] font-medium',
+                          'rounded px-1.5 py-0.5 text-[10px] font-medium',
                           snap?.running ? 'text-emerald-500 bg-emerald-500/10' : 'text-red-500 bg-red-500/10',
                         )}
                       >
@@ -2632,14 +2632,14 @@ export function MonitoringClient() {
                         >
                           <div className="flex items-center gap-2 mb-1">
                             {loop.fire.due_now ? (
-                              <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-medium text-amber-500 bg-amber-500/10">现在到期</span>
+                              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-amber-500 bg-amber-500/10">现在到期</span>
                             ) : loop.active ? (
-                              <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-medium text-emerald-500 bg-emerald-500/10">活跃</span>
+                              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-emerald-500 bg-emerald-500/10">活跃</span>
                             ) : (
-                              <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground bg-muted">已停止</span>
+                              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground bg-muted">已停止</span>
                             )}
                             {loop.fire.exhausted > 0 && (
-                              <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-medium text-red-500 bg-red-500/10">已耗尽</span>
+                              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-red-500 bg-red-500/10">已耗尽</span>
                             )}
                             <span className="text-xs font-mono truncate flex-1">{key}</span>
                             {expanded ? <ChevronUp size={12} className="text-muted-foreground shrink-0" /> : <ChevronDown size={12} className="text-muted-foreground shrink-0" />}
@@ -2670,7 +2670,7 @@ export function MonitoringClient() {
                             ) : (
                               (wakeupFolded[key] || []).map((item, i) =>
                                 item.kind === 'noop_streak' ? (
-                                  <div key={i} className="rounded-md bg-amber-500/10 border border-amber-500/20 px-2 py-1">
+                                  <div key={i} className="rounded bg-amber-500/10 border border-amber-500/20 px-2 py-1">
                                     <div className="text-[10px] font-medium text-amber-500">
                                       ×{item.count} noop streak (max {item.streak_max})
                                     </div>

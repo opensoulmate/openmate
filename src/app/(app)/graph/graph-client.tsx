@@ -36,7 +36,7 @@ function EntityDetail({ entity, entities, relations, onDelete, onSelectEntity }:
       {entityType(entity) !== 'default' && (
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">{t("graph.type") || "Type"}</span>
-          <span className="text-xs px-2 py-0.5 rounded-sm" style={{ background: (COLORS[entityType(entity)] || COLORS.default) + '20', color: COLORS[entityType(entity)] || COLORS.default }}>{entityType(entity)}</span>
+          <span className="text-xs px-2 py-0.5 rounded-md" style={{ background: (COLORS[entityType(entity)] || COLORS.default) + '20', color: COLORS[entityType(entity)] || COLORS.default }}>{entityType(entity)}</span>
         </div>
       )}
       {entity.description && <p className="text-xs lg:text-sm text-muted-foreground">{entity.description}</p>}
@@ -60,7 +60,7 @@ function EntityDetail({ entity, entities, relations, onDelete, onSelectEntity }:
         })}
         {relations.filter(r => getRelSource(r) === entity.id || getRelTarget(r) === entity.id).length === 0 && <p className="text-xs text-muted-foreground">{t("graph.noRelations") || "No relations"}</p>}
       </div>
-      <button onClick={() => onDelete(entity.id)} className="w-full mt-4 py-2 rounded-md border border-destructive/50 text-destructive text-xs lg:text-sm hover:bg-destructive/10 flex items-center justify-center gap-1.5">
+      <button onClick={() => onDelete(entity.id)} className="w-full mt-4 py-2 rounded-lg border border-destructive/50 text-destructive text-xs lg:text-sm hover:bg-destructive/10 flex items-center justify-center gap-1.5">
         <Trash2 size={14} /> {t("graph.deleteEntity") || "Delete Entity"}
       </button>
     </div>
@@ -426,7 +426,7 @@ export function GraphClient() {
           <button
             key={e.id}
             onClick={() => setSelected(e)}
-            className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
               selected?.id === e.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
             }`}
           >
@@ -465,19 +465,19 @@ export function GraphClient() {
 
         {/* Toolbar */}
         <div className="absolute top-4 left-4 flex gap-2">
-          <button onClick={() => setShowRelCreate(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-card border text-xs lg:text-sm hover:bg-muted shadow-lg touch-manipulation">
+          <button onClick={() => setShowRelCreate(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-card border text-xs lg:text-sm hover:bg-muted shadow-lg touch-manipulation">
             <Plus size={14} /> <span className="hidden sm:inline">{t("graph.addRelation") || "Add Relation"}</span><span className="sm:hidden">↗</span>
           </button>
-          <button onClick={loadGraph} className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-card border text-xs lg:text-sm hover:bg-muted shadow-lg touch-manipulation">
+          <button onClick={loadGraph} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-card border text-xs lg:text-sm hover:bg-muted shadow-lg touch-manipulation">
             <RefreshCw size={14} />
           </button>
         </div>
 
         {/* Zoom controls */}
         <div className="absolute bottom-4 right-4 flex flex-col gap-1">
-          <button onClick={() => setZoom(z => Math.min(3, z * 1.2))} className="p-2 rounded-md bg-card border hover:bg-muted shadow-lg"><ZoomIn size={16} /></button>
-          <button onClick={() => setZoom(z => Math.max(0.2, z * 0.8))} className="p-2 rounded-md bg-card border hover:bg-muted shadow-lg"><ZoomOut size={16} /></button>
-          <button onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} className="p-2 rounded-md bg-card border hover:bg-muted shadow-lg"><Maximize2 size={16} /></button>
+          <button onClick={() => setZoom(z => Math.min(3, z * 1.2))} className="p-2 rounded-lg bg-card border hover:bg-muted shadow-lg"><ZoomIn size={16} /></button>
+          <button onClick={() => setZoom(z => Math.max(0.2, z * 0.8))} className="p-2 rounded-lg bg-card border hover:bg-muted shadow-lg"><ZoomOut size={16} /></button>
+          <button onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} className="p-2 rounded-lg bg-card border hover:bg-muted shadow-lg"><Maximize2 size={16} /></button>
         </div>
 
         {/* Stats */}
@@ -494,12 +494,12 @@ export function GraphClient() {
                 <button onClick={() => setShowCreate(false)}><X size={16} /></button>
               </div>
               <div className="space-y-3">
-                <input value={newName} onChange={e => setNewName(e.target.value)} placeholder={t("graph.entityName") || "Entity Name"} className="w-full px-3 py-2 rounded-md border bg-background text-xs lg:text-sm" />
-                <select value={newType} onChange={e => setNewType(e.target.value)} className="w-full px-3 py-2 rounded-md border bg-background text-xs lg:text-sm">
+                <input value={newName} onChange={e => setNewName(e.target.value)} placeholder={t("graph.entityName") || "Entity Name"} className="w-full px-3 py-2 rounded-lg border bg-background text-xs lg:text-sm" />
+                <select value={newType} onChange={e => setNewType(e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-background text-xs lg:text-sm">
                   {Object.keys(COLORS).filter(k => k !== 'default').map(k => <option key={k} value={k}>{k}</option>)}
                 </select>
-                <input value={newDesc} onChange={e => setNewDesc(e.target.value)} placeholder={t("graph.descriptionOptional") || "Description (optional)"} className="w-full px-3 py-2 rounded-md border bg-background text-xs lg:text-sm" />
-                <button onClick={handleCreateEntity} className="w-full py-2 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm hover:bg-primary/90">{t("graph.create") || "Create"}</button>
+                <input value={newDesc} onChange={e => setNewDesc(e.target.value)} placeholder={t("graph.descriptionOptional") || "Description (optional)"} className="w-full px-3 py-2 rounded-lg border bg-background text-xs lg:text-sm" />
+                <button onClick={handleCreateEntity} className="w-full py-2 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm hover:bg-primary/90">{t("graph.create") || "Create"}</button>
               </div>
             </div>
           </div>
@@ -514,16 +514,16 @@ export function GraphClient() {
                 <button onClick={() => setShowRelCreate(false)}><X size={16} /></button>
               </div>
               <div className="space-y-3">
-                <select value={relSource} onChange={e => setRelSource(e.target.value)} className="w-full px-3 py-2 rounded-md border bg-background text-xs lg:text-sm">
+                <select value={relSource} onChange={e => setRelSource(e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-background text-xs lg:text-sm">
                   <option value="">{t("graph.selectSource") || "Select source entity"}</option>
                   {entities.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
                 </select>
-                <select value={relTarget} onChange={e => setRelTarget(e.target.value)} className="w-full px-3 py-2 rounded-md border bg-background text-xs lg:text-sm">
+                <select value={relTarget} onChange={e => setRelTarget(e.target.value)} className="w-full px-3 py-2 rounded-lg border bg-background text-xs lg:text-sm">
                   <option value="">{t("graph.selectTarget") || "Select target entity"}</option>
                   {entities.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
                 </select>
-                <input value={relType} onChange={e => setRelType(e.target.value)} placeholder={t("graph.relationType") || "Relation Type"} className="w-full px-3 py-2 rounded-md border bg-background text-xs lg:text-sm" />
-                <button onClick={handleCreateRelation} className="w-full py-2 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm hover:bg-primary/90">{t("graph.createRelation") || "Create Relation"}</button>
+                <input value={relType} onChange={e => setRelType(e.target.value)} placeholder={t("graph.relationType") || "Relation Type"} className="w-full px-3 py-2 rounded-lg border bg-background text-xs lg:text-sm" />
+                <button onClick={handleCreateRelation} className="w-full py-2 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm hover:bg-primary/90">{t("graph.createRelation") || "Create Relation"}</button>
               </div>
             </div>
           </div>

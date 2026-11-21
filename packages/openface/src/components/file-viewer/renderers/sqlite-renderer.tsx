@@ -348,7 +348,7 @@ export function SqliteRenderer({
       >
         {/* 工具栏 */}
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-amber-500/20 text-amber-400">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/20 text-amber-400">
             SQLITE
           </span>
           <div className="flex-1" />
@@ -376,7 +376,7 @@ export function SqliteRenderer({
       >
         {/* 工具栏 */}
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-amber-500/20 text-amber-400">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/20 text-amber-400">
             SQLITE
           </span>
           <div className="flex-1" />
@@ -408,12 +408,12 @@ export function SqliteRenderer({
     <div className={`flex flex-col h-full min-h-0 ${className ?? ''}`}>
       {/* 顶部工具栏 */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-        <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-amber-500/20 text-amber-400">
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/20 text-amber-400">
           SQLITE
         </span>
         <button
           onClick={() => setShowSqlInput(!showSqlInput)}
-          className={`ml-1 px-1.5 py-0.5 rounded-sm text-[10px] font-medium transition-colors ${
+          className={`ml-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
             showSqlInput
               ? 'bg-green-500/20 text-green-400'
               : 'bg-muted/30 text-muted-foreground hover:bg-muted/50'
@@ -437,7 +437,7 @@ export function SqliteRenderer({
               value={sqlQuery}
               onChange={(e) => setSqlQuery(e.target.value)}
               placeholder='输入 SQL 查询语句，如: SELECT * FROM "table_name" WHERE ...'
-              className="flex-1 h-16 px-2 py-1 text-xs font-mono bg-background border border-border/50 rounded-md resize-none focus:outline-none focus:border-amber-400/50"
+              className="flex-1 h-16 px-2 py-1 text-xs font-mono bg-background border border-border/50 rounded resize-none focus:outline-none focus:border-amber-400/50"
               onKeyDown={(e) => {
                 // Ctrl+Enter 执行
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -448,7 +448,7 @@ export function SqliteRenderer({
             />
             <button
               onClick={executeSql}
-              className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-sm text-xs font-medium bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 transition-colors"
+              className="shrink-0 flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 transition-colors"
               title="执行 SQL（Ctrl+Enter）"
             >
               <Play className="w-3 h-3" />
@@ -457,7 +457,7 @@ export function SqliteRenderer({
           </div>
           {/* SQL 错误 */}
           {sqlError && (
-            <div className="mt-1.5 px-2 py-1 text-xs text-red-400 bg-red-500/10 rounded-sm font-mono">
+            <div className="mt-1.5 px-2 py-1 text-xs text-red-400 bg-red-500/10 rounded font-mono">
               {sqlError}
             </div>
           )}
@@ -522,7 +522,7 @@ export function SqliteRenderer({
                   {columns.map((col) => (
                     <span
                       key={col.name}
-                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-[10px] bg-muted/30 text-muted-foreground"
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] bg-muted/30 text-muted-foreground"
                     >
                       {col.isPrimaryKey && (
                         <span className="text-amber-400 font-bold">
@@ -555,7 +555,7 @@ export function SqliteRenderer({
                   <button
                     onClick={() => handlePageChange(page - 1)}
                     disabled={page <= 0}
-                    className="p-0.5 rounded-md text-muted-foreground hover:bg-muted/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    className="p-0.5 rounded text-muted-foreground hover:bg-muted/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                     title="上一页"
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -566,7 +566,7 @@ export function SqliteRenderer({
                   <button
                     onClick={() => handlePageChange(page + 1)}
                     disabled={page >= totalPages - 1}
-                    className="p-0.5 rounded-md text-muted-foreground hover:bg-muted/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    className="p-0.5 rounded text-muted-foreground hover:bg-muted/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                     title="下一页"
                   >
                     <ChevronRight className="w-4 h-4" />

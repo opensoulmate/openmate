@@ -244,7 +244,7 @@ export function VitalClient() {
             <button
               onClick={fetchAll}
               disabled={healthLoading || metricsLoading || alertsLoading}
-              className="flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors disabled:opacity-50"
             >
               {(healthLoading || metricsLoading || alertsLoading) ? (
                 <Loader2 size={12} className="animate-spin" />
@@ -302,7 +302,7 @@ export function VitalClient() {
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
               className={cn(
-                "flex items-center gap-2 px-4 py-2.5 text-xs font-medium rounded-md transition-colors",
+                "flex items-center gap-2 px-4 py-2.5 text-xs font-medium rounded-lg transition-colors",
                 activeTab === tab.key
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -311,7 +311,7 @@ export function VitalClient() {
               <Icon size={14} />
               {tab.label}
               {tab.badge !== undefined && tab.badge > 0 && (
-                <span className="ml-1 rounded-sm bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-500">
+                <span className="ml-1 rounded-md bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-500">
                   {tab.badge}
                 </span>
               )}
@@ -424,7 +424,7 @@ export function VitalClient() {
                       {comp.name}
                     </span>
                     <span className={cn(
-                      "ml-2 rounded-sm px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                      "ml-2 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
                       cfg.color, cfg.bg
                     )}>
                       {cfg.label}
@@ -455,7 +455,7 @@ export function VitalClient() {
                   key={m}
                   onClick={() => { setHistoryMinutes(m); fetchHistory(m); }}
                   className={cn(
-                    "rounded-md px-3 py-1.5 text-xs font-medium border transition-colors",
+                    "rounded-lg px-3 py-1.5 text-xs font-medium border transition-colors",
                     historyMinutes === m
                       ? "border-primary bg-primary/10 text-primary"
                       : "border-border bg-muted/30 text-muted-foreground hover:bg-muted"
@@ -467,7 +467,7 @@ export function VitalClient() {
               <button
                 onClick={() => fetchHistory()}
                 disabled={historyLoading}
-                className="ml-auto flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors disabled:opacity-50"
+                className="ml-auto flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors disabled:opacity-50"
               >
                 {historyLoading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
                 {t("vital.refreshAction")}
@@ -577,7 +577,7 @@ export function VitalClient() {
                     {t("vital.alertSummary", { total: alerts.length, active: activeAlerts })}
                   </span>
                   {criticalAlerts > 0 && (
-                    <span className="rounded-sm bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-red-500">
+                    <span className="rounded-md bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-red-500">
                       {t("vital.criticalCount", { count: criticalAlerts })}
                     </span>
                   )}
@@ -613,7 +613,7 @@ export function VitalClient() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         <span className={cn(
-                          "rounded-sm px-2 py-0.5 text-[10px] font-semibold uppercase",
+                          "rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase",
                           alert.severity === "critical"
                             ? "bg-red-500/15 text-red-500"
                             : "bg-yellow-500/15 text-yellow-500"
@@ -622,7 +622,7 @@ export function VitalClient() {
                         </span>
                         <span className="text-xs text-muted-foreground font-mono">{alert.rule}</span>
                         {alert.resolved && (
-                          <span className="rounded-sm bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-500">
+                          <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-500">
                             {t("vital.recoveredLabel")}
                           </span>
                         )}

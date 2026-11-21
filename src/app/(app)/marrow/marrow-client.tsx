@@ -373,11 +373,11 @@ export function MarrowClient() {
               <h3 className="text-xs lg:text-sm font-semibold text-foreground mb-2">{t("marrow.storagePaths") || "Storage Paths"}</h3>
               <div className="flex items-center gap-2 text-xs lg:text-sm">
                 <span className="text-muted-foreground">{t("marrow.backupDir") || "Backup Directory"}:</span>
-                <code className="px-2 py-0.5 rounded-sm bg-muted text-xs font-mono">{health?.backup.backup_dir || "~/.opensoul/backups"}</code>
+                <code className="px-2 py-0.5 rounded bg-muted text-xs font-mono">{health?.backup.backup_dir || "~/.opensoul/backups"}</code>
               </div>
               <div className="flex items-center gap-2 text-xs lg:text-sm">
                 <span className="text-muted-foreground">{t("marrow.exportDir") || "Export directory"}:</span>
-                <code className="px-2 py-0.5 rounded-sm bg-muted text-xs font-mono">{health?.export_dir || "~/.opensoul/exports"}</code>
+                <code className="px-2 py-0.5 rounded bg-muted text-xs font-mono">{health?.export_dir || "~/.opensoul/exports"}</code>
               </div>
               <div className="flex items-center gap-2 text-xs lg:text-sm">
                 <span className="text-muted-foreground">{t("marrow.scheduler") || "Scheduler"}:</span>
@@ -391,7 +391,7 @@ export function MarrowClient() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 lg:gap-4">
               <button
                 onClick={() => { setActiveTab("backups"); setShowCreateBackup(true) }}
-                className="p-3 lg:p-4 rounded-md border border-border bg-card hover:border-primary/40 transition-all text-left"
+                className="p-3 lg:p-4 rounded-xl border border-border bg-card hover:border-primary/40 transition-all text-left"
               >
                 <Plus className="w-5 h-5 text-primary mb-2" />
                 <div className="text-xs lg:text-sm font-semibold text-foreground">{t("marrow.createBackup") || "Create Backup"}</div>
@@ -399,7 +399,7 @@ export function MarrowClient() {
               </button>
               <button
                 onClick={() => { setActiveTab("schedules"); setShowCreateSchedule(true) }}
-                className="p-3 lg:p-4 rounded-md border border-border bg-card hover:border-primary/40 transition-all text-left"
+                className="p-3 lg:p-4 rounded-xl border border-border bg-card hover:border-primary/40 transition-all text-left"
               >
                 <CalendarClock className="w-5 h-5 text-cyan-400 mb-2" />
                 <div className="text-xs lg:text-sm font-semibold text-foreground">{t("marrow.scheduledBackup") || "Scheduled Backups"}</div>
@@ -407,7 +407,7 @@ export function MarrowClient() {
               </button>
               <button
                 onClick={() => setActiveTab("migration")}
-                className="p-3 lg:p-4 rounded-md border border-border bg-card hover:border-primary/40 transition-all text-left"
+                className="p-3 lg:p-4 rounded-xl border border-border bg-card hover:border-primary/40 transition-all text-left"
               >
                 <ArrowUpDown className="w-5 h-5 text-purple-400 mb-2" />
                 <div className="text-xs lg:text-sm font-semibold text-foreground">{t("marrow.dataMigration") || "Data Migration"}</div>
@@ -428,7 +428,7 @@ export function MarrowClient() {
                 </button>
                 <button
                   onClick={() => setShowCreateBackup(!showCreateBackup)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm hover:opacity-90"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm hover:opacity-90"
                 >
                   <Plus className="w-3.5 h-3.5" /> {t("marrow.createBackup") || "Create Backup"}
                 </button>
@@ -442,28 +442,28 @@ export function MarrowClient() {
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">{t("marrow.backupName") || "Backup Name"}</label>
                     <input value={backupForm.name} onChange={e => setBackupForm({ ...backupForm, name: e.target.value })}
-                      placeholder={t("marrow.backupNamePlaceholder")} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      placeholder={t("marrow.backupNamePlaceholder")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">{t("marrow.tags") || "Tags"} ({t("common.commaSeparated") || "Comma separated"})</label>
                     <input value={backupForm.tags} onChange={e => setBackupForm({ ...backupForm, tags: e.target.value })}
-                      placeholder={t("marrow.tagsPlaceholder")} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      placeholder={t("marrow.tagsPlaceholder")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   </div>
                   <div className="col-span-2">
                     <label className="text-xs text-muted-foreground mb-1 block">{t("marrow.sourceDirs") || "Source Directories"} ({t("common.commaSeparated") || "Comma separated"})</label>
                     <input value={backupForm.sourceDirs} onChange={e => setBackupForm({ ...backupForm, sourceDirs: e.target.value })}
-                      placeholder={t("marrow.sourceDirsPlaceholder")} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm font-mono" />
+                      placeholder={t("marrow.sourceDirsPlaceholder")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm font-mono" />
                   </div>
                   <div className="col-span-2">
                     <label className="text-xs text-muted-foreground mb-1 block">{t("marrow.description") || "Description"}</label>
                     <input value={backupForm.description} onChange={e => setBackupForm({ ...backupForm, description: e.target.value })}
-                      placeholder={t("marrow.descriptionPlaceholder") || "Backup description (optional)"} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      placeholder={t("marrow.descriptionPlaceholder") || "Backup description (optional)"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   </div>
                 </div>
                 <div className="flex gap-2 justify-end">
-                  <button onClick={() => setShowCreateBackup(false)} className="px-3 py-1.5 rounded-md border border-border text-xs lg:text-sm text-muted-foreground hover:text-foreground">{t("common.cancel") || "Cancel"}</button>
+                  <button onClick={() => setShowCreateBackup(false)} className="px-3 py-1.5 rounded-lg border border-border text-xs lg:text-sm text-muted-foreground hover:text-foreground">{t("common.cancel") || "Cancel"}</button>
                   <button onClick={handleCreateBackup} disabled={creating}
-                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:opacity-90 disabled:opacity-40">
+                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:opacity-90 disabled:opacity-40">
                     {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Archive className="w-3.5 h-3.5" />}
                     {creating ? (t("common.creating") || "Creating...") : (t("common.create") || "Create")}
                   </button>
@@ -490,7 +490,7 @@ export function MarrowClient() {
                         {b.tags && b.tags.length > 0 && (
                           <div className="flex gap-1 mt-1">
                             {b.tags.map(tag => (
-                              <span key={tag} className="px-1.5 py-0.5 rounded-sm bg-muted text-[10px] text-muted-foreground">{tag}</span>
+                              <span key={tag} className="px-1.5 py-0.5 rounded bg-muted text-[10px] text-muted-foreground">{tag}</span>
                             ))}
                           </div>
                         )}
@@ -498,13 +498,13 @@ export function MarrowClient() {
                     </div>
                     <div className="flex items-center gap-2">
                       <button onClick={() => handleRestore(b.backup_id)} disabled={restoring === b.backup_id}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-colors disabled:opacity-40"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-colors disabled:opacity-40"
                         title={t("marrow.restore") || "Restore"}>
                         {restoring === b.backup_id ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="w-3 h-3" />}
                         {t("marrow.restore") || "Restore"}
                       </button>
                       <button onClick={() => handleDeleteBackup(b.backup_id)} disabled={deleting === b.backup_id}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors disabled:opacity-40"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors disabled:opacity-40"
                         title={t("common.delete") || "Delete"}>
                         {deleting === b.backup_id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
                         {t("common.delete") || "Delete"}
@@ -524,12 +524,12 @@ export function MarrowClient() {
               <h3 className="text-xs lg:text-sm font-semibold text-foreground">{t("marrow.scheduledBackups") || "Scheduled Backups"}</h3>
               <div className="flex gap-2">
                 <button onClick={handleRunDue}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-500/10 text-amber-400 text-xs lg:text-sm hover:bg-amber-500/20">
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-400 text-xs lg:text-sm hover:bg-amber-500/20">
                   <Play className="w-3.5 h-3.5" /> {t("marrow.runDue") || "Run Due Tasks"}
                 </button>
                 <button
                   onClick={() => setShowCreateSchedule(!showCreateSchedule)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm hover:opacity-90"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm hover:opacity-90"
                 >
                   <Plus className="w-3.5 h-3.5" /> {t("marrow.createSchedule") || "Create Scheduled Backup"}
                 </button>
@@ -543,12 +543,12 @@ export function MarrowClient() {
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">{t("marrow.scheduleName") || "Task Name"}</label>
                     <input value={scheduleForm.name} onChange={e => setScheduleForm({ ...scheduleForm, name: e.target.value })}
-                      placeholder={t("marrow.dailyBackup") || "Daily data backup"} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      placeholder={t("marrow.dailyBackup") || "Daily data backup"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">{t("marrow.interval") || "Interval"}</label>
                     <select value={scheduleForm.interval} onChange={e => setScheduleForm({ ...scheduleForm, interval: e.target.value })}
-                      className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm">
+                      className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
                       <option value="hourly">{t("marrow.hourly") || "Hourly"}</option>
                       <option value="daily">{t("marrow.daily") || "Daily"}</option>
                       <option value="weekly">{t("marrow.weekly") || "Weekly"}</option>
@@ -557,18 +557,18 @@ export function MarrowClient() {
                   <div className="col-span-2">
                     <label className="text-xs text-muted-foreground mb-1 block">{t("marrow.sourceDirs") || "Source Directories"}</label>
                     <input value={scheduleForm.sourceDirs} onChange={e => setScheduleForm({ ...scheduleForm, sourceDirs: e.target.value })}
-                      placeholder={t("marrow.sourceDirsPlaceholder")} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm font-mono" />
+                      placeholder={t("marrow.sourceDirsPlaceholder")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm font-mono" />
                   </div>
                   <div className="col-span-2">
                     <label className="text-xs text-muted-foreground mb-1 block">{t("marrow.tags") || "Tags"}</label>
                     <input value={scheduleForm.tags} onChange={e => setScheduleForm({ ...scheduleForm, tags: e.target.value })}
-                      placeholder={t("marrow.scheduleTagsPlaceholder")} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      placeholder={t("marrow.scheduleTagsPlaceholder")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   </div>
                 </div>
                 <div className="flex gap-2 justify-end">
-                  <button onClick={() => setShowCreateSchedule(false)} className="px-3 py-1.5 rounded-md border border-border text-xs lg:text-sm text-muted-foreground hover:text-foreground">{t("common.cancel") || "Cancel"}</button>
+                  <button onClick={() => setShowCreateSchedule(false)} className="px-3 py-1.5 rounded-lg border border-border text-xs lg:text-sm text-muted-foreground hover:text-foreground">{t("common.cancel") || "Cancel"}</button>
                   <button onClick={handleCreateSchedule} disabled={creating || !scheduleForm.name}
-                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:opacity-90 disabled:opacity-40">
+                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:opacity-90 disabled:opacity-40">
                     {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarClock className="w-3.5 h-3.5" />}
                     {creating ? (t("common.creating") || "Creating...") : (t("common.create") || "Create")}
                   </button>
@@ -598,12 +598,12 @@ export function MarrowClient() {
                     </div>
                     <div className="flex items-center gap-2">
                       <button onClick={() => handleToggleSchedule(s.schedule_id, !s.enabled)}
-                        className={cn("flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs transition-colors",
+                        className={cn("flex items-center gap-1 px-2.5 py-1 rounded-md text-xs transition-colors",
                           s.enabled ? "bg-amber-500/10 text-amber-400 hover:bg-amber-500/20" : "bg-green-500/10 text-green-400 hover:bg-green-500/20")}>
                         {s.enabled ? <><Pause className="w-3 h-3" /> {t("common.pause") || "Pause"}</> : <><Play className="w-3 h-3" /> {t("common.enable") || "Enable"}</>}
                       </button>
                       <button onClick={() => handleDeleteSchedule(s.schedule_id)}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors">
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors">
                         <Trash2 className="w-3 h-3" /> {t("common.delete") || "Delete"}
                       </button>
                     </div>
@@ -636,7 +636,7 @@ export function MarrowClient() {
                     }
                   } catch { showMsg("err", t("marrow.exportFailed") || "Export failed") }
                 }}
-                className="flex items-center gap-2 px-4 py-2 rounded-md bg-purple-500/10 text-purple-400 text-xs lg:text-sm hover:bg-purple-500/20"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-500/10 text-purple-400 text-xs lg:text-sm hover:bg-purple-500/20"
               >
                 <Download className="w-4 h-4" /> {t("marrow.startExport") || "Start Export"}
               </button>
@@ -648,7 +648,7 @@ export function MarrowClient() {
               <p className="text-xs text-muted-foreground mb-3">{t("marrow.importDesc") || "Import data from backup files or standard formats"}</p>
               <div className="flex items-center gap-2 lg:gap-3">
                 <select value={importFormat} onChange={e => setImportFormat(e.target.value)}
-                  className="rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm">
+                  className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
                   <option value="json">JSON</option>
                   <option value="csv">CSV</option>
                   <option value="markdown">Markdown</option>
@@ -678,7 +678,7 @@ export function MarrowClient() {
                         </div>
                       </div>
                       <a href={`${apiBase}/api/marrow/exports/${exp.job_id}/download`}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs bg-blue-500/10 text-blue-400 hover:bg-blue-500/20">
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs bg-blue-500/10 text-blue-400 hover:bg-blue-500/20">
                         <Download className="w-3 h-3" /> {t("common.download") || "Download"}
                       </a>
                     </div>

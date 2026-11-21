@@ -79,7 +79,7 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
       </p>
       <button
         onClick={onNext}
-        className="flex items-center gap-2 px-8 py-3 bg-primary text-primary-foreground rounded-md font-medium hover:opacity-90 transition-opacity"
+        className="flex items-center gap-2 px-8 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity"
       >
         {t("onboarding.getStarted")}
         <ChevronRight className="w-4 h-4" />
@@ -118,7 +118,7 @@ function LanguageStep({
             key={lang.code}
             onClick={() => onSelect(lang.code)}
             className={cn(
-              "flex items-center gap-4 px-5 py-4 rounded-md border transition-all text-left",
+              "flex items-center gap-4 px-5 py-4 rounded-xl border transition-all text-left",
               selected === lang.code
                 ? "border-primary bg-primary/10 text-foreground"
                 : "border-border bg-card hover:border-primary/40 text-foreground",
@@ -180,7 +180,7 @@ function ThemeStep({
             key={opt.id}
             onClick={() => onSelect(opt.id)}
             className={cn(
-              "flex flex-col items-center gap-3 p-4 rounded-md border transition-all",
+              "flex flex-col items-center gap-3 p-4 rounded-xl border transition-all",
               selected === opt.id
                 ? "border-primary bg-primary/5 ring-2 ring-primary/40"
                 : "border-border bg-card hover:border-primary/40",
@@ -253,7 +253,7 @@ function AgentConfigStep({
                 key={agent.id}
                 onClick={() => onSelectAgent(agent.id)}
                 className={cn(
-                  "flex items-center gap-4 px-4 py-3 rounded-md border transition-all text-left",
+                  "flex items-center gap-4 px-4 py-3 rounded-xl border transition-all text-left",
                   selectedAgent === agent.id
                     ? "border-primary bg-primary/10"
                     : "border-border bg-card hover:border-primary/40",
@@ -281,7 +281,7 @@ function AgentConfigStep({
             value={apiKey}
             onChange={(e) => onApiKeyChange(e.target.value)}
             placeholder={t("onboarding.apiKeyPlaceholder")}
-            className="w-full px-4 py-3 rounded-md bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-shadow"
+            className="w-full px-4 py-3 rounded-lg bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-shadow"
           />
         </div>
 
@@ -328,7 +328,7 @@ function KnowledgeConfigStep({
             value={apiUrl}
             onChange={(e) => onApiUrlChange(e.target.value)}
             placeholder={t("onboarding.soulApiUrlPlaceholder")}
-            className="w-full px-4 py-3 rounded-md bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-shadow"
+            className="w-full px-4 py-3 rounded-lg bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-shadow"
           />
         </div>
 
@@ -336,7 +336,7 @@ function KnowledgeConfigStep({
           onClick={onTestConnection}
           disabled={connectionStatus === "testing" || !apiUrl.trim()}
           className={cn(
-            "flex items-center justify-center gap-2 w-full px-4 py-3 rounded-md font-medium transition-all",
+            "flex items-center justify-center gap-2 w-full px-4 py-3 rounded-lg font-medium transition-all",
             connectionStatus === "testing"
               ? "bg-muted text-muted-foreground cursor-wait"
               : "bg-secondary text-foreground hover:bg-secondary/80",
@@ -424,7 +424,7 @@ function CompleteStep({ onEnter }: { onEnter: () => void }) {
 
       <button
         onClick={onEnter}
-        className="flex items-center gap-2 px-8 py-3 bg-primary text-primary-foreground rounded-md font-medium hover:opacity-90 transition-opacity"
+        className="flex items-center gap-2 px-8 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity"
       >
         {t("onboarding.enterOpenMate")}
         <ChevronRight className="w-4 h-4" />
@@ -565,7 +565,7 @@ export function Onboarding() {
             {showNext && (
               <button
                 onClick={goNext}
-                className="flex items-center gap-1 px-6 py-2 text-sm bg-primary text-primary-foreground rounded-md font-medium hover:opacity-90 transition-opacity"
+                className="flex items-center gap-1 px-6 py-2 text-sm bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity"
               >
                 {t("onboarding.next")}
                 <ChevronRight className="w-4 h-4" />

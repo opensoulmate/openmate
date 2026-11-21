@@ -185,7 +185,7 @@ export function WorkflowToolbar({ onCreateNew }: WorkflowToolbarProps) {
         <button
           onClick={toggleExecutionPanel}
           className={cn(
-            "flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs transition-colors hover:bg-accent",
+            "flex items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors hover:bg-accent",
             execStatusColor,
           )}
           title={t("workflowBuilder.viewResult")}

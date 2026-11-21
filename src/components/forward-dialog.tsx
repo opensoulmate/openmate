@@ -73,8 +73,8 @@ export function ForwardDialog({ open, onClose, text }: { open: boolean; onClose:
       title="转发到"
       description="任意会话 / 任意群组（转到群组=自动发起讨论）/ 外部分享"
       footer={<>
-        <button onClick={onClose} className="px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:bg-muted transition-colors">取消</button>
-        <button onClick={handleConfirm} className="px-3 py-1.5 rounded-md text-xs bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+        <button onClick={onClose} className="px-3 py-1.5 rounded-lg text-xs text-muted-foreground hover:bg-muted transition-colors">取消</button>
+        <button onClick={handleConfirm} className="px-3 py-1.5 rounded-lg text-xs bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
           {target === 'new' ? '创建群组并转发' : '转发'}
         </button>
       </>}
@@ -107,7 +107,7 @@ export function ForwardDialog({ open, onClose, text }: { open: boolean; onClose:
               value={dNewName}
               onChange={(e) => useAIGroupsStore.getState().setNewName(e.target.value)}
               placeholder="群组名称"
-              className="w-full px-2.5 py-1.5 rounded-md border border-border bg-background text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-1 focus:ring-primary"
             />
             <div className="flex flex-wrap gap-1.5">
               {(dAgents || []).map((a) => {
@@ -121,7 +121,7 @@ export function ForwardDialog({ open, onClose, text }: { open: boolean; onClose:
                         : [...dNewMembers, { agent_id: a.agent_id, name: a.name, role: a.role || 'executor', model: a.model || '' }];
                       useAIGroupsStore.setState({ newMembers: next });
                     }}
-                    className={`px-2.5 py-1 rounded-sm text-xs border transition-colors ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}
+                    className={`px-2.5 py-1 rounded-md text-xs border transition-colors ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}
                   >
                     {a.name}
                   </button>

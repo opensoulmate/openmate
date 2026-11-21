@@ -104,7 +104,7 @@ export function DevSpecsClient() {
               <span className="text-sm font-semibold">OpenSoulMate v1.0</span>
             </div>
             <div className="flex gap-1 px-2">
-              <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">{specs.length} 项规范</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">{specs.length} 项规范</span>
             </div>
           </div>
         }
@@ -257,7 +257,7 @@ export function DevSpecsClient() {
                     <p className="text-xs text-muted-foreground line-clamp-2 mb-3 min-h-[2rem]">{spec.desc}</p>
                     {spec.date && (
                       <div className="flex items-center gap-1">
-                        <span className="text-[9px] px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">{spec.date}</span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{spec.date}</span>
                       </div>
                     )}
                   </div>

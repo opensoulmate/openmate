@@ -318,7 +318,7 @@ export function BookmarksClient() {
                     {bm.description && <p className="text-xs text-muted-foreground line-clamp-2 mb-3">{bm.description}</p>}
                     <div className="flex items-center gap-1 mb-3 flex-wrap">
                       {bm.tags.slice(0, 3).map(tag => (
-                        <span key={tag} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground text-[10px]">
+                        <span key={tag} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[10px]">
                           <Hash className="w-2 h-2" />{tag}
                         </span>
                       ))}
@@ -348,7 +348,7 @@ export function BookmarksClient() {
                     <span className="text-xs text-muted-foreground/70 truncate max-w-[120px]">{getDomain(bm.url)}</span>
                     <div className="flex items-center gap-1">
                       {bm.tags.slice(0, 2).map(tag => (
-                        <span key={tag} className="px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground text-[10px]">{tag}</span>
+                        <span key={tag} className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[10px]">{tag}</span>
                       ))}
                     </div>
                     <span className="text-[10px] text-muted-foreground/70 w-16 text-right">{timeAgo(bm.created_at)}</span>
@@ -429,32 +429,32 @@ export function BookmarksClient() {
             <div className="space-y-3">
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">URL *</label>
-                <input value={formUrl} onChange={e => setFormUrl(e.target.value)} placeholder="https://example.com" className="w-full px-3 py-2 rounded-md bg-muted border border-border text-xs lg:text-sm text-foreground focus:outline-none focus:border-violet-500" />
+                <input value={formUrl} onChange={e => setFormUrl(e.target.value)} placeholder="https://example.com" className="w-full px-3 py-2 rounded-lg bg-muted border border-border text-xs lg:text-sm text-foreground focus:outline-none focus:border-violet-500" />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">标题</label>
-                <input value={formTitle} onChange={e => setFormTitle(e.target.value)} placeholder="从 URL 自动生成" className="w-full px-3 py-2 rounded-md bg-muted border border-border text-xs lg:text-sm text-foreground focus:outline-none focus:border-violet-500" />
+                <input value={formTitle} onChange={e => setFormTitle(e.target.value)} placeholder="从 URL 自动生成" className="w-full px-3 py-2 rounded-lg bg-muted border border-border text-xs lg:text-sm text-foreground focus:outline-none focus:border-violet-500" />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">描述</label>
-                <textarea value={formDesc} onChange={e => setFormDesc(e.target.value)} rows={2} placeholder="简要描述..." className="w-full px-3 py-2 rounded-md bg-muted border border-border text-xs lg:text-sm text-foreground focus:outline-none focus:border-violet-500 resize-none" />
+                <textarea value={formDesc} onChange={e => setFormDesc(e.target.value)} rows={2} placeholder="简要描述..." className="w-full px-3 py-2 rounded-lg bg-muted border border-border text-xs lg:text-sm text-foreground focus:outline-none focus:border-violet-500 resize-none" />
               </div>
               <div className="grid grid-cols-2 gap-2 lg:gap-3">
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">收藏夹</label>
-                  <select value={formCollection} onChange={e => setFormCollection(e.target.value)} className="w-full px-3 py-2 rounded-md bg-muted border border-border text-xs lg:text-sm text-foreground focus:outline-none focus:border-violet-500">
+                  <select value={formCollection} onChange={e => setFormCollection(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-muted border border-border text-xs lg:text-sm text-foreground focus:outline-none focus:border-violet-500">
                     {collections.map(c => <option key={c.id} value={c.name}>{c.icon} {c.name}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">标签（逗号分隔）</label>
-                  <input value={formTags} onChange={e => setFormTags(e.target.value)} placeholder="标签1, 标签2" className="w-full px-3 py-2 rounded-md bg-muted border border-border text-xs lg:text-sm text-foreground focus:outline-none focus:border-violet-500" />
+                  <input value={formTags} onChange={e => setFormTags(e.target.value)} placeholder="标签1, 标签2" className="w-full px-3 py-2 rounded-lg bg-muted border border-border text-xs lg:text-sm text-foreground focus:outline-none focus:border-violet-500" />
                 </div>
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-5">
-              <button onClick={() => setShowModal(false)} className="px-2 lg:px-4 py-2 rounded-md text-xs lg:text-sm text-muted-foreground hover:text-foreground transition">取消</button>
-              <button onClick={saveBookmark} disabled={formSaving || !formUrl.trim()} className="flex items-center gap-2 px-2 lg:px-4 py-2 rounded-md bg-violet-600 hover:bg-violet-500 text-white text-xs lg:text-sm font-medium transition disabled:opacity-50">
+              <button onClick={() => setShowModal(false)} className="px-2 lg:px-4 py-2 rounded-lg text-xs lg:text-sm text-muted-foreground hover:text-foreground transition">取消</button>
+              <button onClick={saveBookmark} disabled={formSaving || !formUrl.trim()} className="flex items-center gap-2 px-2 lg:px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs lg:text-sm font-medium transition disabled:opacity-50">
                 {formSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                 {editingId ? "保存修改" : "添加书签"}
               </button>
@@ -469,14 +469,14 @@ export function BookmarksClient() {
           <div className="bg-card border border-border rounded-2xl w-full max-w-sm p-3 lg:p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-semibold text-foreground mb-4">新建收藏夹</h3>
             <div className="flex gap-2 mb-3">
-              <select value={newColIcon} onChange={e => setNewColIcon(e.target.value)} className="px-2 py-2 rounded-md bg-muted border border-border text-xs lg:text-sm">
+              <select value={newColIcon} onChange={e => setNewColIcon(e.target.value)} className="px-2 py-2 rounded-lg bg-muted border border-border text-xs lg:text-sm">
                 {["📁", "📖", "🔧", "💡", "🎯", "📊", "🎨", "🔗", "⚡", "🧪", "🌟", "📝"].map(i => <option key={i} value={i}>{i}</option>)}
               </select>
-              <input value={newColName} onChange={e => setNewColName(e.target.value)} placeholder="收藏夹名称" className="flex-1 px-3 py-2 rounded-md bg-muted border border-border text-xs lg:text-sm text-foreground focus:outline-none focus:border-violet-500" />
+              <input value={newColName} onChange={e => setNewColName(e.target.value)} placeholder="收藏夹名称" className="flex-1 px-3 py-2 rounded-lg bg-muted border border-border text-xs lg:text-sm text-foreground focus:outline-none focus:border-violet-500" />
             </div>
             <div className="flex justify-end gap-2">
-              <button onClick={() => setShowColModal(false)} className="px-2 lg:px-4 py-2 rounded-md text-xs lg:text-sm text-muted-foreground hover:text-foreground">取消</button>
-              <button onClick={createCollection} disabled={!newColName.trim()} className="px-2 lg:px-4 py-2 rounded-md bg-violet-600 hover:bg-violet-500 text-white text-xs lg:text-sm font-medium disabled:opacity-50">创建</button>
+              <button onClick={() => setShowColModal(false)} className="px-2 lg:px-4 py-2 rounded-lg text-xs lg:text-sm text-muted-foreground hover:text-foreground">取消</button>
+              <button onClick={createCollection} disabled={!newColName.trim()} className="px-2 lg:px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs lg:text-sm font-medium disabled:opacity-50">创建</button>
             </div>
           </div>
         </div>
@@ -521,7 +521,7 @@ function BookmarkSidebar({
           <Bookmark className="w-5 h-5 text-violet-400" />
           <h2 className="text-xs lg:text-sm font-semibold text-foreground">书签</h2>
         </div>
-        <button onClick={openAdd} className="w-full flex items-center gap-2 px-3 py-2 rounded-md bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 text-xs lg:text-sm transition">
+        <button onClick={openAdd} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 text-xs lg:text-sm transition">
           <Plus className="w-4 h-4" /> Add Bookmark
         </button>
       </div>
@@ -562,7 +562,7 @@ function BookmarkSidebar({
                 <button
                   key={tag.name}
                   onClick={() => { setActiveTag(activeTag === tag.name ? null : tag.name); setActiveCollection(null); }}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-xs transition ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs transition ${
                     activeTag === tag.name
                       ? "bg-violet-600/30 text-violet-300"
                       : "bg-muted text-muted-foreground hover:text-foreground"

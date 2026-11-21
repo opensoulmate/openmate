@@ -247,7 +247,7 @@ export function ArchitectureMonitor() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`px-3 py-1 rounded-sm text-sm ${
+            className={`px-3 py-1 rounded text-sm ${
               autoRefresh
                 ? "bg-blue-600 text-white"
                 : "bg-gray-700 text-gray-300"
@@ -257,7 +257,7 @@ export function ArchitectureMonitor() {
           </button>
           <button
             onClick={fetchStats}
-            className="p-2 rounded-md bg-gray-700 text-gray-300 hover:bg-gray-600"
+            className="p-2 rounded bg-gray-700 text-gray-300 hover:bg-gray-600"
           >
             <RefreshCw className="w-4 h-4" />
           </button>

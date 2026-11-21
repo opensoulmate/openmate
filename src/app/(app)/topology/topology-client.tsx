@@ -51,20 +51,20 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string
 function HealthBadge({ health }: { health: string }) {
   if (health === "ok" || health === "healthy") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-sm bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
+      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
         <CheckCircle size={10} /> Healthy
       </span>
     );
   }
   if (health === "error" || health === "unhealthy") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-sm bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
+      <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
         <XCircle size={10} /> Error
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-sm bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-500">
+    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-500">
       <Clock size={10} /> {health || "未知"}
     </span>
   );
@@ -145,7 +145,7 @@ export function TopologyClient() {
         <button
           onClick={fetchStats}
           disabled={loading}
-          className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors disabled:opacity-50"
         >
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
           {t("common.refresh") || "Refresh"}
@@ -170,28 +170,28 @@ export function TopologyClient() {
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-muted-foreground">{t("topology.totalNodes") || "Nodes"}</span>
-                  <div className="rounded-md p-1.5 bg-violet-500/10"><Box size={14} className="text-violet-500" /></div>
+                  <div className="rounded-lg p-1.5 bg-violet-500/10"><Box size={14} className="text-violet-500" /></div>
                 </div>
                 <p className="text-xl lg:text-2xl font-bold">{stats.total_nodes}</p>
               </div>
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-muted-foreground">{t("topology.totalEdges") || "Edges"}</span>
-                  <div className="rounded-md p-1.5 bg-blue-500/10"><GitBranch size={14} className="text-blue-500" /></div>
+                  <div className="rounded-lg p-1.5 bg-blue-500/10"><GitBranch size={14} className="text-blue-500" /></div>
                 </div>
                 <p className="text-xl lg:text-2xl font-bold">{stats.total_edges}</p>
               </div>
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-muted-foreground">{t("topology.categories") || "Categories"}</span>
-                  <div className="rounded-md p-1.5 bg-emerald-500/10"><Layers size={14} className="text-emerald-500" /></div>
+                  <div className="rounded-lg p-1.5 bg-emerald-500/10"><Layers size={14} className="text-emerald-500" /></div>
                 </div>
                 <p className="text-xl lg:text-2xl font-bold">{Object.keys(categories).length}</p>
               </div>
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-muted-foreground">{t("topology.status") || "Status"}</span>
-                  <div className="rounded-md p-1.5 bg-amber-500/10"><Activity size={14} className="text-amber-500" /></div>
+                  <div className="rounded-lg p-1.5 bg-amber-500/10"><Activity size={14} className="text-amber-500" /></div>
                 </div>
                 <p className="text-lg font-bold capitalize">{stats.status}</p>
               </div>
@@ -211,7 +211,7 @@ export function TopologyClient() {
                       key={cat}
                       onClick={() => setFilter(filter === cat ? "all" : cat)}
                       className={cn(
-                        "inline-flex items-center gap-2 rounded-md border px-4 py-2.5 text-xs lg:text-sm transition-all",
+                        "inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-xs lg:text-sm transition-all",
                         filter === cat
                           ? `${colors.bg} ${colors.text} ${colors.border} ring-1 ring-current`
                           : "border-border bg-card hover:bg-muted"
@@ -219,7 +219,7 @@ export function TopologyClient() {
                     >
                       {categoryIcons[cat] || <Box size={12} />}
                       <span className="capitalize">{cat}</span>
-                      <span className={cn("rounded-sm px-2 py-0.5 text-[10px] font-medium", colors.bg, colors.text)}>
+                      <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-medium", colors.bg, colors.text)}>
                         {count}
                       </span>
                     </button>
@@ -228,7 +228,7 @@ export function TopologyClient() {
                 {filter !== "all" && (
                   <button
                     onClick={() => setFilter("all")}
-                    className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-2 text-xs text-muted-foreground hover:bg-muted"
+                    className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground hover:bg-muted"
                   >
                     {t("topology.clearFilter") || "Clear filter"}
                   </button>
@@ -246,7 +246,7 @@ export function TopologyClient() {
                 <h3 className="text-xs lg:text-sm font-semibold flex items-center gap-2">
                   <Network size={14} className="text-violet-500" />
                   {t("topology.nodeList") || "Nodes"}
-                  <span className="rounded-sm bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-500">
+                  <span className="rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-500">
                     {filteredNodes.length}
                   </span>
                 </h3>
@@ -256,7 +256,7 @@ export function TopologyClient() {
                       key={s}
                       onClick={() => setSortBy(s)}
                       className={cn(
-                        "rounded-sm px-2 py-1 text-[10px] transition-colors",
+                        "rounded-md px-2 py-1 text-[10px] transition-colors",
                         sortBy === s ? "bg-violet-500/10 text-violet-500" : "text-muted-foreground hover:bg-muted"
                       )}
                     >
@@ -275,7 +275,7 @@ export function TopologyClient() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-xs lg:text-sm font-medium">{node.name}</span>
-                        <span className={cn("rounded-sm px-1.5 py-0.5 text-[9px] capitalize", colors.bg, colors.text)}>
+                        <span className={cn("rounded-md px-1.5 py-0.5 text-[9px] capitalize", colors.bg, colors.text)}>
                           {node.category}
                         </span>
                       </div>

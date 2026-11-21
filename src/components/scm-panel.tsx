@@ -174,7 +174,7 @@ function FileItem({
         {file.staged ? (
           <button
             onClick={onUnstage}
-            className="flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
             title="取消暂存"
           >
             <Minus size={10} />
@@ -182,7 +182,7 @@ function FileItem({
         ) : (
           <button
             onClick={onStage}
-            className="flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
             title="暂存"
           >
             <Plus size={10} />
@@ -393,7 +393,7 @@ export function SCMPanel({ workspacePath, className }: SCMPanelProps) {
               );
             }
           }}
-          className="mt-4 flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+          className="mt-4 flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
         >
           <GitBranch size={12} />
           Initialize Repository
@@ -435,7 +435,7 @@ export function SCMPanel({ workspacePath, className }: SCMPanelProps) {
         <button
           onClick={refresh}
           disabled={loading}
-          className="flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+          className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
           title="刷新"
         >
           <RotateCw
@@ -555,7 +555,7 @@ export function SCMPanel({ workspacePath, className }: SCMPanelProps) {
                   e.stopPropagation();
                   handleUnstageAll();
                 }}
-                className="ml-1 flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="ml-1 flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
                 title="全部取消暂存"
               >
                 <Minus size={10} />
@@ -598,7 +598,7 @@ export function SCMPanel({ workspacePath, className }: SCMPanelProps) {
                   e.stopPropagation();
                   handleStageAll();
                 }}
-                className="ml-1 flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="ml-1 flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
                 title="全部暂存"
               >
                 <Plus size={10} />

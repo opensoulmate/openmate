@@ -555,7 +555,7 @@ export function XmindRenderer({
       {/* ---- 工具栏 ---- */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
         {/* 格式徽章 */}
-        <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-orange-500/20 text-orange-400">
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-500/20 text-orange-400">
           XMIND
         </span>
 
@@ -566,7 +566,7 @@ export function XmindRenderer({
             <button
               onClick={handlePrevSheet}
               disabled={currentSheet <= 0}
-              className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+              className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
               title="上一个主题"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -574,7 +574,7 @@ export function XmindRenderer({
             <select
               value={currentSheet}
               onChange={(e) => setCurrentSheet(Number(e.target.value))}
-              className="text-[11px] bg-transparent border border-border/30 rounded-sm px-1 py-0.5 text-muted-foreground cursor-pointer max-w-[120px] truncate"
+              className="text-[11px] bg-transparent border border-border/30 rounded px-1 py-0.5 text-muted-foreground cursor-pointer max-w-[120px] truncate"
               title="选择主题"
             >
               {sheets.map((sheet, idx) => (
@@ -586,7 +586,7 @@ export function XmindRenderer({
             <button
               onClick={handleNextSheet}
               disabled={currentSheet >= sheets.length - 1}
-              className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+              className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
               title="下一个主题"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -602,7 +602,7 @@ export function XmindRenderer({
         {/* 缩放控制 */}
         <button
           onClick={handleZoomOut}
-          className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
           title="缩小"
         >
           <ZoomOut className="w-3.5 h-3.5" />
@@ -612,7 +612,7 @@ export function XmindRenderer({
         </span>
         <button
           onClick={handleZoomIn}
-          className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
           title="放大"
         >
           <ZoomIn className="w-3.5 h-3.5" />
@@ -620,7 +620,7 @@ export function XmindRenderer({
 
         <button
           onClick={handleReset}
-          className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
           title="重置视图"
         >
           <RotateCcw className="w-3.5 h-3.5" />
@@ -637,7 +637,7 @@ export function XmindRenderer({
         {/* 全屏 */}
         <button
           onClick={toggleFullscreen}
-          className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
           title={isFullscreen ? '退出全屏' : '全屏'}
         >
           {isFullscreen ? (

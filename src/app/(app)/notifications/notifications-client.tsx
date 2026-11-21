@@ -192,7 +192,7 @@ export function NotificationsClient() {
                 else setFilter('all')
               }}
               className={cn(
-                'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm transition-colors text-left',
+                'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-colors text-left',
                 isActive
                   ? 'bg-accent text-accent-foreground font-medium'
                   : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
@@ -202,7 +202,7 @@ export function NotificationsClient() {
               <span className="flex-1 truncate">{cat.label}</span>
               {cat.count > 0 && (
                 <span className={cn(
-                  'text-[11px] px-1.5 py-0.5 rounded-sm shrink-0',
+                  'text-[11px] px-1.5 py-0.5 rounded-md shrink-0',
                   isActive ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
                 )}>
                   {cat.count}

@@ -246,7 +246,7 @@ export function DiscoveryClient() {
       {/* Tabs */}
       <div className="flex gap-1 px-3 lg:px-6 pt-3 border-b border-border">
         {(["scan", "adapters"] as Tab[]).map(t => (
-          <button key={t} onClick={() => setTab(t)} className={cn("px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium rounded-md transition-colors touch-manipulation", tab === t ? "bg-cyan-500/10 text-cyan-400" : "text-muted-foreground hover:text-foreground hover:bg-muted/30")}>
+          <button key={t} onClick={() => setTab(t)} className={cn("px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium rounded-lg transition-colors touch-manipulation", tab === t ? "bg-cyan-500/10 text-cyan-400" : "text-muted-foreground hover:text-foreground hover:bg-muted/30")}>
             {t === "scan" ? <><Monitor className="w-4 h-4 inline mr-1.5" />系统扫描</> : <><Plug className="w-4 h-4 inline mr-1.5" />适配器</>}
           </button>
         ))}
@@ -323,7 +323,7 @@ export function DiscoveryClient() {
               </div>
               <div className="max-h-60 overflow-y-auto p-3 lg:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {filteredTools.map(tool => (
-                  <div key={tool.name} className="flex items-center gap-2 px-3 py-2 rounded-md border text-xs lg:text-sm border-emerald-500/30 bg-emerald-500/5">
+                  <div key={tool.name} className="flex items-center gap-2 px-3 py-2 rounded-lg border text-xs lg:text-sm border-emerald-500/30 bg-emerald-500/5">
                     <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                     <span className="font-medium truncate">{tool.name}</span>
                     {tool.version && <span className="text-xs text-muted-foreground ml-auto">{tool.version}</span>}
@@ -373,7 +373,7 @@ export function DiscoveryClient() {
             <div className="rounded-xl border border-border bg-card">
               <div className="flex items-center justify-between px-2 lg:px-4 py-2 lg:py-3 border-b border-border">
                 <h3 className="font-semibold flex items-center gap-2"><Plug className="w-4 h-4 text-amber-400" /> Configured Adapters ({adapters.length})</h3>
-                <button onClick={() => setShowAddAdapter(!showAddAdapter)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-600 text-white text-xs lg:text-sm hover:bg-amber-500 transition-colors touch-manipulation">
+                <button onClick={() => setShowAddAdapter(!showAddAdapter)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs lg:text-sm hover:bg-amber-500 transition-colors touch-manipulation">
                   <Plus className="w-3.5 h-3.5" /> Add Adapter
                 </button>
               </div>
@@ -409,7 +409,7 @@ export function DiscoveryClient() {
                 <h3 className="font-semibold flex items-center gap-2"><Plus className="w-4 h-4 text-amber-400" /> 配置新适配器</h3>
                 <div className="flex gap-2">
                   {(["rest", "database", "filesystem"] as const).map(t => (
-                    <button key={t} onClick={() => setAdapterType(t)} className={cn("px-2 lg:px-4 py-2 rounded-md text-xs lg:text-sm font-medium transition-colors touch-manipulation", adapterType === t ? "bg-amber-600 text-white" : "bg-muted text-muted-foreground hover:text-foreground")}>
+                    <button key={t} onClick={() => setAdapterType(t)} className={cn("px-2 lg:px-4 py-2 rounded-lg text-xs lg:text-sm font-medium transition-colors touch-manipulation", adapterType === t ? "bg-amber-600 text-white" : "bg-muted text-muted-foreground hover:text-foreground")}>
                       {t === "rest" ? <><Globe className="w-3.5 h-3.5 inline mr-1" />REST</> : t === "database" ? <><Database className="w-3.5 h-3.5 inline mr-1" />数据库</> : <><FolderOpen className="w-3.5 h-3.5 inline mr-1" />文件系统</>}
                     </button>
                   ))}
@@ -478,7 +478,7 @@ export function DiscoveryClient() {
                 )}
 
                 <div className="flex gap-2">
-                  <button onClick={configureAdapter} disabled={testingAdapter} className="flex items-center gap-2 px-2 lg:px-4 py-2 rounded-md bg-amber-600 text-white text-xs lg:text-sm hover:bg-amber-500 transition-colors disabled:opacity-50 touch-manipulation">
+                  <button onClick={configureAdapter} disabled={testingAdapter} className="flex items-center gap-2 px-2 lg:px-4 py-2 rounded-lg bg-amber-600 text-white text-xs lg:text-sm hover:bg-amber-500 transition-colors disabled:opacity-50 touch-manipulation">
                     {testingAdapter ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
                     Configure & Test
                   </button>
@@ -506,10 +506,10 @@ export function DiscoveryClient() {
                 <h4 className="font-medium flex items-center gap-2 text-xs lg:text-sm"><Database className="w-4 h-4 text-purple-400" /> 数据库查询</h4>
                 <input value={dbQueryInput} onChange={e => setDbQueryInput(e.target.value)} placeholder="SELECT * FROM table LIMIT 10" className="w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" onKeyDown={e => e.key === "Enter" && queryDb()} />
                 <div className="flex gap-2">
-                  <button onClick={() => queryDb()} disabled={testingAdapter || !dbQueryInput} className="flex-1 px-3 py-2 rounded-md bg-purple-600 text-white text-xs lg:text-sm hover:bg-purple-500 disabled:opacity-50 transition-colors touch-manipulation">
+                  <button onClick={() => queryDb()} disabled={testingAdapter || !dbQueryInput} className="flex-1 px-3 py-2 rounded-lg bg-purple-600 text-white text-xs lg:text-sm hover:bg-purple-500 disabled:opacity-50 transition-colors touch-manipulation">
                     <Play className="w-3.5 h-3.5 inline" /> Query
                   </button>
-                  <button onClick={listTables} disabled={testingAdapter} className="px-3 py-2 rounded-md bg-muted text-foreground text-xs lg:text-sm hover:bg-muted/80 disabled:opacity-50 transition-colors touch-manipulation">
+                  <button onClick={listTables} disabled={testingAdapter} className="px-3 py-2 rounded-lg bg-muted text-foreground text-xs lg:text-sm hover:bg-muted/80 disabled:opacity-50 transition-colors touch-manipulation">
                     <Layers className="w-3.5 h-3.5 inline" /> Tables
                   </button>
                 </div>
@@ -527,12 +527,12 @@ export function DiscoveryClient() {
                 </div>
                 <div className="max-h-40 overflow-y-auto space-y-0.5">
                   {fsPath !== "/" && (
-                    <button onClick={() => { const parent = fsPath.split("/").slice(0, -1).join("/") || "/"; listFs(parent); }} className="w-full text-left px-2 py-1 rounded-sm text-xs lg:text-sm text-muted-foreground hover:bg-muted/50 flex items-center gap-1.5 touch-manipulation">
+                    <button onClick={() => { const parent = fsPath.split("/").slice(0, -1).join("/") || "/"; listFs(parent); }} className="w-full text-left px-2 py-1 rounded text-xs lg:text-sm text-muted-foreground hover:bg-muted/50 flex items-center gap-1.5 touch-manipulation">
                       <ArrowRight className="w-3 h-3 rotate-180" /> ..
                     </button>
                   )}
                   {fsListing.map((f, i) => (
-                    <button key={i} onClick={() => { if (f.is_dir) listFs(fsPath === "/" ? `/${f.name}` : `${fsPath}/${f.name}`); }} className={cn("w-full text-left px-2 py-1 rounded-sm text-xs lg:text-sm hover:bg-muted/50 flex items-center gap-1.5 touch-manipulation", f.is_dir ? "text-emerald-400" : "text-foreground")}>
+                    <button key={i} onClick={() => { if (f.is_dir) listFs(fsPath === "/" ? `/${f.name}` : `${fsPath}/${f.name}`); }} className={cn("w-full text-left px-2 py-1 rounded text-xs lg:text-sm hover:bg-muted/50 flex items-center gap-1.5 touch-manipulation", f.is_dir ? "text-emerald-400" : "text-foreground")}>
                       {f.is_dir ? <FolderOpen className="w-3 h-3 shrink-0" /> : <FileText className="w-3 h-3 shrink-0" />}
                       <span className="truncate">{f.name}</span>
                       {!f.is_dir && <span className="ml-auto text-xs text-muted-foreground">{(f.size / 1024).toFixed(1)}K</span>}

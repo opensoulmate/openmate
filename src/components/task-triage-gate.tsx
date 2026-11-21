@@ -137,7 +137,7 @@ export function ModeBadge({ mode, onToggle }: { mode: string; onToggle?: () => v
     <button
       onClick={onToggle}
       title={t("triage.modeSwitch", "切换个人/企业模式")}
-      className={`flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs transition-colors ${
+      className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors ${
         personal ? "bg-primary/12 text-primary" : "bg-violet-500/15 text-violet-500"
       }`}
       data-testid="triage-mode-badge"
@@ -175,17 +175,17 @@ export function TriageBoard({
           <div key={rec.id} className="rounded-lg border border-border/60 p-3 flex flex-col gap-2" data-testid="triage-board-row">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-mono text-xs text-muted-foreground">{rec.id}</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-muted">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted">
                 {rec.level ? t(LEVEL_KEY[rec.level as TriageLevel], rec.level) : "—"}
               </span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-primary/12 text-primary">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/12 text-primary">
                 {rec.track ? t(TRACK_KEY[rec.track as TriageTrack], rec.track) : "—"}
               </span>
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-sm ${liveStateClass(live.state)}`}>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded ${liveStateClass(live.state)}`}>
                 {liveStateLabel(t, live.state)}{live.label ? ` · ${live.label}` : ""}
               </span>
               {rec.switched_to ? (
-                <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-500">
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">
                   {t("triage.switched", "已换轨")}
                 </span>
               ) : null}
@@ -195,7 +195,7 @@ export function TriageBoard({
               {rec.link ? (
                 <a
                   href={rec.link}
-                  className="flex items-center gap-1 text-xs px-2 py-1 rounded-sm bg-primary text-primary-foreground"
+                  className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-primary text-primary-foreground"
                 >
                   <ArrowRight className="w-3 h-3" />
                   {t("triage.openArtifact", "打开产物")}
@@ -209,7 +209,7 @@ export function TriageBoard({
                 ? TRACKS.filter((x) => x !== rec.track).map((to) => (
                     <button
                       key={to}
-                      className="flex items-center gap-1 text-xs px-2 py-1 rounded-sm border border-border/60 hover:bg-muted disabled:opacity-50"
+                      className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg border border-border/60 hover:bg-muted disabled:opacity-50"
                       disabled={busyId === rec.id}
                       onClick={() => onSwitch(rec, to)}
                       title={t("triage.switchHint", "换轨并把上下文带过去")}
@@ -221,7 +221,7 @@ export function TriageBoard({
                 : null}
               {onRefresh ? (
                 <button
-                  className="text-xs px-2 py-1 rounded-sm border border-border/60 hover:bg-muted"
+                  className="text-xs px-2 py-1 rounded-lg border border-border/60 hover:bg-muted"
                   onClick={onRefresh}
                 >
                   {t("triage.refresh", "刷新")}
@@ -283,7 +283,7 @@ export function TriageRecordsPanel() {
         <ModeBadge mode={mode} onToggle={toggleMode} />
         <div className="flex-1" />
         <button
-          className="text-xs px-2 py-1 rounded-sm border border-border/60 hover:bg-muted"
+          className="text-xs px-2 py-1 rounded-lg border border-border/60 hover:bg-muted"
           onClick={load}
         >
           {t("triage.refresh", "刷新")}

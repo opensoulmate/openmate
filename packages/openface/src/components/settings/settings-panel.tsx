@@ -31,7 +31,7 @@ export function SettingsPanel({ sections, defaultSection, className }: SettingsP
         <div className="flex-1 py-2 px-2 space-y-0.5">
           {sections.map((s) => (
             <button key={s.id} onClick={() => setActive(s.id)}
-              className={cn("w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs transition-colors", active === s.id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/50")}>
+              className={cn("w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors", active === s.id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/50")}>
               <s.icon size={14} className="shrink-0" />
               <span className="truncate">{s.label}</span>
             </button>
@@ -46,12 +46,12 @@ export function SettingsPanel({ sections, defaultSection, className }: SettingsP
           <aside className="fixed left-0 top-0 bottom-0 w-64 bg-card border-r border-border z-50 lg:hidden flex flex-col">
             <div className="flex items-center justify-between p-3 border-b border-border">
               <span className="text-sm font-medium">设置</span>
-              <button onClick={() => setShowSidebar(false)} className="p-1 hover:bg-muted/50 rounded-md"><X size={16} /></button>
+              <button onClick={() => setShowSidebar(false)} className="p-1 hover:bg-muted/50 rounded"><X size={16} /></button>
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
               {sections.map((s) => (
                 <button key={s.id} onClick={() => { setActive(s.id); setShowSidebar(false); }}
-                  className={cn("w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs transition-colors", active === s.id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/50")}>
+                  className={cn("w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors", active === s.id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/50")}>
                   <s.icon size={14} className="shrink-0" />
                   <span className="truncate">{s.label}</span>
                 </button>

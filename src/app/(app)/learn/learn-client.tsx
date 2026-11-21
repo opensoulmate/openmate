@@ -333,7 +333,7 @@ export function LearnClient() {
               key={course.id}
               onClick={() => setSelectedCourseId(course.id)}
               className={cn(
-                'w-full text-left px-2 py-2 rounded-md transition-colors',
+                'w-full text-left px-2 py-2 rounded-lg transition-colors',
                 selectedCourseId === course.id
                   ? 'bg-primary/10 border border-primary/30'
                   : 'hover:bg-muted/50 border border-transparent',
@@ -359,7 +359,7 @@ export function LearnClient() {
           <div className="px-2 pb-2 flex gap-1.5">
             <button
               onClick={handleImport}
-              className="flex items-center justify-center rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
+              className="flex items-center justify-center rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
               title="导入"
             >
               <Upload className="w-3.5 h-3.5" />
@@ -432,7 +432,7 @@ export function LearnClient() {
                               : 'border-border hover:bg-accent',
                           )}
                         >
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-border text-[10px]">
+                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-border text-[10px]">
                             {String.fromCharCode(65 + oi)}
                           </span>
                           {opt}
@@ -470,7 +470,7 @@ export function LearnClient() {
               {courseDetail.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-2">
                   {courseDetail.tags.map((tag) => (
-                    <span key={tag} className="rounded-sm bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                    <span key={tag} className="rounded-md bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
                       {tag}
                     </span>
                   ))}
@@ -546,7 +546,7 @@ export function LearnClient() {
                     </div>
                     <button
                       onClick={() => setSelectedCourseId(recent.id)}
-                      className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                      className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
                     >
                       <ChevronRight size={14} />
                       {t('learn.continue') || '继续'}
@@ -665,7 +665,7 @@ export function LearnClient() {
                     key={ch.id}
                     onClick={() => handleChapterSelect(i)}
                     className={cn(
-                      'w-full flex items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors',
+                      'w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors',
                       selectedChapterIndex === i
                         ? 'bg-primary/10 border border-primary/30'
                         : 'hover:bg-muted/50 border border-transparent',
@@ -812,7 +812,7 @@ export function LearnClient() {
               </div>
               <div className="flex flex-wrap gap-1">
                 {selectedCourse.tags.map((tag) => (
-                  <span key={tag} className="rounded-sm bg-amber-100 px-2 py-0.5 text-[10px] text-amber-700">{tag}</span>
+                  <span key={tag} className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] text-amber-700">{tag}</span>
                 ))}
               </div>
             </div>

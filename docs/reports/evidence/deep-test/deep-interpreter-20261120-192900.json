@@ -1,4 +1,5 @@
 {
+  "agent": "interpreter",
   "tests": [
     {
       "name": "session/new",
@@ -24,7 +25,32 @@
         "chunks": 1,
         "reply_head": "4,5,6,7,8,9,10,11,12"
       }
+    },
+    {
+      "name": "multiturn 多轮上下文",
+      "status": "fail",
+      "detail": "第2轮回复含暗号'榛子77'=False；第1轮='已记'，第2轮='s**e**n**o**.'",
+      "evidence": {}
+    },
+    {
+      "name": "tool+file 工具调用/文件操作",
+      "status": "fail",
+      "detail": "磁盘文件落盘=False 内容匹配=False 工具事件=[] err=None",
+      "evidence": {
+        "files": [],
+        "reply_head": "完成"
+      }
+    },
+    {
+      "name": "file-read 文件读取",
+      "status": "fail",
+      "detail": "回复含文件内 nonce=False err=None",
+      "evidence": {
+        "nonce": "READ-interpreter-1795174328",
+        "reply_head": "(interpreter returned no text)"
+      }
     }
   ],
-  "finished": false
+  "finished": true,
+  "bad": 4
 }

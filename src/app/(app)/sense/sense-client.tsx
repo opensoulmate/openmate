@@ -351,7 +351,7 @@ export function SenseClient() {
                   <select
                     value={ocrLanguage}
                     onChange={(e) => setOcrLanguage(e.target.value)}
-                    className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
+                    className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
                   >
                     <option value="chi_sim+eng">{t("sense.t14168")}</option>
                     <option value="eng">英语</option>
@@ -367,7 +367,7 @@ export function SenseClient() {
                       type="checkbox"
                       checked={ocrPreprocess}
                       onChange={(e) => setOcrPreprocess(e.target.checked)}
-                      className="rounded-md border-border"
+                      className="rounded border-border"
                     />
                     {t("sense.t82623")}
                   </label>
@@ -377,7 +377,7 @@ export function SenseClient() {
               <button
                 onClick={handleOCR}
                 disabled={!ocrFile || ocrLoading}
-                className="w-full py-2.5 bg-amber-500 text-white rounded-md font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-amber-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
               >
                 {ocrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
                 {ocrLoading ? t("sense.t15992") : t("sense.t60548")}
@@ -477,7 +477,7 @@ export function SenseClient() {
                 <select
                   value={asrLanguage}
                   onChange={(e) => setAsrLanguage(e.target.value)}
-                  className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
+                  className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
                 >
                   <option value="">{t("sense.text30")}</option>
                   <option value="zh">{t("sense.text31")}</option>
@@ -490,7 +490,7 @@ export function SenseClient() {
               <button
                 onClick={handleASR}
                 disabled={!asrFile || asrLoading}
-                className="w-full py-2.5 bg-amber-500 text-white rounded-md font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-amber-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
               >
                 {asrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Volume2 className="w-4 h-4" />}
                 {asrLoading ? t("sense.text32") : t("sense.text33")}
@@ -593,7 +593,7 @@ export function SenseClient() {
               <button
                 onClick={handleAnalyze}
                 disabled={!analyzeFile || analyzeLoading}
-                className="w-full py-2.5 bg-amber-500 text-white rounded-md font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-amber-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
               >
                 {analyzeLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />}
                 {analyzeLoading ? t("sense.text39") : t("sense.text40")}
@@ -718,7 +718,7 @@ export function SenseClient() {
               <button
                 onClick={handleVideoAnalyze}
                 disabled={!videoFile || videoLoading}
-                className="w-full py-2.5 bg-amber-500 text-white rounded-md font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-amber-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
               >
                 {videoLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Film className="w-4 h-4" />}
                 {videoLoading ? t("sense.text39") : t("sense.text50")}
@@ -736,7 +736,7 @@ export function SenseClient() {
                       step={0.5}
                       value={frameInterval}
                       onChange={(e) => setFrameInterval(Number(e.target.value))}
-                      className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
+                      className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
                     />
                   </div>
                   <div>
@@ -747,14 +747,14 @@ export function SenseClient() {
                       max={30}
                       value={maxFrames}
                       onChange={(e) => setMaxFrames(Number(e.target.value))}
-                      className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
+                      className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
                     />
                   </div>
                 </div>
                 <button
                   onClick={handleExtractFrames}
                   disabled={!videoFile || frameExtracting}
-                  className="w-full py-2.5 bg-orange-500 text-white rounded-md font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-orange-600 transition-all flex items-center justify-center gap-2"
+                  className="w-full py-2.5 bg-orange-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-orange-600 transition-all flex items-center justify-center gap-2"
                 >
                   {frameExtracting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-4 h-4" />}
                   {frameExtracting ? t("sense.text54") : t("sense.text55")}

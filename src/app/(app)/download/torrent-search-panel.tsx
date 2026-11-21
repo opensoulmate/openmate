@@ -12,7 +12,7 @@ import { EngineTargetSelect } from './engine-target-select';
 /** 来源徽标（结果行内）：内置源低饱和分层色 */
 function SourceBadge({ name }: { name: string }) {
   return (
-    <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-emerald-500/10 text-emerald-500 shrink-0">
+    <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 shrink-0">
       {name}
     </span>
   );
@@ -94,7 +94,7 @@ export function TorrentSearchPanel() {
           <button
             onClick={runSearch}
             disabled={searching || !query.trim()}
-            className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1.5"
+            className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1.5"
           >
             {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
             {t('download.search', '搜索')}
@@ -106,7 +106,7 @@ export function TorrentSearchPanel() {
             <button
               key={name}
               onClick={() => setSourceFilter(name)}
-              className={`px-2.5 py-1 rounded-sm text-[11px] transition-colors ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] transition-colors ${
                 sourceFilter === name ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -172,7 +172,7 @@ export function TorrentSearchPanel() {
                 <button
                   onClick={() => setPending(r)}
                   disabled={!downloadable}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 disabled:opacity-40 shrink-0"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 disabled:opacity-40 shrink-0"
                 >
                   <Download className="w-3.5 h-3.5" />
                   {t('download.download', '下载')}
@@ -197,7 +197,7 @@ export function TorrentSearchPanel() {
               </div>
               <button
                 onClick={() => setPending(null)}
-                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
+                className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -206,13 +206,13 @@ export function TorrentSearchPanel() {
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => setPending(null)}
-                className="px-4 py-2 rounded-md border text-xs text-muted-foreground hover:bg-muted"
+                className="px-4 py-2 rounded-lg border text-xs text-muted-foreground hover:bg-muted"
               >
                 {t('common.cancel', '取消')}
               </button>
               <button
                 onClick={downloadResult}
-                className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 flex items-center gap-1.5"
+                className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 {t('download.download', '下载')}
@@ -272,13 +272,13 @@ export function CustomSourceSettings() {
         <div className="space-y-1.5 mb-2.5">
           {configs.map((c) => (
             <div key={c.name} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/60">
-              <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-primary/10 text-primary uppercase shrink-0">{c.kind}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary uppercase shrink-0">{c.kind}</span>
               <span className="text-xs font-medium truncate shrink-0 max-w-[8rem]">{c.name}</span>
               <span className="text-[11px] text-muted-foreground truncate flex-1">{c.url}</span>
               <button
                 onClick={async () => { try { await removeSearchSource(c.name); } catch (e: any) { setErr(e?.message || String(e)); } refresh(); }}
                 title={t('download.deleteSource', '删除源')}
-                className="p-1 rounded-md hover:bg-red-500/10 text-muted-foreground hover:text-red-500 shrink-0"
+                className="p-1 rounded hover:bg-red-500/10 text-muted-foreground hover:text-red-500 shrink-0"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -293,12 +293,12 @@ export function CustomSourceSettings() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('download.sourceName', '源名称')}
-            className="flex-1 px-3 py-2 rounded-md bg-muted text-xs outline-none border border-border focus:border-primary"
+            className="flex-1 px-3 py-2 rounded-lg bg-muted text-xs outline-none border border-border focus:border-primary"
           />
           <select
             value={kind}
             onChange={(e) => setKind(e.target.value as 'json' | 'rss')}
-            className="px-3 py-2 rounded-md bg-muted text-xs outline-none border border-border focus:border-primary"
+            className="px-3 py-2 rounded-lg bg-muted text-xs outline-none border border-border focus:border-primary"
           >
             <option value="json">JSON</option>
             <option value="rss">RSS</option>
@@ -308,7 +308,7 @@ export function CustomSourceSettings() {
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder={t('download.sourceUrl', 'URL 模板（含 {query} 占位符）')}
-          className="w-full px-3 py-2 rounded-md bg-muted text-xs outline-none border border-border focus:border-primary"
+          className="w-full px-3 py-2 rounded-lg bg-muted text-xs outline-none border border-border focus:border-primary"
         />
         {err && (
           <p className="text-[11px] text-red-500/80">{err}</p>
@@ -316,7 +316,7 @@ export function CustomSourceSettings() {
         <button
           onClick={add}
           disabled={!name.trim() || !url.trim()}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 disabled:opacity-50"
         >
           <Plus className="w-3.5 h-3.5" />
           {t('download.addSource', '添加源')}

@@ -1270,28 +1270,28 @@ export function CadRenderer({ fileName, fileUrl, fileBuffer, onError, className 
           <div className="w-px h-4 bg-border" />
           <button
             onClick={() => applyZoom(viewRef.current.scale * 1.2)}
-            className="p-1.5 hover:bg-accent rounded-md"
+            className="p-1.5 hover:bg-accent rounded"
             title="放大"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
           <button
             onClick={() => applyZoom(viewRef.current.scale / 1.2)}
-            className="p-1.5 hover:bg-accent rounded-md"
+            className="p-1.5 hover:bg-accent rounded"
             title="缩小"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
           <button
             onClick={fitToView}
-            className="p-1.5 hover:bg-accent rounded-md"
+            className="p-1.5 hover:bg-accent rounded"
             title="适应窗口"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
           <button
             onClick={toggleFullscreen}
-            className="p-1.5 hover:bg-accent rounded-md"
+            className="p-1.5 hover:bg-accent rounded"
             title="全屏"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}

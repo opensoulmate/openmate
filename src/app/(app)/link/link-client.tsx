@@ -166,17 +166,17 @@ export function LinkClient() {
           <div className="flex items-center gap-1.5 md:gap-2">
             <button onClick={() => setShowEvents(!showEvents)}
               className={cn(
-                "flex items-center gap-1 md:gap-1.5 rounded-md px-2.5 md:px-3 py-1.5 text-xs md:text-xs lg:text-sm transition-colors",
+                "flex items-center gap-1 md:gap-1.5 rounded-lg px-2.5 md:px-3 py-1.5 text-xs md:text-xs lg:text-sm transition-colors",
                 showEvents ? "bg-teal-500 text-white" : "border border-border hover:bg-muted"
               )}>
               <Activity size={14} /> <span className="hidden lg:inline">{t("link.t65547")}</span>
             </button>
             <button onClick={() => setShowCreate(true)}
-              className="flex items-center gap-1 md:gap-1.5 rounded-md bg-teal-500 px-2.5 md:px-3 py-1.5 text-xs md:text-xs lg:text-sm text-white hover:bg-teal-600">
+              className="flex items-center gap-1 md:gap-1.5 rounded-lg bg-teal-500 px-2.5 md:px-3 py-1.5 text-xs md:text-xs lg:text-sm text-white hover:bg-teal-600">
               <Plus size={14} /> <span className="hidden lg:inline">{t("link.t73119")}</span>
             </button>
             <button onClick={() => { fetchHealth(); fetchConnectors(); }}
-              className="flex items-center gap-1 md:gap-1.5 rounded-md border border-border px-2.5 md:px-3 py-1.5 text-xs md:text-xs lg:text-sm hover:bg-muted">
+              className="flex items-center gap-1 md:gap-1.5 rounded-lg border border-border px-2.5 md:px-3 py-1.5 text-xs md:text-xs lg:text-sm hover:bg-muted">
               <RefreshCw size={14} />
             </button>
           </div>
@@ -188,17 +188,17 @@ export function LinkClient() {
             actions={
               <div className="flex gap-2">
                 <button onClick={() => handleTest(selected.connector_id)}
-                  className="flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                  className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
                   <Activity size={12} /> {t("link.test")}
                 </button>
                 {(selected.type === "webhook_out" || selected.type === "rest_api") && (
                   <button onClick={() => handleSend(selected.connector_id)}
-                    className="flex items-center gap-1 rounded-md border border-teal-500/30 px-3 py-1.5 text-xs text-teal-600 hover:bg-teal-500/10">
+                    className="flex items-center gap-1 rounded-lg border border-teal-500/30 px-3 py-1.5 text-xs text-teal-600 hover:bg-teal-500/10">
                     <Send size={12} /> {t("link.send")}
                   </button>
                 )}
                 <button onClick={() => handleDelete(selected.connector_id)}
-                  className="flex items-center gap-1 rounded-md border border-red-500/30 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
+                  className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
                   <Trash2 size={12} /> {t("link.delete")}
                 </button>
               </div>
@@ -214,7 +214,7 @@ export function LinkClient() {
               <div>
                 <label className="text-xs text-muted-foreground">{t("link.t90867")}</label>
                 <textarea value={testPayload} onChange={(e) => setTestPayload(e.target.value)}
-                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm font-mono min-h-[80px] mt-1" />
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm font-mono min-h-[80px] mt-1" />
               </div>
               {testResult && (
                 <div className="rounded-lg border border-border bg-muted p-3">
@@ -263,7 +263,7 @@ export function LinkClient() {
                   <select
                     value={eventFilter}
                     onChange={(e) => setEventFilter(e.target.value)}
-                    className="rounded-sm border border-border bg-background px-2 py-1 text-xs"
+                    className="rounded border border-border bg-background px-2 py-1 text-xs"
                   >
                     <option value="">{t("link.t32774")}</option>
                     {connectors.map((c) => (
@@ -272,7 +272,7 @@ export function LinkClient() {
                   </select>
                 </div>
                 <button onClick={fetchEvents}
-                  className="rounded-md p-1 text-muted-foreground hover:bg-muted">
+                  className="rounded p-1 text-muted-foreground hover:bg-muted">
                   <RefreshCw size={12} />
                 </button>
               </div>
@@ -284,7 +284,7 @@ export function LinkClient() {
                 {events.map((e) => (
                   <div key={e.event_id} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-muted/50">
                     <span className={cn(
-                      "text-[10px] font-medium px-1.5 py-0.5 rounded-sm",
+                      "text-[10px] font-medium px-1.5 py-0.5 rounded",
                       e.direction === "inbound" ? "bg-blue-500/10 text-blue-500" : "bg-violet-500/10 text-violet-500"
                     )}>
                       {e.direction === "inbound" ? t("link.t27996") : t("link.t65703")}
@@ -358,9 +358,9 @@ export function LinkClient() {
             <div className="w-full max-w-md rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-4">
               <h3 className="font-semibold">{t("link.t30523")}</h3>
               <input value={newName} onChange={(e) => setNewName(e.target.value)}
-                placeholder={t("link.connectorName")} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                placeholder={t("link.connectorName")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               <select value={newType} onChange={(e) => setNewType(e.target.value)}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm">
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
                 <option value="webhook_in">Webhook ({t("link.t27996")})</option>
                 <option value="webhook_out">Webhook ({t("link.t65703")})</option>
                 <option value="rest_api">REST API</option>
@@ -368,14 +368,14 @@ export function LinkClient() {
                 <option value="custom">{t("link.custom")}</option>
               </select>
               <input value={newEndpoint} onChange={(e) => setNewEndpoint(e.target.value)}
-                placeholder={t("link.endpointUrlPlaceholder")} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                placeholder={t("link.endpointUrlPlaceholder")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               <input value={newSecret} onChange={(e) => setNewSecret(e.target.value)}
-                placeholder={t("link.t09336")} type="password" className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                placeholder={t("link.t09336")} type="password" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               <div className="flex justify-end gap-2">
                 <button onClick={() => setShowCreate(false)}
-                  className="rounded-md border border-border px-4 py-2 text-xs lg:text-sm hover:bg-muted">{t("common.cancel")}</button>
+                  className="rounded-lg border border-border px-4 py-2 text-xs lg:text-sm hover:bg-muted">{t("common.cancel")}</button>
                 <button onClick={handleCreate} disabled={loading}
-                  className="rounded-md bg-teal-500 px-4 py-2 text-xs lg:text-sm text-white hover:bg-teal-600 disabled:opacity-50">
+                  className="rounded-lg bg-teal-500 px-4 py-2 text-xs lg:text-sm text-white hover:bg-teal-600 disabled:opacity-50">
                   {loading ? t("link.creating") : t("link.create")}
                 </button>
               </div>

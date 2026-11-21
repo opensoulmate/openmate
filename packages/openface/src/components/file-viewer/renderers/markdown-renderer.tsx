@@ -75,15 +75,15 @@ ${selectedText}
     <div className="flex flex-col h-full min-h-0">
       <RendererToolbar fileName={fileName} fileUrl={fileUrl} category="MD" onCopy={handleCopy} onSave={onSave ? handleSave : undefined} dirty={dirty} onSendToAgent={onSendToAgent ? handleSendToAI : undefined}>
         <button onClick={() => setMode('preview')}
-          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${mode === 'preview' ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
+          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${mode === 'preview' ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
           <Eye className="w-3.5 h-3.5" /><span className="hidden sm:inline">预览</span>
         </button>
         <button onClick={() => setMode('source')}
-          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${mode === 'source' ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
+          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${mode === 'source' ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
           <Code className="w-3.5 h-3.5" /><span className="hidden sm:inline">源码</span>
         </button>
         <button onClick={() => setMode('edit')}
-          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${mode === 'edit' ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
+          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${mode === 'edit' ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
           <Pencil className="w-3.5 h-3.5" /><span className="hidden sm:inline">编辑</span>
         </button>
       </RendererToolbar>

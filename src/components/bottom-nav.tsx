@@ -232,7 +232,7 @@ export function BottomNav({ totalUnread = 0, onOpenConversations }: BottomNavPro
                 key={item.href}
                 onClick={() => onOpenConversations?.()}
                 className={cn(
-                  "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-md px-2.5 py-1.5 text-[9px] font-medium transition-colors min-w-[48px]",
+                  "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1.5 text-[9px] font-medium transition-colors min-w-[48px]",
                   "text-primary bg-primary/10"
                 )}
               >
@@ -276,7 +276,7 @@ export function BottomNav({ totalUnread = 0, onOpenConversations }: BottomNavPro
         <div className="relative w-12 h-full flex items-center justify-center">
           <button
             onClick={() => window.dispatchEvent(new CustomEvent('openmate-terminal-toggle'))}
-            className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground transition-transform hover:scale-105"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform hover:scale-105"
             title={t('terminal.title', '终端')}
           >
             <Terminal size={14} />

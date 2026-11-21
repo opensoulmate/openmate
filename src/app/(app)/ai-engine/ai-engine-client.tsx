@@ -56,11 +56,11 @@ interface GraphStatus {
 
 function StatusBadge({ online }: { online: boolean }) {
   return online ? (
-    <span className="inline-flex items-center gap-1 rounded-sm bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
+    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
       <CheckCircle size={10} /> Active
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-sm bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
+    <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
       <XCircle size={10} /> Inactive
     </span>
   );
@@ -217,11 +217,11 @@ export function AiEngineClient() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
-            className={cn("rounded-md px-3 py-1.5 text-xs border", autoRefresh ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground")}
+            className={cn("rounded-lg px-3 py-1.5 text-xs border", autoRefresh ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground")}
           >
             <Clock size={12} className="inline mr-1" />{autoRefresh ? "自动" : "手动"}
           </button>
-          <button onClick={() => fetchAll()} className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
+          <button onClick={() => fetchAll()} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
             <RefreshCw size={12} />
           </button>
         </div>
@@ -280,7 +280,7 @@ export function AiEngineClient() {
             <h2 className="text-xs lg:text-sm font-semibold flex items-center gap-2">
               <Gauge size={14} />{t("aiEngine.contextUsage", "Context Token Usage")}
               {contextState.compression_needed && (
-                <span className="ml-2 inline-flex items-center gap-1 rounded-sm bg-yellow-500/10 px-2 py-0.5 text-[10px] font-medium text-yellow-500">
+                <span className="ml-2 inline-flex items-center gap-1 rounded-md bg-yellow-500/10 px-2 py-0.5 text-[10px] font-medium text-yellow-500">
                   <AlertTriangle size={10} /> Compression Needed
                 </span>
               )}
@@ -288,7 +288,7 @@ export function AiEngineClient() {
             <button
               onClick={handleCompress}
               disabled={compressing}
-              className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted disabled:opacity-50"
+              className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted disabled:opacity-50"
             >
               {compressing ? <Loader2 size={12} className="animate-spin" /> : <Minimize2 size={12} className="inline mr-1" />}
               {t("aiEngine.compress", "Compress")}
@@ -386,7 +386,7 @@ export function AiEngineClient() {
                   <tr key={i} className="border-b border-border/50">
                     <td className="py-2 font-mono">{route.tool}</td>
                     <td className="py-2">
-                      <span className={cn("rounded-sm px-1.5 py-0.5 text-[10px]",
+                      <span className={cn("rounded px-1.5 py-0.5 text-[10px]",
                         route.mode === "RAP" ? "bg-emerald-500/10 text-emerald-500" :
                         route.mode === "RGW" ? "bg-blue-500/10 text-blue-500" :
                         "bg-orange-500/10 text-orange-500"
@@ -396,7 +396,7 @@ export function AiEngineClient() {
                     <td className="py-2">
                       <div className="flex flex-wrap gap-1">
                         {route.guardrails.map((g, j) => (
-                          <span key={j} className="rounded-sm bg-muted px-1.5 py-0.5 text-[10px]">{g}</span>
+                          <span key={j} className="rounded bg-muted px-1.5 py-0.5 text-[10px]">{g}</span>
                         ))}
                       </div>
                     </td>
@@ -417,12 +417,12 @@ export function AiEngineClient() {
             onChange={(e) => setAnalyzeInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleAnalyze()}
             placeholder={t("aiEngine.analyzePlaceholder", "Describe a task to analyze...")}
-            className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm"
+            className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm"
           />
           <button
             onClick={handleAnalyze}
             disabled={analyzing || !analyzeInput.trim()}
-            className="rounded-md bg-primary px-4 py-2 text-xs lg:text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+            className="rounded-lg bg-primary px-4 py-2 text-xs lg:text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
             {analyzing ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
           </button>

@@ -200,7 +200,7 @@ export function SelectionAIBar({ containerRef, onAIEdit, disabled }: SelectionAI
           <div className="flex items-center gap-2 px-3 py-2 border-b border-border/50">
             <Sparkles className="w-3.5 h-3.5 text-primary" />
             <span className="text-xs font-medium text-foreground">AI修改结果</span>
-            <button onClick={handleDismiss} className="ml-auto p-1 rounded-md hover:bg-muted/30">
+            <button onClick={handleDismiss} className="ml-auto p-1 rounded hover:bg-muted/30">
               <X className="w-3 h-3 text-muted-foreground" />
             </button>
           </div>
@@ -227,11 +227,11 @@ export function SelectionAIBar({ containerRef, onAIEdit, disabled }: SelectionAI
                 onChange={e => setInstruction(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleContinueEdit()}
                 placeholder="继续修改（可选）..."
-                className="flex-1 bg-[var(--color-background)] border border-border rounded-sm px-2 py-1 text-[11px] text-foreground outline-none focus:border-primary/50"
+                className="flex-1 bg-[var(--color-background)] border border-border rounded px-2 py-1 text-[11px] text-foreground outline-none focus:border-primary/50"
                 disabled={loading}
               />
               <button onClick={handleContinueEdit} disabled={loading || !instruction.trim()}
-                className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground disabled:opacity-30 transition-colors">
+                className="p-1 rounded hover:bg-muted/30 text-muted-foreground disabled:opacity-30 transition-colors">
                 {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <ArrowRight className="w-3 h-3" />}
               </button>
             </div>
@@ -240,18 +240,18 @@ export function SelectionAIBar({ containerRef, onAIEdit, disabled }: SelectionAI
           {/* Actions */}
           <div className="flex gap-2 px-3 py-2 border-t border-border/30">
             <button onClick={handleApply}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+              className="flex items-center gap-1 px-3 py-1.5 rounded text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
               <Check className="w-3 h-3" /> 应用替换
             </button>
             <button onClick={handleDismiss}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:bg-muted/30 transition-colors">
+              className="flex items-center gap-1 px-3 py-1.5 rounded text-xs text-muted-foreground hover:bg-muted/30 transition-colors">
               <RotateCcw className="w-3 h-3" /> 取消
             </button>
           </div>
         </div>
       ) : showInput ? (
         /* ── Custom instruction input ── */
-        <div className="bg-[var(--color-secondary)] border border-border rounded-md shadow-2xl p-2 w-[300px]">
+        <div className="bg-[var(--color-secondary)] border border-border rounded-lg shadow-2xl p-2 w-[300px]">
           <div className="flex gap-1.5">
             <input
               ref={inputRef}
@@ -259,15 +259,15 @@ export function SelectionAIBar({ containerRef, onAIEdit, disabled }: SelectionAI
               onChange={e => setInstruction(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleCustomInstruction()}
               placeholder="输入修改指令..."
-              className="flex-1 bg-[var(--color-background)] border border-border rounded-md px-2 py-1.5 text-xs text-foreground outline-none focus:border-primary/50"
+              className="flex-1 bg-[var(--color-background)] border border-border rounded px-2 py-1.5 text-xs text-foreground outline-none focus:border-primary/50"
               disabled={loading}
             />
             <button onClick={handleCustomInstruction} disabled={loading || !instruction.trim()}
-              className="p-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors">
+              className="p-1.5 rounded bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors">
               {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
             </button>
             <button onClick={() => { setShowInput(false); setInstruction(''); }}
-              className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors">
+              className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors">
               <X className="w-3 h-3" />
             </button>
           </div>
@@ -282,7 +282,7 @@ export function SelectionAIBar({ containerRef, onAIEdit, disabled }: SelectionAI
           <div className="flex items-center gap-0.5 p-1">
             {primaryActions.map(action => (
               <button key={action.id} onClick={() => handleQuickAction(action.id)} disabled={loading}
-                className="flex items-center gap-1 px-2 py-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors disabled:opacity-50"
+                className="flex items-center gap-1 px-2 py-1.5 rounded text-xs text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors disabled:opacity-50"
                 title={action.prompt}>
                 {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <action.icon className="w-3 h-3" />}
                 <span>{action.label}</span>
@@ -290,14 +290,14 @@ export function SelectionAIBar({ containerRef, onAIEdit, disabled }: SelectionAI
             ))}
             <div className="relative">
               <button onClick={() => setShowMore(!showMore)}
-                className="flex items-center gap-0.5 px-1.5 py-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors">
+                className="flex items-center gap-0.5 px-1.5 py-1.5 rounded text-xs text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors">
                 ···
               </button>
               {showMore && (
                 <div className="absolute top-full right-0 mt-1 bg-[var(--color-secondary)] border border-border rounded-lg shadow-2xl p-1 min-w-[120px] z-10">
                   {moreActions.map(action => (
                     <button key={action.id} onClick={() => { setShowMore(false); handleQuickAction(action.id); }}
-                      className="flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors">
+                      className="flex items-center gap-2 w-full px-2 py-1.5 rounded text-xs text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors">
                       <action.icon className="w-3 h-3" />
                       <span>{action.label}</span>
                     </button>
@@ -307,7 +307,7 @@ export function SelectionAIBar({ containerRef, onAIEdit, disabled }: SelectionAI
             </div>
             <div className="w-px h-4 bg-border mx-0.5" />
             <button onClick={() => setShowInput(true)}
-              className="flex items-center gap-1 px-2 py-1.5 rounded-md text-xs text-primary hover:bg-primary/10 transition-colors">
+              className="flex items-center gap-1 px-2 py-1.5 rounded text-xs text-primary hover:bg-primary/10 transition-colors">
               <Sparkles className="w-3 h-3" />
               <span>自定义</span>
             </button>

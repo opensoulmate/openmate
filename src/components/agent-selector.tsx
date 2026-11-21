@@ -93,7 +93,7 @@ export function AgentSelector({ onSelect, selectedAgent }: AgentSelectorProps) {
                   <button
                     key={agent.id}
                     onClick={() => onSelect(agent)}
-                    className={`group relative w-full text-left p-4 rounded-md border transition-all duration-200 hover:shadow-md ${
+                    className={`group relative w-full text-left p-4 rounded-xl border transition-all duration-200 hover:shadow-md ${
                       isSelected
                         ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary/30'
                         : 'border-border bg-card hover:border-primary/50'

@@ -208,11 +208,11 @@ export function NestClient() {
         headerActions={
           <div className="flex items-center gap-2">
             <button onClick={() => setShowCreate(true)}
-              className="flex items-center gap-1.5 rounded-md bg-rose-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-rose-600">
+              className="flex items-center gap-1.5 rounded-lg bg-rose-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-rose-600">
               <Plus size={14} /> {t('nest.createTenant1')}
             </button>
             <button onClick={() => { fetchStats(); fetchTenants(); }}
-              className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
+              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
               <RefreshCw size={14} />
             </button>
           </div>
@@ -253,7 +253,7 @@ export function NestClient() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">{t('nest.text14')}</span>
-                    <span className={cn("rounded-sm px-2 py-0.5 text-[10px] font-medium", tierColor(selected.tier))}>
+                    <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-medium", tierColor(selected.tier))}>
                       {selected.tier}
                     </span>
                   </div>
@@ -275,7 +275,7 @@ export function NestClient() {
                 <h4 className="text-xs lg:text-sm font-medium">{t('nest.text16')}</h4>
                 <div className="flex gap-2">
                   <select value={quotaResource} onChange={(e) => setQuotaResource(e.target.value)}
-                    className="flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-xs">
+                    className="flex-1 rounded-lg border border-border bg-background px-2 py-1.5 text-xs">
                     <option value="storage">{t('nest.text17')}</option>
                     <option value="documents">{t('nest.text18')}</option>
                     <option value="api_calls">{t('nest.apiCalls')}</option>
@@ -283,7 +283,7 @@ export function NestClient() {
                     <option value="agents">Agent</option>
                   </select>
                   <button onClick={() => handleQuotaCheck(selected.tenant_id)}
-                    className="rounded-md bg-rose-500 px-3 py-1.5 text-xs text-white hover:bg-rose-600">
+                    className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs text-white hover:bg-rose-600">
                     {t('nest.checkBtn')}
                   </button>
                 </div>
@@ -332,7 +332,7 @@ export function NestClient() {
         <div className="flex gap-2">
           {tabs.map((tabItem) => (
             <button key={tabItem.id} onClick={() => setTab(tabItem.id)}
-              className={cn("flex items-center gap-1.5 rounded-md px-3 py-2 text-xs lg:text-sm transition-colors",
+              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs lg:text-sm transition-colors",
                 tab === tabItem.id ? "bg-rose-500/10 text-rose-600 font-medium" : "hover:bg-muted text-muted-foreground")}>
               <tabItem.icon size={14} /> {tabItem.label}
             </button>
@@ -359,7 +359,7 @@ export function NestClient() {
                     <div className="flex items-center gap-2">
                       {statusIcon(tenant.status)}
                       <span className="font-medium text-xs lg:text-sm">{tenant.name}</span>
-                      <span className={cn("rounded-sm px-2 py-0.5 text-[10px] font-medium", tierColor(tenant.tier))}>
+                      <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-medium", tierColor(tenant.tier))}>
                         {tenant.tier}
                       </span>
                     </div>
@@ -447,7 +447,7 @@ export function NestClient() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <button onClick={fetchAudit}
-                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
                 <RefreshCw size={12} /> {t('nest.refresh')}
               </button>
               <span className="text-xs text-muted-foreground">{t('nest.records', { count: auditLog.length }) || `${auditLog.length} 条记录`}</span>
@@ -496,22 +496,22 @@ export function NestClient() {
             <div className="w-full max-w-md rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-4">
               <h3 className="font-semibold">{t('nest.text5')}</h3>
               <input value={newName} onChange={(e) => setNewName(e.target.value)}
-                placeholder={t('nest.t67136')} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                placeholder={t('nest.t67136')} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               <select value={newTier} onChange={(e) => setNewTier(e.target.value)}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm">
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
                 <option value="free">{t('nest.free')}</option>
                 <option value="pro">{t('nest.pro')}</option>
                 <option value="enterprise">{t('nest.enterprise')}</option>
               </select>
               <input value={newOwner} onChange={(e) => setNewOwner(e.target.value)}
-                placeholder={t('nest.user')} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                placeholder={t('nest.user')} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               <input value={newDesc} onChange={(e) => setNewDesc(e.target.value)}
-                placeholder={t('nest.text37')} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                placeholder={t('nest.text37')} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               <div className="flex justify-end gap-2">
                 <button onClick={() => setShowCreate(false)}
-                  className="rounded-md border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">{t('nest.cancel')}</button>
+                  className="rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">{t('nest.cancel')}</button>
                 <button onClick={handleCreate} disabled={loading}
-                  className="rounded-md bg-rose-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-rose-600 disabled:opacity-50">
+                  className="rounded-lg bg-rose-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-rose-600 disabled:opacity-50">
                   {loading ? <Loader2 size={14} className="animate-spin" /> : t('nest.create2')}
                 </button>
               </div>

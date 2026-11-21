@@ -181,7 +181,7 @@ export function SmartCalcClient() {
           <button
             key={tabItem}
             onClick={() => { setTab(tabItem); if (tabItem === "history") fetchHistory(); }}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
               tab === tabItem ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
           >
@@ -206,12 +206,12 @@ export function SmartCalcClient() {
                   onChange={(e) => setExpression(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={t("smartCalc.expressionPlaceholder")}
-                  className="flex-1 rounded-md border border-border bg-muted px-3 py-2.5 text-xs lg:text-sm font-mono outline-none focus:ring-2 focus:ring-primary/30"
+                  className="flex-1 rounded-lg border border-border bg-muted px-3 py-2.5 text-xs lg:text-sm font-mono outline-none focus:ring-2 focus:ring-primary/30"
                 />
                 <button
                   onClick={doCalculate}
                   disabled={calcLoading || !expression.trim()}
-                  className="flex items-center gap-1.5 rounded-md bg-primary px-4 py-2.5 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                 >
                   {calcLoading ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
                   {t("smartCalc.solve")}
@@ -227,7 +227,7 @@ export function SmartCalcClient() {
                   <button
                     key={expr}
                     onClick={() => { setExpression(expr); }}
-                    className="rounded-sm border border-border bg-background px-2 py-1 text-xs font-mono text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
+                    className="rounded-md border border-border bg-background px-2 py-1 text-xs font-mono text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
                   >
                     {expr}
                   </button>
@@ -268,7 +268,7 @@ export function SmartCalcClient() {
                 {["sin", "cos", "tan", "asin", "acos", "atan", "sqrt", "log", "log2", "log10",
                   "ceil", "floor", "factorial", "abs", "round", "min", "max", "pow",
                   "degrees", "radians", "hypot", "gcd", "pi", "e", "tau"].map((fn) => (
-                  <span key={fn} className="rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+                  <span key={fn} className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
                     {fn}
                   </span>
                 ))}
@@ -292,7 +292,7 @@ export function SmartCalcClient() {
                       const u = units.categories[cat];
                       if (u.length >= 2) { setConvFrom(u[0]); setConvTo(u[1]); }
                     }}
-                    className={`rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                       unitCategory === cat ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:text-foreground"
                     }`}
                   >
@@ -311,7 +311,7 @@ export function SmartCalcClient() {
                 onChange={(e) => setConvValue(e.target.value)}
                 onKeyDown={handleKeyDown}
                 type="number"
-                className="w-full rounded-md border border-border bg-muted px-3 py-2.5 text-xs lg:text-sm font-mono outline-none focus:ring-2 focus:ring-primary/30"
+                className="w-full rounded-lg border border-border bg-muted px-3 py-2.5 text-xs lg:text-sm font-mono outline-none focus:ring-2 focus:ring-primary/30"
               />
             </div>
 
@@ -322,14 +322,14 @@ export function SmartCalcClient() {
                 <select
                   value={convFrom}
                   onChange={(e) => setConvFrom(e.target.value)}
-                  className="w-full rounded-md border border-border bg-muted px-3 py-2.5 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                  className="w-full rounded-lg border border-border bg-muted px-3 py-2.5 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30"
                 >
                   {currentUnits.map((u) => <option key={u} value={u}>{u}</option>)}
                 </select>
               </div>
               <button
                 onClick={() => { const tmp = convFrom; setConvFrom(convTo); setConvTo(tmp); }}
-                className="flex items-center justify-center w-10 h-10 rounded-md border border-border hover:bg-muted mb-0.5"
+                className="flex items-center justify-center w-10 h-10 rounded-lg border border-border hover:bg-muted mb-0.5"
               >
                 <ArrowRightLeft size={16} className="text-muted-foreground" />
               </button>
@@ -338,7 +338,7 @@ export function SmartCalcClient() {
                 <select
                   value={convTo}
                   onChange={(e) => setConvTo(e.target.value)}
-                  className="w-full rounded-md border border-border bg-muted px-3 py-2.5 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                  className="w-full rounded-lg border border-border bg-muted px-3 py-2.5 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30"
                 >
                   {currentUnits.map((u) => <option key={u} value={u}>{u}</option>)}
                 </select>
@@ -348,7 +348,7 @@ export function SmartCalcClient() {
             <button
               onClick={doConvert}
               disabled={convLoading || !convValue.trim()}
-              className="w-full flex items-center justify-center gap-1.5 rounded-md bg-primary px-4 py-2.5 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
               {convLoading ? <Loader2 size={14} className="animate-spin" /> : <ArrowRightLeft size={14} />}
               {t("smartCalc.convert")}
@@ -398,7 +398,7 @@ export function SmartCalcClient() {
                     key={i}
                     className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 hover:border-primary/30 transition-colors"
                   >
-                    <span className={`shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-medium ${
+                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
                       entry.type === "calculate" ? "bg-blue-500/10 text-blue-500" : "bg-amber-500/10 text-amber-500"
                     }`}>
                       {entry.type === "calculate" ? t("smartCalc.historyCalculate") : t("smartCalc.historyConvert")}

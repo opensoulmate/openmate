@@ -388,11 +388,11 @@ export function MetricsClient() {
             {metrics.httpRequests.map((r, i) => (
               <div
                 key={i}
-                className="flex items-center justify-between text-xs py-1 px-2 rounded-sm hover:bg-accent"
+                className="flex items-center justify-between text-xs py-1 px-2 rounded hover:bg-accent"
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <span
-                    className={`px-1.5 py-0.5 rounded-sm text-[10px] font-mono ${
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${
                       r.method === "GET"
                         ? "bg-blue-500/10 text-blue-600"
                         : r.method === "POST"
@@ -424,10 +424,10 @@ export function MetricsClient() {
               {metrics.httpErrors.map((e, i) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between text-xs py-1 px-2 rounded-sm hover:bg-accent"
+                  className="flex items-center justify-between text-xs py-1 px-2 rounded hover:bg-accent"
                 >
                   <span
-                    className={`px-1.5 py-0.5 rounded-sm text-[10px] font-mono ${
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${
                       e.status.startsWith("4")
                         ? "bg-yellow-500/10 text-yellow-600"
                         : "bg-red-500/10 text-red-600"

@@ -70,7 +70,7 @@ export function MainHeader({
           <span className="font-medium text-sm truncate">{title}</span>
         )}
         {badge && (
-          <span className="text-[10px] lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded-sm bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">
+          <span className="text-[10px] lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">
             {badge}
           </span>
         )}

@@ -136,23 +136,23 @@ export function TaskTable(props: {
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-mono text-xs text-muted-foreground">{t.task_id}</span>
             <span className="text-sm font-medium">{t.title || t.instruction}</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-muted">
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted">
               {kindLabel(t.kind)}
             </span>
             {t.role ? (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-muted">@{t.role}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted">@{t.role}</span>
             ) : null}
-            <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-muted">{t.assignee}</span>
-            <span className={`text-[10px] px-1.5 py-0.5 rounded-sm ${t.bucket === "overdue" ? "bg-red-500/15 text-red-500" : "bg-muted"}`}>
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted">{t.assignee}</span>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded ${t.bucket === "overdue" ? "bg-red-500/15 text-red-500" : "bg-muted"}`}>
               {bucketLabel(t.bucket)} · {dueText(t.due_at, now)}
             </span>
             {t.reminders > 0 ? (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-500">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">
                 催办×{t.reminders}
               </span>
             ) : null}
             {t.over_budget ? (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-red-500/15 text-red-500">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/15 text-red-500">
                 超预算
               </span>
             ) : null}
@@ -167,11 +167,11 @@ export function TaskTable(props: {
             <div className="flex flex-col gap-1">
               <div className="text-xs flex items-center gap-2 flex-wrap">
                 {t.verified ? (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-emerald-500/15 text-emerald-500">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500">
                     已验证 Test·verified
                   </span>
                 ) : (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-500">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">
                     已交付·未验证 Code·reported done
                   </span>
                 )}
@@ -187,7 +187,7 @@ export function TaskTable(props: {
               {!t.verified && (props.onVerify || props.setVerifyId) ? (
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
-                    className="text-xs px-2 py-1 rounded-sm border border-border/60 hover:bg-muted"
+                    className="text-xs px-2 py-1 rounded border border-border/60 hover:bg-muted"
                     onClick={() => props.setVerifyId?.(t.task_id)}
                     disabled={props.busyId === t.task_id}
                   >
@@ -197,20 +197,20 @@ export function TaskTable(props: {
                   {props.verifyId === t.task_id ? (
                     <div className="flex items-center gap-2 w-full">
                       <textarea
-                        className="flex-1 text-xs rounded-md border border-border/60 bg-background p-2"
+                        className="flex-1 text-xs rounded border border-border/60 bg-background p-2"
                         rows={2}
                         placeholder="内容级验收证据（跑了什么探针/查了什么内容，报成功没用）…"
                         value={props.verifyDraft ?? ""}
                         onChange={(e) => props.setVerifyDraft?.(e.target.value)}
                       />
                       <button
-                        className="text-xs px-2 py-1 rounded-sm bg-emerald-600 text-white"
+                        className="text-xs px-2 py-1 rounded bg-emerald-600 text-white"
                         onClick={() => props.onVerify?.(t, props.verifyDraft ?? "")}
                       >
                         记为已验证
                       </button>
                       <button
-                        className="text-xs px-2 py-1 rounded-sm border border-border/60"
+                        className="text-xs px-2 py-1 rounded border border-border/60"
                         onClick={() => props.setVerifyId?.("")}
                       >
                         <XCircle className="inline w-3 h-3" />
@@ -224,7 +224,7 @@ export function TaskTable(props: {
             <div className="flex items-center gap-2 flex-wrap">
               {props.onClaim ? (
                 <button
-                  className="text-xs px-2 py-1 rounded-sm border border-border/60 hover:bg-muted"
+                  className="text-xs px-2 py-1 rounded border border-border/60 hover:bg-muted"
                   onClick={() => props.onClaim?.(t)}
                   disabled={props.busyId === t.task_id}
                 >
@@ -234,7 +234,7 @@ export function TaskTable(props: {
               ) : null}
               {props.onHeartbeat ? (
                 <button
-                  className="text-xs px-2 py-1 rounded-sm border border-border/60 hover:bg-muted"
+                  className="text-xs px-2 py-1 rounded border border-border/60 hover:bg-muted"
                   onClick={() => props.onHeartbeat?.(t)}
                   disabled={props.busyId === t.task_id}
                 >
@@ -244,7 +244,7 @@ export function TaskTable(props: {
               ) : null}
               {props.onDeliver ? (
                 <button
-                  className="text-xs px-2 py-1 rounded-sm border border-border/60 hover:bg-muted"
+                  className="text-xs px-2 py-1 rounded border border-border/60 hover:bg-muted"
                   onClick={() => props.setDeliverId?.(t.task_id)}
                   disabled={props.busyId === t.task_id}
                 >
@@ -254,7 +254,7 @@ export function TaskTable(props: {
               ) : null}
               {props.onRemind ? (
                 <button
-                  className="text-xs px-2 py-1 rounded-sm border border-border/60 hover:bg-muted"
+                  className="text-xs px-2 py-1 rounded border border-border/60 hover:bg-muted"
                   onClick={() => props.onRemind?.(t)}
                   disabled={props.busyId === t.task_id}
                 >
@@ -265,20 +265,20 @@ export function TaskTable(props: {
               {props.deliverId === t.task_id ? (
                 <div className="flex items-center gap-2 w-full">
                   <textarea
-                    className="flex-1 text-xs rounded-md border border-border/60 bg-background p-2"
+                    className="flex-1 text-xs rounded border border-border/60 bg-background p-2"
                     rows={2}
                     placeholder="交付物（结论/文件/说明）…"
                     value={props.deliverDraft ?? ""}
                     onChange={(e) => props.setDeliverDraft?.(e.target.value)}
                   />
                   <button
-                    className="text-xs px-2 py-1 rounded-sm bg-primary text-primary-foreground"
+                    className="text-xs px-2 py-1 rounded bg-primary text-primary-foreground"
                     onClick={() => props.onDeliver?.(t, props.deliverDraft ?? "")}
                   >
                     提交交付
                   </button>
                   <button
-                    className="text-xs px-2 py-1 rounded-sm border border-border/60"
+                    className="text-xs px-2 py-1 rounded border border-border/60"
                     onClick={() => props.setDeliverId?.("")}
                   >
                     <XCircle className="inline w-3 h-3" />
@@ -371,7 +371,7 @@ export function TasksClient() {
           <button
             key={t.task_id}
             onClick={() => setSelectedTask(t)}
-            className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
               selectedTask?.task_id === t.task_id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
             }`}
           >
@@ -449,7 +449,7 @@ export function TasksClient() {
         <div className="flex items-center gap-2 flex-wrap">
           <Inbox className="w-4 h-4" />
           <input
-            className="text-xs rounded-sm border border-border/60 bg-background px-2 py-1"
+            className="text-xs rounded border border-border/60 bg-background px-2 py-1"
             placeholder="收件人（assignee，如 alice）"
             value={assignee}
             onChange={(e) => setAssignee(e.target.value)}
@@ -457,14 +457,14 @@ export function TasksClient() {
           {BUCKETS.map((b) => (
             <button
               key={b.key}
-              className={`text-xs px-2 py-1 rounded-sm border ${bucket === b.key ? "bg-primary text-primary-foreground" : "border-border/60 hover:bg-muted"}`}
+              className={`text-xs px-2 py-1 rounded border ${bucket === b.key ? "bg-primary text-primary-foreground" : "border-border/60 hover:bg-muted"}`}
               onClick={() => setBucket(b.key)}
             >
               {b.label}
             </button>
           ))}
           <button
-            className={`text-xs px-2 py-1 rounded-sm border ${unverifiedOnly ? "bg-amber-500/20 border-amber-500/50 text-amber-500" : "border-border/60 hover:bg-muted"}`}
+            className={`text-xs px-2 py-1 rounded border ${unverifiedOnly ? "bg-amber-500/20 border-amber-500/50 text-amber-500" : "border-border/60 hover:bg-muted"}`}
             onClick={() => setUnverifiedOnly((v) => !v)}
             title="done·unverified 监督日清清单（已交付未验收=黄）"
           >
@@ -472,7 +472,7 @@ export function TasksClient() {
             未验证
           </button>
           <button
-            className="text-xs px-2 py-1 rounded-sm border border-border/60 hover:bg-muted"
+            className="text-xs px-2 py-1 rounded border border-border/60 hover:bg-muted"
             onClick={reload}
           >
             <RefreshCw className="inline w-3 h-3 mr-1" />

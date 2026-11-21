@@ -63,7 +63,7 @@ export function ContactsSectionHeader({ label, count, expanded, onToggle }: {
 function RowUnreadBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
-    <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-sm bg-red-500 text-white text-[9px] font-bold leading-none shrink-0">
+    <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-md bg-red-500 text-white text-[9px] font-bold leading-none shrink-0">
       {count > 99 ? '99+' : count}
     </span>
   );
@@ -246,15 +246,15 @@ export function ContactListGroups({ search, unreadOnly, onSelectGroup, activeGro
             {editingGroupId === g.id ? (
               <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
                 <input value={editingName} onChange={e => setEditingName(e.target.value)}
-                  className="w-full px-1.5 py-0.5 bg-background border border-border rounded-sm text-xs focus:outline-none"
+                  className="w-full px-1.5 py-0.5 bg-background border border-border rounded text-xs focus:outline-none"
                   onKeyDown={e => { if (e.key === 'Enter') renameGroup(g.id); if (e.key === 'Escape') setEditingGroupId(null); }}
                   autoFocus />
-                <button onClick={() => renameGroup(g.id)} className="p-0.5 rounded-md hover:bg-muted"><Check className="w-3 h-3 text-primary" /></button>
+                <button onClick={() => renameGroup(g.id)} className="p-0.5 rounded hover:bg-muted"><Check className="w-3 h-3 text-primary" /></button>
               </div>
             ) : (
               <div className="flex items-center gap-1">
                 <span className="text-xs truncate">{g.name}</span>
-                <button className="opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-muted/50 transition-opacity"
+                <button className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-muted/50 transition-opacity"
                   onClick={e => { e.stopPropagation(); setEditingGroupId(g.id); setEditingName(g.name); }} title="重命名">
                   <Edit3 className="w-2.5 h-2.5 text-muted-foreground" />
                 </button>
@@ -262,7 +262,7 @@ export function ContactListGroups({ search, unreadOnly, onSelectGroup, activeGro
             )}
             <p className="text-[10px] text-muted-foreground truncate">{g.description || `${g.agents?.length || 0} 个成员`}</p>
           </div>
-          <button className="opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-red-500/10 text-red-500 transition-opacity"
+          <button className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-500/10 text-red-500 transition-opacity"
             onClick={(e) => deleteGroup(g.id, e)} title="删除">
             <Trash2 className="w-3 h-3" />
           </button>
@@ -310,7 +310,7 @@ function GroupMemberPicker({
               {picked && (
                 <select value={picked.role}
                   onChange={(e) => onSetRole(picked.agent_id || picked.name, e.target.value)}
-                  className="px-1 py-0.5 bg-background border border-border rounded-sm text-[10px] focus:outline-none">
+                  className="px-1 py-0.5 bg-background border border-border rounded text-[10px] focus:outline-none">
                   <option value="advisor">顾问</option>
                   <option value="executor">执行</option>
                   <option value="verifier">验证</option>
@@ -343,11 +343,11 @@ function GroupCreateForm() {
   useEffect(() => { useAIGroupsStore.getState().fetchAvailableAgents(); }, []);
 
   return (
-    <div className="mx-2 mb-2 space-y-2 rounded-md bg-muted/50 p-2">
+    <div className="mx-2 mb-2 space-y-2 rounded-lg bg-muted/50 p-2">
       <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="群组名称"
-        className="w-full px-2.5 py-1.5 bg-background border border-border rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-primary/50" />
+        className="w-full px-2.5 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary/50" />
       <input value={newDesc} onChange={e => setNewDesc(e.target.value)} placeholder="描述（可选）"
-        className="w-full px-2.5 py-1.5 bg-background border border-border rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-primary/50" />
+        className="w-full px-2.5 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary/50" />
       <GroupMemberPicker availableAgents={availableAgents} newMembers={newMembers} onToggle={toggleNewMember} onSetRole={setMemberRole} />
       {/* 表单内创建/取消=确认层（保留——表单总要提交）；搜索框下不再有独立创建/取消两钮 */}
       <div className="flex gap-1.5">
@@ -355,14 +355,14 @@ function GroupCreateForm() {
           onClick={() => createGroup()}
           disabled={loading}
           aria-label="创建"
-          className="flex-1 px-2.5 py-1.5 bg-primary text-primary-foreground rounded-md text-xs hover:bg-primary/90 disabled:opacity-50"
+          className="flex-1 px-2.5 py-1.5 bg-primary text-primary-foreground rounded text-xs hover:bg-primary/90 disabled:opacity-50"
         >
           {loading ? '创建中…' : '创建'}
         </button>
         <button
           onClick={() => setShowCreate(false)}
           aria-label="取消"
-          className="px-2.5 py-1.5 bg-muted border border-border rounded-md text-xs hover:bg-accent"
+          className="px-2.5 py-1.5 bg-muted border border-border rounded text-xs hover:bg-accent"
         >
           取消
         </button>

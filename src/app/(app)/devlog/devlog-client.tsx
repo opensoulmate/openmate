@@ -109,7 +109,7 @@ export function DevlogClient() {
               <span className="text-sm font-semibold">开发记录</span>
             </div>
             <div className="flex gap-1 px-2">
-              <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">{logs.length} 条记录</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">{logs.length} 条记录</span>
             </div>
           </div>
         }
@@ -266,7 +266,7 @@ export function DevlogClient() {
                     {log.date && (
                       <div className="flex items-center gap-1">
                         <Calendar size={10} className="text-muted-foreground" />
-                        <span className="text-[9px] px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">{log.date}</span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{log.date}</span>
                       </div>
                     )}
                   </div>

@@ -202,7 +202,7 @@ export function SkirtTabs({
           <div className="shrink-0 flex items-center ml-1" style={{ height: tabHeight }}>
             <button
               onClick={onAddTab}
-              className="p-1 rounded-md hover:bg-muted text-muted-foreground transition-colors touch-manipulation"
+              className="p-1 rounded hover:bg-muted text-muted-foreground transition-colors touch-manipulation"
               title="新建标签页"
             >
               <Plus className="w-3.5 h-3.5" />

@@ -179,10 +179,10 @@ export function DocsClient() {
             </div>
             {/* 统计标签 */}
             <div className="flex gap-1 px-2 flex-wrap">
-              <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
+              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">
                 {totalFiles} 篇文档
               </span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
+              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">
                 {groups.length} 个分组
               </span>
             </div>

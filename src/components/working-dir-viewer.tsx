@@ -28,7 +28,7 @@ export function FileTreeNode({
         <button
           onClick={() => setExpanded(!expanded)}
           className={cn(
-            "flex w-full items-center gap-1.5 rounded-sm px-2 py-1 text-xs transition-colors hover:bg-accent",
+            "flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors hover:bg-accent",
           )}
           style={{ paddingLeft: `${depth * 12 + 8}px` }}
         >
@@ -58,7 +58,7 @@ export function FileTreeNode({
     <button
       onClick={() => onSelect(node.path)}
       className={cn(
-        "flex w-full items-center gap-1.5 rounded-sm px-2 py-1 text-xs transition-colors hover:bg-accent",
+        "flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors hover:bg-accent",
         selected === node.path && "bg-[rgba(124,58,237,0.12)] text-[#7c3aed]",
       )}
       style={{ paddingLeft: `${depth * 12 + 24}px` }}
@@ -134,7 +134,7 @@ export function WorkingDirViewer({ cwd = "~" }: { cwd?: string }) {
           onClick={load}
           aria-label="刷新目录"
           title="刷新目录"
-          className="ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           {loading ? <Loader2 size={11} className="animate-spin" /> : <RefreshCw size={11} />}
         </button>

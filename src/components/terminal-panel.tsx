@@ -99,10 +99,10 @@ export function TerminalPanel({ apiBase, token }: TerminalPanelProps) {
               <span className={`w-2 h-2 rounded-md ${connected ? 'bg-green-500' : 'bg-red-500'}`} />
             </div>
             <div className="flex items-center gap-1">
-              <button onClick={() => setMaximized(!maximized)} className="p-1 rounded-md hover:bg-muted text-muted-foreground">
+              <button onClick={() => setMaximized(!maximized)} className="p-1 rounded hover:bg-muted text-muted-foreground">
                 {maximized ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
               </button>
-              <button onClick={() => setOpen(false)} className="p-1 rounded-md hover:bg-muted text-muted-foreground">
+              <button onClick={() => setOpen(false)} className="p-1 rounded hover:bg-muted text-muted-foreground">
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>

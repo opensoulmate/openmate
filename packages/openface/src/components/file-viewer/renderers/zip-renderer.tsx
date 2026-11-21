@@ -199,7 +199,7 @@ export function ZipArchiveRenderer({ fileUrl, fileBuffer, fileName, onError }: R
               <button onClick={() => {
                 const entry = entries.find(e => e.path === selectedFile);
                 if (entry) handleDownloadEntry(entry.path, entry.name);
-              }} className="px-3 py-1.5 text-xs bg-muted rounded-md hover:bg-muted/80">下载</button>
+              }} className="px-3 py-1.5 text-xs bg-muted rounded hover:bg-muted/80">下载</button>
             </div>
           ) : (
             <div className="flex items-center justify-center h-full text-muted-foreground text-sm">点击左侧文件预览</div>
@@ -220,7 +220,7 @@ function TreeNodeComponent({ node, depth, selectedFile, onFileClick, onDownload 
   return (
     <div>
       <div
-        className={`flex items-center gap-1 px-1 py-0.5 rounded-sm cursor-pointer text-xs group
+        className={`flex items-center gap-1 px-1 py-0.5 rounded cursor-pointer text-xs group
           ${selectedFile === node.path ? 'bg-primary/20 text-primary' : 'text-muted-foreground hover:bg-muted/30'}`}
         style={{ paddingLeft: depth * 12 + 4 }}
         onClick={() => { if (node.isDir) setExpanded(!expanded); else onFileClick(node.path); }}
@@ -233,7 +233,7 @@ function TreeNodeComponent({ node, depth, selectedFile, onFileClick, onDownload 
         {node.size !== undefined && <span className="text-[10px] text-muted-foreground/40 shrink-0">{formatSize(node.size)}</span>}
         {!node.isDir && (
           <button onClick={e => { e.stopPropagation(); onDownload(node.path, node.name); }}
-            className="opacity-0 group-hover:opacity-100 p-0.5 hover:bg-muted/50 rounded-md" title="下载">
+            className="opacity-0 group-hover:opacity-100 p-0.5 hover:bg-muted/50 rounded" title="下载">
             <Download className="w-3 h-3" />
           </button>
         )}

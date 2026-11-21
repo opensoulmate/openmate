@@ -295,7 +295,7 @@ export function TrajectoryClient({ tabSlot }: { tabSlot?: React.ReactNode }) {
           <button
             key={s.id}
             onClick={() => selectSession(s.id)}
-            className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
               selectedSession === s.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
             }`}
           >
@@ -339,7 +339,7 @@ export function TrajectoryClient({ tabSlot }: { tabSlot?: React.ReactNode }) {
         ))}
         <button
           onClick={() => selectSession(selectedSessionObj.id)}
-          className="w-full flex items-center justify-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
+          className="w-full flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
         >
           <GitBranch className="w-3.5 h-3.5" /> {t("trajectory.viewDetail") || "查看轨迹详情"}
         </button>

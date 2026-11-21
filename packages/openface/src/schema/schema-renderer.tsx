@@ -193,7 +193,7 @@ function SchemaComponent({ component, context, handleEvent }: RenderProps): Reac
             step={component.step}
             onChange={e => handleEvent(component.onChange || { action: 'update', target: component.id }, 
               component.type === 'number-input' ? Number(e.target.value) : e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-transparent border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full px-3 py-2 text-sm bg-transparent border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
           {context.errors?.[component.id || ''] && (
             <p className="text-xs text-red-500">{context.errors[component.id || '']}</p>
@@ -211,7 +211,7 @@ function SchemaComponent({ component, context, handleEvent }: RenderProps): Reac
             disabled={disabled}
             rows={component.props?.rows || 4}
             onChange={e => handleEvent(component.onChange || { action: 'update', target: component.id }, e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-transparent border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/30 resize-y"
+            className="w-full px-3 py-2 text-sm bg-transparent border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 resize-y"
           />
         </div>
       );
@@ -224,7 +224,7 @@ function SchemaComponent({ component, context, handleEvent }: RenderProps): Reac
             value={value || ''}
             disabled={disabled}
             onChange={e => handleEvent(component.onChange || { action: 'update', target: component.id }, e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-transparent border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full px-3 py-2 text-sm bg-transparent border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
           >
             {component.options?.map(opt => (
               <option key={opt.value} value={opt.value} disabled={opt.disabled}>{opt.label}</option>
@@ -243,7 +243,7 @@ function SchemaComponent({ component, context, handleEvent }: RenderProps): Reac
           <button
             disabled={disabled}
             onClick={() => handleEvent(component.onChange || { action: 'update', target: component.id }, !value)}
-            className={cn("relative w-10 h-5 rounded-sm transition-colors", value ? "bg-primary" : "bg-muted")}
+            className={cn("relative w-10 h-5 rounded-md transition-colors", value ? "bg-primary" : "bg-muted")}
           >
             <div className={cn("absolute top-0.5 w-4 h-4 rounded-md bg-white transition-transform", value ? "left-5" : "left-0.5")} />
           </button>
@@ -258,7 +258,7 @@ function SchemaComponent({ component, context, handleEvent }: RenderProps): Reac
             checked={!!value}
             disabled={disabled}
             onChange={e => handleEvent(component.onChange || { action: 'update', target: component.id }, e.target.checked)}
-            className="rounded-md border-border"
+            className="rounded border-border"
           />
           <span className="text-sm">{component.label}</span>
         </label>
@@ -276,7 +276,7 @@ function SchemaComponent({ component, context, handleEvent }: RenderProps): Reac
                   key={opt.value}
                   disabled={disabled || opt.disabled}
                   onClick={() => handleEvent(component.onChange || { action: 'update', target: component.id }, opt.value)}
-                  className={cn("px-3 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition-colors",
+                  className={cn("px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors",
                     value === opt.value ? "bg-primary/15 text-primary border border-primary/30" : "border border-border hover:bg-muted/50"
                   )}
                 >
@@ -338,7 +338,7 @@ function SchemaComponent({ component, context, handleEvent }: RenderProps): Reac
 
     case 'badge':
       return (
-        <span className={cn("inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium",
+        <span className={cn("inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium",
           component.variant === 'primary' ? "bg-primary/15 text-primary" :
           component.variant === 'danger' ? "bg-red-500/15 text-red-500" :
           "bg-muted text-muted-foreground"
@@ -385,7 +385,7 @@ function SchemaComponent({ component, context, handleEvent }: RenderProps): Reac
             if (component.onClick) handleEvent(component.onClick, value);
             else if (component.id) handleEvent({ action: 'update', target: component.id }, value);
           }}
-          className={cn("px-4 py-2 rounded-md text-sm font-medium flex items-center gap-2 transition-colors",
+          className={cn("px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors",
             component.variant === 'primary' ? "bg-primary text-primary-foreground hover:bg-primary/90" :
             component.variant === 'danger' ? "bg-red-500 text-white hover:bg-red-600" :
             component.variant === 'ghost' ? "hover:bg-muted/50" :

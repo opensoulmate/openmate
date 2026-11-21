@@ -184,7 +184,7 @@ function FormPanelView({
               </select>
             ) : field.widget === "textarea" ? (
               <textarea
-                className="w-full rounded-sm border border-input bg-transparent px-3 py-1 text-sm text-foreground outline-none focus-visible:border-ring"
+                className="w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm text-foreground outline-none focus-visible:border-ring"
                 placeholder={field.placeholder}
                 value={String(values[field.name] ?? "")}
                 onChange={(e) => setValues((prev) => ({ ...prev, [field.name]: e.target.value }))}
@@ -564,7 +564,7 @@ export function PluginDslView({ pluginId, pageId = "home", onMissing }: PluginDs
             type="button"
             onClick={() => setActiveId(p.id)}
             className={cn(
-              "rounded-sm border px-3 py-1 text-sm",
+              "rounded-md border px-3 py-1 text-sm",
               p.id === (activePage?.id ?? activeId)
                 ? "border-primary text-primary"
                 : "text-muted-foreground"

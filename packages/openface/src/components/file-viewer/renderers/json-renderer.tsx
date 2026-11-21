@@ -112,33 +112,33 @@ ${selectedText}
         onCopy={handleCopy} onSave={onSave ? handleSave : undefined} dirty={dirty}>
         {isJsonl ? (
           <button onClick={() => setViewMode(viewMode === 'table' ? 'source' : 'table')}
-            className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${viewMode === 'table' ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
+            className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${viewMode === 'table' ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
             <Table className="w-3.5 h-3.5" /><span className="hidden sm:inline">表格</span>
           </button>
         ) : (
           <>
             <button onClick={() => setViewMode('tree')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${viewMode === 'tree' ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
+              className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${viewMode === 'tree' ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
               <ChevronDown className="w-3.5 h-3.5" /><span className="hidden sm:inline">树状</span>
             </button>
             <button onClick={() => setViewMode('source')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${viewMode === 'source' ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
+              className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${viewMode === 'source' ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
               <Code className="w-3.5 h-3.5" /><span className="hidden sm:inline">源码</span>
             </button>
           </>
         )}
         <button onClick={() => setEditMode(!editMode)}
-          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${editMode ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
+          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${editMode ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
           {editMode ? <Eye className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
           <span className="hidden sm:inline">{editMode ? '查看' : '编辑'}</span>
         </button>
         {isJsonl && viewMode === 'table' && (
           <div className="flex items-center gap-1 ml-2">
             <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}
-              className="p-0.5 rounded-md hover:bg-muted/30 disabled:opacity-30 text-muted-foreground text-xs">&lt;</button>
+              className="p-0.5 rounded hover:bg-muted/30 disabled:opacity-30 text-muted-foreground text-xs">&lt;</button>
             <span className="text-[10px] text-muted-foreground">{page}/{totalPages}</span>
             <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}
-              className="p-0.5 rounded-md hover:bg-muted/30 disabled:opacity-30 text-muted-foreground text-xs">&gt;</button>
+              className="p-0.5 rounded hover:bg-muted/30 disabled:opacity-30 text-muted-foreground text-xs">&gt;</button>
             <span className="text-[10px] text-muted-foreground/40 ml-1">{jsonlRows.length}行</span>
           </div>
         )}

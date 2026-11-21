@@ -104,11 +104,11 @@ export function CronCalendar({ jobs, selectedDate, onSelectDate }: CalendarProps
     <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
-        <button onClick={prevMonth} className="p-1 rounded-md hover:bg-muted text-muted-foreground">
+        <button onClick={prevMonth} className="p-1 rounded hover:bg-muted text-muted-foreground">
           <ChevronLeft size={16} />
         </button>
         <span className="text-sm font-medium">{monthLabel}</span>
-        <button onClick={nextMonth} className="p-1 rounded-md hover:bg-muted text-muted-foreground">
+        <button onClick={nextMonth} className="p-1 rounded hover:bg-muted text-muted-foreground">
           <ChevronRight size={16} />
         </button>
       </div>

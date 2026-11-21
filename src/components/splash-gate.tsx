@@ -123,7 +123,7 @@ export default function SplashGate() {
           </div>
           <button
             onClick={check}
-            className="px-4 py-1.5 rounded-md text-sm text-white/90 transition-colors hover:bg-white/10"
+            className="px-4 py-1.5 rounded text-sm text-white/90 transition-colors hover:bg-white/10"
             style={{ background: 'rgba(85, 185, 220, .18)' }}
           >
             重试

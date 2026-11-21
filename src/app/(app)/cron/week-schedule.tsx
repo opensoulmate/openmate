@@ -136,14 +136,14 @@ export function WeekSchedule({ jobs, selectedJobId, onSelectJob }: WeekScheduleP
     <div className="flex flex-col h-full">
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-border shrink-0">
-        <button onClick={() => setWeekOffset(w => w - 1)} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground">
+        <button onClick={() => setWeekOffset(w => w - 1)} className="p-1.5 rounded hover:bg-muted text-muted-foreground">
           <ChevronLeft size={16} />
         </button>
         <div className="text-center">
           <span className="text-sm font-medium">{weekLabel}</span>
           {isCurrentWeek && <span className="ml-2 text-[10px] text-primary">本周</span>}
         </div>
-        <button onClick={() => setWeekOffset(w => w + 1)} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground">
+        <button onClick={() => setWeekOffset(w => w + 1)} className="p-1.5 rounded hover:bg-muted text-muted-foreground">
           <ChevronRight size={16} />
         </button>
       </div>
@@ -213,7 +213,7 @@ export function WeekSchedule({ jobs, selectedJobId, onSelectJob }: WeekScheduleP
                               key={`${job.id}-${j}`}
                               onClick={() => onSelectJob(job.job_id || job.id)}
                               className={cn(
-                                'w-full text-left px-1 py-0.5 rounded-sm text-[9px] leading-tight truncate transition-all',
+                                'w-full text-left px-1 py-0.5 rounded text-[9px] leading-tight truncate transition-all',
                                 isActive
                                   ? 'bg-green-500/20 text-green-400 border-l-2 border-green-500'
                                   : 'bg-amber-500/20 text-amber-400 border-l-2 border-amber-500',

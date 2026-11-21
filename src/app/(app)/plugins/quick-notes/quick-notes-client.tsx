@@ -45,7 +45,7 @@ function MarkdownPreview({ content }: { content: string }) {
     .replace(/^# (.+)$/gm, '<h1 class="text-xl font-bold mt-4 mb-2">$1</h1>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/`(.+?)`/g, '<code class="bg-muted px-1 py-0.5 rounded-sm text-xs font-mono">$1</code>')
+    .replace(/`(.+?)`/g, '<code class="bg-muted px-1 py-0.5 rounded text-xs font-mono">$1</code>')
     .replace(/^- (.+)$/gm, '<li class="ml-4 list-disc">$1</li>')
     .replace(/^\d+\. (.+)$/gm, '<li class="ml-4 list-decimal">$1</li>')
     .replace(/^> (.+)$/gm, '<blockquote class="border-l-2 border-primary/30 pl-3 italic text-muted-foreground">$1</blockquote>')
@@ -325,7 +325,7 @@ export function QuickNotesClient() {
           <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
             <div className="flex items-center gap-2">
               {isMobile && (
-                <button onClick={() => { closeEditor(); setShowSidebar(true); }} className="p-1 rounded-md hover:bg-muted">
+                <button onClick={() => { closeEditor(); setShowSidebar(true); }} className="p-1 rounded hover:bg-muted">
                   <PanelLeft size={16} className="text-muted-foreground" />
                 </button>
               )}
@@ -337,7 +337,7 @@ export function QuickNotesClient() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setPreview(!preview)}
-                className={`px-2.5 py-1 rounded-sm text-xs flex items-center gap-1.5 transition-colors ${
+                className={`px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5 transition-colors ${
                   preview ? 'bg-primary text-primary-foreground' : 'border hover:bg-muted'
                 }`}
               >
@@ -348,19 +348,19 @@ export function QuickNotesClient() {
                 <button
                   onClick={() => handlePromote(editingNote.id)}
                   disabled={promoting}
-                  className="px-2.5 py-1 rounded-sm text-xs border border-green-500/30 text-green-500 hover:bg-green-500/5 flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-2.5 py-1 rounded-lg text-xs border border-green-500/30 text-green-500 hover:bg-green-500/5 flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {promoting ? <Loader2 size={12} className="animate-spin" /> : <ArrowUpRight size={12} />}
                   {t('plugins.promoteBtn')}
                 </button>
               )}
               <button onClick={handleSave}
-                className="px-3 py-1 rounded-sm text-xs bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5">
+                className="px-3 py-1 rounded-lg text-xs bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5">
                 <Save size={12} />
                 {t('plugins.saveBtn')}
               </button>
               <button onClick={closeEditor}
-                className="p-1 rounded-md hover:bg-muted transition-colors">
+                className="p-1 rounded-lg hover:bg-muted transition-colors">
                 <X size={14} className="text-muted-foreground" />
               </button>
             </div>
@@ -379,7 +379,7 @@ export function QuickNotesClient() {
             {/* Tags */}
             <div className="flex items-center gap-2 flex-wrap">
               {formTags.map(tag => (
-                <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-primary/10 text-primary text-xs">
+                <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs">
                   <Hash size={10} />
                   {tag}
                   <button onClick={() => removeTag(tag)} className="hover:text-primary/70">
@@ -399,7 +399,7 @@ export function QuickNotesClient() {
               {/* Pin toggle */}
               <button
                 onClick={() => setFormPinned(!formPinned)}
-                className={`ml-auto flex items-center gap-1 px-2 py-0.5 rounded-sm text-xs transition-colors ${
+                className={`ml-auto flex items-center gap-1 px-2 py-0.5 rounded-md text-xs transition-colors ${
                   formPinned ? 'bg-amber-500/10 text-amber-500' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -432,7 +432,7 @@ export function QuickNotesClient() {
         <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground relative">
           {isMobile && (
             <div className="absolute top-2.5 left-3">
-              <button onClick={() => setShowSidebar(true)} className="p-1.5 rounded-md hover:bg-muted">
+              <button onClick={() => setShowSidebar(true)} className="p-1.5 rounded hover:bg-muted">
                 <PanelLeft size={18} className="text-muted-foreground" />
               </button>
             </div>
@@ -440,7 +440,7 @@ export function QuickNotesClient() {
           <StickyNote size={48} className="mb-4 opacity-20" />
           <p className="text-xs lg:text-sm mb-2">{t('plugins.selectOrCreate')}</p>
           <button onClick={openCreate}
-            className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm hover:bg-primary/90 flex items-center gap-2">
+            className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm hover:bg-primary/90 flex items-center gap-2">
             <Plus size={14} />
             {t('plugins.newNoteBtn')}
           </button>
@@ -480,11 +480,11 @@ function NoteListContent({
           </div>
           <div className="flex gap-1.5">
             <button onClick={() => { fetchNotes(); fetchTags(); fetchStats(); }}
-              className="p-1.5 rounded-md hover:bg-muted transition-colors" title="刷新">
+              className="p-1.5 rounded-lg hover:bg-muted transition-colors" title="刷新">
               <RefreshCw size={14} className="text-muted-foreground" />
             </button>
             <button onClick={openCreate}
-              className="p-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+              className="p-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
               <Plus size={14} />
             </button>
           </div>
@@ -505,7 +505,7 @@ function NoteListContent({
         <div className="px-4 py-2 border-b border-border flex flex-wrap gap-1">
           <button
             onClick={() => setFilterTag(null)}
-            className={`px-2 py-0.5 rounded-sm text-[10px] transition-colors ${
+            className={`px-2 py-0.5 rounded-md text-[10px] transition-colors ${
               !filterTag ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -515,7 +515,7 @@ function NoteListContent({
             <button
               key={tag}
               onClick={() => setFilterTag(filterTag === tag ? null : tag)}
-              className={`px-2 py-0.5 rounded-sm text-[10px] transition-colors flex items-center gap-1 ${
+              className={`px-2 py-0.5 rounded-md text-[10px] transition-colors flex items-center gap-1 ${
                 filterTag === tag
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-muted text-muted-foreground hover:text-foreground'
@@ -597,7 +597,7 @@ function NoteCard({
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left p-2.5 rounded-md mb-1 transition-all group ${
+      className={`w-full text-left p-2.5 rounded-lg mb-1 transition-all group ${
         active
           ? 'bg-primary/10 border border-primary/30'
           : 'hover:bg-muted border border-transparent'
@@ -627,7 +627,7 @@ function NoteCard({
         <div className="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
           <button
             onClick={e => { e.stopPropagation(); onTogglePin(); }}
-            className="p-1 rounded-md hover:bg-background transition-colors"
+            className="p-1 rounded hover:bg-background transition-colors"
             title={note.pinned ? t('plugins.unpinLabel') : t('plugins.pinLabel')}
           >
             <Pin size={10} className={note.pinned ? 'text-amber-500' : 'text-muted-foreground'} />
@@ -635,7 +635,7 @@ function NoteCard({
           {confirmDelete ? (
             <button
               onClick={e => { e.stopPropagation(); onDelete(); }}
-              className="p-1 rounded-md hover:bg-red-500/10 transition-colors"
+              className="p-1 rounded hover:bg-red-500/10 transition-colors"
               title={t('plugins.confirmDelete')}
             >
               <Check size={10} className="text-red-500" />
@@ -643,7 +643,7 @@ function NoteCard({
           ) : (
             <button
               onClick={e => { e.stopPropagation(); setConfirmDelete(true); setTimeout(() => setConfirmDelete(false), 2000); }}
-              className="p-1 rounded-md hover:bg-red-500/10 transition-colors"
+              className="p-1 rounded hover:bg-red-500/10 transition-colors"
               title={t('plugins.deleteLabel')}
             >
               <Trash2 size={10} className="text-muted-foreground" />

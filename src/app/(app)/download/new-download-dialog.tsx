@@ -105,7 +105,7 @@ export function NewDownloadDialog({
           <h3 className="text-sm lg:text-base font-medium">{t('download.newDownload', '新建下载')}</h3>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground"
+            className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground"
           >
             <X className="w-4 h-4" />
           </button>
@@ -118,7 +118,7 @@ export function NewDownloadDialog({
               <label className="text-xs lg:text-sm font-medium">
                 {t('download.linksLabel', '下载链接（每行一个，可批量）')}
               </label>
-              <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-primary/10 text-primary">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
                 {t('download.urlCount', '{{n}} 个 URL · {{m}} 个有效', { n: lines.length, m: validCount })}
               </span>
             </div>
@@ -128,7 +128,7 @@ export function NewDownloadDialog({
               rows={4}
               autoFocus
               placeholder={t('download.urlPlaceholderMulti', 'https://example.com/file.zip\nmagnet:?xt=urn:btih:...\nthunder://...')}
-              className="w-full px-3 py-2 rounded-md bg-muted text-xs lg:text-sm outline-none border border-border focus:border-primary resize-y"
+              className="w-full px-3 py-2 rounded-lg bg-muted text-xs lg:text-sm outline-none border border-border focus:border-primary resize-y"
             />
             <div className="flex items-center gap-3 mt-1.5 text-[10px] text-muted-foreground">
               <span className="flex items-center gap-1"><Link className="w-3 h-3" /> HTTP/FTP</span>
@@ -157,7 +157,7 @@ export function NewDownloadDialog({
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="flex items-center gap-2 px-3 py-2 rounded-md border border-dashed border-border text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-border text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <FileUp className="w-4 h-4" />
               {torrent ? torrent.name : t('download.chooseTorrent', '选择 .torrent 文件（自动解析为磁力链）')}
@@ -169,7 +169,7 @@ export function NewDownloadDialog({
                 <button
                   type="button"
                   onClick={() => setTorrent(null)}
-                  className="p-0.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
+                  className="p-0.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground shrink-0"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -203,14 +203,14 @@ export function NewDownloadDialog({
         <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-border">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-md border text-xs lg:text-sm text-muted-foreground hover:bg-muted"
+            className="px-4 py-2 rounded-lg border text-xs lg:text-sm text-muted-foreground hover:bg-muted"
           >
             {t('common.cancel', '取消')}
           </button>
           <button
             onClick={submit}
             disabled={adding || (validCount === 0 && !torrent)}
-            className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1.5"
+            className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1.5"
           >
             {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
             {t('download.startDownload', '开始下载')}

@@ -86,7 +86,7 @@ export function TopBar({ eventCount = 0 }: TopBarProps) {
           >
             <Search size={14} />
             <span className="hidden lg:inline truncate">{t("nav.search", "搜索")}</span>
-            <kbd className="hidden lg:inline pointer-events-none select-none rounded-sm border border-border bg-muted px-1 text-[9px] font-mono text-muted-foreground">⌘K</kbd>
+            <kbd className="hidden lg:inline pointer-events-none select-none rounded border border-border bg-muted px-1 text-[9px] font-mono text-muted-foreground">⌘K</kbd>
           </button>
         </>
       }

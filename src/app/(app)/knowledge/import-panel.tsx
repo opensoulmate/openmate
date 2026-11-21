@@ -83,7 +83,7 @@ function StepRow({ step }: { step: PipelineStep }) {
   const StatusIcon = tone.icon;
   return (
     <div className="flex items-center gap-2">
-      <div className={cn("flex items-center justify-center w-6 h-6 rounded-sm", tone.bg)}>
+      <div className={cn("flex items-center justify-center w-6 h-6 rounded-md", tone.bg)}>
         <Icon size={12} className={tone.color} />
       </div>
       <span className="text-[11px] font-medium">
@@ -117,11 +117,11 @@ function UploadCard({ entry }: { entry: UploadEntry }) {
         <Icon size={14} className={cn(tone.color, entry.status === "running" && "animate-spin")} />
         <span className="text-xs font-medium truncate flex-1">{entry.name}</span>
         {entry.pipelineType && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-indigo-500/10 text-indigo-500">
+          <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-500">
             {entry.pipelineType}
           </span>
         )}
-        <span className={cn("text-[10px] px-1.5 py-0.5 rounded-sm", tone.color, tone.bg)}>
+        <span className={cn("text-[10px] px-1.5 py-0.5 rounded-md", tone.color, tone.bg)}>
           {entry.status === "running"
             ? t("knowledge.import.processing", "加工中…")
             : entry.status === "done"
@@ -335,7 +335,7 @@ export function KnowledgeImportPanel({ onImported }: { onImported?: () => void }
                     {h.filename || h.pipeline_id}
                   </span>
                   {h.pipeline_type && (
-                    <span className="text-[9px] px-1.5 py-0.5 rounded-sm bg-indigo-500/10 text-indigo-500">
+                    <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-500">
                       {h.pipeline_type}
                     </span>
                   )}

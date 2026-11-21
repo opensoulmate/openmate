@@ -466,7 +466,7 @@ export function EpubRenderer({
       <div className={`flex flex-col h-full min-h-0 bg-background ${className ?? ''}`}>
         {/* 工具栏 */}
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-orange-500/20 text-orange-400">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-500/20 text-orange-400">
             EPUB
           </span>
           <div className="flex-1" />
@@ -498,7 +498,7 @@ export function EpubRenderer({
     return (
       <div className={`flex flex-col h-full min-h-0 bg-background ${className ?? ''}`}>
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-orange-500/20 text-orange-400">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-500/20 text-orange-400">
             EPUB
           </span>
           <div className="flex-1" />
@@ -522,7 +522,7 @@ export function EpubRenderer({
       {/* ---- 工具栏 ---- */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
         {/* 格式徽章 */}
-        <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-orange-500/20 text-orange-400">
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-500/20 text-orange-400">
           EPUB
         </span>
 
@@ -530,7 +530,7 @@ export function EpubRenderer({
         <div className="w-px h-4 bg-border/30 mx-0.5" />
         <button
           onClick={() => setShowToc((v) => !v)}
-          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${
+          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
             showToc
               ? 'bg-primary/20 text-primary'
               : 'hover:bg-muted/30 text-muted-foreground'
@@ -546,7 +546,7 @@ export function EpubRenderer({
         <button
           onClick={handlePrevChapter}
           disabled={currentChapter <= 0}
-          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           title="上一章"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
@@ -554,7 +554,7 @@ export function EpubRenderer({
         <select
           value={currentChapter}
           onChange={(e) => setCurrentChapter(Number(e.target.value))}
-          className="text-[11px] bg-transparent border border-border/30 rounded-sm px-1 py-0.5 text-muted-foreground cursor-pointer max-w-[180px] truncate"
+          className="text-[11px] bg-transparent border border-border/30 rounded px-1 py-0.5 text-muted-foreground cursor-pointer max-w-[180px] truncate"
           title="选择章节"
         >
           {epubData.chapters.map((ch, idx) => (
@@ -566,7 +566,7 @@ export function EpubRenderer({
         <button
           onClick={handleNextChapter}
           disabled={currentChapter >= epubData.chapters.length - 1}
-          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           title="下一章"
         >
           <ChevronRight className="w-3.5 h-3.5" />
@@ -583,7 +583,7 @@ export function EpubRenderer({
         <div className="w-px h-4 bg-border/30 mx-0.5" />
         <button
           onClick={handleZoomOut}
-          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
           title="缩小"
         >
           <ZoomOut className="w-3.5 h-3.5" />
@@ -593,21 +593,21 @@ export function EpubRenderer({
         </span>
         <button
           onClick={handleZoomIn}
-          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
           title="放大"
         >
           <ZoomIn className="w-3.5 h-3.5" />
         </button>
         <button
           onClick={handleReset}
-          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
           title="重置"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
         <button
           onClick={toggleFullscreen}
-          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
           title={isFullscreen ? '退出全屏' : '全屏'}
         >
           {isFullscreen ? (
@@ -643,7 +643,7 @@ export function EpubRenderer({
                   <button
                     key={ch.id}
                     onClick={() => setCurrentChapter(idx)}
-                    className={`w-full text-left px-2 py-1.5 rounded-md text-xs transition-colors truncate ${
+                    className={`w-full text-left px-2 py-1.5 rounded text-xs transition-colors truncate ${
                       idx === currentChapter
                         ? 'bg-primary/20 text-primary font-medium'
                         : 'text-muted-foreground hover:bg-muted/30 hover:text-foreground'

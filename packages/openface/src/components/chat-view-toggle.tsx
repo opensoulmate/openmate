@@ -124,7 +124,7 @@ export function ChatViewToggle({ value, onChange, tabs, className }: ChatViewTog
                 </span>
                 {tab.count !== undefined && tab.count > 0 && (
                   <span className={cn(
-                    'shrink-0 text-[10px] px-1.5 py-0 rounded-sm font-medium min-w-[18px] text-center',
+                    'shrink-0 text-[10px] px-1.5 py-0 rounded-md font-medium min-w-[18px] text-center',
                     isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
                   )}>
                     {tab.count}

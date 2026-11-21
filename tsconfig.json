@@ -42,7 +42,17 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next-lane3011/types/**/*.ts",
+    ".next-lane3011/dev/types/**/*.ts",
+    ".next-3014/types/**/*.ts",
+    ".next-3014/dev/types/**/*.ts",
+    ".next-3012/types/**/*.ts",
+    ".next-3012/dev/types/**/*.ts",
+    ".next-lane3013/types/**/*.ts",
+    ".next-lane3013/dev/types/**/*.ts",
+    ".next-styleunify/types/**/*.ts",
+    ".next-styleunify/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

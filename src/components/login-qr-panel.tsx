@@ -97,7 +97,7 @@ export function LoginQrPanel() {
 
   return (
     <div className="flex flex-col items-center">
-      <div className="relative w-48 h-48 rounded-md border bg-white p-2 flex items-center justify-center">
+      <div className="relative w-48 h-48 rounded-lg border bg-white p-2 flex items-center justify-center">
         {confirmUrl && state !== 'loading' && state !== 'expired' ? (
           <QRCodeSVG value={confirmUrl} size={176} level="M" />
         ) : (
@@ -107,7 +107,7 @@ export function LoginQrPanel() {
           <button
             type="button"
             onClick={generate}
-            className="absolute inset-0 rounded-md bg-background/95 flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="absolute inset-0 rounded-lg bg-background/95 flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <RefreshCw className="w-6 h-6" />
             <span>{state === 'expired' ? t('login.qrExpired', '二维码已过期 点击刷新') : t('login.qrError', '二维码加载失败 点击重试')}</span>

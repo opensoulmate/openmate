@@ -137,7 +137,7 @@ export function SearchClient() {
             <button
               key={r.id}
               onClick={() => setSelectedResult(r)}
-              className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
+              className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
                 selectedResult?.id === r.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
               }`}
             >
@@ -167,7 +167,7 @@ export function SearchClient() {
     >
       <div className="space-y-3 p-3">
         <div className="flex items-center gap-2">
-          <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${getSourceStyle(selectedResult.source || selectedResult.type || "default")}`}>
+          <span className={`text-[10px] px-1.5 py-0.5 rounded-md border ${getSourceStyle(selectedResult.source || selectedResult.type || "default")}`}>
             {selectedResult.source || selectedResult.type || "default"}
           </span>
           {(selectedResult.score ?? selectedResult.relevance) != null && (
@@ -224,7 +224,7 @@ export function SearchClient() {
             {query && (
               <button
                 onClick={() => { setQuery(""); setResults([]); setSearched(false) }}
-                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground transition-colors"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -252,7 +252,7 @@ export function SearchClient() {
                 type="checkbox"
                 checked={useUnified}
                 onChange={(e) => setUseUnified(e.target.checked)}
-                className="rounded-md border-border"
+                className="rounded border-border"
               />
               <Globe className="w-3.5 h-3.5" />
               {t("search.unified") || "Unified search"}
@@ -321,7 +321,7 @@ export function SearchClient() {
                     <div className="flex items-center gap-2 mb-1">
                       <h4 className="font-semibold text-xs lg:text-sm">{result.title || result.id}</h4>
                       <span className={cn(
-                        "px-1.5 py-0.5 rounded-sm text-[10px] font-medium border",
+                        "px-1.5 py-0.5 rounded text-[10px] font-medium border",
                         getSourceStyle(source)
                       )}>
                         {source}

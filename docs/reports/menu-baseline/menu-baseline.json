@@ -4,7 +4,8 @@
     "base_url": "http://localhost:3333",
     "role": "user",
     "language": "zh",
-    "build_id": "tUnzW9vTPcvt19_nmdacf"
+    "build_id": "tUnzW9vTPcvt19_nmdacf",
+    "menu_merge_note": "2026-11-21 对话/群组二页合一：/ai-groups 一级入口撤下（bottombar 34→33、audit53 52→51），群组并入「对话」左栏三切换列（好友|AI|群组），/ai-groups 路由重定向 /chat?view=groups 防死链"
   },
   "desktop": {
     "topbar": [
@@ -198,21 +199,6 @@
         "kbd": false,
         "rect": {
           "x": 0,
-          "y": 2.875,
-          "w": 48,
-          "h": 41.25
-        },
-        "visible": true,
-        "menu": true
-      },
-      {
-        "key": "bot:/ai-groups",
-        "href": "/ai-groups",
-        "label": "AI群",
-        "tag": "",
-        "kbd": false,
-        "rect": {
-          "x": 50,
           "y": 2.875,
           "w": 48,
           "h": 41.25
@@ -1334,21 +1320,6 @@
         "menu": true
       },
       {
-        "key": "bot:/ai-groups",
-        "href": "/ai-groups",
-        "label": "AI群",
-        "tag": "",
-        "kbd": false,
-        "rect": {
-          "x": 50,
-          "y": 2.875,
-          "w": 48,
-          "h": 41.25
-        },
-        "visible": true,
-        "menu": true
-      },
-      {
         "key": "bot:/knowledge",
         "href": "/knowledge",
         "label": "知识库",
@@ -1908,15 +1879,6 @@
             "key": "bot:/chat",
             "rect": {
               "x": 0,
-              "y": 2.875,
-              "w": 48,
-              "h": 41.25
-            }
-          },
-          {
-            "key": "bot:/ai-groups",
-            "rect": {
-              "x": 50,
               "y": 2.875,
               "w": 48,
               "h": 41.25
@@ -2522,15 +2484,6 @@
             }
           },
           {
-            "key": "bot:/ai-groups",
-            "rect": {
-              "x": 50,
-              "y": 2.875,
-              "w": 48,
-              "h": 41.25
-            }
-          },
-          {
             "key": "bot:/knowledge",
             "rect": {
               "x": 100,
@@ -3018,11 +2971,6 @@
       {
         "href": "/chat",
         "label": "会话",
-        "home": "bottombar"
-      },
-      {
-        "href": "/ai-groups",
-        "label": "AI 群组",
         "home": "bottombar"
       },
       {

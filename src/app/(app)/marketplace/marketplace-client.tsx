@@ -248,7 +248,7 @@ export function MarketplaceClient() {
             <button
               key={s.id}
               onClick={() => setSelectedSource(s)}
-              className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
+              className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
                 selectedSource?.id === s.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
               }`}
             >
@@ -326,7 +326,7 @@ export function MarketplaceClient() {
             <button
               onClick={handleSyncAll}
               disabled={syncing.has(`all-${activeTab}`)}
-              className="flex items-center gap-1.5 lg:gap-2 rounded-md bg-primary px-2.5 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 shrink-0 touch-manipulation"
+              className="flex items-center gap-1.5 lg:gap-2 rounded-lg bg-primary px-2.5 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 shrink-0 touch-manipulation"
             >
               {syncing.has(`all-${activeTab}`) ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -430,7 +430,7 @@ function TabButton({ active, onClick, icon: Icon, label, count }: { active: bool
     >
       <Icon className="h-4 w-4" />
       {label}
-      <span className={cn("ml-1 rounded-sm px-1.5 py-0.5 text-[10px]", active ? "bg-primary/20" : "bg-muted")}>{count}</span>
+      <span className={cn("ml-1 rounded-md px-1.5 py-0.5 text-[10px]", active ? "bg-primary/20" : "bg-muted")}>{count}</span>
     </button>
   );
 }

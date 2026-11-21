@@ -10,20 +10,20 @@
 
 | Agent | 基础对话 | 多轮上下文 | 流式回复 | 工具调用 | 文件操作 | 技能加载 | 中断恢复 | 并发会话 | 错误降级（杀后端） |
 |---|---|---|---|---|---|---|---|---|---|
-| SoulMate | ✅ "42" | ✅ 暗号回出 | ❌ 单块返回（1 chunk，非流式） | ✅ 落盘+内容符 | ✅ 读出 nonce | ✅ 收据命中 6 技能 | ⚠ 见 §二-3 | ✅ canary 不串 | ⚠ 见 §二-4 |
-| Hermes | ✅ | ✅ | ✅ 4+ chunks | ✅ tool_call 事件+落盘 | ✅ | ✅ skill_view 原文复述 | ⚠ 不支持 cancel，可恢复 | ✅ | ⚠ WS 收口需重连 |
-| MiMo | ✅ | ✅ | ✅ | ✅ | ✅ | N/A 无技能系统 | ⚠ cancel 无效，可恢复 | ✅ | ⚠ WS 收口需重连 |
-| OpenCode | ✅ | ✅ | ✅ 5 chunks | ✅ | ✅ | ❌ 注入 SKILL.md 未加载 | ⚠ cancel 无效，可恢复 | ✅ | ❌ 杀后无响应（超时） |
-| Ollama(qwen2.5:0.5b) | ✅ 20 chunks | ❌ 适配器无历史 | ✅ 59 chunks 真流式 | ❌ 适配器无工具面 | ❌ | N/A | ⚠ cancel 无效，可恢复 | ❌ 高负载超时（未复测定罪） | 见 §二-4 |
-| Aider | ✅ | ❌ 一次性 CLI 无上下文 | ❌ 单块 | ❌ 只在自己 workdir 改文件 | ❌ | N/A | ❌ 超时 | ❌ A 轮 canary 丢失（疑输出解析噪声） | 见 §二-4 |
+| SoulMate | ✅ "42" | ✅ 暗号回出 | ❌ 单块返回（1 chunk，非流式） | ✅ 落盘+内容符 | ✅ 读出 nonce | ✅ 收据命中 6 技能 | ⚠ cancel=-32601，可恢复 | ✅ canary 不串 | ❌ 杀后静默挂死 240s（复测确认） |
+| Hermes | ✅ | ✅ | ✅ 4+ chunks | ✅ tool_call 事件+落盘 | ✅ | ✅ skill_view 原文复述 | ⚠ cancel 无效（跑满 230 字），可恢复 | ✅ | ⚠ WS 收口 1000 需重连 |
+| MiMo | ✅ | ✅ | ✅ | ✅ | ✅ | N/A 无技能系统 | ⚠ cancel 无效（222 字），可恢复 | ✅ | ⚠ WS 收口 1000 需重连 |
+| OpenCode | ✅ | ✅ | ✅ 5 chunks | ✅ | ✅ | ❌ 注入 SKILL.md 未加载（复测确认） | ⚠ cancel 无效（212 字），可恢复 | ✅ | ❌ 杀后静默挂死（复测确认） |
+| Ollama(qwen2.5:0.5b) | ✅ 20 chunks | ❌ 适配器无历史 | ✅ 59 chunks 真流式 | ❌ 适配器无工具面 | ❌ | N/A | ⚠ cancel 无效（465 字），可恢复 | ✅ 复测过（初测超时系负载误伤） | ❌ 杀后静默挂死 |
+| Aider | ✅ | ❌ 一次性 CLI 无上下文 | ❌ 单块 | ❌ | ❌ | N/A | ❌ 超时 | ❌ A 轮 canary 两次复现丢失（无串答但内容探针未过） | ❌ 杀后静默挂死 |
 | Qwen Code | ✅（首token 108s） | ❌ 一次性 CLI 无上下文 | ❌ 单块/超时 | ❌ | ❌ | N/A | ❌ 会话终断 | ✅ | ⚠ 子进程已退出无法杀 |
-| Open Interpreter | ❌→✅修复后见 §三-1 | ❌ 一次性 | ❌ | ⚠ auto_run 可执行代码 | ⚠ | N/A | ❌ | ❌ | ❌ |
-| OpenClaw | ✅ | ❌ 超时（首token 26-192s 慢） | ❌ 单块 | ✅ | ❌ 超时 | ✅ nonce 技能被加载 | ⚠ cancel 无效，可恢复 | ✅ | ❌ 杀后空应答（假成功嫌疑） |
-| Claude Code | ✅ | ✅ | ✅ | ✅ **需审批**（§二-1） | ✅ **需审批** | ❌ 注入 ~/.claude/skills 未加载 | 见 §二-2 | ✅ | 见 §二-2 |
-| Codex CLI | ✅ | ✅ | ✅ | ✅ **需审批**（§二-1） | ✅ **需审批** | N/A | 见 §二-2 | ✅ | 见 §二-2 |
-| Copilot CLI | （跑批中补录） | ❌ 一次性 | ❌ 单块 | （补录） | （补录） | N/A | （补录） | （补录） | （补录） |
+| Open Interpreter | ✅ 修复后过（§三-1） | ❌ 一次性 | ❌ 单块 | ❌ 代码执行但探针未落盘 | ❌ | N/A | （补录） | （补录） | （补录） |
+| OpenClaw | ✅ | ❌ 第2轮 context overflow（复测实证） | ❌ 单块 | ✅ | （补录） | ✅ nonce 技能被加载 | ⚠ cancel 无效（247 字），可恢复 | ✅ | ❌ 杀后空应答/无响应（假成功嫌疑，复测 5.1s 无应答） |
+| Claude Code | ✅ | ✅ | ✅ | ✅ **需审批**（§二-1） | ✅ **需审批** | ❌ 注入 ~/.claude/skills 未加载 | ⚠ cancel=-32601（310 字跑满），可恢复 | ✅ | ❌ 杀后静默挂死（零星事件不收口） |
+| Codex CLI | ✅ | ✅ | ✅ | ✅ **需审批**（§二-1） | ✅ **需审批** | N/A | ⚠ cancel=-32601（205 字跑满），可恢复 | ✅ | ❌ 杀后静默挂死 |
+| Copilot CLI | ✅ | ✅* 经会话历史工具检索暗号（工具化记忆，非上下文） | ❌ 单块 | ❌ 落盘探针未过（有工具但未写到指定路径） | ❌ | N/A | ⚠ cancel 无效（跑满1606字），可恢复 | ✅ | ❌ 杀后静默挂死 240s |
 | Pi | ✅（首块为启动横幅，真答案第 2 块） | ✅ | ✅ 7 chunks | ✅ | ✅ | ✅ nonce 技能被加载 | ⚠ cancel=-32601 明确不支持，可恢复 | ✅ | （补录） |
-| DeepSeek(R1:1.5b) | （复测中补录） | ❌ 适配器无历史（同 Ollama） | （补录） | ❌ 适配器无工具面 | ❌ | N/A | （补录） | （补录） | （补录） |
+| DeepSeek(R1:1.5b) | ✅ 119 chunks | ❌ 适配器无历史（同 Ollama，复测确认） | ✅ 45 chunks 真流式 | ❌ 适配器无工具面 | ❌ | N/A | ⚠ cancel 无效（435 字跑满），可恢复 | ✅ | ❌ 杀后静默挂死 |
 
 > "补录" = 高负载窗口内超时/被批内串行阻塞误伤的格子，正在低负载窗口复测后回填；复测结果与初测不一致时以复测为准并注明。
 > **每 agent 独立性核验（铁律⑤）**：并发双会话 canary（APPLEC/BANANAC）互查 14/14 无一例 A 答案冒充 B（Aider/Qwen 的 2 例缺失为一次性 CLI 输出解析噪声，见 §四待办）；群组通道 source 归属校验（V6）无冒名兜底。
@@ -39,12 +39,12 @@
 ### 2. 杀后端（错误降级）实测三类表现
 - **Hermes / MiMo**：杀子进程 → ws_acp 走到收口分支，WS `1000 "session ended"` 关闭——**连接级降级**（非挂死非假成功，但客户端必须重连重连）。respawn 代码路径（ws_acp.py:696 重启+session/load 重放）对 pty 路由/本场景未生效，需专项排查。
 - **OpenClaw**：杀子进程 → **1.6s 内返回空应答（无内容无错误）**——疑似假成功（最危险形态），respawn 进程有出现但应答为空，判定 ❌。
-- **SoulMate / Ollama 等**：杀后 prompt 长时间无应答至超时（初测在高负载窗口；soulmate 复测见补录）。
+- **SoulMate / ClaudeCode / Codex / Copilot / Ollama**：杀后 prompt **静默挂死**（240s 无应答无错误；soulmate/claude-code/codex 复测确认，claude-code/codex 还有零星 update 事件但永不收口）。复测（低负载）已排除"纯负载误伤"。
 - **Qwen**：杀后端测试时其适配器子进程已因前序 WS 收口退出（找不到可杀对象）——一次性 CLI 的会话生命周期本身就短。
 - 共性缺口：**kill 后无一条链路能在原 WS 内自愈续答**；ws_acp 的 respawn+session/load 重放设计与实测表现不符（至少 pty 路由），列为中优先级缺陷。
 
 ### 3. 中断（session/cancel）全线不支持，但会话可恢复
-- pi 明确 `-32601 "Method not found": session/cancel`（留证）；hermes/mimo/opencode/openclaw/ollama 无视 cancel 完整跑完 200 字作文（221/222/212/247/465 字）；soulmate 首块极慢（23-56s）cancel 窗口难触发。
+- `session/cancel` 应答实测：pi / codex / claude-code / soulmate 均明确 `-32601 "Method not found": session/cancel`（请求-应答留证）；hermes/mimo/opencode/openclaw/ollama 无视 cancel 完整跑完 200 字作文（221/222/212/247/465 字）。**全线无硬中断**。
 - 恢复能力：**所有被测 agent 中断后下一轮均正常应答**（"恢复可用"回出）。
 - UI 面无"停止生成"按钮（产品语义=插话 steering，非硬中断）——如需硬中断需补 `session/cancel` 转发/处理。
 

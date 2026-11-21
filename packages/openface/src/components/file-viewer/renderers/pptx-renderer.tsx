@@ -66,12 +66,12 @@ export function PptxRenderer({ fileUrl, fileBuffer, fileName, onError }: Rendere
       <RendererToolbar fileName={fileName} fileUrl={fileUrl} category="PPT">
         <div className="flex items-center gap-1">
           <button onClick={() => goToSlide(currentSlide - 1)} disabled={currentSlide <= 1}
-            className="p-1 rounded-md hover:bg-muted/30 disabled:opacity-30 text-muted-foreground">
+            className="p-1 rounded hover:bg-muted/30 disabled:opacity-30 text-muted-foreground">
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
           <span className="text-xs text-muted-foreground">{currentSlide}/{totalSlides}</span>
           <button onClick={() => goToSlide(currentSlide + 1)} disabled={currentSlide >= totalSlides}
-            className="p-1 rounded-md hover:bg-muted/30 disabled:opacity-30 text-muted-foreground">
+            className="p-1 rounded hover:bg-muted/30 disabled:opacity-30 text-muted-foreground">
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -83,7 +83,7 @@ export function PptxRenderer({ fileUrl, fileBuffer, fileName, onError }: Rendere
           <div className="w-20 shrink-0 border-r border-border/30 overflow-y-auto bg-[var(--color-secondary)] p-2 flex flex-col gap-1">
             {Array.from({ length: totalSlides }, (_, i) => (
               <button key={i} onClick={() => goToSlide(i + 1)}
-                className={`text-xs text-center py-1.5 rounded-md transition-colors ${currentSlide === i + 1 ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
+                className={`text-xs text-center py-1.5 rounded transition-colors ${currentSlide === i + 1 ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
                 {i + 1}
               </button>
             ))}

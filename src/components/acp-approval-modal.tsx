@@ -199,7 +199,7 @@ export function AcpApprovalModal({ request, onApprove, onReject, onClose }: AcpA
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="输入审批备注..."
                   rows={2}
-                  className="w-full text-sm bg-muted/50 border border-border rounded-md px-3 py-2 outline-none focus:border-primary/50 resize-none transition-colors"
+                  className="w-full text-sm bg-muted/50 border border-border rounded-lg px-3 py-2 outline-none focus:border-primary/50 resize-none transition-colors"
                 />
               </div>
             </>
@@ -212,7 +212,7 @@ export function AcpApprovalModal({ request, onApprove, onReject, onClose }: AcpA
             <button
               onClick={handleReject}
               disabled={submitting}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-md text-sm font-medium border border-border bg-card hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 disabled:opacity-50 transition-all"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border border-border bg-card hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 disabled:opacity-50 transition-all"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -224,7 +224,7 @@ export function AcpApprovalModal({ request, onApprove, onReject, onClose }: AcpA
             <button
               onClick={handleApprove}
               disabled={submitting}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-all"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-all"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

@@ -170,7 +170,7 @@ export function AgentBindingCard() {
           {bindings.length > 0 && (
             <div className="space-y-1">
               {bindings.map(b => (
-                <div key={b.user_id} className="flex items-center justify-between rounded-sm bg-muted/40 px-2 py-1 text-xs">
+                <div key={b.user_id} className="flex items-center justify-between rounded bg-muted/40 px-2 py-1 text-xs">
                   <span>{b.username || b.user_id} → <span className="text-primary">{b.agent_id}</span>{b.profile_name ? <span className="text-muted-foreground"> · {b.profile_name}</span> : null}</span>
                   <button onClick={() => adminUnbind(b.user_id)} disabled={busy === b.user_id} className="text-destructive hover:underline-none">
                     <Trash2 className="h-3 w-3" />

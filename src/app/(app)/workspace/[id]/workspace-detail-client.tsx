@@ -228,7 +228,7 @@ function TerminalPanel({
         />
         <button
           onClick={handleSubmit}
-          className="flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground"
+          className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:text-foreground"
         >
           <Send size={10} />
         </button>

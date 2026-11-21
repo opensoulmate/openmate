@@ -111,7 +111,7 @@ export function CsvRenderer({ fileUrl, fileBuffer, fileName, onSave, onSendToAge
         onCopy={handleCopy} onSave={onSave ? handleSave : undefined} dirty={dirty} onSendToAgent={onSendToAgent ? handleSendToAI : undefined}>
         {/* Edit toggle */}
         <button onClick={() => setEditMode(!editMode)}
-          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${editMode ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
+          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${editMode ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
           {editMode ? <Eye className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
           <span className="hidden sm:inline">{editMode ? '查看' : '编辑'}</span>
         </button>
@@ -119,7 +119,7 @@ export function CsvRenderer({ fileUrl, fileBuffer, fileName, onSave, onSendToAge
         {/* Delimiter */}
         {!isTsv && (
           <select value={delimiter} onChange={e => setDelimiter(e.target.value)}
-            className="px-1 py-0.5 text-xs bg-transparent border border-border/30 rounded-sm text-muted-foreground outline-none">
+            className="px-1 py-0.5 text-xs bg-transparent border border-border/30 rounded text-muted-foreground outline-none">
             <option value=",">逗号</option>
             <option value=";">分号</option>
             <option value={"\t"}>Tab</option>
@@ -130,7 +130,7 @@ export function CsvRenderer({ fileUrl, fileBuffer, fileName, onSave, onSendToAge
         {/* Encoding */}
         <div className="relative">
           <button onClick={() => setShowEncodingMenu(!showEncodingMenu)}
-            className="px-1.5 py-0.5 text-[10px] rounded-sm border border-border/30 text-muted-foreground hover:bg-muted/30">
+            className="px-1.5 py-0.5 text-[10px] rounded border border-border/30 text-muted-foreground hover:bg-muted/30">
             {encoding}
           </button>
           {showEncodingMenu && (
@@ -148,12 +148,12 @@ export function CsvRenderer({ fileUrl, fileBuffer, fileName, onSave, onSendToAge
         {/* Page nav */}
         <div className="flex items-center gap-1 ml-2">
           <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}
-            className="p-0.5 rounded-md hover:bg-muted/30 disabled:opacity-30 text-muted-foreground">
+            className="p-0.5 rounded hover:bg-muted/30 disabled:opacity-30 text-muted-foreground">
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
           <span className="text-[10px] text-muted-foreground">{page}/{totalPages}</span>
           <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}
-            className="p-0.5 rounded-md hover:bg-muted/30 disabled:opacity-30 text-muted-foreground">
+            className="p-0.5 rounded hover:bg-muted/30 disabled:opacity-30 text-muted-foreground">
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>

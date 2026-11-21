@@ -224,7 +224,7 @@ export function TimelineClient() {
           <button
             key={ev.event_id}
             onClick={() => setSelectedEvent(ev)}
-            className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
               selectedEvent?.event_id === ev.event_id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
             }`}
           >
@@ -292,7 +292,7 @@ export function TimelineClient() {
               onClick={handleSync}
               disabled={syncing}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-border hover:bg-accent transition-colors",
+                "flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-border hover:bg-accent transition-colors",
                 syncing && "opacity-50"
               )}
             >
@@ -301,14 +301,14 @@ export function TimelineClient() {
             </button>
             <button
               onClick={() => loadAll()}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-border hover:bg-accent transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-border hover:bg-accent transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               {t("timeline.refreshAction")}
             </button>
             <button
               onClick={() => handleClearOld(30)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-destructive/30 text-destructive hover:bg-destructive/10 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               {t("timeline.cleanOldEvents")}
@@ -325,7 +325,7 @@ export function TimelineClient() {
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={cn(
-              "px-3 py-1.5 text-xs rounded-md transition-colors",
+              "px-3 py-1.5 text-xs rounded-lg transition-colors",
               activeTab === tab
                 ? "bg-primary/10 text-primary font-medium"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -355,7 +355,7 @@ export function TimelineClient() {
             <button
               onClick={() => setShowFilters(!showFilters)}
               className={cn(
-                "flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-md border border-border hover:bg-accent",
+                "flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg border border-border hover:bg-accent",
                 showFilters && "bg-accent"
               )}
             >
@@ -371,7 +371,7 @@ export function TimelineClient() {
               <select
                 value={filterOrgan}
                 onChange={e => { setFilterOrgan(e.target.value); }}
-                className="text-xs rounded-md border border-border bg-background px-2 py-1.5 outline-none"
+                className="text-xs rounded-lg border border-border bg-background px-2 py-1.5 outline-none"
               >
                 <option value="">{t("timeline.allOrgans")}</option>
                 {organs.map(o => (
@@ -381,7 +381,7 @@ export function TimelineClient() {
               <select
                 value={filterType}
                 onChange={e => { setFilterType(e.target.value); }}
-                className="text-xs rounded-md border border-border bg-background px-2 py-1.5 outline-none"
+                className="text-xs rounded-lg border border-border bg-background px-2 py-1.5 outline-none"
               >
                 <option value="">{t("timeline.allTypes")}</option>
                 {types.map(t => (
@@ -469,7 +469,7 @@ function EventsList({
       {Object.entries(grouped).map(([date, evts]) => (
         <div key={date}>
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-sm">{date}</span>
+            <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-md">{date}</span>
             <span className="text-xs text-muted-foreground">{t("timeline.eventsCount", { count: evts.length })}</span>
           </div>
           <div className="relative pl-6 border-l-2 border-border space-y-1">
@@ -499,14 +499,14 @@ function EventsList({
                       <span className="text-base">{ev.emoji || "📌"}</span>
                       <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color }} />
                       <span className="text-xs font-medium text-foreground flex-1 truncate">{ev.summary}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-sm" style={{ backgroundColor: color + "20", color }}>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-md" style={{ backgroundColor: color + "20", color }}>
                         {ev.event_type}
                       </span>
                       <span className="text-[10px] text-muted-foreground">{ev.organ}</span>
                       <span className="text-[10px] text-muted-foreground">{ev.time_ago}</span>
                       <button
                         onClick={e => { e.stopPropagation(); onDelete(ev.event_id); }}
-                        className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-0.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
+                        className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-0.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -634,7 +634,7 @@ function OrgansPanel({ organs, onSelectOrgan }: { organs: OrganInfo[]; onSelectO
         <button
           key={o.organ}
           onClick={() => onSelectOrgan(o.organ)}
-          className="flex items-center gap-2 lg:gap-3 rounded-md border border-border p-3 hover:border-primary/30 hover:bg-primary/5 transition-colors text-left"
+          className="flex items-center gap-2 lg:gap-3 rounded-lg border border-border p-3 hover:border-primary/30 hover:bg-primary/5 transition-colors text-left"
         >
           <span className="text-2xl">{o.emoji || "🔧"}</span>
           <div className="flex-1 min-w-0">

@@ -316,20 +316,20 @@ function TaskDetailBody({ task }: { task: GanttTask | null }) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-2">
-        <span className={`text-[10px] px-1.5 py-0.5 rounded-sm ${task.strand === "strand_a" ? "bg-blue-500/15 text-blue-400" : "bg-purple-500/15 text-purple-400"}`}>
+        <span className={`text-[10px] px-1.5 py-0.5 rounded ${task.strand === "strand_a" ? "bg-blue-500/15 text-blue-400" : "bg-purple-500/15 text-purple-400"}`}>
           {task.strand === "strand_a" ? "螺旋A" : "螺旋B"} · #{task.cycle}
         </span>
         <span className="text-[10px] flex items-center gap-1" style={{ color: statusColor }}>● {statusLabel}</span>
       </div>
       <p className="text-xs text-foreground mb-2 leading-relaxed">{task.summary || `进化周期 #${task.cycle}`}</p>
       <div className="flex flex-wrap gap-1.5 mb-3">
-        <span className="text-[10px] text-muted-foreground border border-border rounded-sm px-2 py-0.5">{formatTime(task.startTime)}</span>
-        <span className="text-[10px] text-muted-foreground border border-border rounded-sm px-2 py-0.5">{formatDuration(ms)}</span>
-        <span className="text-[10px] text-muted-foreground border border-border rounded-sm px-2 py-0.5">{task.steps.length} 步骤</span>
+        <span className="text-[10px] text-muted-foreground border border-border rounded-md px-2 py-0.5">{formatTime(task.startTime)}</span>
+        <span className="text-[10px] text-muted-foreground border border-border rounded-md px-2 py-0.5">{formatDuration(ms)}</span>
+        <span className="text-[10px] text-muted-foreground border border-border rounded-md px-2 py-0.5">{task.steps.length} 步骤</span>
       </div>
       <div className="flex flex-wrap gap-1 mb-3">
         {stages.map(s => (
-          <span key={s} className="text-[10px] px-1.5 py-0.5 rounded-sm" style={{ color: STAGE_COLORS[s] || "#93a0b4", background: `${STAGE_COLORS[s] || "#6b7280"}1a` }}>
+          <span key={s} className="text-[10px] px-1.5 py-0.5 rounded-md" style={{ color: STAGE_COLORS[s] || "#93a0b4", background: `${STAGE_COLORS[s] || "#6b7280"}1a` }}>
             {STAGE_LABELS[s] || s}
           </span>
         ))}
@@ -337,7 +337,7 @@ function TaskDetailBody({ task }: { task: GanttTask | null }) {
       <ol className="space-y-1">
         {task.steps.map((s, i) => (
           <li key={i} className="flex gap-2 text-[11px] text-muted-foreground leading-relaxed">
-            <span className="w-4 h-4 rounded-sm flex items-center justify-center shrink-0 text-[9px] font-bold mt-0.5" style={{ background: `${STAGE_COLORS[s.stage] || "#6b7280"}1a`, color: STAGE_COLORS[s.stage] || "#6b7280" }}>{i + 1}</span>
+            <span className="w-4 h-4 rounded-md flex items-center justify-center shrink-0 text-[9px] font-bold mt-0.5" style={{ background: `${STAGE_COLORS[s.stage] || "#6b7280"}1a`, color: STAGE_COLORS[s.stage] || "#6b7280" }}>{i + 1}</span>
             <div className="min-w-0">
               <span style={{ color: STAGE_COLORS[s.stage] || "#93a0b4" }} className="font-semibold mr-1">{STAGE_LABELS[s.stage] || s.stage}</span>
               <span className="break-words">{s.msg.length > 120 ? s.msg.slice(0, 120) + "…" : s.msg}</span>
@@ -426,9 +426,9 @@ function EvolutionConfig() {
               <div className="text-[10px] text-muted-foreground truncate">{item.desc}{config[item.key] != null && ` · 当前: ${item.fmt(config[item.key])}`}</div>
             </div>
             <input type="number" min={item.min} step={item.step} value={inputs[item.key] || ""} onChange={e => setInputs(p => ({ ...p, [item.key]: e.target.value }))}
-              className="w-20 rounded-sm border border-border bg-background px-2 py-1 text-xs" />
+              className="w-20 rounded-lg border border-border bg-background px-2 py-1 text-xs" />
             <button onClick={() => save(item)} disabled={saving === item.key}
-              className="rounded-sm bg-primary px-2.5 py-1 text-[10px] text-primary-foreground hover:opacity-80 disabled:opacity-50 shrink-0">
+              className="rounded-lg bg-primary px-2.5 py-1 text-[10px] text-primary-foreground hover:opacity-80 disabled:opacity-50 shrink-0">
               {saving === item.key ? "…" : "保存"}
             </button>
             {msg[item.key] && <span className="text-[10px] shrink-0">{msg[item.key]}</span>}
@@ -451,7 +451,7 @@ function StrandCard({ strand, label, color }: { strand: StrandStatus; label: str
       <div className="flex items-center gap-2 mb-3">
         <Dna size={16} style={{ color }} />
         <span className="text-xs font-semibold">{label}</span>
-        <span className={`text-[9px] px-1.5 py-0.5 rounded-sm ${isPrimary ? "bg-blue-500/15 text-blue-400" : isSolo ? "bg-yellow-500/15 text-yellow-400" : "bg-purple-500/15 text-purple-400"}`}>{strand.role}</span>
+        <span className={`text-[9px] px-1.5 py-0.5 rounded-md ${isPrimary ? "bg-blue-500/15 text-blue-400" : isSolo ? "bg-yellow-500/15 text-yellow-400" : "bg-purple-500/15 text-purple-400"}`}>{strand.role}</span>
         <span className={`ml-auto w-2 h-2 rounded-md ${strand.running ? "bg-green-500" : "bg-muted-foreground/30"}`} />
       </div>
       <div className="text-[10px] text-muted-foreground mb-3 flex items-center gap-1">
@@ -492,11 +492,11 @@ function GoalItem({ goal, onUpdate, onDelete }: { goal: EvolutionGoal; onUpdate:
   const save = () => { onUpdate(goal.goal_id, { title: form.title, description: form.description, priority: form.priority, progress: form.progress }); setEditing(false); };
   return (
     <div className="px-3 py-1.5">
-      <button onClick={() => setExpanded(!expanded)} className="w-full text-left hover:bg-muted/50 rounded-md px-1.5 py-1.5 transition-colors">
+      <button onClick={() => setExpanded(!expanded)} className="w-full text-left hover:bg-muted/50 rounded-lg px-1.5 py-1.5 transition-colors">
         <div className="flex items-center gap-1.5 min-w-0">
           <Icon size={12} className="text-primary shrink-0" />
           <span className="text-xs font-medium truncate flex-1">{goal.title}</span>
-          <span className="text-[9px] px-1 py-0.5 rounded-sm shrink-0" style={{ color: PRIORITY_COLORS[goal.priority] || "#6b7280", background: `${PRIORITY_COLORS[goal.priority] || "#6b7280"}1a` }}>{goal.priority}</span>
+          <span className="text-[9px] px-1 py-0.5 rounded shrink-0" style={{ color: PRIORITY_COLORS[goal.priority] || "#6b7280", background: `${PRIORITY_COLORS[goal.priority] || "#6b7280"}1a` }}>{goal.priority}</span>
           {expanded ? <ChevronDown size={10} className="text-muted-foreground shrink-0" /> : <ChevronRight size={10} className="text-muted-foreground shrink-0" />}
         </div>
         <div className="h-1 rounded-md bg-muted overflow-hidden mt-1">
@@ -507,17 +507,17 @@ function GoalItem({ goal, onUpdate, onDelete }: { goal: EvolutionGoal; onUpdate:
         <div className="mt-1 ml-5 space-y-1.5 text-[10px]">
           {editing ? (
             <>
-              <input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" placeholder="标题" />
-              <input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} className="w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" placeholder="描述" />
+              <input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="w-full rounded border border-border bg-background px-1.5 py-0.5 text-[11px]" placeholder="标题" />
+              <input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} className="w-full rounded border border-border bg-background px-1.5 py-0.5 text-[11px]" placeholder="描述" />
               <div className="flex items-center gap-1.5">
-                <select value={form.priority} onChange={e => setForm(p => ({ ...p, priority: e.target.value }))} className="w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors">
+                <select value={form.priority} onChange={e => setForm(p => ({ ...p, priority: e.target.value }))} className="rounded border border-border bg-background px-1 py-0.5 text-[11px]">
                   <option value="high">高</option><option value="medium">中</option><option value="low">低</option>
                 </select>
-                <input type="number" min={0} max={1} step={0.1} value={form.progress} onChange={e => setForm(p => ({ ...p, progress: parseFloat(e.target.value) || 0 }))} className="w-14 px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
+                <input type="number" min={0} max={1} step={0.1} value={form.progress} onChange={e => setForm(p => ({ ...p, progress: parseFloat(e.target.value) || 0 }))} className="w-14 rounded border border-border bg-background px-1 py-0.5 text-[11px]" />
               </div>
               <div className="flex gap-1">
-                <button onClick={save} className="rounded-sm bg-primary px-2 py-0.5 text-[10px] text-primary-foreground">保存</button>
-                <button onClick={() => setEditing(false)} className="rounded-sm bg-muted px-2 py-0.5 text-[10px]">取消</button>
+                <button onClick={save} className="rounded bg-primary px-2 py-0.5 text-[10px] text-primary-foreground">保存</button>
+                <button onClick={() => setEditing(false)} className="rounded bg-muted px-2 py-0.5 text-[10px]">取消</button>
               </div>
             </>
           ) : (
@@ -525,8 +525,8 @@ function GoalItem({ goal, onUpdate, onDelete }: { goal: EvolutionGoal; onUpdate:
               <div className="text-muted-foreground">{goal.description || "无描述"}</div>
               <div className="text-muted-foreground">进度: {Math.round(goal.progress * 100)}%</div>
               <div className="flex gap-1">
-                <button onClick={() => setEditing(true)} className="rounded-sm bg-muted px-2 py-0.5 text-[10px] hover:bg-accent">编辑</button>
-                <button onClick={() => { if (confirm("删除此目标?")) onDelete(goal.goal_id); }} className="rounded-sm bg-red-500/10 text-red-400 px-2 py-0.5 text-[10px] hover:bg-red-500/20">删除</button>
+                <button onClick={() => setEditing(true)} className="rounded bg-muted px-2 py-0.5 text-[10px] hover:bg-accent">编辑</button>
+                <button onClick={() => { if (confirm("删除此目标?")) onDelete(goal.goal_id); }} className="rounded bg-red-500/10 text-red-400 px-2 py-0.5 text-[10px] hover:bg-red-500/20">删除</button>
               </div>
             </>
           )}
@@ -613,7 +613,7 @@ function EvolutionCycleFeed({ logEntries, logEndRef, autoScroll, setAutoScroll }
               <button onClick={() => toggleCycle(key)} className="w-full text-left px-3 py-2 hover:bg-muted/30 transition-colors">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium">{stageIcons[cycleStatus] || "•"} {strandLabel} #{cycle.cycle}</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-sm" style={{ color: statusColor, background: `${statusColor}1a` }}>{cycleStatus}</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ color: statusColor, background: `${statusColor}1a` }}>{cycleStatus}</span>
                   <span className="text-[10px] text-muted-foreground flex-1">{startTime}{endTime && endTime !== startTime ? ` → ${endTime}` : ""}</span>
                   <span className="text-[10px] text-muted-foreground">{cycle.entries.length} 步</span>
                   {isExpanded ? <ChevronDown size={12} className="text-muted-foreground" /> : <ChevronRight size={12} className="text-muted-foreground" />}

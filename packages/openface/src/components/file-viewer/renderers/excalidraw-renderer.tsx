@@ -598,7 +598,7 @@ export function ExcalidrawRenderer({
     return (
       <div className={`flex flex-col h-full min-h-0 bg-background ${className ?? ''}`}>
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-pink-500/20 text-pink-400">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-pink-500/20 text-pink-400">
             EXCALIDRAW
           </span>
           <div className="flex-1" />
@@ -629,7 +629,7 @@ export function ExcalidrawRenderer({
     return (
       <div className={`flex flex-col h-full min-h-0 bg-background ${className ?? ''}`}>
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-pink-500/20 text-pink-400">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-pink-500/20 text-pink-400">
             EXCALIDRAW
           </span>
           <div className="flex-1" />
@@ -661,7 +661,7 @@ export function ExcalidrawRenderer({
       {/* ---- 工具栏 ---- */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
         {/* 格式徽章 */}
-        <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-pink-500/20 text-pink-400">
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-pink-500/20 text-pink-400">
           EXCALIDRAW
         </span>
 
@@ -678,7 +678,7 @@ export function ExcalidrawRenderer({
         <div className="w-px h-4 bg-border/30 mx-0.5" />
         <button
           onClick={handleZoomOut}
-          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
           title="缩小"
         >
           <ZoomOut className="w-3.5 h-3.5" />
@@ -688,21 +688,21 @@ export function ExcalidrawRenderer({
         </span>
         <button
           onClick={handleZoomIn}
-          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
           title="放大"
         >
           <ZoomIn className="w-3.5 h-3.5" />
         </button>
         <button
           onClick={handleReset}
-          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
           title="重置"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
         <button
           onClick={toggleFullscreen}
-          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
           title={isFullscreen ? '退出全屏' : '全屏'}
         >
           {isFullscreen ? (

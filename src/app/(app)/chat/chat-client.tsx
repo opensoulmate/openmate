@@ -1340,7 +1340,7 @@ function ToolCallItem({ tc }: { tc: ToolCallInfo }) {
           {tc.args && (
             <div className="mb-1">
               <span className="text-[10px] text-[var(--color-tool-status-running)] uppercase tracking-wide">参数</span>
-              <pre className="mt-0.5 text-[11px] text-[var(--color-thinking-text)] bg-[var(--color-thinking-bg)] rounded-sm p-1.5 overflow-x-auto whitespace-pre-wrap break-all max-h-32 overflow-y-auto">
+              <pre className="mt-0.5 text-[11px] text-[var(--color-thinking-text)] bg-[var(--color-thinking-bg)] rounded p-1.5 overflow-x-auto whitespace-pre-wrap break-all max-h-32 overflow-y-auto">
                 {tc.args}
               </pre>
             </div>
@@ -1348,7 +1348,7 @@ function ToolCallItem({ tc }: { tc: ToolCallInfo }) {
           {tc.content && (
             <div>
               <span className="text-[10px] text-[var(--color-tool-status-running)] uppercase tracking-wide">结果</span>
-              <pre className="mt-0.5 text-[11px] text-[var(--color-thinking-text)] bg-[var(--color-thinking-bg)] rounded-sm p-1.5 overflow-x-auto whitespace-pre-wrap break-all max-h-48 overflow-y-auto">
+              <pre className="mt-0.5 text-[11px] text-[var(--color-thinking-text)] bg-[var(--color-thinking-bg)] rounded p-1.5 overflow-x-auto whitespace-pre-wrap break-all max-h-48 overflow-y-auto">
                 {tc.content}
               </pre>
             </div>
@@ -2323,11 +2323,11 @@ export function ChatClient() {
                 </span>
               )}
             </div>
-            {(selectedAgent || storeAgentName) && <span className="text-[10px] lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded-sm bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">{selectedAgent?.name || storeAgentName}</span>}
+            {(selectedAgent || storeAgentName) && <span className="text-[10px] lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">{selectedAgent?.name || storeAgentName}</span>}
             {/* 检查点开关（右列面板家族成员：与任务看板/群组管理/工作区同簇互斥） */}
             <button
               onClick={(e) => { e.stopPropagation(); const next = !showCheckpoints; setShowCheckpoints(next); if (next) { if (isMobile && sidebarOpen) toggleSidebar(); } }}
-              className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-md hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${showCheckpoints ? 'text-primary' : 'text-muted-foreground'}`}
+              className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${showCheckpoints ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="切换检查点"
               title="检查点">
               <Bookmark className="w-4 h-4" />
@@ -2391,7 +2391,7 @@ export function ChatClient() {
                   { icon: '🔍', label: t('chat.quickKnowledgeSearch'), desc: t('chat.quickKnowledgeSearchDesc') },
                 ].map(item => (
                   <button key={item.label} onClick={() => setSmartPromptTask(item.desc)}
-                    className="flex flex-col items-center gap-1.5 lg:gap-2 p-3 lg:p-4 rounded-md border bg-card hover:bg-muted/80 hover:border-primary/30 active:bg-muted transition-all group touch-manipulation">
+                    className="flex flex-col items-center gap-1.5 lg:gap-2 p-3 lg:p-4 rounded-xl border bg-card hover:bg-muted/80 hover:border-primary/30 active:bg-muted transition-all group touch-manipulation">
                     <span className="text-xl lg:text-2xl">{item.icon}</span>
                     <span className="text-xs lg:text-sm font-medium">{item.label}</span>
                   </button>
@@ -2507,7 +2507,7 @@ export function ChatClient() {
                             store.setPendingFilePreview({ url: dataUrl, name: p.name || 'File Preview', mimeType: p.mime_type });
                             store.setRightPanelOpen(true);
                           }
-                        }} className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-primary hover:bg-primary/10 transition-colors">
+                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-primary hover:bg-primary/10 transition-colors">
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                           预览
                         </button>
@@ -2519,14 +2519,14 @@ export function ChatClient() {
                           const blob = new Blob([bytes], { type: p.mime_type || 'application/octet-stream' });
                           const url = URL.createObjectURL(blob);
                           const a = document.createElement('a'); a.href = url; a.download = p.name || 'file'; a.click(); URL.revokeObjectURL(url);
-                        }} className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
+                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                           下载
                         </button>}
                         <button onClick={(e) => {
                           e.stopPropagation();
                           if (p.data) { navigator.clipboard.writeText(atob(p.data!)); }
-                        }} className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
+                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
                           <Copy className="w-3 h-3" />
                           复制
                         </button>
@@ -2589,7 +2589,7 @@ export function ChatClient() {
           {attachments.length > 0 && (
             <div className="flex gap-2 mb-2 flex-wrap">
               {attachments.map((a, i) => (
-                <div key={i} className="flex items-center gap-1 px-2 py-1 bg-muted rounded-sm text-xs">
+                <div key={i} className="flex items-center gap-1 px-2 py-1 bg-muted rounded text-xs">
                   {a.type === 'image' ? <ImageIcon className="w-3 h-3" /> : a.type === 'audio' ? <Music className="w-3 h-3" /> : <FileText className="w-3 h-3" />}
                   <span className="truncate max-w-20">{a.name}</span>
                   <button onClick={() => setAttachments(prev => prev.filter((_, j) => j !== i))}><X className="w-3 h-3" /></button>
@@ -2731,10 +2731,10 @@ export function ChatClient() {
         className="max-w-xs"
         footer={
           <>
-            <button onClick={() => setDeleteConfirm(null)} className="px-4 py-2 rounded-md text-sm bg-muted hover:bg-muted/80 text-foreground transition-colors">
+            <button onClick={() => setDeleteConfirm(null)} className="px-4 py-2 rounded-lg text-sm bg-muted hover:bg-muted/80 text-foreground transition-colors">
               {t("chat.cancelDelete", "取消")}
             </button>
-            <button onClick={() => { if (deleteConfirm) { deleteSession(deleteConfirm.id); setDeleteConfirm(null); } }} className="px-4 py-2 rounded-md text-sm bg-red-600 hover:bg-red-700 text-white font-medium transition-colors">
+            <button onClick={() => { if (deleteConfirm) { deleteSession(deleteConfirm.id); setDeleteConfirm(null); } }} className="px-4 py-2 rounded-lg text-sm bg-red-600 hover:bg-red-700 text-white font-medium transition-colors">
               {t("chat.confirmDelete", "确认删除")}
             </button>
           </>

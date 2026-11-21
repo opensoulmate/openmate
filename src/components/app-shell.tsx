@@ -980,13 +980,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="mt-4 flex justify-end gap-2">
               <button
                 onClick={() => (window as any).openmateDesktop?.updateAction?.('install')}
-                className="rounded-md px-3.5 py-1.5 text-sm text-muted-foreground hover:bg-muted/60 transition-colors"
+                className="rounded-lg px-3.5 py-1.5 text-sm text-muted-foreground hover:bg-muted/60 transition-colors"
               >
                 立即更新
               </button>
               <button
                 onClick={() => setUpdateInfo(null)}
-                className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity"
+                className="rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity"
               >
                 稍后（推荐）
               </button>

@@ -497,7 +497,7 @@ export function SmartPrompt({
             onClick={() => {
               if (fields.task.trim().length >= 5) autoGenerate(fields.task);
             }}
-            className="p-1.5 rounded-md bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 transition-colors"
+            className="p-1.5 rounded bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 transition-colors"
             title="重新生成扩展字段"
             disabled={generating}
           >
@@ -508,7 +508,7 @@ export function SmartPrompt({
         {expanded && (
           <button
             onClick={() => setExpanded(false)}
-            className="p-1.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+            className="p-1.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
             title="折叠字段"
           >
             <ChevronUp className="w-4 h-4" />
@@ -551,7 +551,7 @@ export function SmartPrompt({
           <button
             onClick={controls.mode.onToggle}
             title={controls.mode.value === 'plan' ? '切换到执行模式' : '切换到计划模式'}
-            className={`flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors ${
               controls.mode.value === 'plan' ? 'text-blue-400 hover:bg-blue-500/10' : 'text-green-400 hover:bg-green-500/10'
             }`}
           >
@@ -562,7 +562,7 @@ export function SmartPrompt({
         {controls?.thinking && (
           <button
             onClick={controls.thinking.onToggle}
-            className={`p-1.5 rounded-md transition-colors ${controls.thinking.show ? 'bg-muted/50 text-[var(--color-thinking-border)] hover:bg-muted/70' : 'text-muted-foreground/40 hover:bg-muted/30 hover:text-muted-foreground'}`}
+            className={`p-1.5 rounded transition-colors ${controls.thinking.show ? 'bg-muted/50 text-[var(--color-thinking-border)] hover:bg-muted/70' : 'text-muted-foreground/40 hover:bg-muted/30 hover:text-muted-foreground'}`}
             title={controls.thinking.show ? '隐藏思考过程' : '显示思考过程'}
           >
             <Brain className="w-4 h-4" />

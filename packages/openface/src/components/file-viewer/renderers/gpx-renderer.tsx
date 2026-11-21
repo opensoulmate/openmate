@@ -336,16 +336,16 @@ export function GpxRenderer({
             </span>
           ) : null}
           <div className="w-px h-4 bg-border" />
-          <button onClick={zoomIn} className="p-1.5 hover:bg-accent rounded-md" title="放大">
+          <button onClick={zoomIn} className="p-1.5 hover:bg-accent rounded" title="放大">
             <ZoomIn className="w-4 h-4" />
           </button>
-          <button onClick={zoomOut} className="p-1.5 hover:bg-accent rounded-md" title="缩小">
+          <button onClick={zoomOut} className="p-1.5 hover:bg-accent rounded" title="缩小">
             <ZoomOut className="w-4 h-4" />
           </button>
-          <button onClick={toggleDarkMode} className="p-1.5 hover:bg-accent rounded-md" title="切换底图">
+          <button onClick={toggleDarkMode} className="p-1.5 hover:bg-accent rounded" title="切换底图">
             <Layers className="w-4 h-4" />
           </button>
-          <button onClick={toggleFullscreen} className="p-1.5 hover:bg-accent rounded-md" title="全屏">
+          <button onClick={toggleFullscreen} className="p-1.5 hover:bg-accent rounded" title="全屏">
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
         </div>

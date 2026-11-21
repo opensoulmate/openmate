@@ -468,7 +468,7 @@ export function SettingsClient() {
             key={s.id}
             onClick={() => setActive(s.id)}
             className={cn(
-              "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-xs transition-colors group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:gap-0",
+              "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:gap-0",
               active === s.id
                 ? "bg-primary/12 text-primary font-medium"
                 : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
@@ -902,7 +902,7 @@ export function SettingsClient() {
           const Icon = s.icon;
           return (
             <button key={s.id} onClick={() => { setActive(s.id); setShowSidebar(false); }}
-              className={cn("flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-xs transition-colors", active === s.id ? "bg-primary/12 text-primary font-medium" : "text-muted-foreground hover:bg-accent/50 hover:text-foreground")}>
+              className={cn("flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors", active === s.id ? "bg-primary/12 text-primary font-medium" : "text-muted-foreground hover:bg-accent/50 hover:text-foreground")}>
               <Icon size={15} />{s.label}
             </button>
           );
@@ -1145,7 +1145,7 @@ export function SettingsClient() {
                                                           });
                                                           setActiveApiVariant(v.id);
                                                         }}
-                            className={`flex-1 px-2 py-1.5 rounded-md border text-[11px] transition-colors ${
+                            className={`flex-1 px-2 py-1.5 rounded-lg border text-[11px] transition-colors ${
                               activeApiVariant === v.id
                                 ? "border-primary bg-primary/5 text-primary font-medium"
                                 : "border-border text-muted-foreground hover:bg-muted"
@@ -1177,7 +1177,7 @@ export function SettingsClient() {
                         {settings.llmProvider !== "custom" && modelOptions.length > 0 && (
                           <button
                             onClick={() => update("model", modelOptions[0].value)}
-                            className="px-2 py-1.5 rounded-md border border-border text-[10px] text-muted-foreground hover:bg-muted shrink-0"
+                            className="px-2 py-1.5 rounded-lg border border-border text-[10px] text-muted-foreground hover:bg-muted shrink-0"
                           >
                             {t("settings.backToList") || "列表"}
                           </button>
@@ -1206,7 +1206,7 @@ export function SettingsClient() {
 
                   <button
                     onClick={handleTestConnection}
-                    className="w-full px-3 py-2 rounded-md border border-border text-xs hover:bg-muted flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full px-3 py-2 rounded-lg border border-border text-xs hover:bg-muted flex items-center justify-center gap-1.5 transition-colors"
                   >
                     {testStatus === "testing" ? (
                       <RefreshCw size={12} className="animate-spin" />
@@ -1242,7 +1242,7 @@ export function SettingsClient() {
                         localStorage.setItem("openmate-custom-providers", JSON.stringify(next));
                         setCustomProviderName("");
                       }}
-                      className="w-full px-3 py-2 rounded-md border border-dashed border-primary/40 text-xs text-primary hover:bg-primary/5 flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full px-3 py-2 rounded-lg border border-dashed border-primary/40 text-xs text-primary hover:bg-primary/5 flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Plus size={12} />
                       {t("settings.addCustomModel") || "添加自定义模型"}
@@ -1253,7 +1253,7 @@ export function SettingsClient() {
                     <div className="space-y-1.5">
                       <p className="text-[10px] text-muted-foreground">{t("settings.savedCustomModels") || "已保存的自定义模型"}</p>
                       {customProviders.map(cp => (
-                        <div key={cp.id} className="flex items-center justify-between p-2 rounded-md border border-border bg-muted/20">
+                        <div key={cp.id} className="flex items-center justify-between p-2 rounded-lg border border-border bg-muted/20">
                           <div className="min-w-0 flex-1">
                             <div className="text-xs font-medium truncate">{cp.name}</div>
                             <div className="text-[10px] text-muted-foreground truncate">{cp.model} @ {cp.url}</div>
@@ -1267,7 +1267,7 @@ export function SettingsClient() {
                                 update("apiKey", cp.apiKey);
                                 setCustomProviderName(cp.name);
                               }}
-                              className="p-1 rounded-md hover:bg-muted text-muted-foreground"
+                              className="p-1 rounded hover:bg-muted text-muted-foreground"
                               title={t("settings.useThisModel") || "使用此模型"}
                             >
                               <CheckCircle2 size={12} />
@@ -1278,7 +1278,7 @@ export function SettingsClient() {
                                 setCustomProviders(next);
                                 localStorage.setItem("openmate-custom-providers", JSON.stringify(next));
                               }}
-                              className="p-1 rounded-md hover:bg-red-500/10 text-red-500/60"
+                              className="p-1 rounded hover:bg-red-500/10 text-red-500/60"
                               title={t("settings.deleteCustomModel") || "删除"}
                             >
                               <Trash2 size={12} />
@@ -1331,7 +1331,7 @@ export function SettingsClient() {
                     {routerModels.map((model) => (
                       <span
                         key={model}
-                        className="inline-flex items-center rounded-sm bg-primary/10 px-2 py-0.5 text-[10px] font-mono text-primary"
+                        className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-mono text-primary"
                       >
                         {model}
                       </span>
@@ -1468,10 +1468,10 @@ export function SettingsClient() {
                             <p className="font-medium">{rule.name}</p>
                             <p className="text-muted-foreground mb-1">{rule.description}</p>
                             <div className="flex gap-2">
-                              <span className="text-[10px] px-1.5 py-0.5 bg-blue-500/10 text-blue-500 rounded-sm">
+                              <span className="text-[10px] px-1.5 py-0.5 bg-blue-500/10 text-blue-500 rounded">
                                 本地: {rule.localModel}
                               </span>
-                              <span className="text-[10px] px-1.5 py-0.5 bg-purple-500/10 text-purple-500 rounded-sm">
+                              <span className="text-[10px] px-1.5 py-0.5 bg-purple-500/10 text-purple-500 rounded">
                                 在线: {rule.onlineModel}
                               </span>
                             </div>
@@ -1569,10 +1569,10 @@ export function SettingsClient() {
 
               <SettingCard title={t("settings.dataManagement")} description={t("settings.dataManagementDesc")}>
                 <div className="flex gap-2">
-                  <button onClick={handleExportData} className="px-3 py-2 rounded-md border border-border text-xs hover:bg-muted flex items-center gap-1.5"><Download size={12} />{t("settings.exportData")}</button>
-                  <button onClick={handleImportData} className="px-3 py-2 rounded-md border border-border text-xs hover:bg-muted flex items-center gap-1.5"><Upload size={12} />{t("settings.importData")}</button>
+                  <button onClick={handleExportData} className="px-3 py-2 rounded-lg border border-border text-xs hover:bg-muted flex items-center gap-1.5"><Download size={12} />{t("settings.exportData")}</button>
+                  <button onClick={handleImportData} className="px-3 py-2 rounded-lg border border-border text-xs hover:bg-muted flex items-center gap-1.5"><Upload size={12} />{t("settings.importData")}</button>
                   <input ref={fileInputRef} type="file" accept=".json" onChange={handleImportFile} className="hidden" />
-                  <button onClick={handleClearCache} className="px-3 py-2 rounded-md border border-red-500/30 text-xs text-red-500 hover:bg-red-500/5 flex items-center gap-1.5"><Trash2 size={12} />{t("settings.clearCache")}</button>
+                  <button onClick={handleClearCache} className="px-3 py-2 rounded-lg border border-red-500/30 text-xs text-red-500 hover:bg-red-500/5 flex items-center gap-1.5"><Trash2 size={12} />{t("settings.clearCache")}</button>
                 </div>
               </SettingCard>
             </>
@@ -1616,7 +1616,7 @@ export function SettingsClient() {
               </SettingCard>
 
               <SettingCard title={t("settings.logout")} description={t("settings.logoutDesc")}>
-                <button onClick={handleLogout} className="px-4 py-2 rounded-md border border-red-500/30 text-xs lg:text-sm text-red-500 hover:bg-red-500/5 flex items-center gap-2">
+                <button onClick={handleLogout} className="px-4 py-2 rounded-lg border border-red-500/30 text-xs lg:text-sm text-red-500 hover:bg-red-500/5 flex items-center gap-2">
                   <LogOut size={14} />{t("settings.logout")}
                 </button>
               </SettingCard>
@@ -1644,7 +1644,7 @@ export function SettingsClient() {
               <SettingCard title={t("settings.ecosystem")}>
                 <div className="grid grid-cols-2 gap-1.5 text-xs">
                   {["OpenSoul", "OpenMate", "OpenSoma", "OpenCortex", "OpenNerve", "OpenVein", "OpenSense", "OpenWill", "OpenVital", "OpenGland", "OpenImmune", "OpenMarrow", "OpenGene", "OpenEcho", "OpenMirror", "OpenLink", "OpenHippo", "OpenReflex", "OpenHeredity", "OpenNest", "OpenPulse", "OpenLimb", "OpenVoice", "OpenVision", "OpenMind"].map(name => (
-                    <div key={name} className="flex items-center gap-1.5 p-1.5 rounded-md bg-muted/50">
+                    <div key={name} className="flex items-center gap-1.5 p-1.5 rounded bg-muted/50">
                       <span className="inline-block h-1.5 w-1.5 rounded-md bg-emerald-500" />
                       <span>{name}</span>
                     </div>
@@ -1667,7 +1667,7 @@ export function SettingsClient() {
 
           {/* Save button */}
           <div className="sticky bottom-0 pt-4 pb-6 bg-background">
-            <button onClick={handleSave} className={cn("w-full px-4 py-2.5 rounded-md text-xs lg:text-sm font-medium flex items-center justify-center gap-2 transition-all",
+            <button onClick={handleSave} className={cn("w-full px-4 py-2.5 rounded-xl text-xs lg:text-sm font-medium flex items-center justify-center gap-2 transition-all",
               saved ? "bg-green-500 text-white" : "bg-primary text-primary-foreground hover:bg-primary/90")}>
               {saved ? <><Check size={16} />{t("settings.saved")}</> : <><Save size={16} />{t("settings.saveSettings")}</>}
             </button>
@@ -1754,7 +1754,7 @@ function OrgansSection({ apiBase }: { apiBase: string }) {
                 <button
                   onClick={() => toggleOrgan(organ.key, !organ.enabled)}
                   className={cn(
-                    "relative inline-flex h-5 w-9 items-center rounded-sm transition-colors",
+                    "relative inline-flex h-5 w-9 items-center rounded-md transition-colors",
                     organ.enabled ? "bg-green-500" : "bg-muted-foreground/30"
                   )}
                 >

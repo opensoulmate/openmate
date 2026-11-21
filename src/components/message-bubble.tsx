@@ -102,7 +102,7 @@ export interface MessageActions {
   onDelete?: () => void;
 }
 
-const BTN = 'p-1.5 rounded-md hover:bg-muted-foreground/10 text-muted-foreground/60 hover:text-muted-foreground transition-colors';
+const BTN = 'p-1.5 rounded hover:bg-muted-foreground/10 text-muted-foreground/60 hover:text-muted-foreground transition-colors';
 
 function ActionButton({ onClick, title, hover, children }: { onClick: () => void; title: string; hover?: string; children: ReactNode }) {
   return (

@@ -54,12 +54,12 @@ const ORGAN_EMOJI: Record<string, string> = {
 function StatusBadge({ status }: { status: string }) {
   const { t } = useTranslation();
   if (status === "ok") {
-    return <span className="inline-flex items-center gap-1 rounded-sm bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500"><CheckCircle className="h-3 w-3" /> {t("system.ok")}</span>;
+    return <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500"><CheckCircle className="h-3 w-3" /> {t("system.ok")}</span>;
   }
   if (status === "degraded") {
-    return <span className="inline-flex items-center gap-1 rounded-sm bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500"><AlertTriangle className="h-3 w-3" /> {t("system.degraded")}</span>;
+    return <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500"><AlertTriangle className="h-3 w-3" /> {t("system.degraded")}</span>;
   }
-  return <span className="inline-flex items-center gap-1 rounded-sm bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500"><XCircle className="h-3 w-3" /> {t("system.error")}</span>;
+  return <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500"><XCircle className="h-3 w-3" /> {t("system.error")}</span>;
 }
 
 function MetricBar({ label, value, max, icon: Icon, color, unit }: {
@@ -134,7 +134,7 @@ export function OverviewTab() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
         <div className="flex items-center gap-3">
-          <div className="rounded-md bg-violet-500/10 p-2">
+          <div className="rounded-lg bg-violet-500/10 p-2">
             <Server size={20} className="text-violet-500" />
           </div>
           <div>
@@ -147,14 +147,14 @@ export function OverviewTab() {
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => setAutoRefresh(!autoRefresh)}
-            className={cn("flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs transition-colors",
+            className={cn("flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors",
               autoRefresh ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500" : "border-border text-muted-foreground hover:bg-accent")}>
             {autoRefresh ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {autoRefresh ? t("system.autoRefreshOn") || "Auto" : t("system.autoRefreshOff") || "Paused"}
           </button>
           {autoRefresh && (
             <select value={refreshInterval} onChange={(e) => setRefreshInterval(Number(e.target.value))}
-              className="rounded-md border border-border bg-card px-2 py-1.5 text-xs text-foreground">
+              className="rounded-lg border border-border bg-card px-2 py-1.5 text-xs text-foreground">
               <option value={5}>5s</option>
               <option value={15}>15s</option>
               <option value={30}>30s</option>
@@ -162,7 +162,7 @@ export function OverviewTab() {
             </select>
           )}
           <button onClick={() => fetchOverview()} disabled={loading}
-            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-accent transition-colors disabled:opacity-50">
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-accent transition-colors disabled:opacity-50">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             {t("system.refresh")}
           </button>

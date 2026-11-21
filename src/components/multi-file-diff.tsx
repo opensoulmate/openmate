@@ -114,14 +114,14 @@ export function MultiFileDiff({ files, onAccept, onReject, onAcceptAll, onReject
         <div className="flex items-center gap-1">
           <button
             onClick={handleAcceptAll}
-            className="flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] text-green-500 hover:bg-green-500/10 transition-colors"
+            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-green-500 hover:bg-green-500/10 transition-colors"
           >
             <Check className="w-3 h-3" />
             {t('diff.acceptAll')}
           </button>
           <button
             onClick={handleRejectAll}
-            className="flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] text-red-500 hover:bg-red-500/10 transition-colors"
+            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-red-500 hover:bg-red-500/10 transition-colors"
           >
             <X className="w-3 h-3" />
             {t('diff.rejectAll')}
@@ -164,7 +164,7 @@ export function MultiFileDiff({ files, onAccept, onReject, onAcceptAll, onReject
                   <span className={getFileStatusColor(currentFile.status)}>
                     {statusLabel(currentFile.status)}
                   </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-muted/50">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted/50">
                     {currentFile.path}
                   </span>
                 </div>
@@ -173,14 +173,14 @@ export function MultiFileDiff({ files, onAccept, onReject, onAcceptAll, onReject
                     <>
                       <button
                         onClick={() => handleAccept(currentFile.path, currentFile.modified)}
-                        className="flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] text-green-500 hover:bg-green-500/10 transition-colors"
+                        className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-green-500 hover:bg-green-500/10 transition-colors"
                       >
                         <Check className="w-3 h-3" />
                         {t('diff.accept')}
                       </button>
                       <button
                         onClick={() => handleReject(currentFile.path)}
-                        className="flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] text-red-500 hover:bg-red-500/10 transition-colors"
+                        className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-red-500 hover:bg-red-500/10 transition-colors"
                       >
                         <X className="w-3 h-3" />
                         {t('diff.reject')}

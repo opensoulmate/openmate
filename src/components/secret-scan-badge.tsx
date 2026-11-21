@@ -58,7 +58,7 @@ export function SecretScanBadge({ text, minRisk = 'medium' }: SecretScanBadgePro
       {/* Trigger badge — compact, inline with message */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[11px] font-medium transition-colors hover:opacity-80 ${riskToBadgeClasses(highestRisk || 'low')}`}
+        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors hover:opacity-80 ${riskToBadgeClasses(highestRisk || 'low')}`}
         title={t('secretRedaction.badge.title', { n: findings.length, defaultValue: `检测到 ${findings.length} 项敏感数据 — 点击查看详情` })}
       >
         <RiskIcon className="h-3 w-3" />
@@ -78,10 +78,10 @@ export function SecretScanBadge({ text, minRisk = 'medium' }: SecretScanBadgePro
             {findings.map((f, i) => (
               <div
                 key={`${f.type}-${f.start}-${i}`}
-                className="flex items-center justify-between gap-2 rounded-sm bg-muted/50 px-2 py-1 text-[11px]"
+                className="flex items-center justify-between gap-2 rounded-md bg-muted/50 px-2 py-1 text-[11px]"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className={`inline-flex shrink-0 items-center rounded-sm border px-1 py-px text-[10px] font-medium ${riskToBadgeClasses(f.risk)}`}>
+                  <span className={`inline-flex shrink-0 items-center rounded border px-1 py-px text-[10px] font-medium ${riskToBadgeClasses(f.risk)}`}>
                     {riskLabel(f.risk)}
                   </span>
                   <span className="truncate text-foreground/80">{patternLabel(f)}</span>
@@ -91,7 +91,7 @@ export function SecretScanBadge({ text, minRisk = 'medium' }: SecretScanBadgePro
                 </div>
                 <button
                   onClick={() => toggleReveal(i)}
-                  className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                  className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                   title={revealed.has(i) ? t('secretRedaction.badge.hide', { defaultValue: '隐藏' }) : t('secretRedaction.badge.show', { defaultValue: '显示原文' })}
                 >
                   {revealed.has(i)

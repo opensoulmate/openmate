@@ -519,7 +519,7 @@ export function WillClient() {
                     onClick={() => batchOp(op as "run" | "pause" | "resume" | "delete")}
                     disabled={busy === `batch:${op}`}
                     className={cn(
-                      "flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                      "flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                       op === "delete"
                         ? "bg-red-500/10 text-red-500 hover:bg-red-500/20"
                         : "bg-muted text-foreground hover:bg-muted/70",
@@ -531,7 +531,7 @@ export function WillClient() {
                 ))}
                 <button
                   onClick={() => setChecked([])}
-                  className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted"
+                  className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted"
                 >{t("will.clearSelection", "清空选择")}</button>
               </div>
             )}
@@ -552,17 +552,17 @@ export function WillClient() {
                   />
                   <button
                     onClick={() => toggleFlow(flow.id)}
-                    className="flex items-center gap-3 flex-1 min-w-0 text-left hover:bg-muted/40 rounded-sm transition-colors py-1"
+                    className="flex items-center gap-3 flex-1 min-w-0 text-left hover:bg-muted/40 rounded-lg transition-colors py-1"
                   >
                     {expandedFlow === flow.id ? <ChevronDown size={14} className="text-muted-foreground" /> : <ChevronRight size={14} className="text-muted-foreground" />}
                     <GitBranch size={16} className="text-primary shrink-0" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm font-medium truncate">{flow.name}</span>
-                        <code className="text-[10px] text-muted-foreground bg-muted rounded-sm px-1.5 py-0.5">{flow.id}</code>
-                        <span className="text-[10px] text-muted-foreground bg-muted rounded-sm px-1.5 py-0.5">{flow.plugin_id}</span>
+                        <code className="text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5">{flow.id}</code>
+                        <span className="text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5">{flow.plugin_id}</span>
                         {flow.paused && (
-                          <span className="text-[10px] font-medium rounded-sm px-1.5 py-0.5 bg-amber-500/10 text-amber-500">
+                          <span className="text-[10px] font-medium rounded px-1.5 py-0.5 bg-amber-500/10 text-amber-500">
                             {t("will.pausedBadge", "已暂停")}
                           </span>
                         )}
@@ -584,7 +584,7 @@ export function WillClient() {
                       onClick={() => runFlow(flow.id)}
                       disabled={busy === `run:${flow.id}` || flow.paused}
                       title={flow.paused ? t("will.pausedHint", "已暂停：恢复后可触发") : t("will.manualRun", "立即触发")}
-                      className="flex items-center gap-1 rounded-md bg-primary/10 text-primary px-2.5 py-1.5 text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-40"
+                      className="flex items-center gap-1 rounded-lg bg-primary/10 text-primary px-2.5 py-1.5 text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-40"
                     >
                       {busy === `run:${flow.id}` ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
                       {t("will.manualRun", "立即触发")}
@@ -592,14 +592,14 @@ export function WillClient() {
                     <button
                       onClick={() => setRunFlowTarget(flow)}
                       title={t("will.runWithParams", "带参触发")}
-                      className="flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted transition-colors"
+                      className="flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-muted transition-colors"
                     >
                       <Send size={12} /> {t("will.runWithParams", "带参触发")}
                     </button>
                     <button
                       onClick={() => pauseFlow(flow.id, !flow.paused)}
                       disabled={busy === `pause:${flow.id}`}
-                      className="flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted transition-colors"
+                      className="flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-muted transition-colors"
                     >
                       {busy === `pause:${flow.id}` ? <Loader2 size={12} className="animate-spin" />
                         : flow.paused ? <RotateCcw size={12} /> : <Pause size={12} />}
@@ -609,7 +609,7 @@ export function WillClient() {
                       onClick={() => cloneFlow(flow.id)}
                       disabled={busy === `clone:${flow.id}`}
                       title={t("will.clone", "克隆流程")}
-                      className="flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted transition-colors"
+                      className="flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-muted transition-colors"
                     >
                       {busy === `clone:${flow.id}` ? <Loader2 size={12} className="animate-spin" /> : <Copy size={12} />}
                       {t("will.clone", "克隆")}
@@ -617,7 +617,7 @@ export function WillClient() {
                     <button
                       onClick={() => setEditFlow(flow)}
                       title={t("will.editParams", "编辑参数")}
-                      className="flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted transition-colors"
+                      className="flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-muted transition-colors"
                     >
                       <Pencil size={12} /> {t("will.editParams", "编辑")}
                     </button>
@@ -648,7 +648,7 @@ export function WillClient() {
               <select
                 value={filterFlow}
                 onChange={(e) => setFilterFlow(e.target.value)}
-                className="rounded-md border border-border bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
               >
                 <option value="">{t("will.filterAllFlows", "全部流程")}</option>
                 {flows.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
@@ -656,7 +656,7 @@ export function WillClient() {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="rounded-md border border-border bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
               >
                 <option value="">{t("will.filterAllStatus", "全部状态")}</option>
                 <option value="completed">{t("will.completed", "已完成")}</option>
@@ -667,7 +667,7 @@ export function WillClient() {
               <select
                 value={filterRange}
                 onChange={(e) => setFilterRange(e.target.value as TimeRange)}
-                className="rounded-md border border-border bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
               >
                 <option value="all">{t("will.rangeAll", "全部时间")}</option>
                 <option value="today">{t("will.rangeToday", "今天")}</option>
@@ -729,7 +729,7 @@ export function WillClient() {
                   key={run.run_id}
                   onClick={() => openRun(run.run_id)}
                   className={cn(
-                    "w-full rounded-md border border-border bg-card p-3 lg:p-4 flex items-center gap-3 text-left hover:bg-muted/40 transition-colors",
+                    "w-full rounded-xl border border-border bg-card p-3 lg:p-4 flex items-center gap-3 text-left hover:bg-muted/40 transition-colors",
                     selectedRun?.run_id === run.run_id && "border-primary/40",
                   )}
                 >
@@ -737,14 +737,14 @@ export function WillClient() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-medium">{run.flow_name}</span>
-                      <code className="text-[10px] text-muted-foreground bg-muted rounded-sm px-1.5 py-0.5 truncate max-w-[160px]">{run.run_id}</code>
+                      <code className="text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5 truncate max-w-[160px]">{run.run_id}</code>
                       {run.replay_of && (
-                        <span className="text-[10px] text-blue-500 bg-blue-500/10 rounded-sm px-1.5 py-0.5">
+                        <span className="text-[10px] text-blue-500 bg-blue-500/10 rounded px-1.5 py-0.5">
                           {t("will.replayBadge", "回放")} ← {run.replay_of.slice(0, 16)}…
                         </span>
                       )}
                       {run.status === "failed" && run.error_norm && (
-                        <span className="text-[10px] text-red-500 bg-red-500/10 rounded-sm px-1.5 py-0.5 truncate max-w-[220px]">
+                        <span className="text-[10px] text-red-500 bg-red-500/10 rounded px-1.5 py-0.5 truncate max-w-[220px]">
                           {run.error_norm.human}
                         </span>
                       )}
@@ -757,7 +757,7 @@ export function WillClient() {
                       <span>{run.trigger}</span>
                     </div>
                   </div>
-                  <span className={cn("rounded-sm px-2 py-0.5 text-[10px] font-medium",
+                  <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-medium",
                     run.status === "completed"
                       ? confidenceColor(run.verdict === "verified" ? "verified" : "reported done").badge
                       : color.badge)}>
@@ -857,7 +857,7 @@ function RunParamsDialog({ flow, busy, onCancel, onRun }: {
           onChange={(e) => setText(e.target.value)}
           rows={6}
           spellCheck={false}
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
         {err && <div className="text-xs text-red-500">{err}</div>}
         {flow.paused && (
@@ -869,11 +869,11 @@ function RunParamsDialog({ flow, busy, onCancel, onRun }: {
         )}
         <div className="flex items-center gap-2 justify-end">
           <button onClick={onCancel}
-            className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
+            className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
             {t("will.cancel", "取消")}
           </button>
           <button onClick={submit} disabled={busy}
-            className="flex items-center gap-1 rounded-md bg-primary/10 text-primary px-3 py-1.5 text-xs font-medium hover:bg-primary/20 disabled:opacity-50">
+            className="flex items-center gap-1 rounded-lg bg-primary/10 text-primary px-3 py-1.5 text-xs font-medium hover:bg-primary/20 disabled:opacity-50">
             {busy ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
             {t("will.triggerNow", "立即触发")}
           </button>
@@ -913,9 +913,9 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-semibold">{run.flow_name}</span>
-            <code className="text-[10px] text-muted-foreground bg-muted rounded-sm px-1.5 py-0.5">{run.run_id}</code>
+            <code className="text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5">{run.run_id}</code>
             {run.status === "completed" && (
-              <span className={cn("rounded-sm px-2 py-0.5 text-[10px] font-medium",
+              <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-medium",
                 confidenceColor(run.verdict === "verified" ? "verified" : "reported done").badge)}>
                 {run.verdict === "verified"
                   ? t("will.verified", "已验证")
@@ -928,7 +928,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
             {run.finished_at ? ` · ${t("will.completedAt", "完成时间")} ${run.finished_at}` : ""}
           </div>
         </div>
-        <button onClick={onClose} className="rounded-sm border border-border px-2.5 py-1 text-xs hover:bg-muted">
+        <button onClick={onClose} className="rounded-lg border border-border px-2.5 py-1 text-xs hover:bg-muted">
           {t("will.close", "关闭")}
         </button>
       </div>
@@ -940,13 +940,13 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
             <Wrench size={13} />
             {errNorm ? errNorm.human : run.error}
             {run.failed_node && (
-              <code className="text-[10px] bg-red-500/10 rounded-sm px-1.5 py-0.5">
+              <code className="text-[10px] bg-red-500/10 rounded px-1.5 py-0.5">
                 {t("will.failedNode", "失败节点")}：{run.failed_node}
               </code>
             )}
             {errNorm && (
               <span className={cn(
-                "text-[10px] rounded-sm px-1.5 py-0.5 font-medium",
+                "text-[10px] rounded px-1.5 py-0.5 font-medium",
                 errNorm.retryable ? "bg-emerald-500/10 text-emerald-500" : "bg-muted text-muted-foreground",
               )}>
                 {errNorm.retryable ? t("will.retryable", "可重试") : t("will.notRetryable", "重试无益")}
@@ -1010,7 +1010,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
                 <span className={cn("w-1.5 h-1.5 rounded-md", c.dot)} />
                 <code className="font-medium">{n.node}</code>
                 <span className="text-muted-foreground">({t(NODE_TYPE_LABEL[n.type] || n.type, n.type)})</span>
-                <span className={cn("rounded-sm px-1.5 py-0.5 text-[10px]",
+                <span className={cn("rounded-md px-1.5 py-0.5 text-[10px]",
                   n.status === "ok" ? confidenceColor(n.confidence).badge : c.badge)}>
                   {n.status === "ok"
                     ? (n.verified
@@ -1046,7 +1046,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
             {notes.map((n, i) => (
               <div key={n.id || i} className="rounded-lg bg-muted/40 px-3 py-1.5 text-xs flex items-start gap-2">
                 <span className={cn(
-                  "rounded-sm px-1.5 py-0.5 text-[10px] font-medium shrink-0",
+                  "rounded px-1.5 py-0.5 text-[10px] font-medium shrink-0",
                   (n.status || "").startsWith("delivered") ? "bg-emerald-500/10 text-emerald-500"
                     : (n.status || "").startsWith("error") ? "bg-red-500/10 text-red-500"
                     : (n.status || "").startsWith("deferred") ? "bg-amber-500/10 text-amber-500"
@@ -1071,7 +1071,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
       {/* 事件日志 */}
       <div className="px-4 pt-3">
         <div className="text-xs font-semibold text-muted-foreground mb-2">{t("will.eventLog", "事件日志")}</div>
-        <div className="max-h-48 overflow-y-auto space-y-0.5 rounded-md bg-muted/40 p-2">
+        <div className="max-h-48 overflow-y-auto space-y-0.5 rounded-lg bg-muted/40 p-2">
           {(run.log || []).map((e, i) => (
             <div key={i} className="text-[10px] font-mono text-muted-foreground flex gap-2">
               <span className="shrink-0">{new Date(e.ts * 1000).toLocaleTimeString("zh-CN", { fractionalSecondDigits: 3 })}</span>
@@ -1091,12 +1091,12 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
               value={approvalNote}
               onChange={(e) => setApprovalNote(e.target.value)}
               placeholder={t("will.note", "审批说明（可选）")}
-              className="flex-1 min-w-[160px] rounded-md border border-border bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+              className="flex-1 min-w-[160px] rounded-lg border border-border bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
             />
             <button
               onClick={() => onDecide(run.run_id, "approve")}
               disabled={busy === `decide:${run.run_id}`}
-              className="flex items-center gap-1 rounded-md bg-emerald-500/10 text-emerald-600 px-3 py-1.5 text-xs font-medium hover:bg-emerald-500/20 transition-colors"
+              className="flex items-center gap-1 rounded-lg bg-emerald-500/10 text-emerald-600 px-3 py-1.5 text-xs font-medium hover:bg-emerald-500/20 transition-colors"
             >
               {busy === `decide:${run.run_id}` ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle size={12} />}
               {t("will.approve", "批准")}
@@ -1104,7 +1104,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
             <button
               onClick={() => onDecide(run.run_id, "reject")}
               disabled={busy === `decide:${run.run_id}`}
-              className="flex items-center gap-1 rounded-md bg-red-500/10 text-red-500 px-3 py-1.5 text-xs font-medium hover:bg-red-500/20 transition-colors"
+              className="flex items-center gap-1 rounded-lg bg-red-500/10 text-red-500 px-3 py-1.5 text-xs font-medium hover:bg-red-500/20 transition-colors"
             >
               <XCircle size={12} /> {t("will.reject", "驳回")}
             </button>
@@ -1115,7 +1115,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
             onClick={() => onRetry(run.run_id)}
             disabled={busy === `retry:${run.run_id}`}
             title={t("will.retryHint", "从失败节点原地续跑（同实例）")}
-            className="flex items-center gap-1 rounded-md bg-primary/10 text-primary px-3 py-1.5 text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1 rounded-lg bg-primary/10 text-primary px-3 py-1.5 text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
           >
             {busy === `retry:${run.run_id}` ? <Loader2 size={12} className="animate-spin" /> : <Wrench size={12} />}
             {t("will.retryFromFailed", "一键重试（从失败节点续跑）")}
@@ -1124,7 +1124,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
         <button
           onClick={() => onReplay(run.run_id)}
           disabled={busy === `replay:${run.run_id}`}
-          className="flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
+          className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
         >
           {busy === `replay:${run.run_id}` ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />}
           {t("will.replay", "回放")}

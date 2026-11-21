@@ -142,7 +142,7 @@ export function MindClient() {
         badge={t('organTag.mind')}
         headerActions={
           <button onClick={() => { fetchPersonalities(); }}
-            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
             <RefreshCw size={14} />
           </button>
         }
@@ -156,7 +156,7 @@ export function MindClient() {
             { id: "personality" as const, label: t("mind.personalityTab"), icon: Sparkles },
           ].map((tabItem) => (
             <button key={tabItem.id} onClick={() => setTab(tabItem.id)}
-              className={cn("flex items-center gap-1.5 rounded-md px-3 py-2 text-xs lg:text-sm transition-colors",
+              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs lg:text-sm transition-colors",
                 tab === tabItem.id ? "bg-violet-500/10 text-violet-600 font-medium" : "hover:bg-muted text-muted-foreground")}>
               <tabItem.icon size={14} /> {tabItem.label}
             </button>
@@ -171,12 +171,12 @@ export function MindClient() {
                 <h3 className="font-semibold text-xs lg:text-sm">{t("mind.inputText")}</h3>
                 <textarea value={emotionText} onChange={(e) => setEmotionText(e.target.value)}
                   placeholder={t("mind.textPlaceholder")}
-                  rows={6} className="w-full rounded-md border border-border bg-background px-4 py-3 text-xs lg:text-sm resize-none" />
+                  rows={6} className="w-full rounded-lg border border-border bg-background px-4 py-3 text-xs lg:text-sm resize-none" />
                 <div className="flex justify-between">
                   <span className="text-xs text-muted-foreground">{emotionText.length} {t("mind.chars")}</span>
                 </div>
                 <button onClick={handleAnalyze} disabled={loading || !emotionText.trim()}
-                  className="flex items-center justify-center gap-2 w-full rounded-md bg-violet-500 px-4 py-2.5 text-xs lg:text-sm text-white hover:bg-violet-600 disabled:opacity-50">
+                  className="flex items-center justify-center gap-2 w-full rounded-lg bg-violet-500 px-4 py-2.5 text-xs lg:text-sm text-white hover:bg-violet-600 disabled:opacity-50">
                   {loading ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
                   {t("mind.analyzeEmotion")}
                 </button>
@@ -193,7 +193,7 @@ export function MindClient() {
                   "Thank you so much, this is amazing work!",
                 ].map((s, i) => (
                   <button key={i} onClick={() => setEmotionText(s)}
-                    className="w-full text-left rounded-md border border-border px-3 py-2 text-xs hover:bg-muted truncate">
+                    className="w-full text-left rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted truncate">
                     {s}
                   </button>
                 ))}
@@ -261,7 +261,7 @@ export function MindClient() {
                         <span className="text-xs text-muted-foreground">{t("mind.triggerWords")}</span>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {emotionResult.keywords.map((kw, i) => (
-                            <span key={i} className="rounded-sm bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">
+                            <span key={i} className="rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">
                               {kw}
                             </span>
                           ))}
@@ -288,7 +288,7 @@ export function MindClient() {
             <div className="flex items-center justify-between">
               <span className="text-xs lg:text-sm text-muted-foreground">{t("mind.activePersonality")}: <strong>{activeId}</strong></span>
               <button onClick={() => setShowCreate(true)}
-                className="flex items-center gap-1.5 rounded-md bg-violet-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-violet-600">
+                className="flex items-center gap-1.5 rounded-lg bg-violet-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-violet-600">
                 <Plus size={14} /> {t("mind.createPersonality")}
               </button>
             </div>
@@ -306,12 +306,12 @@ export function MindClient() {
                       <p className="text-xs text-muted-foreground mt-0.5">{p.description}</p>
                     </div>
                     {activeId === p.personality_id && (
-                      <span className="rounded-sm bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{t("mind.current")}</span>
+                      <span className="rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{t("mind.current")}</span>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {p.traits.map((trait) => (
-                      <span key={trait} className="rounded-sm bg-muted px-2 py-0.5 text-[10px]">{trait}</span>
+                      <span key={trait} className="rounded-md bg-muted px-2 py-0.5 text-[10px]">{trait}</span>
                     ))}
                   </div>
                   <div className="space-y-1 text-xs text-muted-foreground">
@@ -321,7 +321,7 @@ export function MindClient() {
                   </div>
                   <div className="flex gap-2">
                     <button onClick={() => handleSetActive(p.personality_id)}
-                      className={cn("flex-1 flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors",
+                      className={cn("flex-1 flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors",
                         activeId === p.personality_id
                           ? "bg-violet-500 text-white"
                           : "bg-violet-500/10 text-violet-600 hover:bg-violet-500/20")}>
@@ -330,7 +330,7 @@ export function MindClient() {
                     </button>
                     {!p.builtin && (
                       <button onClick={() => handleDelete(p.personality_id)}
-                        className="rounded-md border border-border px-2.5 py-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-500/10">
+                        className="rounded-lg border border-border px-2.5 py-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-500/10">
                         <Trash2 size={12} />
                       </button>
                     )}
@@ -351,17 +351,17 @@ export function MindClient() {
               <div>
                 <label className="text-xs text-muted-foreground">{t("mind.personalityName")}</label>
                 <input value={newP.name} onChange={(e) => setNewP({ ...newP, name: e.target.value })}
-                  placeholder={t("mind.namePlaceholder")} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                  placeholder={t("mind.namePlaceholder")} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground">{t("mind.personalityDesc")}</label>
                 <input value={newP.description} onChange={(e) => setNewP({ ...newP, description: e.target.value })}
-                  placeholder={t("mind.descPlaceholder")} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                  placeholder={t("mind.descPlaceholder")} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground">{t("mind.tone")}</label>
                 <select value={newP.tone} onChange={(e) => setNewP({ ...newP, tone: e.target.value })}
-                  className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm">
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
                   {TONE_OPTIONS.map((tone) => (
                     <option key={tone} value={tone}>{t(`mind.tone${tone.charAt(0).toUpperCase() + tone.slice(1)}`)}</option>
                   ))}
@@ -370,19 +370,19 @@ export function MindClient() {
               <div>
                 <label className="text-xs text-muted-foreground">{t("mind.traits")}</label>
                 <input value={newP.traits} onChange={(e) => setNewP({ ...newP, traits: e.target.value })}
-                  placeholder={t("mind.traitsPlaceholder")} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                  placeholder={t("mind.traitsPlaceholder")} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground">{t("mind.extraPrompt")}</label>
                 <textarea value={newP.system_prompt_suffix} onChange={(e) => setNewP({ ...newP, system_prompt_suffix: e.target.value })}
                   placeholder={t("mind.extraPromptPlaceholder")}
-                  rows={3} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm resize-none" />
+                  rows={3} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm resize-none" />
               </div>
             </div>
             <div className="flex justify-end gap-2">
-              <button onClick={() => setShowCreate(false)} className="rounded-md border border-border px-4 py-2 text-xs lg:text-sm hover:bg-muted">{t("mind.cancel")}</button>
+              <button onClick={() => setShowCreate(false)} className="rounded-lg border border-border px-4 py-2 text-xs lg:text-sm hover:bg-muted">{t("mind.cancel")}</button>
               <button onClick={handleCreate} disabled={!newP.name}
-                className="rounded-md bg-violet-500 px-4 py-2 text-xs lg:text-sm text-white hover:bg-violet-600 disabled:opacity-50">{t("mind.create")}</button>
+                className="rounded-lg bg-violet-500 px-4 py-2 text-xs lg:text-sm text-white hover:bg-violet-600 disabled:opacity-50">{t("mind.create")}</button>
             </div>
           </div>
         </div>

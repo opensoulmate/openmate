@@ -67,10 +67,10 @@ function AgentMemberList({
                 <div className="flex-1 space-y-2">
                   <input value={editName} onChange={e => setEditName(e.target.value)}
                     placeholder="名称"
-                    className="w-full px-2 py-1 bg-background border border-border rounded-sm text-xs focus:outline-none focus:ring-1 focus:ring-primary" />
+                    className="w-full px-2 py-1 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary" />
                   <div className="flex gap-2">
                     <select value={editRole} onChange={e => setEditRole(e.target.value)}
-                      className="flex-1 px-2 py-1 bg-background border border-border rounded-sm text-xs focus:outline-none focus:ring-1 focus:ring-primary">
+                      className="flex-1 px-2 py-1 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary">
                       <option value="advisor">顾问</option>
                       <option value="executor">执行者</option>
                       <option value="verifier">验证者</option>
@@ -78,7 +78,7 @@ function AgentMemberList({
                     </select>
                     <input value={editModel} onChange={e => setEditModel(e.target.value)}
                       placeholder="模型"
-                      className="flex-1 px-2 py-1 bg-background border border-border rounded-sm text-xs focus:outline-none focus:ring-1 focus:ring-primary" />
+                      className="flex-1 px-2 py-1 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary" />
                   </div>
                 </div>
               ) : (
@@ -86,7 +86,7 @@ function AgentMemberList({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm font-medium truncate">{a.name}</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-sm ${ROLE_BG_COLORS[a.role]} ${ROLE_COLORS[a.role]}`}>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded ${ROLE_BG_COLORS[a.role]} ${ROLE_COLORS[a.role]}`}>
                       {a.role}
                     </span>
                   </div>
@@ -102,12 +102,12 @@ function AgentMemberList({
                   /* --- 编辑模式按钮 --- */
                   <>
                     <button onClick={onSaveEdit}
-                      className="p-1.5 rounded-md hover:bg-green-500/20 text-green-500 transition-colors"
+                      className="p-1.5 rounded hover:bg-green-500/20 text-green-500 transition-colors"
                       title="保存">
                       <Check className="w-3.5 h-3.5" />
                     </button>
                     <button onClick={onCancelEdit}
-                      className="p-1.5 rounded-md hover:bg-muted text-muted-foreground transition-colors"
+                      className="p-1.5 rounded hover:bg-muted text-muted-foreground transition-colors"
                       title="取消">
                       <XIcon className="w-3.5 h-3.5" />
                     </button>
@@ -116,12 +116,12 @@ function AgentMemberList({
                   /* --- 普通模式按钮 --- */
                   <>
                     <button onClick={() => onStartEdit(a)}
-                      className="p-1.5 rounded-md hover:bg-muted text-muted-foreground transition-colors"
+                      className="p-1.5 rounded hover:bg-muted text-muted-foreground transition-colors"
                       title="编辑">
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
                     <button onClick={() => onDelete(a.agent_id)}
-                      className="p-1.5 rounded-md hover:bg-red-500/20 text-muted-foreground hover:text-red-500 transition-colors"
+                      className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-500 transition-colors"
                       title="删除">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -156,7 +156,7 @@ function AgentLeaderboard() {
         <span className="text-xs font-medium">能力档案 · 综合排名</span>
         <button
           onClick={() => agents.forEach((a) => { if (!agentProfiles[a.agent_id]) fetchAgentProfile(a.agent_id); })}
-          className="ml-auto text-[10px] px-2 py-0.5 rounded-sm bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+          className="ml-auto text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
         >
           {agents.some((a) => loadingProfile === a.agent_id) ? '加载中...' : '刷新档案'}
         </button>
@@ -164,7 +164,7 @@ function AgentLeaderboard() {
       {agents.map((a) => {
         const profile = agentProfiles[a.agent_id];
         return (
-          <div key={a.agent_id} className="rounded-md border border-border/50 bg-muted/20 p-2 space-y-1.5">
+          <div key={a.agent_id} className="rounded-lg border border-border/50 bg-muted/20 p-2 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium truncate">{a.name}</span>
               {profile ? (
@@ -175,7 +175,7 @@ function AgentLeaderboard() {
               ) : (
                 <button
                   onClick={() => fetchAgentProfile(a.agent_id)}
-                  className="text-[10px] px-2 py-0.5 rounded-sm bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                  className="text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
                 >
                   {loadingProfile === a.agent_id ? '加载中...' : '查看能力档案'}
                 </button>
@@ -234,7 +234,7 @@ function AddAgentSection({
     <div className="space-y-2">
       {/* 展开/收起按钮 */}
       <button onClick={onToggle}
-        className="w-full flex items-center justify-center gap-2 p-2 rounded-md border border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-colors text-xs text-muted-foreground hover:text-primary">
+        className="w-full flex items-center justify-center gap-2 p-2 rounded-lg border border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-colors text-xs text-muted-foreground hover:text-primary">
         <Plus className="w-4 h-4" />
         {show ? '收起' : '添加新 Agent'}
       </button>
@@ -248,7 +248,7 @@ function AddAgentSection({
               const picked = availableAgents.find((a) => (a.agent_id || a.name) === e.target.value);
               onChange({ ...agent, name: picked?.name || e.target.value, model: picked?.model || '' });
             }}
-            className="w-full px-2 py-1.5 bg-background border border-border rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-primary">
+            className="w-full px-2 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary">
             <option value="">选择接入的 Agent…</option>
             {choices.map((a) => (
               <option key={a.agent_id || a.name} value={a.agent_id || a.name}>{a.name}</option>
@@ -256,7 +256,7 @@ function AddAgentSection({
           </select>
           <div className="flex gap-2">
             <select value={agent.role} onChange={e => onChange({ ...agent, role: e.target.value })}
-              className="flex-1 px-2 py-1.5 bg-background border border-border rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-primary">
+              className="flex-1 px-2 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary">
               <option value="advisor">advisor (顾问)</option>
               <option value="executor">executor (执行者)</option>
               <option value="verifier">verifier (验证者)</option>
@@ -264,7 +264,7 @@ function AddAgentSection({
             </select>
           </div>
           <button onClick={onAdd} disabled={!agent.name.trim()}
-            className="w-full px-3 py-1.5 bg-primary text-primary-foreground rounded-md text-xs font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
+            className="w-full px-3 py-1.5 bg-primary text-primary-foreground rounded text-xs font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
             添加
           </button>
         </div>

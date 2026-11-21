@@ -357,7 +357,7 @@ export function CanvasAnnotation({ imageSrc, pdfBuffer, onExport, className }: C
 
   const ToolBtn = ({ id, label, Icon }: { id: Tool; label: string; Icon: React.ComponentType<{ className?: string }> }) => (
     <button onClick={() => setActiveTool(id)}
-      className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${activeTool === id ? "bg-primary/20 text-primary" : "hover:bg-muted/30 text-muted-foreground"}`}
+      className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${activeTool === id ? "bg-primary/20 text-primary" : "hover:bg-muted/30 text-muted-foreground"}`}
       title={label}>
       <Icon className="w-3.5 h-3.5" />
       <span className="hidden lg:inline">{label}</span>
@@ -376,7 +376,7 @@ export function CanvasAnnotation({ imageSrc, pdfBuffer, onExport, className }: C
         {/* Colors */}
         {palette.map(c => (
           <button key={c} onClick={() => setActiveColor(c)}
-            className="w-4 h-4 rounded-sm border transition-transform hover:scale-125"
+            className="w-4 h-4 rounded-md border transition-transform hover:scale-125"
             style={{ backgroundColor: c, borderColor: activeColor === c ? "white" : "rgba(255,255,255,0.2)", transform: activeColor === c ? "scale(1.3)" : undefined }} />
         ))}
 
@@ -385,26 +385,26 @@ export function CanvasAnnotation({ imageSrc, pdfBuffer, onExport, className }: C
         {/* Widths */}
         {widths.map(w => (
           <button key={w} onClick={() => setActiveWidth(w)}
-            className={`px-1.5 py-0.5 text-[10px] rounded-sm transition-colors ${activeWidth === w ? "bg-primary/20 text-primary" : "text-muted-foreground hover:bg-muted/30"}`}>{w}px</button>
+            className={`px-1.5 py-0.5 text-[10px] rounded transition-colors ${activeWidth === w ? "bg-primary/20 text-primary" : "text-muted-foreground hover:bg-muted/30"}`}>{w}px</button>
         ))}
 
         <div className="w-px h-4 bg-border/30 mx-0.5" />
 
         {/* Actions */}
-        <button onClick={undo} className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors" title="撤销 (Ctrl+Z)">
+        <button onClick={undo} className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors" title="撤销 (Ctrl+Z)">
           <Undo2 className="w-3.5 h-3.5" />
         </button>
-        <button onClick={redo} className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors" title="重做 (Ctrl+Y)">
+        <button onClick={redo} className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors" title="重做 (Ctrl+Y)">
           <Redo2 className="w-3.5 h-3.5" />
         </button>
-        <button onClick={clearAll} className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors" title="清除">
+        <button onClick={clearAll} className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors" title="清除">
           <Trash2 className="w-3.5 h-3.5" />
         </button>
 
         <div className="flex-1" />
 
         {/* Export */}
-        <button onClick={handleExport} className="flex items-center gap-1 px-2.5 py-1 rounded-sm bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium transition-colors">
+        <button onClick={handleExport} className="flex items-center gap-1 px-2.5 py-1 rounded bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium transition-colors">
           <Download className="w-3.5 h-3.5" />
           <span>导出</span>
         </button>
@@ -413,11 +413,11 @@ export function CanvasAnnotation({ imageSrc, pdfBuffer, onExport, className }: C
       {/* PDF page nav */}
       {pdfPageCanvases.length > 1 && (
         <div className="flex items-center gap-2 px-3 py-1 border-b border-border/30 text-xs text-muted-foreground shrink-0 bg-[var(--color-secondary)]">
-          <button onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 0} className="p-1 rounded-md hover:bg-muted/30 disabled:opacity-30">
+          <button onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 0} className="p-1 rounded hover:bg-muted/30 disabled:opacity-30">
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
           <span>{currentPage + 1} / {pdfPageCanvases.length}</span>
-          <button onClick={() => goToPage(currentPage + 1)} disabled={currentPage >= pdfPageCanvases.length - 1} className="p-1 rounded-md hover:bg-muted/30 disabled:opacity-30">
+          <button onClick={() => goToPage(currentPage + 1)} disabled={currentPage >= pdfPageCanvases.length - 1} className="p-1 rounded hover:bg-muted/30 disabled:opacity-30">
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>

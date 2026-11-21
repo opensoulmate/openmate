@@ -43,7 +43,7 @@ export function NodeConfigPanel({ nodeId, data, onClose }: NodeConfigPanelProps)
         data.type !== "start" ? (
           <button
             onClick={handleDelete}
-            className="flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             title={t("nodeConfig.deleteNode")}
           >
             <Trash2 size={13} />

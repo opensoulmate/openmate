@@ -150,7 +150,7 @@ export function GitStatusBar({ apiBase, token, onRunCommand }: GitStatusBarProps
         <button
           onClick={fetchStatus}
           disabled={status.loading}
-          className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors p-1 rounded-md hover:bg-muted/50"
+          className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors p-1 rounded hover:bg-muted/50"
           title={t('git.refresh')}
         >
           <RefreshCw className={cn('w-3 h-3', status.loading && 'animate-spin')} />
@@ -161,26 +161,26 @@ export function GitStatusBar({ apiBase, token, onRunCommand }: GitStatusBarProps
       <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/50">
         <button
           onClick={() => handleGitCommand('git status')}
-          className="flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+          className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
         >
           <span>status</span>
         </button>
         <button
           onClick={() => handleGitCommand('git diff')}
-          className="flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+          className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
         >
           <span>diff</span>
         </button>
         <button
           onClick={() => handleGitCommand('git add .')}
-          className="flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+          className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
         >
           <span>add all</span>
         </button>
         <button
           onClick={() => setShowCommitInput(!showCommitInput)}
           className={cn(
-            'flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] transition-colors',
+            'flex items-center gap-1 px-2 py-1 rounded text-[11px] transition-colors',
             showCommitInput
               ? 'bg-primary/20 text-primary'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
@@ -191,13 +191,13 @@ export function GitStatusBar({ apiBase, token, onRunCommand }: GitStatusBarProps
         </button>
         <button
           onClick={() => handleGitCommand('git push')}
-          className="flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+          className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
         >
           <span>push</span>
         </button>
         <button
           onClick={() => handleGitCommand('git pull')}
-          className="flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+          className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
         >
           <span>pull</span>
         </button>
@@ -221,14 +221,14 @@ export function GitStatusBar({ apiBase, token, onRunCommand }: GitStatusBarProps
               }
             }}
             placeholder={t('git.commitPlaceholder')}
-            className="flex-1 px-2 py-1 text-xs bg-muted/50 rounded-sm border border-border/50 focus:outline-none focus:border-primary/50"
+            className="flex-1 px-2 py-1 text-xs bg-muted/50 rounded border border-border/50 focus:outline-none focus:border-primary/50"
             autoFocus
           />
           <button
             onClick={handleCommit}
             disabled={!commitMessage.trim() || committing}
             className={cn(
-              'flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] transition-colors',
+              'flex items-center gap-1 px-2 py-1 rounded text-[11px] transition-colors',
               commitMessage.trim() && !committing
                 ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                 : 'bg-muted text-muted-foreground cursor-not-allowed'

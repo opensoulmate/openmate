@@ -190,21 +190,21 @@ export function CronClient() {
                 {/* Action buttons */}
                 <button
                   onClick={(e) => { e.stopPropagation(); handleAction(jobId, isActive ? 'pause' : 'resume'); }}
-                  className={cn('p-1 rounded-md hover:bg-muted shrink-0', isActive ? 'text-amber-500' : 'text-green-500')}
+                  className={cn('p-1 rounded hover:bg-muted shrink-0', isActive ? 'text-amber-500' : 'text-green-500')}
                   title={isActive ? '暂停' : '继续'}
                 >
                   {isActive ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); handleAction(jobId, 'run'); }}
-                  className="p-1 rounded-md hover:bg-muted text-primary shrink-0"
+                  className="p-1 rounded hover:bg-muted text-primary shrink-0"
                   title="立即运行"
                 >
                   <Zap className="w-3 h-3" />
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); handleAction(jobId, 'delete'); }}
-                  className="p-1 rounded-md hover:bg-muted text-destructive shrink-0"
+                  className="p-1 rounded hover:bg-muted text-destructive shrink-0"
                   title="删除"
                 >
                   <Trash2 className="w-3 h-3" />
@@ -263,7 +263,7 @@ export function CronClient() {
         )}
         <button
           onClick={() => router.push(`/cron/${selectedJob.job_id || selectedJob.id}`)}
-          className="w-full flex items-center justify-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
+          className="w-full flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
         >
           <ExternalLink className="w-3.5 h-3.5" /> 查看完整详情
         </button>
@@ -344,7 +344,7 @@ export function CronClient() {
             <h3 className="text-sm font-medium flex items-center gap-2">
               <Zap className="w-4 h-4 text-primary" /> {t('cron.createNew', 'Create New Job')}
             </h3>
-            <button onClick={() => { setShowCreate(false); setCreateError(''); }} className="p-1 rounded-md hover:bg-muted">
+            <button onClick={() => { setShowCreate(false); setCreateError(''); }} className="p-1 rounded hover:bg-muted">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -353,30 +353,30 @@ export function CronClient() {
               <label className="text-xs text-muted-foreground mb-1 block">{t('cron.taskNameLabel', 'Job Name')}</label>
               <input value={createName} onChange={e => setCreateName(e.target.value)}
                 placeholder={t('cron.taskNamePlaceholder', 'My scheduled task')}
-                className="w-full px-3 py-2 rounded-md border bg-background text-sm outline-none focus:border-primary" />
+                className="w-full px-3 py-2 rounded-lg border bg-background text-sm outline-none focus:border-primary" />
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">{t('cron.scheduleRule', 'Schedule')} <span className="text-destructive">*</span></label>
               <input value={createSchedule} onChange={e => setCreateSchedule(e.target.value)}
                 placeholder="30m / every 2h / 0 9 * * *"
-                className="w-full px-3 py-2 rounded-md border bg-background text-sm outline-none focus:border-primary" />
+                className="w-full px-3 py-2 rounded-lg border bg-background text-sm outline-none focus:border-primary" />
             </div>
           </div>
           <div className="mb-3">
             <label className="text-xs text-muted-foreground mb-1 block">{t('cron.executePrompt', 'Prompt')}</label>
             <textarea value={createPrompt} onChange={e => setCreatePrompt(e.target.value)} rows={2}
               placeholder={t('cron.promptPlaceholder', 'What should the agent do?')}
-              className="w-full px-3 py-2 rounded-md border bg-background text-sm outline-none focus:border-primary resize-none" />
+              className="w-full px-3 py-2 rounded-lg border bg-background text-sm outline-none focus:border-primary resize-none" />
           </div>
           {createError && <p className="text-xs text-destructive mb-2">{createError}</p>}
           <div className="flex gap-2">
             <button onClick={handleCreate} disabled={creating || !createSchedule.trim()}
-              className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1">
+              className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1">
               {creating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
               {t('cron.createBtn', 'Create')}
             </button>
             <button onClick={() => { setShowCreate(false); setCreateError(''); }}
-              className="px-4 py-2 rounded-md border text-sm hover:bg-muted">
+              className="px-4 py-2 rounded-lg border text-sm hover:bg-muted">
               {t('cron.cancel', 'Cancel')}
             </button>
           </div>

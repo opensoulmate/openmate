@@ -134,13 +134,13 @@ export function PulseClient() {
       headerActions={
         <div className="flex items-center gap-2 lg:gap-3">
           {status && (
-            <span className={cn("rounded-sm px-2 py-0.5 text-[10px]",
+            <span className={cn("rounded-md px-2 py-0.5 text-[10px]",
               status.running ? "text-emerald-500 bg-emerald-500/10" : "text-muted-foreground bg-muted")}>
               {status.running ? "心跳运行中" : "心跳未运行"}
             </span>
           )}
           <button onClick={fetchAll}
-            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
             <RefreshCw size={14} /> 刷新
           </button>
         </div>
@@ -188,11 +188,11 @@ export function PulseClient() {
                           ? <AlertTriangle size={14} className="text-yellow-500 shrink-0" />
                           : <ListChecks size={14} className="text-emerald-500 shrink-0" />}
                         <span className="text-xs lg:text-sm font-medium">{c.name}</span>
-                        <span className="rounded-sm bg-muted px-2 py-0.5 text-[10px] text-muted-foreground shrink-0">
+                        <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] text-muted-foreground shrink-0">
                           {CATEGORY_LABELS[c.category] || c.category}
                         </span>
                         {c.severity === "critical" && c.ok === false && (
-                          <span className="rounded-sm bg-red-500/10 px-2 py-0.5 text-[10px] text-red-500 shrink-0">critical</span>
+                          <span className="rounded-md bg-red-500/10 px-2 py-0.5 text-[10px] text-red-500 shrink-0">critical</span>
                         )}
                       </div>
                       <div className="flex items-center gap-2 lg:gap-3 text-[10px] text-muted-foreground shrink-0">
@@ -293,7 +293,7 @@ export function PulseClient() {
               </h3>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(status.tasks.by_status).map(([st, n]) => (
-                  <span key={st} className="rounded-sm bg-red-500/10 px-3 py-1 text-xs text-red-600">
+                  <span key={st} className="rounded-md bg-red-500/10 px-3 py-1 text-xs text-red-600">
                     {st}: {n}
                   </span>
                 ))}
@@ -303,13 +303,13 @@ export function PulseClient() {
                   <div key={t.task_id} className="rounded-lg border border-border p-2.5 lg:p-3 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <span className="text-xs lg:text-sm font-medium">{t.name || t.task_id}</span>
-                      <span className="ml-2 rounded-sm bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{t.kind}</span>
+                      <span className="ml-2 rounded-md bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{t.kind}</span>
                       <p className="mt-1 text-xs text-muted-foreground">
                         步进 {t.steps_done} · 顺延 {t.deferred} · 恢复 {t.recoveries} · 错误 {t.errors}
                         {t.last_error && <span className="text-red-500"> · {t.last_error}</span>}
                       </p>
                     </div>
-                    <span className={cn("rounded-sm px-2 py-0.5 text-[10px] shrink-0",
+                    <span className={cn("rounded-md px-2 py-0.5 text-[10px] shrink-0",
                       t.status === "active" ? "text-emerald-500 bg-emerald-500/10"
                         : t.status === "needs_attention" ? "text-red-500 bg-red-500/10"
                           : "text-yellow-500 bg-yellow-500/10")}>

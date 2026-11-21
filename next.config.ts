@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const soulApiUrl = process.env.SOUL_API_URL || "http://localhost:8090";
 
 const nextConfig: NextConfig = {
+  // 并行验证车道隔离：NEXT_DIST_DIR 未设置时保持默认 .next（生产/默认 dev 零影响）
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   output: "standalone",
   devIndicators: false,
   allowedDevOrigins: ["192.168.31.82", "100.76.2.155", "172.17.0.1", "172.18.0.1"],

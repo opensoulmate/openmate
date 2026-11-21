@@ -347,7 +347,7 @@ function NlPane({ onSaved }: { onSaved: () => void }) {
             <button
               key={key}
               onClick={() => setPrompt(t(`will.studio${key}`, ""))}
-              className="rounded-sm bg-muted px-2.5 py-1 text-[10px] text-muted-foreground hover:bg-muted/70 hover:text-foreground transition-colors max-w-[280px] truncate"
+              className="rounded-lg bg-muted px-2.5 py-1 text-[10px] text-muted-foreground hover:bg-muted/70 hover:text-foreground transition-colors max-w-[280px] truncate"
             >
               {t(`will.studio${key}`, "")}
             </button>
@@ -448,23 +448,23 @@ function TemplatesPane({ onSaved }: { onSaved: () => void }) {
                 key={tpl.id}
                 onClick={() => pick(tpl)}
                 className={cn(
-                  "rounded-md border p-3 text-left transition-colors",
+                  "rounded-lg border p-3 text-left transition-colors",
                   picked?.id === tpl.id
                     ? "border-primary/50 bg-primary/5"
                     : "border-border hover:bg-muted/40",
                 )}
               >
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="rounded-sm bg-primary/10 text-primary px-1.5 py-0.5 text-[10px]">
+                  <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5 text-[10px]">
                     {tpl.scene[lang]}
                   </span>
                   {tpl.preferred ? (
-                    <span className="rounded-sm bg-emerald-500/15 text-emerald-500 px-1.5 py-0.5 text-[10px]">
+                    <span className="rounded bg-emerald-500/15 text-emerald-500 px-1.5 py-0.5 text-[10px]">
                       {t("triage.preferred", "推荐")}
                     </span>
                   ) : null}
                   <span className="text-xs font-medium">{tpl.name[lang]}</span>
-                  <code className="text-[10px] text-muted-foreground bg-muted rounded-sm px-1.5 py-0.5">{tpl.id}</code>
+                  <code className="text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5">{tpl.id}</code>
                 </div>
                 <p className="mt-1 text-[10px] text-muted-foreground">{tpl.description[lang]}</p>
               </button>
@@ -526,11 +526,11 @@ function NodeEditor({ node, index, onChange }: {
   return (
     <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-2">
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="rounded-sm bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-medium">
+        <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-medium">
           #{index + 1}
         </span>
         <code className="text-xs font-semibold">{node.id}</code>
-        <span className="rounded-sm bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{node.type}</span>
+        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{node.type}</span>
       </div>
 
       {/* 通用参数 */}
@@ -612,7 +612,7 @@ function NodeEditor({ node, index, onChange }: {
             <input
               type="checkbox" checked={!!node.review}
               onChange={(e) => onChange({ review: e.target.checked })}
-              className="rounded-md border-border"
+              className="rounded border-border"
             />
             {t("will.studioEdReview", "验收门（驳回不算完成）")}
           </label>
@@ -873,7 +873,7 @@ export function FlowEditDialog({ flow, onClose, onSaved, showMsg }: {
               onClick={toForm}
               disabled={!advanced}
               className={cn(
-                "flex items-center gap-1 rounded-sm px-3 py-1 text-[10px] font-medium transition-colors disabled:opacity-60",
+                "flex items-center gap-1 rounded-md px-3 py-1 text-[10px] font-medium transition-colors disabled:opacity-60",
                 !advanced ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -883,7 +883,7 @@ export function FlowEditDialog({ flow, onClose, onSaved, showMsg }: {
               onClick={toAdvanced}
               disabled={advanced}
               className={cn(
-                "flex items-center gap-1 rounded-sm px-3 py-1 text-[10px] font-medium transition-colors disabled:opacity-60",
+                "flex items-center gap-1 rounded-md px-3 py-1 text-[10px] font-medium transition-colors disabled:opacity-60",
                 advanced ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -1015,7 +1015,7 @@ function EditorPane({ flows, onSaved }: {
             <button
               key={flow.id}
               onClick={() => setPicked(flow)}
-              className="rounded-md border border-border px-2.5 py-1.5 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="rounded-lg border border-border px-2.5 py-1.5 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             >
               {flow.name}
               <code className="ml-1 opacity-60">{flow.id}</code>

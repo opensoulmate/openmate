@@ -155,7 +155,7 @@ export function FileViewer({
               <p className="text-sm">不支持预览此文件格式</p>
               {fileUrl && (
                 <a href={fileUrl} download={fileName}
-                  className="px-3 py-1.5 text-xs bg-muted rounded-md hover:bg-muted/80 transition-colors">
+                  className="px-3 py-1.5 text-xs bg-muted rounded hover:bg-muted/80 transition-colors">
                   下载文件
                 </a>
               )}
