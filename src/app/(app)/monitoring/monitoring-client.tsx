@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { PageLayout } from '@/components/page-layout';
 import { RightPanel } from "@opensoulmate/openface";
 import { LeftPanel } from '@/components/left-panel';
+import { L2_ROW_ACTIVE } from '@/components/l2-layout';
 import { useAppStore } from '@/stores/app-store';
 import {
   Activity, RefreshCw, CheckCircle, XCircle, Loader2,
@@ -1150,10 +1151,9 @@ export function MonitoringClient() {
               key={organ.key}
               onClick={() => { setSelectedOrganDetail(organ); setSelectedEvent(null); }}
               className={cn(
-                'w-full text-left px-2 py-2 rounded-lg transition-colors',
-                selectedOrganDetail?.key === organ.key
-                  ? 'bg-orange-500/10 border border-orange-500/30'
-                  : 'hover:bg-muted/50 border border-transparent',
+                // l2-layout 行样式 token 同套（不许各页各画一套）：圆角/间距/悬停同模板，选中=primary 语言
+                'w-full text-left rounded px-3 py-2 transition-colors hover:bg-muted/50',
+                selectedOrganDetail?.key === organ.key ? L2_ROW_ACTIVE : 'hover:text-foreground',
               )}
             >
               <div className="flex items-center gap-1.5 min-w-0">
@@ -1196,8 +1196,8 @@ export function MonitoringClient() {
             <button
               key={o.organ}
               className={cn(
-                'w-full text-left px-2 py-2 rounded-lg transition-colors',
-                'hover:bg-muted/50 border border-transparent',
+                // l2-layout 行样式 token 同套
+                'w-full text-left rounded px-3 py-2 transition-colors hover:bg-muted/50 hover:text-foreground',
               )}
             >
               <div className="flex items-center gap-1.5 min-w-0">
@@ -1243,10 +1243,9 @@ export function MonitoringClient() {
               key={target.organ}
               onClick={() => toggleOrgan(target.organ)}
               className={cn(
-                'w-full text-left px-2 py-2 rounded-lg transition-colors',
-                selectedOrgans.has(target.organ)
-                  ? 'bg-primary/10 border border-primary/30'
-                  : 'hover:bg-muted/50 border border-transparent',
+                // l2-layout 行样式 token 同套
+                'w-full text-left rounded px-3 py-2 transition-colors hover:bg-muted/50',
+                selectedOrgans.has(target.organ) ? L2_ROW_ACTIVE : 'hover:text-foreground',
               )}
             >
               <div className="flex items-center gap-1.5 min-w-0">
@@ -1300,10 +1299,9 @@ export function MonitoringClient() {
               key={event.id}
               onClick={() => { setSelectedEvent(event); setSelectedOrganDetail(null); }}
               className={cn(
-                'w-full text-left px-2 py-2 rounded-lg transition-colors',
-                selectedEvent?.id === event.id
-                  ? 'bg-emerald-500/10 border border-emerald-500/30'
-                  : 'hover:bg-muted/50 border border-transparent',
+                // l2-layout 行样式 token 同套
+                'w-full text-left rounded px-3 py-2 transition-colors hover:bg-muted/50',
+                selectedEvent?.id === event.id ? L2_ROW_ACTIVE : 'hover:text-foreground',
               )}
             >
               <div className="flex items-center gap-1.5 min-w-0">
