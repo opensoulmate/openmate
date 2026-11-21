@@ -2334,7 +2334,7 @@ export function ChatClient() {
               <span className="text-[10px] font-medium">{checkpoints.length}</span>
             </button>
             {/* 工作区=当前工作目录查看器（右列面板家族成员，用户拍板定义） */}
-            <button onClick={(e) => { e.stopPropagation(); const next = !(rightPanelOpenNow && rightPanelView === 'cwd'); setRightPanelView(next ? 'cwd' : null); if (isMobile && sidebarOpen) toggleSidebar(); }} className={`shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${rightPanelOpenNow && rightPanelView === 'cwd' ? 'text-primary' : 'text-muted-foreground'}`} aria-label="切换工作区">
+            <button onClick={(e) => { e.stopPropagation(); const next = !(rightPanelOpenNow && rightPanelView === 'preview'); setRightPanelView(next ? 'preview' : null); if (isMobile && sidebarOpen) toggleSidebar(); }} className={`shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${rightPanelOpenNow && rightPanelView === 'preview' ? 'text-primary' : 'text-muted-foreground'}`} aria-label="切换工作区">
               <PanelLeft className="w-4 h-4 scale-x-[-1]" />
             </button>
           </div>
