@@ -182,21 +182,12 @@ export function GlandClient() {
   ]
 
   return (
-      <PageLayout title="腺体">
-        
+      <PageLayout
+        title={`Gland — ${t("gland.title")}`}
+        icon={<Zap className="w-5 h-5 text-violet-400" />}
+        badge={t('organTag.gland')}
+      >
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500/20 to-purple-500/20">
-            <Zap className="w-5 h-5 text-violet-400" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">Gland — {t("gland.title")}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.gland')}</p>
-          </div>
-        </div>
-      </div>
       <div className="shrink-0">
 
         {/* Tab Navigation */}
