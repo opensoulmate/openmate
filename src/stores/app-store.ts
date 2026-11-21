@@ -448,7 +448,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   rightPanelOpen: false,
   pendingFilePreview: null,
   toggleRightPanel: () =>
-    set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
+    // 打开=落裙摆按钮那个 workspace（WorkspaceClient 本尊，用户令：对话里的工作区=裙摆 workspace）；
+    // 文件/网页预览流仍走 setRightPanelOpen→'preview'（WorkspacePanel 预览宿主）不动
+    set((s) => (s.rightPanelOpen ? { rightPanelOpen: false } : { rightPanelOpen: true, rightPanelView: 'cwd' })),
   // 预览流（文件/网页预览）统一落 preview 面（与四按钮簇互斥单选同一真源）
   setRightPanelOpen: (open: boolean) =>
     set(open ? { rightPanelOpen: true, rightPanelView: 'preview' } : { rightPanelOpen: false }),
