@@ -4,6 +4,7 @@ import { Shield, Loader2, Plus, Trash2, Users, FileText, Search, Eye, X, Save, C
 import { getApiBaseUrl, getToken } from '@/lib/api-client';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/page-layout';
+import { PanelTitleRow } from '@opensoulmate/openface';
 
 interface Policy {
   id?: string;
@@ -162,16 +163,15 @@ export function PermissionClient() {
   return (
       <PageLayout title="权限">
         
-    <div className="px-3 lg:px-6 py-4 lg:py-6 space-y-4 lg:space-y-6 max-w-6xl mx-auto h-full overflow-y-auto">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl lg:text-2xl font-bold flex items-center gap-2">
-            <Shield className="w-6 h-6" /> {t('nav.permission', '权限管理')}
-          </h1>
-          <p className="text-xs lg:text-sm text-muted-foreground mt-1">{t('permission.description', '管理角色和访问控制策略')}</p>
-        </div>
-      </div>
+    {/* 标题行同壳（PanelTitleRow h-12，只归位壳；权限内容照旧） */}
+    <PanelTitleRow
+      icon={<Shield />}
+      title={t('nav.permission', '权限管理')}
+      subtitle={t('permission.description', '管理角色和访问控制策略')}
+      divider={false}
+    />
 
+    <div className="px-3 lg:px-6 py-4 lg:py-6 space-y-4 lg:space-y-6 max-w-6xl mx-auto flex-1 min-h-0 overflow-y-auto">
       {error && <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-md text-red-600 text-xs lg:text-sm">{error}</div>}
 
       {/* Tabs */}
