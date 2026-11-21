@@ -162,7 +162,7 @@ export function WorkspaceClient({ hideCreate, title = "工作区", bare }: { hid
   // bare=目录区列（用户令 2026-11-22）：不要 PageLayout 容器/标题行/刷新行，内容直接进 BoardPanel；
   // /workspace 整页走非 bare 保持原样
   const inner = (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-w-0 flex-1 flex-col">
       {/* 标题/动作归位 MainHeader banner（禁双层头）；描述行已删（用户令 2026-11-22） */}
 
         {/* Breadcrumb */}
