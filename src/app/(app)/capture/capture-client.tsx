@@ -9,6 +9,9 @@ import {
   Globe, Clock, Hash,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { LeftPanel } from '@/components/left-panel';
+import { RightPanel } from '@opensoulmate/openface';
+import { useAppStore } from '@/stores/app-store';
 
 interface Capture {
   id: number;
@@ -119,26 +122,105 @@ export function CaptureClient() {
     return true;
   });
 
-  return (
-      <PageLayout title="采集">
-        
-    <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-500/10">
-            <Camera size={18} className="text-orange-500" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("capture.title")}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.capture')}</p>
-          </div>
-        </div>
-        <button onClick={fetchData} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent">
-          <RefreshCw size={12} className={loading ? "animate-spin" : ""} /> {t("capture.refresh")}
-        </button>
-      </div>
+  const [selectedCapture, setSelectedCapture] = useState<Capture | null>(null);
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar);
 
+  /* ── 注册左侧sidebar（LeftPanel）：捕获记录列表（标准三区·左栏） ── */
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        items={filteredCaptures}
+        filter={(c: Capture, q: string) =>
+          c.title.toLowerCase().includes(q) || c.url.toLowerCase().includes(q) || c.content.toLowerCase().includes(q)
+        }
+        placeholder={t("capture.searchPlaceholder")}
+        renderItem={(c: Capture) => (
+          <button
+            key={c.id}
+            onClick={() => setSelectedCapture(c)}
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+              selectedCapture?.id === c.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Camera className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+              <span className="text-xs font-medium truncate flex-1">{c.title || t("capture.untitled")}</span>
+            </div>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="text-[10px] text-muted-foreground">{c.capture_type === "page" ? t("capture.page") : t("capture.selection")}</span>
+              <span className="text-[10px] text-muted-foreground">{formatTime(c.created_at, t)}</span>
+            </div>
+          </button>
+        )}
+        emptyState={<div className="flex flex-col items-center justify-center h-24 text-muted-foreground"><Camera className="w-6 h-6 mb-2 opacity-40" /><p className="text-xs">{t("capture.noContent")}</p></div>}
+      />
+    );
+    return () => setPageSidebar(null);
+  }, [filteredCaptures, selectedCapture, t, setPageSidebar]);
+
+  /* ── 页内 detail 右列（workspace prop）：选中捕获详情 ── */
+  const pageDetail = selectedCapture ? (
+    <RightPanel
+      title={selectedCapture.title || t("capture.untitled")}
+      subtitle={selectedCapture.capture_type === "page" ? t("capture.page") : t("capture.selection")}
+      icon={<Camera className="w-4 h-4 text-primary" />}
+      onClose={() => setSelectedCapture(null)}
+    >
+      <div className="space-y-3 p-3">
+        <a href={selectedCapture.url} target="_blank" rel="noopener noreferrer"
+          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-blue-500 break-all">
+          <ExternalLink size={10} /> {selectedCapture.url}
+        </a>
+        <div className="flex items-center gap-2">
+          <TypeBadge type={selectedCapture.capture_type} t={t} />
+          <StatusBadge status={selectedCapture.status} t={t} />
+          <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <Clock size={10} /> {formatTime(selectedCapture.created_at, t)}
+          </span>
+        </div>
+        {selectedCapture.content && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">内容</div>
+            <p className="text-xs whitespace-pre-wrap">{selectedCapture.content}</p>
+          </div>
+        )}
+        {selectedCapture.description && selectedCapture.description !== selectedCapture.content && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">描述</div>
+            <p className="text-xs italic text-muted-foreground">{selectedCapture.description}</p>
+          </div>
+        )}
+        {selectedCapture.keywords && selectedCapture.keywords.length > 0 && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">关键词</div>
+            <div className="flex flex-wrap gap-1">
+              {selectedCapture.keywords.map((kw, i) => (
+                <span key={i} className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                  <Hash size={8} /> {kw}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </RightPanel>
+  ) : null;
+
+  return (
+      <PageLayout
+        title={t("capture.title")}
+        icon={<Camera size={16} className="text-orange-500" />}
+        workspace={pageDetail}
+        headerActions={
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground truncate">{t('organTag.capture')}</span>
+            <button onClick={fetchData} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent">
+              <RefreshCw size={12} className={loading ? "animate-spin" : ""} /> {t("capture.refresh")}
+            </button>
+          </div>
+        }
+      >
+      <div className="flex h-full flex-col overflow-hidden">
       {/* Stats */}
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 border-b border-border px-3 lg:px-6 py-3">
@@ -189,7 +271,7 @@ export function CaptureClient() {
         ) : (
           <div className="space-y-2">
             {filteredCaptures.map(capture => (
-              <div key={capture.id} className="group rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 transition-colors hover:border-orange-500/30">
+              <div key={capture.id} onClick={() => setSelectedCapture(capture)} className={`group rounded-xl border bg-card p-3 lg:p-4 lg:p-4 transition-colors cursor-pointer ${selectedCapture?.id === capture.id ? 'border-primary ring-1 ring-primary/30' : 'border-border hover:border-orange-500/30'}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 mb-1">
