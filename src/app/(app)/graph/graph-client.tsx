@@ -517,7 +517,7 @@ export function GraphClient() {
         </div>
       ) : selected ? (
         // 统一固定布局面板（PanelShell 壳 slots）：w-80 自造壳归位（宽度=固定布局 400px 右列），内容照旧
-        <div className="lg:w-[400px] w-full border-l border-border flex flex-col">
+        <div className="lg:w-[16rem] w-full border-l border-border flex flex-col">
           <PanelShell title={selected.name} onClose={() => setSelected(null)}>
             <div className="p-4">
               <EntityDetail entity={selected} entities={entities} relations={relations} onDelete={handleDeleteEntity} onSelectEntity={setSelected} />
