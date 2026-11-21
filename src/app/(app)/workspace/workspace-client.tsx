@@ -227,7 +227,7 @@ export function WorkspaceClient({ hideCreate, title = "工作区", bare }: { hid
               <FolderOpen size={28} className="text-muted-foreground" />
             </div>
             <h3 className="mt-4 text-sm font-medium text-foreground">
-              {t("workspace.empty", "Directory is empty")}
+              {t("workspace.emptyDir", "Directory is empty")}
             </h3>
           </div>
         ) : (
@@ -239,7 +239,7 @@ export function WorkspaceClient({ hideCreate, title = "工作区", bare }: { hid
                 onClick={() => handleNavigate(entry)}
                 disabled={!entry.is_dir}
                 className={cn(
-                  "flex w-full items-center gap-2.5 px-2 py-1.5 rounded-md text-sm transition-colors",
+                  "flex w-full items-center gap-2.5 px-2 py-1.5 rounded-md text-sm transition-colors duration-200 active:bg-accent/70",
                   entry.is_dir
                     ? "hover:bg-accent cursor-pointer"
                     : "cursor-default"

@@ -934,7 +934,9 @@
     "loading": "Loading...",
     "modified": "Modified",
     "newFolder": "New Folder",
-    "size": "Size"
+    "size": "Size",
+    "emptyDir": "Directory is empty",
+    "emptyDirHint": "Use Create Directory to start"
   },
   "onboarding": {
     "chinese": "Chinese",

@@ -64,7 +64,7 @@ ZONE_TOL_PX = 24.0
 # 覆盖核对：每条必须在 home 区渲染出来——"53 一个不少"以此钉死。
 AUDIT_53 = [
     {"href": "/chat", "label": "会话", "home": "bottombar"},
-    {"href": "/ai-groups", "label": "AI 群组", "home": "bottombar"},
+    # /ai-groups 已并入 /chat?view=groups（2026-11-21 对话/群组合一用户令），不再独立落位
     {"href": "/knowledge", "label": "知识库", "home": "bottombar"},
     {"href": "/learn", "label": "学习", "home": "bottombar"},
     {"href": "/graph", "label": "知识图谱", "home": "bottombar"},
@@ -156,7 +156,7 @@ SIDEBAR_POLICY = [
     {"route": "/will", "expect": "organ25"},
     {"route": "/download", "expect": "own-nav", "must_show": ["全部任务"]},
     {"route": "/monitoring", "expect": "own-nav", "must_show": ["概览"]},
-    {"route": "/learn", "expect": "own-nav", "must_show": ["生成新课程"]},
+    {"route": "/learn", "expect": "own-nav", "must_show": ["新建课程"]},
     {"route": "/knowledge", "expect": "own-nav", "must_show": ["共享请求"]},
     {"route": "/workflow", "expect": "own-nav"},
     {"route": "/evolution", "expect": "own-nav"},

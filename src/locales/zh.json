@@ -286,11 +286,10 @@
     "images": "图片",
     "files": "文件",
     "checkpoints": "检查点",
-    "checkpointHint": "点击任意 agent 消息上的书签图标保存检查点",
+    "checkpointHint": "点击任意Agent消息上的书标图标保存检查点",
     "hide": "隐藏",
     "view": "查看",
     "noCheckpoints": "暂无检查点",
-    "checkpointHint": "点击任意Agent消息上的书标图标保存检查点",
     "rollback": "回滚",
     "error": "错误",
     "noResponse": "无响应",
@@ -935,7 +934,9 @@
     "loading": "加载中...",
     "modified": "修改时间",
     "newFolder": "新建文件夹",
-    "size": "大小"
+    "size": "大小",
+    "emptyDir": "目录为空",
+    "emptyDirHint": "点击右上角「创建目录」开始"
   },
   "onboarding": {
     "chinese": "中文",
