@@ -221,17 +221,17 @@ export function DiscoveryClient() {
         
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-3 lg:px-6 py-4 border-b border-border bg-card/50 backdrop-blur">
+      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
         <div className="flex items-center gap-2 lg:gap-3">
-          <div className="p-2 rounded-xl bg-gradient-to-br from-cyan-500/20 to-blue-500/20">
-            <Search className="w-5 h-5 text-cyan-400" />
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10">
+            <Search size={20} className="text-cyan-500" />
           </div>
           <div>
-            <h1 className="text-lg lg:text-xl font-bold">发现引擎</h1>
-            <p className="text-xs text-muted-foreground">本地软件扫描与适配器管理</p>
+            <h1 className="text-lg lg:text-xl font-semibold truncate">发现引擎</h1>
+            <p className="text-xs lg:text-sm text-muted-foreground truncate">本地软件扫描与适配器管理</p>
           </div>
         </div>
-        <button onClick={runFullScan} disabled={scanning} className={cn("flex items-center gap-2 px-2 lg:px-4 py-2 rounded-lg text-xs lg:text-sm font-medium transition-all touch-manipulation", scanning ? "bg-muted text-muted-foreground" : "bg-gradient-to-r from-cyan-600 to-blue-600 text-white hover:from-cyan-500 hover:to-blue-500 shadow-lg shadow-cyan-500/20")}>
+        <button onClick={runFullScan} disabled={scanning} className={cn("flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors touch-manipulation", scanning && "text-muted-foreground")}>
           <RefreshCw className={cn("w-4 h-4", scanning && "animate-spin")} />
           {scanning ? "扫描中..." : "完整扫描"}
         </button>
@@ -239,7 +239,7 @@ export function DiscoveryClient() {
 
       {/* Scan Summary */}
       {scanResult && (
-        <div className="px-3 lg:px-6 py-2 lg:py-3 border-b border-border bg-card/30 flex items-center gap-2 lg:gap-6 flex-wrap text-xs lg:text-sm">
+        <div className="px-3 lg:px-6 py-2 lg:py-3 border-b border-border flex items-center gap-2 lg:gap-6 flex-wrap text-xs lg:text-sm">
           <span className="flex items-center gap-1.5 text-emerald-400"><CheckCircle className="w-4 h-4" /> Scan complete in {scanResult.scan_duration_ms}ms</span>
           <span className="text-muted-foreground">•</span>
           <span>{processes.length} processes</span>
@@ -259,20 +259,20 @@ export function DiscoveryClient() {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4">
+      <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6">
         {tab === "scan" && (
           <div className="space-y-3 lg:space-y-6">
             {/* Stats Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 lg:gap-4">
               {[
-                { icon: Cpu, label: "进程", value: processes.length, color: "cyan" },
-                { icon: Terminal, label: "CLI 工具", value: cliTools.length, color: "emerald" },
-                { icon: Network, label: "服务", value: services.length, color: "violet" },
-                { icon: Plug, label: "适配器", value: adapters.length, color: "amber" },
+                { icon: Cpu, label: "进程", value: processes.length, iconCls: "text-cyan-500" },
+                { icon: Terminal, label: "CLI 工具", value: cliTools.length, iconCls: "text-emerald-500" },
+                { icon: Network, label: "服务", value: services.length, iconCls: "text-violet-500" },
+                { icon: Plug, label: "适配器", value: adapters.length, iconCls: "text-amber-500" },
               ].map(s => (
-                <div key={s.label} className="p-4 rounded-xl border border-border bg-card/50 hover:bg-card/80 transition-colors">
+                <div key={s.label} className="p-4 rounded-xl border border-border bg-card transition-all hover:shadow-md">
                   <div className="flex items-center gap-2 mb-2">
-                    <s.icon className={cn("w-4 h-4", `text-${s.color}-400`)} />
+                    <s.icon className={cn("w-4 h-4", s.iconCls)} />
                     <span className="text-xs text-muted-foreground">{s.label}</span>
                   </div>
                   <p className="text-xl lg:text-2xl font-bold">{s.value}</p>
@@ -281,14 +281,14 @@ export function DiscoveryClient() {
             </div>
 
             {/* Running Processes */}
-            <div className="rounded-xl border border-border bg-card/30">
+            <div className="rounded-xl border border-border bg-card">
               <div className="flex items-center justify-between px-2 lg:px-4 py-2 lg:py-3 border-b border-border">
                 <h3 className="font-semibold flex items-center gap-2"><Cpu className="w-4 h-4 text-cyan-400" /> 运行中的进程 ({filteredProcesses.length})</h3>
                 <input value={processFilter} onChange={e => setProcessFilter(e.target.value)} placeholder="过滤进程..." className="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-border bg-background text-xs lg:text-sm" />
               </div>
               <div className="max-h-80 overflow-y-auto overflow-x-auto">
                 <table className="w-full text-xs lg:text-sm min-w-[550px]">
-                  <thead className="sticky top-0 bg-card/90 backdrop-blur">
+                  <thead className="sticky top-0 bg-card">
                     <tr className="text-left text-muted-foreground">
                       <th className="px-2 lg:px-4 py-2">PID</th>
                       <th className="px-2 lg:px-4 py-2">名称</th>
@@ -316,7 +316,7 @@ export function DiscoveryClient() {
             </div>
 
             {/* CLI Tools */}
-            <div className="rounded-xl border border-border bg-card/30">
+            <div className="rounded-xl border border-border bg-card">
               <div className="flex items-center justify-between px-2 lg:px-4 py-2 lg:py-3 border-b border-border">
                 <h3 className="font-semibold flex items-center gap-2"><Terminal className="w-4 h-4 text-emerald-400" /> CLI 工具 ({filteredTools.length})</h3>
                 <input value={toolFilter} onChange={e => setToolFilter(e.target.value)} placeholder="过滤工具..." className="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-border bg-background text-xs lg:text-sm" />
@@ -333,13 +333,13 @@ export function DiscoveryClient() {
             </div>
 
             {/* Network Services */}
-            <div className="rounded-xl border border-border bg-card/30">
+            <div className="rounded-xl border border-border bg-card">
               <div className="px-2 lg:px-4 py-2 lg:py-3 border-b border-border">
                 <h3 className="font-semibold flex items-center gap-2"><Network className="w-4 h-4 text-violet-400" /> 监听中的服务 ({services.length})</h3>
               </div>
               <div className="max-h-60 overflow-y-auto overflow-x-auto">
                 <table className="w-full text-xs lg:text-sm min-w-[500px]">
-                  <thead className="sticky top-0 bg-card/90 backdrop-blur">
+                  <thead className="sticky top-0 bg-card">
                     <tr className="text-left text-muted-foreground">
                       <th className="px-2 lg:px-4 py-2">协议</th>
                       <th className="px-2 lg:px-4 py-2">地址</th>
@@ -370,7 +370,7 @@ export function DiscoveryClient() {
         {tab === "adapters" && (
           <div className="space-y-3 lg:space-y-6">
             {/* Adapter List */}
-            <div className="rounded-xl border border-border bg-card/30">
+            <div className="rounded-xl border border-border bg-card">
               <div className="flex items-center justify-between px-2 lg:px-4 py-2 lg:py-3 border-b border-border">
                 <h3 className="font-semibold flex items-center gap-2"><Plug className="w-4 h-4 text-amber-400" /> Configured Adapters ({adapters.length})</h3>
                 <button onClick={() => setShowAddAdapter(!showAddAdapter)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs lg:text-sm hover:bg-amber-500 transition-colors touch-manipulation">
