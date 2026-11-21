@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { PageLayout } from '@/components/page-layout';
 import { LeftPanel } from '@/components/left-panel';
+import { L2_ROW_BASE, L2_ROW_ACTIVE } from '@/components/l2-layout';
 import { COLORS, LINE_THEME, PIE_THEME, GAUGE_THEME, COLOR_PALETTE, BASE_CHART } from '@/lib/echarts-theme';
 
 import { EChart } from '@/components/echart';
@@ -223,8 +224,9 @@ export function DashboardClient() {
               key={organ.key}
               onClick={() => router.push(`/${organ.key}`)}
               className={cn(
-                "w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-muted/50",
-                pathname === `/${organ.key}` && "bg-muted/70",
+                L2_ROW_BASE,
+                "w-full",
+                pathname === `/${organ.key}` && L2_ROW_ACTIVE,
               )}
             >
               <span
