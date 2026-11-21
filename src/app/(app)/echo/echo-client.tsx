@@ -11,6 +11,7 @@ import {
   ChevronDown, ChevronRight, Copy,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { PanelShell } from '@opensoulmate/openface';
 
 interface Template {
   template_id: string;
@@ -227,25 +228,119 @@ export function EchoClient() {
   ];
 
   return (
-      <PageLayout title="回声">
-        
-    <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-pink-500/10">
-            <Volume2 size={20} className="text-pink-500" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("echo.title") || "Echo · Message Push"}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.echo')}</p>
-          </div>
-        </div>
-        <button onClick={() => { fetchHealth(); tab === "channels" && fetchChannels(); tab === "history" && fetchHistory(); tab === "templates" && fetchTemplates(); }}
-          className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
-          <RefreshCw size={14} /> {t("common.refresh") || "Refresh"}
-        </button>
-      </div>
+      <PageLayout
+        title={t("echo.title") || "Echo · Message Push"}
+        icon={<Volume2 size={20} className="text-pink-500" />}
+        badge={t('organTag.echo')}
+        headerActions={
+          <button onClick={() => { fetchHealth(); tab === "channels" && fetchChannels(); tab === "history" && fetchHistory(); tab === "templates" && fetchTemplates(); }}
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
+            <RefreshCw size={14} /> {t("common.refresh") || "Refresh"}
+          </button>
+        }
+        workspace={selectedTemplate ? (
+          // 统一固定布局面板（PanelShell 壳 slots）：自造移动浮层+桌面内联详情列归位标准右列（宽度=壳 16rem 与左栏对称），内容照旧
+          <PanelShell
+            icon={<span>{selectedTemplate.icon}</span>}
+            title={selectedTemplate.name}
+            subtitle={
+              <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", categoryColor(selectedTemplate.category))}>
+                {selectedTemplate.category}
+              </span>
+            }
+            actions={
+              <button onClick={() => handleDeleteTemplate(selectedTemplate.template_id)}
+                className="rounded-lg border border-red-500/30 px-2 py-1 text-xs text-red-500 hover:bg-red-500/10">
+                <Trash2 size={12} />
+              </button>
+            }
+            onClose={() => setSelectedTemplate(null)}
+          >
+            <div className="p-3 lg:p-4 space-y-4">
+              <p className="text-xs text-muted-foreground">{selectedTemplate.description}</p>
 
+              {/* Template Preview */}
+              <div className="rounded-lg border border-border bg-muted/20 p-3">
+                <div className="text-xs text-muted-foreground mb-1">{t("echo.titleTemplate") || "Title Template"}</div>
+                <div className="text-xs lg:text-sm font-mono">{selectedTemplate.title_template}</div>
+                <div className="text-xs text-muted-foreground mt-2 mb-1">{t("echo.contentTemplate") || "Content Template"}</div>
+                <pre className="text-xs font-mono whitespace-pre-wrap">{selectedTemplate.content_template}</pre>
+              </div>
+
+              {/* Variables Input */}
+              {selectedTemplate.variables.length > 0 && (
+                <div className="rounded-xl border border-border p-3 lg:p-4 space-y-3">
+                  <h4 className="text-xs lg:text-sm font-medium">{t("echo.fillVariables") || "Fill Variables"}</h4>
+                  <div className="grid grid-cols-2 gap-2 lg:gap-3">
+                    {selectedTemplate.variables.map((v) => (
+                      <div key={v}>
+                        <label className="text-xs text-muted-foreground font-mono">{`{{${v}}}`}</label>
+                        <input
+                          value={templateVars[v] || ""}
+                          onChange={(e) => setTemplateVars({ ...templateVars, [v]: e.target.value })}
+                          placeholder={v}
+                          className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-xs"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Channel Override */}
+              <div className="flex flex-col sm:flex-row gap-2 lg:gap-3">
+                <select value={sendChannel} onChange={(e) => setSendChannel(e.target.value)}
+                  className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
+                  <option value="console">控制台</option>
+                  <option value="webhook">Webhook</option>
+                  <option value="dingtalk">{t("echo.t83975") || "DingTalk"}</option>
+                  <option value="wechat_work">{t("echo.t19991") || "WeCom"}</option>
+                  <option value="feishu">{t("echo.t80862") || "Feishu"}</option>
+                  <option value="telegram">Telegram</option>
+                  <option value="email">{t("echo.t32383") || "Email"}</option>
+                </select>
+                <input value={sendTarget} onChange={(e) => setSendTarget(e.target.value)}
+                  placeholder={t("echo.t63160") || "Target address (optional)"} className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-2">
+                <button onClick={() => handleTemplateSend(selectedTemplate)} disabled={sendingTemplate}
+                  className="flex items-center gap-2 rounded-lg bg-pink-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-pink-600 disabled:opacity-50">
+                  {sendingTemplate ? <RefreshCw size={14} className="animate-spin" /> : <Zap size={14} />}
+                  {t("echo.t72588") || "Send"}
+                </button>
+                <button onClick={() => handleTemplatePreview(selectedTemplate)}
+                  className="flex items-center gap-2 rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">
+                  <Eye size={14} /> {t("echo.preview") || "Preview"}
+                </button>
+              </div>
+
+              {/* Preview Result */}
+              {previewResult && (
+                <div className="rounded-lg border border-pink-500/30 bg-pink-500/5 p-3 lg:p-4 space-y-2">
+                  <div className="text-xs text-pink-500 font-medium">{t("echo.previewResult") || "Preview Result"}</div>
+                  <div className="font-medium">{previewResult.title}</div>
+                  <pre className="text-xs whitespace-pre-wrap text-muted-foreground">{previewResult.content}</pre>
+                </div>
+              )}
+
+              {/* Send Result */}
+              {sendResult && (
+                <div className={cn("rounded-lg border p-3 text-xs lg:text-sm",
+                  sendResult.success !== false ? "border-emerald-500/30 bg-emerald-500/5" : "border-red-500/30 bg-red-500/5")}>
+                  {sendResult.rendered_title && (
+                    <div className="font-medium mb-1">{sendResult.rendered_title}</div>
+                  )}
+                  <pre className="text-xs">{JSON.stringify(sendResult, null, 2)}</pre>
+                </div>
+              )}
+            
+            </div>
+          </PanelShell>
+        ) : null}
+      >
+    <div className="flex h-full flex-col overflow-hidden">
       <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
         {/* Stats */}
         {health && (
@@ -337,8 +432,8 @@ export function EchoClient() {
             </div>
 
             <div className="flex gap-2 lg:gap-6 relative">
-              {/* Template List — full width on mobile, w-80 on desktop */}
-              <div className={`${isMobile ? (selectedTemplate ? "hidden" : "w-full") : "w-80"} space-y-2`}>
+              {/* Template List — 标准主区列表（右列详情归位 PanelShell 后全宽，内容照旧） */}
+              <div className={`w-full space-y-2 ${isMobile && selectedTemplate ? "hidden" : ""}`}>
                 {isMobile && (
                   <div className="flex items-center justify-between pb-2 border-b border-border">
                     <h3 className="text-xs lg:text-sm font-medium">{t("echo.templates") || "Templates"}</h3>
@@ -376,256 +471,10 @@ export function EchoClient() {
                 )}
               </div>
 
-              {/* Template Detail / Send Panel — sidebar-style sliding on mobile, inline on desktop */}
+              {/* 移动端遮罩（详情列已归位 PanelShell 右列，点外关闭保留） */}
               {isMobile && !!selectedTemplate && (
                 <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setSelectedTemplate(null)} aria-hidden="true" />
               )}
-              {isMobile ? (
-                !!selectedTemplate && (
-                  <div
-                    className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
-                    style={{ right: 0 }}
-                  >
-                    <div className="flex-1 overflow-y-auto p-3 lg:p-4 space-y-4">
-                      {selectedTemplate && (
-                        <>
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <span className="text-lg">{selectedTemplate.icon}</span>
-                              <h3 className="font-semibold">{selectedTemplate.name}</h3>
-                              <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", categoryColor(selectedTemplate.category))}>
-                                {selectedTemplate.category}
-                              </span>
-                            </div>
-                            <div className="flex gap-2">
-                              <button onClick={() => handleDeleteTemplate(selectedTemplate.template_id)}
-                                className="rounded-lg border border-red-500/30 px-2 py-1 text-xs text-red-500 hover:bg-red-500/10">
-                                <Trash2 size={12} />
-                              </button>
-                            </div>
-                          </div>
-
-                          <p className="text-xs text-muted-foreground">{selectedTemplate.description}</p>
-
-                          {/* Template Preview */}
-                          <div className="rounded-lg border border-border bg-muted/20 p-3">
-                            <div className="text-xs text-muted-foreground mb-1">{t("echo.titleTemplate") || "Title Template"}</div>
-                            <div className="text-xs lg:text-sm font-mono">{selectedTemplate.title_template}</div>
-                            <div className="text-xs text-muted-foreground mt-2 mb-1">{t("echo.contentTemplate") || "Content Template"}</div>
-                            <pre className="text-xs font-mono whitespace-pre-wrap">{selectedTemplate.content_template}</pre>
-                          </div>
-
-                          {/* Variables Input */}
-                          {selectedTemplate.variables.length > 0 && (
-                            <div className="rounded-xl border border-border p-3 lg:p-4 space-y-3">
-                              <h4 className="text-xs lg:text-sm font-medium">{t("echo.fillVariables") || "Fill Variables"}</h4>
-                              <div className="grid grid-cols-2 gap-2 lg:gap-3">
-                                {selectedTemplate.variables.map((v) => (
-                                  <div key={v}>
-                                    <label className="text-xs text-muted-foreground font-mono">{`{{${v}}}`}</label>
-                                    <input
-                                      value={templateVars[v] || ""}
-                                      onChange={(e) => setTemplateVars({ ...templateVars, [v]: e.target.value })}
-                                      placeholder={v}
-                                      className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-xs"
-                                    />
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Channel Override */}
-                          <div className="flex flex-col sm:flex-row gap-2 lg:gap-3">
-                            <select value={sendChannel} onChange={(e) => setSendChannel(e.target.value)}
-                              className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
-                              <option value="console">控制台</option>
-                              <option value="webhook">Webhook</option>
-                              <option value="dingtalk">{t("echo.t83975") || "DingTalk"}</option>
-                              <option value="wechat_work">{t("echo.t19991") || "WeCom"}</option>
-                              <option value="feishu">{t("echo.t80862") || "Feishu"}</option>
-                              <option value="telegram">Telegram</option>
-                              <option value="email">{t("echo.t32383") || "Email"}</option>
-                            </select>
-                            <input value={sendTarget} onChange={(e) => setSendTarget(e.target.value)}
-                              placeholder={t("echo.t63160") || "Target address (optional)"} className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
-                          </div>
-
-                          {/* Action Buttons */}
-                          <div className="flex gap-2">
-                            <button onClick={() => handleTemplateSend(selectedTemplate)} disabled={sendingTemplate}
-                              className="flex items-center gap-2 rounded-lg bg-pink-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-pink-600 disabled:opacity-50">
-                              {sendingTemplate ? <RefreshCw size={14} className="animate-spin" /> : <Zap size={14} />}
-                              {t("echo.t72588") || "Send"}
-                            </button>
-                            <button onClick={() => handleTemplatePreview(selectedTemplate)}
-                              className="flex items-center gap-2 rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">
-                              <Eye size={14} /> {t("echo.preview") || "Preview"}
-                            </button>
-                          </div>
-
-                          {/* Preview Result */}
-                          {previewResult && (
-                            <div className="rounded-lg border border-pink-500/30 bg-pink-500/5 p-3 lg:p-4 space-y-2">
-                              <div className="text-xs text-pink-500 font-medium">{t("echo.previewResult") || "Preview Result"}</div>
-                              <div className="font-medium">{previewResult.title}</div>
-                              <pre className="text-xs whitespace-pre-wrap text-muted-foreground">{previewResult.content}</pre>
-                            </div>
-                          )}
-
-                          {/* Send Result */}
-                          {sendResult && (
-                            <div className={cn("rounded-lg border p-3 text-xs lg:text-sm",
-                              sendResult.success !== false ? "border-emerald-500/30 bg-emerald-500/5" : "border-red-500/30 bg-red-500/5")}>
-                              {sendResult.rendered_title && (
-                                <div className="font-medium mb-1">{sendResult.rendered_title}</div>
-                              )}
-                              <pre className="text-xs">{JSON.stringify(sendResult, null, 2)}</pre>
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )
-              ) : (
-                selectedTemplate && (
-                  <div className="flex-1 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg">{selectedTemplate.icon}</span>
-                        <h3 className="font-semibold">{selectedTemplate.name}</h3>
-                        <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", categoryColor(selectedTemplate.category))}>
-                          {selectedTemplate.category}
-                        </span>
-                      </div>
-                      <div className="flex gap-2">
-                        <button onClick={() => handleDeleteTemplate(selectedTemplate.template_id)}
-                          className="rounded-lg border border-red-500/30 px-2 py-1 text-xs text-red-500 hover:bg-red-500/10">
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-muted-foreground">{selectedTemplate.description}</p>
-
-                    {/* Template Preview */}
-                    <div className="rounded-lg border border-border bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground mb-1">{t("echo.titleTemplate") || "Title Template"}</div>
-                      <div className="text-xs lg:text-sm font-mono">{selectedTemplate.title_template}</div>
-                      <div className="text-xs text-muted-foreground mt-2 mb-1">{t("echo.contentTemplate") || "Content Template"}</div>
-                      <pre className="text-xs font-mono whitespace-pre-wrap">{selectedTemplate.content_template}</pre>
-                    </div>
-
-                    {/* Variables Input */}
-                    {selectedTemplate.variables.length > 0 && (
-                      <div className="rounded-xl border border-border p-3 lg:p-4 space-y-3">
-                        <h4 className="text-xs lg:text-sm font-medium">{t("echo.fillVariables") || "Fill Variables"}</h4>
-                        <div className="grid grid-cols-2 gap-2 lg:gap-3">
-                          {selectedTemplate.variables.map((v) => (
-                            <div key={v}>
-                              <label className="text-xs text-muted-foreground font-mono">{`{{${v}}}`}</label>
-                              <input
-                                value={templateVars[v] || ""}
-                                onChange={(e) => setTemplateVars({ ...templateVars, [v]: e.target.value })}
-                                placeholder={v}
-                                className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-xs"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Channel Override */}
-                    <div className="flex flex-col sm:flex-row gap-2 lg:gap-3">
-                      <select value={sendChannel} onChange={(e) => setSendChannel(e.target.value)}
-                        className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
-                        <option value="console">控制台</option>
-                        <option value="webhook">Webhook</option>
-                        <option value="dingtalk">{t("echo.t83975") || "DingTalk"}</option>
-                        <option value="wechat_work">{t("echo.t19991") || "WeCom"}</option>
-                        <option value="feishu">{t("echo.t80862") || "Feishu"}</option>
-                        <option value="telegram">Telegram</option>
-                        <option value="email">{t("echo.t32383") || "Email"}</option>
-                      </select>
-                      <input value={sendTarget} onChange={(e) => setSendTarget(e.target.value)}
-                        placeholder={t("echo.t63160") || "Target address (optional)"} className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="flex gap-2">
-                      <button onClick={() => handleTemplateSend(selectedTemplate)} disabled={sendingTemplate}
-                        className="flex items-center gap-2 rounded-lg bg-pink-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-pink-600 disabled:opacity-50">
-                        {sendingTemplate ? <RefreshCw size={14} className="animate-spin" /> : <Zap size={14} />}
-                        {t("echo.t72588") || "Send"}
-                      </button>
-                      <button onClick={() => handleTemplatePreview(selectedTemplate)}
-                        className="flex items-center gap-2 rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">
-                        <Eye size={14} /> {t("echo.preview") || "Preview"}
-                      </button>
-                    </div>
-
-                    {/* Preview Result */}
-                    {previewResult && (
-                      <div className="rounded-lg border border-pink-500/30 bg-pink-500/5 p-3 lg:p-4 space-y-2">
-                        <div className="text-xs text-pink-500 font-medium">{t("echo.previewResult") || "Preview Result"}</div>
-                        <div className="font-medium">{previewResult.title}</div>
-                        <pre className="text-xs whitespace-pre-wrap text-muted-foreground">{previewResult.content}</pre>
-                      </div>
-                    )}
-
-                    {/* Send Result */}
-                    {sendResult && (
-                      <div className={cn("rounded-lg border p-3 text-xs lg:text-sm",
-                        sendResult.success !== false ? "border-emerald-500/30 bg-emerald-500/5" : "border-red-500/30 bg-red-500/5")}>
-                        {sendResult.rendered_title && (
-                          <div className="font-medium mb-1">{sendResult.rendered_title}</div>
-                        )}
-                        <pre className="text-xs">{JSON.stringify(sendResult, null, 2)}</pre>
-                      </div>
-                    )}
-                  </div>
-                )
-              )}
-            </div>
-
-            {/* Create Template Modal */}
-            {showCreateTemplate && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-                <div className="w-full max-w-lg rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-4">
-                  <h3 className="font-semibold">{t("echo.createNewTemplate") || "New Message Template"}</h3>
-                  <div className="grid grid-cols-2 gap-2 lg:gap-3">
-                    <input value={newTplName} onChange={(e) => setNewTplName(e.target.value)}
-                      placeholder={t("echo.templateName") || "Template Name"} className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
-                    <div className="flex gap-2">
-                      <input value={newTplIcon} onChange={(e) => setNewTplIcon(e.target.value)}
-                        placeholder={t("echo.icon") || "Icon"} className="w-16 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
-                      <select value={newTplCategory} onChange={(e) => setNewTplCategory(e.target.value)}
-                        className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
-                        <option value="custom">{t("echo.custom") || "Custom"}</option>
-                        <option value="task">{t("echo.task") || "Task"}</option>
-                        <option value="alert">{t("echo.alert") || "Alert"}</option>
-                        <option value="system">{t("echo.system") || "System"}</option>
-                      </select>
-                    </div>
-                  </div>
-                  <input value={newTplDesc} onChange={(e) => setNewTplDesc(e.target.value)}
-                    placeholder={t("echo.descriptionOptional") || "Description (optional)"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
-                  <input value={newTplTitle} onChange={(e) => setNewTplTitle(e.target.value)}
-                    placeholder={t("echo.titleTemplatePlaceholder") || "Title template, e.g.: ✅ Task complete: {{task_name}}"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
-                  <textarea value={newTplContent} onChange={(e) => setNewTplContent(e.target.value)}
-                    placeholder={t("echo.contentTemplatePlaceholder") || "Content template, supports {{variable}} variables"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm min-h-[120px] resize-none" />
-                  <p className="text-xs text-muted-foreground">{t("echo.variableHelp") || "Use {{variable_name}} syntax to define variables, e.g. {{task_name}}, {{duration}}"}</p>
-                  <div className="flex justify-end gap-2">
-                    <button onClick={() => setShowCreateTemplate(false)}
-                      className="rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">{t("echo.cancel") || "Cancel"}</button>
-                    <button onClick={handleCreateTemplate}
-                      className="rounded-lg bg-pink-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-pink-600">{t("echo.create") || "Create"}</button>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         )}
 
