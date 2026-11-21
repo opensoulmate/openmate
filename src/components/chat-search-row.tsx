@@ -76,8 +76,8 @@ export function ChatMoreButton({ filterKey, onFilter }: { filterKey: ChatFilterK
   return <ChatFilterMenu filterKey={filterKey} onFilter={onFilter} />;
 }
 
-/** 加号菜单（搜索框右按钮的浮层）：只上有真功能的——新建会话/创建智能体（添加联系人不上：好友未立项） */
-export function ChatAddMenu({ onNewSession }: { onNewSession: () => void }) {
+/** 加号菜单（搜索框右按钮的浮层）：只上有真功能的——新建会话/新建群组/创建智能体（添加联系人不上：好友未立项） */
+export function ChatAddMenu({ onNewSession, onNewGroup }: { onNewSession: () => void; onNewGroup: () => void }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   return (
@@ -98,6 +98,14 @@ export function ChatAddMenu({ onNewSession }: { onNewSession: () => void }) {
           <MessageSquarePlus className="h-[22px] w-[22px] shrink-0" />
           <span className="flex-1 text-left">新建会话</span>
         </button>
+        {/* 新建群组（二页合一后入口层唯一覆盖点）：展开建组表单（表单内创建/取消=确认层） */}
+        <button
+          onClick={() => { onNewGroup(); setOpen(false); }}
+          className="flex w-full items-center gap-3 rounded-lg px-3 min-h-[48px] text-sm text-foreground hover:bg-muted transition-colors"
+        >
+          <Users className="h-[22px] w-[22px] shrink-0" />
+          <span className="flex-1 text-left">新建群组</span>
+        </button>
         {/* 创建智能体 → 现有 agent 管理/注册真入口（设置·Agent 管理） */}
         <button
           onClick={() => { setOpen(false); router.push('/settings#agentManage'); }}
@@ -113,6 +121,6 @@ export function ChatAddMenu({ onNewSession }: { onNewSession: () => void }) {
 }
 
 /** 加号按钮（搜索框右）——视觉位置命名 */
-export function ChatAddButton({ onNewSession }: { onNewSession: () => void }) {
-  return <ChatAddMenu onNewSession={onNewSession} />;
+export function ChatAddButton({ onNewSession, onNewGroup }: { onNewSession: () => void; onNewGroup: () => void }) {
+  return <ChatAddMenu onNewSession={onNewSession} onNewGroup={onNewGroup} />;
 }

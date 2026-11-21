@@ -14,8 +14,8 @@ import { ShellTitleBar } from "@/components/shell-title-bar";
 import { initTauriDesktopBridge } from "@/lib/tauri-desktop-bridge";
 import { startBrowserTaskRunner } from "@/lib/browser-task-runner";
 import { installBehaviorSensor } from "@/lib/behavior-sensor";
-import { WorkspacePanel } from '@opensoulmate/openface';
-import { AIGroupsSidebar } from "@/components/ai-groups-sidebar";
+import { RightPanelFamily } from "@/components/right-panel-family";
+import { ContactsTabs, ContactListFriends, ContactListGroups, type ContactsTab } from "@/components/contacts-panel";
 import { OrganNavSidebar, isOrganRoute } from "@/components/organ-nav-sidebar";
 
 import { useAIGroupsStore } from "@/stores/ai-groups-store";
@@ -24,7 +24,6 @@ import { useVisibilityPoll } from "@/hooks/use-visibility-poll";
 import { GlobalWebSocket } from "@/components/global-websocket";
 import { DmWebSocket } from "@/components/dm-websocket";
 import { ChatMoreButton, ChatAddButton, type ChatFilterKey } from "@/components/chat-search-row";
-import { ChatUserDirectory } from "@/components/chat-user-directory";
 import { listDmConversations, createDmConversation, dmConversationToSession, isDmSessionId, type DmUser, type DmConversation } from "@/lib/dm-api";
 import { EChartsThemeProvider } from "@/components/echarts-theme-provider";
 
@@ -265,63 +264,56 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     sum + a.sessions.reduce((s, session) => s + getUnread(session), 0), 0
   );
 
-  /* ── 筛选六项·诚实映射（只上真数据过滤器，禁发明）──────────────────────────
-   * 全部=不过滤；智能体=agent 会话（不含私聊块）；未读=真实未读水位（服务端未读∪
-   * WS 实时未读>0）；个人=你正在接的 DM 会话；提及=无 @提及数据源（会话/消息
-   * 无 mention 字段）——诚实空态不假转；群组=AI 群组会话不在本列表（在「AI 群组」页）。
+  /* ── 对话页左栏·QQ 通讯录三切换列（2026-11-21 二页合一用户令）：好友 | AI | 群组 ──
+   * 筛选六项·诚实映射（只上真数据过滤器，禁发明）：
+   * 全部=当前列原样；智能体/个人/群组=跳到对应列（列内容即该类会话）；
+   * 未读=当前列只显未读（真实水位：服务端未读∪WS 实时未读；群组=最近消息 vs 本机已读水位）；
+   * 提及=无 @提及数据源（会话/消息无 mention 字段）——诚实空态不假转。
    */
-  const treeAgents = useMemo(() => {
-    switch (chatFilter) {
-      case 'all':
-        return agents;
-      case 'agent':
-        return agents.filter(a => a.kind !== 'dm');
-      case 'personal':
-        return agents.filter(a => a.kind === 'dm');
-      case 'unread':
-        return agents
-          .map(a => ({ ...a, sessions: a.sessions.filter(s => getUnread(s) > 0) }))
-          .filter(a => a.sessions.length > 0);
-      case 'mention':
-      case 'group':
-        return [];
-    }
-  }, [agents, chatFilter, getUnread]);
+  const [contactsTab, setContactsTab] = useState<ContactsTab>('ai');
+  // ?view=groups 深链（/ai-groups 重定向防死链落点）
+  useEffect(() => {
+    if (searchParams.get('view') === 'groups') setContactsTab('groups');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const onContactsTabChange = useCallback((t: ContactsTab) => {
+    setContactsTab(t);
+    setChatFilter('all'); // 列切换=收窄复位（未读/提及只作用于当前列）
+  }, []);
+  const onChatFilter = useCallback((k: ChatFilterKey) => {
+    if (k === 'agent') { setContactsTab('ai'); return; }
+    if (k === 'personal') { setContactsTab('friends'); return; }
+    if (k === 'group') { setContactsTab('groups'); return; }
+    setChatFilter(k); // all / unread / mention（当前列收窄）
+  }, []);
 
-  const treeEmptyState = useMemo(() => {
-    switch (chatFilter) {
-      case 'mention':
-        return (
-          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground px-4 text-center">
-            <AtSign className="w-8 h-8 mb-2 opacity-40" />
-            <p className="text-xs">无 @提及数据源（会话/消息无提及字段），未提供假筛选</p>
-          </div>
-        );
-      case 'group':
-        return (
-          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground px-4 text-center">
-            <Users className="w-8 h-8 mb-2 opacity-40" />
-            <p className="text-xs">AI 群组会话不在本列表（在「AI 群组」页），未提供假筛选</p>
-          </div>
-        );
-      case 'unread':
-        return (
-          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground px-4 text-center">
-            <Mail className="w-8 h-8 mb-2 opacity-40" />
-            <p className="text-xs">暂无未读会话（按服务端未读水位判据）</p>
-          </div>
-        );
-      case 'personal':
-        return (
-          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground px-4 text-center">
-            <User className="w-8 h-8 mb-2 opacity-40" />
-            <p className="text-xs">暂无私聊会话（搜索框输入用户名发起私聊）</p>
-          </div>
-        );
-      default:
-        return undefined;
+  // AI 列=真 agent 会话（DM 会话归好友列；未读收窄=只留有未读的会话）
+  const aiAgents = useMemo(() => {
+    let list = agents.filter(a => a.kind !== 'dm');
+    if (chatFilter === 'unread') {
+      list = list
+        .map(a => ({ ...a, sessions: a.sessions.filter(s => getUnread(s) > 0) }))
+        .filter(a => a.sessions.length > 0);
     }
-  }, [chatFilter]);
+    return list;
+  }, [agents, chatFilter, getUnread]);
+  // 好友列=DM 会话行（peer 昵称+头像+未读；你正接的 DM 线）
+  const dmSessions = useMemo(() => (agents.find(a => a.kind === 'dm')?.sessions || []) as unknown as Array<{ id: string; name?: string; title?: string; avatar?: string; peer_id?: string; last_message?: string; updated_at?: string; last_active?: string }>, [agents]);
+  const dmAgent = useMemo(() => agents.find(a => a.kind === 'dm'), [agents]);
+  const selectedGroupId = useAIGroupsStore((s) => s.selectedGroup?.id || null);
+
+  const mentionEmptyState = useMemo(() => (
+    <div className="flex flex-col items-center justify-center h-40 text-muted-foreground px-4 text-center">
+      <AtSign className="w-8 h-8 mb-2 opacity-40" />
+      <p className="text-xs">无 @提及数据源（会话/消息无提及字段），未提供假筛选</p>
+    </div>
+  ), []);
+  const unreadEmptyState = useMemo(() => (
+    <div className="flex flex-col items-center justify-center h-40 text-muted-foreground px-4 text-center">
+      <Mail className="w-8 h-8 mb-2 opacity-40" />
+      <p className="text-xs">暂无未读（按真实未读水位判据）</p>
+    </div>
+  ), []);
 
   // 发起私聊（用户目录选人）：get-or-create 会话→刷新树→打开 DM 聊天窗
   const startDm = useCallback(async (user: DmUser) => {
@@ -745,12 +737,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const hasSidebar = isAIGroupsRoute || isChatRoute || organCtx || !!pageSidebar;
   const fetchAIGroups = useAIGroupsStore((s) => s.fetchGroups);
 
-  // Fetch AI groups when on the ai-groups route
+  // Fetch AI groups when 群组列 active（二页合一后群组列表在对话页左栏）
   useEffect(() => {
-    if (isAIGroupsRoute) {
+    if (isChatRoute && contactsTab === 'groups') {
       fetchAIGroups();
     }
-  }, [isAIGroupsRoute, fetchAIGroups]);
+  }, [isChatRoute, contactsTab, fetchAIGroups]);
 
   return (
     // h-[var(--app-height,...)]：键盘弹出时 VisualViewportSync 钉 --app-height=可视高度，
@@ -791,34 +783,68 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Sidebar collapsible="offcanvas">
 
               <SidebarContent>
-                {isAIGroupsRoute ? (
-                  <AIGroupsSidebar />
-                ) : isChatRoute ? (
+                {isChatRoute ? (
                   <>
                     <LeftPanel
                       placeholder={t("sidebar.searchPlaceholder", "搜索会话...")}
-                      searchLeft={<ChatMoreButton filterKey={chatFilter} onFilter={setChatFilter} />}
-                      searchRight={<ChatAddButton onNewSession={() => {
-                        // 新建会话（加号菜单真功能）：空白入口默认 SoulMate 新会话流（树行 + 同语义）
-                        const tempSessionId = `temp-${Date.now()}`;
-                        useAppStore.getState().setActiveSession(tempSessionId, null, { agentName: 'SoulMate', _isNewSessionFlow: true });
-                        if (window.location.pathname !== '/chat') {
-                          router.push('/chat');
-                        }
-                      }} />}
+                      searchLeft={<ChatMoreButton filterKey={chatFilter} onFilter={onChatFilter} />}
+                      searchRight={<ChatAddButton
+                        onNewSession={() => {
+                          // 新建会话（加号菜单真功能）：空白入口默认 SoulMate 新会话流（树行 + 同语义）
+                          useAIGroupsStore.setState({ selectedGroup: null });
+                          const tempSessionId = `temp-${Date.now()}`;
+                          useAppStore.getState().setActiveSession(tempSessionId, null, { agentName: 'SoulMate', _isNewSessionFlow: true });
+                          if (window.location.pathname !== '/chat') {
+                            router.push('/chat');
+                          }
+                        }}
+                        onNewGroup={() => {
+                          // 新建群组（加号菜单=入口层）：切群组列 + 展开建组表单（表单内创建/取消=确认层）
+                          setContactsTab('groups');
+                          setChatFilter('all');
+                          useAIGroupsStore.getState().setShowCreate(true);
+                          if (window.location.pathname !== '/chat') {
+                            router.push('/chat');
+                          }
+                        }}
+                      />}
 
                       renderContent={(query) => (
                         <div className="flex flex-col flex-1 min-h-0">
-                          {/* 发起私聊入口：搜索/用户目录选人（GET /api/users/directory 搜索联想） */}
-                          <ChatUserDirectory query={query} onStartDm={startDm} />
+                          {/* QQ 通讯录三切换列：好友 | AI | 群组 */}
+                          <ContactsTabs active={contactsTab} onChange={onContactsTabChange} />
+                          {chatFilter === 'mention' ? mentionEmptyState : (
+                            <>
+                          {contactsTab === 'friends' && (
+                            <ContactListFriends
+                              conversations={dmSessions}
+                              getUnread={(s) => getUnread(s as unknown as Session)}
+                              activeSessionId={activeSessionIdFromStore}
+                              onSelectDm={(s) => {
+                                if (!dmAgent) return;
+                                clearSessionUnread(s.id);
+                                useAIGroupsStore.setState({ selectedGroup: null }); // 群组/会话互斥单选
+                                setActiveSession(s.id, 'dm', {
+                                  agentIcon: '💬', agentName: '私聊', agentDescription: '用户私聊',
+                                  sessionName: s.name || s.title || '',
+                                });
+                                router.push('/chat');
+                              }}
+                              onStartDm={startDm}
+                              search={query}
+                              unreadOnly={chatFilter === 'unread'}
+                            />
+                          )}
+                          {contactsTab === 'ai' && (
                           <ConversationTree
-                            agents={treeAgents}
+                            agents={aiAgents}
                           activeSessionId={activeSessionIdFromStore}
                           getUnread={getUnread}
                           onToggleAgent={toggleAgent}
                           onToggleSourceGroup={toggleSourceGroup}
                           onSelectSession={(session, agent) => {
                             clearSessionUnread(session.id);
+                            useAIGroupsStore.setState({ selectedGroup: null }); // 群组/会话互斥单选
                             setActiveSession(session.id, agent.id, {
                               agentIcon: agent.icon,
                               agentName: agent.name,
@@ -831,6 +857,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             // 未读徽标直达（2026-11-21 用户报障根修）：跳到该会话第一条未读消息
                             useAppStore.getState().setPendingUnreadJump({ sessionId: session.id, count });
                             clearSessionUnread(session.id);
+                            useAIGroupsStore.setState({ selectedGroup: null });
                             setActiveSession(session.id, agent.id, {
                               agentIcon: agent.icon,
                               agentName: agent.name,
@@ -842,6 +869,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           onNewSession={(agentId) => {
                             const agent = agents.find((a: AgentInfo) => a.id === agentId);
                             const tempSessionId = `temp-${Date.now()}`;
+                            useAIGroupsStore.setState({ selectedGroup: null });
                             useAppStore.getState().setActiveSession(tempSessionId, agentId === 'soulmate' ? null : agentId, { agentName: agent?.name || agentId, _isNewSessionFlow: true });
                             // 不再用 ?new=时间戳强制重挂载：重挂载的清理逻辑会杀掉正在握手的新连接（"连接已断开"根因）。
                             // 会话切换由 _isNewSessionFlow 状态机制完成；仅跨页面时才导航。
@@ -853,9 +881,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             setDeleteTargetId(sessionId);
                           }}
                           search={query}
-                            emptyState={treeEmptyState}
+                            emptyState={chatFilter === 'unread' ? unreadEmptyState : undefined}
                             className="group-data-[collapsible=icon]:hidden"
                           />
+                          )}
+                          {contactsTab === 'groups' && (
+                            <ContactListGroups
+                              search={query}
+                              unreadOnly={chatFilter === 'unread'}
+                              activeGroupId={selectedGroupId}
+                              onSelectGroup={(g) => {
+                                // 群组/会话互斥单选：开会话清群组、开群组清会话
+                                useAppStore.getState().setActiveSession(null, useAppStore.getState().activeAgentId, {});
+                                useAIGroupsStore.getState().selectGroup(g);
+                                if (window.location.pathname !== '/chat') router.push('/chat');
+                              }}
+                            />
+                          )}
+                            </>
+                          )}
                         </div>
                       )}
                     />
@@ -945,7 +989,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           pointerEvents: rightPanelOpen ? 'auto' : 'none',
         }}
       >
-        <WorkspacePanel sessionId={activeSessionIdFromStore || '__default__'} className="h-full" pendingFilePreview={pendingFilePreview} pendingWebUrl={pendingWebUrl} />
+        <RightPanelFamily
+          sessionId={activeSessionIdFromStore || '__default__'}
+          pendingFilePreview={pendingFilePreview}
+          pendingWebUrl={pendingWebUrl}
+        />
       </div>
       </div>
 

@@ -29,6 +29,8 @@ import { flattenTreeSessions, pickDeleteLanding } from '@/lib/session-landing';
 import { bumpHistoryEpoch, useProgressiveRenderStart, getHistoryEpoch } from './progressive-render';
 import { DmChatView, type DmSessionLike } from '@/components/dm-chat-view';
 import { isDmSessionId } from '@/lib/dm-api';
+import AIGroupsClient from '@/app/(app)/ai-groups/ai-groups-client';
+import { useAIGroupsStore } from '@/stores/ai-groups-store';
 
 const getApiUrl = () => getApiBaseUrl();
 const getWsUrl = () => getApiUrl().replace('http', 'ws');
@@ -1389,8 +1391,15 @@ export function ChatClient() {
   const [readingCount, setReadingCount] = useState(0); // 附件读取中计数（大文件base64异步读取，防止读取完成前发送空附件）
   const [smartPromptTask, setSmartPromptTask] = useState<string>('');
   const [agentMode, setAgentMode] = useState<AgentMode>('act');
-  const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
-  const [showCheckpoints, setShowCheckpoints] = useState(false);
+  // 检查点升 store（右列检查点面板渲染+聊天窗回滚共用真源）；showCheckpoints=右列家族互斥态派生
+  const checkpoints = useAppStore((s) => s.chatCheckpoints);
+  const rightPanelView = useAppStore((s) => s.rightPanelView);
+  const rightPanelOpenNow = useAppStore((s) => s.rightPanelOpen);
+  const setRightPanelView = useAppStore((s) => s.setRightPanelView);
+  const showCheckpoints = rightPanelOpenNow && rightPanelView === 'checkpoints';
+  const setShowCheckpoints = useCallback((next: boolean) => {
+    setRightPanelView(next ? 'checkpoints' : null);
+  }, [setRightPanelView]);
   // 思考过程/工具调用显示开关，默认显示，状态持久化到 localStorage
   const [showThinking, setShowThinking] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -1555,25 +1564,26 @@ export function ChatClient() {
     }
   }, [sidebarOpen, rightPanelOpen, isMobile, showCheckpoints]);
 
-  // Checkpoint management
+  // Checkpoint management（状态在 store：右列检查点面板渲染同一份；保存=当前会话消息快照）
   const saveCheckpoint = useCallback((messageId: string) => {
-    const checkpoint: Checkpoint = {
+    const st = useAppStore.getState();
+    st.addChatCheckpoint({
       id: Date.now().toString(),
       messageId,
-      timestamp: new Date(),
+      timestamp: Date.now(),
       messages: [...messages],
-      label: `${t("chat.checkpoints")} ${checkpoints.length + 1}`,
-    };
-    setCheckpoints(prev => [...prev, checkpoint]);
-  }, [messages, checkpoints]);
+      label: `${t("chat.checkpoints")} ${st.chatCheckpoints.length + 1}`,
+    });
+  }, [messages, t]);
 
-  const rollbackToCheckpoint = useCallback((checkpointId: string) => {
-    const checkpoint = checkpoints.find(cp => cp.id === checkpointId);
-    if (checkpoint) {
-      updateCurrentSessionMessages(() => checkpoint.messages);
-      setShowCheckpoints(false);
-    }
-  }, [checkpoints]);
+  // 回滚由右列检查点面板发起（store.pendingChatRollback）——聊天窗消费并落到消息链
+  const pendingChatRollback = useAppStore((s) => s.pendingChatRollback);
+  useEffect(() => {
+    if (!pendingChatRollback) return;
+    updateCurrentSessionMessages(() => pendingChatRollback.messages as Message[]);
+    useAppStore.getState().consumeChatRollback();
+    setShowCheckpoints(false);
+  }, [pendingChatRollback, updateCurrentSessionMessages, setShowCheckpoints]);
 
   // ── Session cumulative stats ────────────────────────────────
   const sessionStats = useMemo(() => {
@@ -2245,33 +2255,27 @@ export function ChatClient() {
     }
   }, [imageCount, fileCount]);
 
-  // Shared checkpoint list content (used by both mobile sidebar-style panel and desktop overlay)
-  const renderCheckpointList = () => (
-    <div className="flex-1 overflow-y-auto p-3 space-y-2">
-      {checkpoints.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
-          <Bookmark className="w-8 h-8 mb-2 opacity-40" />
-          <p className="text-xs">{t("chat.noCheckpoints", "No checkpoints saved")}</p>
-          <p className="text-[10px] text-muted-foreground mt-1">{t("chat.checkpointHint", "Click the bookmark icon on any agent message to save a checkpoint")}</p>
-        </div>
-      ) : (
-        checkpoints.map(cp => (
-          <div key={cp.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium truncate">{cp.label}</p>
-              <p className="text-[10px] text-muted-foreground">{cp.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' , fractionalSecondDigits: 3 })} · {cp.messages.length} msgs</p>
-            </div>
-            <button
-              onClick={() => rollbackToCheckpoint(cp.id)}
-              className="shrink-0 ml-2 px-2.5 py-1.5 rounded-md text-xs text-primary hover:bg-primary/10 transition-colors"
-            >
-              {t("chat.rollback", "Rollback")}
-            </button>
-          </div>
-        ))
-      )}
-    </div>
-  );
+  // 检查点面板内容已迁右列面板家族（right-panel-family CheckpointList，内容照旧）
+
+  // ── 群组视图（2026-11-21 对话/群组二页合一）：选中群组=群组会话（/ai-groups 功能
+  // 本体整体在此，路由 /ai-groups 重定向 /chat?view=groups 防死链）——群组与 agent/DM
+  // 会话互斥单选（点击行时清对方）。
+  const selectedGroup = useAIGroupsStore((s) => s.selectedGroup);
+  const hasGroupDeepLink = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    const p = new URLSearchParams(window.location.search);
+    return p.has('group') || p.has('topic');
+  }, []);
+  const isGroupView = !!selectedGroup || hasGroupDeepLink;
+
+  if (isGroupView) {
+    // 群组会话自带顶栏（[任务看板][群组管理][工作区] 同簇）+消息流+输入条（功能零删减）
+    return (
+      <div className="flex flex-1 min-h-0">
+        <AIGroupsClient />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -2310,16 +2314,17 @@ export function ChatClient() {
               )}
             </div>
             {(selectedAgent || storeAgentName) && <span className="text-[10px] lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">{selectedAgent?.name || storeAgentName}</span>}
-            {/* 检查点开关（照任务看板样式：顶栏按钮+右侧面板） */}
+            {/* 检查点开关（右列面板家族成员：与任务看板/群组管理/工作区同簇互斥） */}
             <button
-              onClick={(e) => { e.stopPropagation(); const next = !showCheckpoints; setShowCheckpoints(next); if (next) { setRightPanelOpen(false); if (isMobile && sidebarOpen) toggleSidebar(); } }}
+              onClick={(e) => { e.stopPropagation(); const next = !showCheckpoints; setShowCheckpoints(next); if (next) { if (isMobile && sidebarOpen) toggleSidebar(); } }}
               className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${showCheckpoints ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="切换检查点"
               title="检查点">
               <Bookmark className="w-4 h-4" />
               <span className="text-[10px] font-medium">{checkpoints.length}</span>
             </button>
-            <button onClick={(e) => { e.stopPropagation(); toggleRightPanel(); setShowCheckpoints(false); if (isMobile && sidebarOpen) toggleSidebar(); }} className="shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors text-muted-foreground touch-manipulation" aria-label="切换工作区">
+            {/* 工作区=当前工作目录查看器（右列面板家族成员，用户拍板定义） */}
+            <button onClick={(e) => { e.stopPropagation(); const next = !(rightPanelOpenNow && rightPanelView === 'cwd'); setRightPanelView(next ? 'cwd' : null); if (isMobile && sidebarOpen) toggleSidebar(); }} className={`shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${rightPanelOpenNow && rightPanelView === 'cwd' ? 'text-primary' : 'text-muted-foreground'}`} aria-label="切换工作区">
               <PanelLeft className="w-4 h-4 scale-x-[-1]" />
             </button>
           </div>
@@ -2708,16 +2713,7 @@ export function ChatClient() {
         </div>
         </>)}
       </div>
-        {/* 检查点面板 — BoardPanel（openface 通用看板壳） */}
-        <BoardPanel
-          open={showCheckpoints}
-          fullWidth={isMobile}
-          icon={<Bookmark className="w-3.5 h-3.5 text-primary" />}
-          title={t("chat.checkpoints", "检查点")}
-          count={`${checkpoints.length} 个检查点`}
-        >
-          {renderCheckpointList()}
-        </BoardPanel>
+      {/* 检查点面板已整合进右列面板家族（任务看板/群组管理/检查点/工作区 同簇互斥，全部右列内切换） */}
       {/* Delete Confirmation Dialog */}
       <Dialog
         open={!!deleteConfirm}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { getApiBaseUrl, getToken } from '@/lib/api-client';
 import { useSidebar } from '@/components/ui/sidebar';
 import { useAppStore } from '@/stores/app-store';
-import { AIGroupsTaskBoard } from '@/components/ai-groups-workspace';
+// 任务看板组件已随面板家族移至 right-panel-family 引用（AIGroupsTaskBoard 不再本文件引用）
 import {
   Users, Bot, Shield, Zap, User, Loader2,
   MessageSquare,
@@ -15,7 +15,7 @@ import {
   Trophy, ArrowUp, ArrowDown, ArrowRight,
   ChevronDown,
 } from 'lucide-react';
-import { BoardPanel, TopbarLine } from '@opensoulmate/openface';
+import { TopbarLine } from '@opensoulmate/openface';
 import { SuperAvatar } from '@/components/ui/super-ellipse';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAIGroupsStore, type AgentRole, type GroupMessage } from '@/stores/ai-groups-store';
@@ -87,7 +87,13 @@ export default function AIGroupsClient() {
   const cancelDiscussion = useAIGroupsStore((s) => s.cancelDiscussion);
 
   /* ========== 本地 UI 状态 ========== */
-  const [showGroupPanel, setShowGroupPanel] = useState(false);
+  // 面板家族（右列互斥，2026-11-21 用户令）：任务看板/群组管理/工作区（=工作目录查看器）
+  // 同簇——状态单一真源 rightPanelView，不再各自局部开关
+  const rightPanelView = useAppStore((s) => s.rightPanelView);
+  const rightPanelOpenState = useAppStore((s) => s.rightPanelOpen);
+  const setRightPanelView = useAppStore((s) => s.setRightPanelView);
+  const tasksPanelOpen = rightPanelOpenState && rightPanelView === 'tasks';
+  const showGroupPanel = rightPanelOpenState && rightPanelView === 'groupManage';
   const [editDraft, setEditDraft] = useState(''); // 修改消息草稿（注入 SmartPrompt）
   const [sendReady, setSendReady] = useState(false); // 输入框是否有内容（发送钮可用态）
   const [replyMode, setReplyMode] = useState<'plan' | 'act'>('act'); // 接话模式：act=自动自由接话，plan=定点@接话（真后端 reply_mode）
@@ -101,7 +107,7 @@ export default function AIGroupsClient() {
       const topic = params.get('topic');
       const gid = params.get('group');
       if (!topic && !gid) return;
-      window.history.replaceState({}, '', '/ai-groups'); // 清参数防刷新重放
+      window.history.replaceState({}, '', '/chat?view=groups'); // 清参数防刷新重放（二页合一后落对话群组视图）
       const s = useAIGroupsStore.getState();
       if (!s.groups || s.groups.length === 0) await s.fetchGroups();
       const list = useAIGroupsStore.getState().groups || [];
@@ -122,13 +128,10 @@ export default function AIGroupsClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // 任务看板常驻面板（Paperclip 看板式）：桌面端消息流右侧常驻，移动端全屏切换
-  const [tasksPanelOpen, setTasksPanelOpen] = useState(false);
+  // （面板已整合进右列面板家族——tasksPanelOpen/showGroupPanel 为 rightPanelView 派生态）
   const [groupView, setGroupView] = useState('messages'); // 分类视图（与会话页共用）
   const [showViewTabs, setShowViewTabs] = useState(false); // 分类栏折叠（与会话页一致）
-  // 编辑 Agent 的临时状态
-  const [editName, setEditName] = useState('');
-  const [editRole, setEditRole] = useState('');
-  const [editModel, setEditModel] = useState('');
+  // 编辑 Agent 的临时状态（已随「群组管理」面板迁移 group-manage-panel 自持）
   // 讨论触发 UI 状态
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -146,17 +149,12 @@ export default function AIGroupsClient() {
     document.getElementById(`msg-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  /* ========== 副作用：移动端面板互斥 ========== */
+  /* ========== 副作用：移动端面板收起（面板在右列=与侧栏互斥由 app-shell 移动逻辑统一处理） ========== */
+  /* 原「showGroupPanel 与侧栏/右栏互斥」效应删除：面板家族入右列后 rightPanelOpen 即面板开，
+     旧判据恒真会秒关面板；移动互斥沿用 app-shell 移动侧栏逻辑（开侧栏=收右列） */
   useEffect(() => {
-    if (isMobile && showGroupPanel && (sidebarOpen || rightPanelOpen)) {
-      setShowGroupPanel(false);
-    }
-  }, [sidebarOpen, rightPanelOpen, isMobile, showGroupPanel]);
-
-  /* ========== 副作用：移动端默认收起任务看板（移动端看板为全屏切换） ========== */
-  useEffect(() => {
-    if (isMobile) setTasksPanelOpen(false);
-  }, [isMobile]);
+    if (isMobile) setRightPanelView(null);
+  }, [isMobile, setRightPanelView]);
 
   /* ========== 副作用：消息列表自动滚动到底部 ========== */
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight }); }, [messages]);
@@ -189,57 +187,7 @@ export default function AIGroupsClient() {
   };
 
 
-  /* ========== Agent 编辑操作 ========== */
-  const startEditAgent = (agent: AgentRole) => {
-    setEditingAgent(agent.agent_id);
-    setEditName(agent.name);
-    setEditRole(agent.role);
-    setEditModel(agent.model || '');
-  };
-
-  const cancelEditAgent = () => {
-    setEditingAgent(null);
-    setEditName('');
-    setEditRole('');
-    setEditModel('');
-  };
-
-  const saveEditAgent = async () => {
-    if (!editingAgent || !selectedGroup) return;
-    try {
-      const token = getToken();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      await fetch(`${getApiBaseUrl()}/api/ai-groups/${selectedGroup.id}/agents/${editingAgent}`, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify({ name: editName, role: editRole, model: editModel }),
-      });
-      // 重新加载群组数据
-      selectGroup(selectedGroup);
-      cancelEditAgent();
-    } catch (e) {
-      console.error('更新 Agent 失败:', e);
-    }
-  };
-
-  /* ========== Agent 删除操作 ========== */
-  const deleteAgent = async (agentId: string) => {
-    if (!selectedGroup) return;
-    try {
-      const token = getToken();
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      await fetch(`${getApiBaseUrl()}/api/ai-groups/${selectedGroup.id}/agents/${agentId}`, {
-        method: 'DELETE',
-        headers,
-      });
-      // 重新加载群组数据
-      selectGroup(selectedGroup);
-    } catch (e) {
-      console.error('删除 Agent 失败:', e);
-    }
-  };
+  /* ========== Agent 编辑/删除操作（已随「群组管理」面板迁移 group-manage-panel） ========== */
 
   /* ========== 渲染 ========== */
   return (
@@ -250,7 +198,7 @@ export default function AIGroupsClient() {
       <div className="h-12 flex items-center px-2 lg:px-4 justify-between shrink-0">
         <div className="flex items-center gap-2">
           {/* 侧边栏切换按钮 */}
-          <button onClick={(e) => { e.stopPropagation(); toggleSidebar(); if (isMobile) { setRightPanelOpen(false); setShowGroupPanel(false); } }}
+          <button onClick={(e) => { e.stopPropagation(); toggleSidebar(); if (isMobile) { setRightPanelOpen(false); setRightPanelView(null); } }}
             className="shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors text-muted-foreground touch-manipulation"
             aria-label="切换侧边栏">
             <PanelLeft className="w-4 h-4" />
@@ -283,9 +231,9 @@ export default function AIGroupsClient() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {/* 任务看板开关（桌面端右侧常驻面板 / 移动端全屏任务视图） */}
+          {/* 任务看板开关（右列面板家族成员：与群组管理/工作区同簇互斥） */}
           {selectedGroup && (
-            <button onClick={(e) => { e.stopPropagation(); const next = !tasksPanelOpen; setTasksPanelOpen(next); if (next) { setShowGroupPanel(false); setRightPanelOpen(false); } }}
+            <button onClick={(e) => { e.stopPropagation(); setRightPanelView(tasksPanelOpen ? null : 'tasks'); }}
               className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${tasksPanelOpen ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="切换任务板"
               title="任务看板">
@@ -295,7 +243,7 @@ export default function AIGroupsClient() {
           )}
           {/* 群组管理按钮（任务看板同款：图标+计数+高亮） */}
           {selectedGroup && (
-            <button onClick={(e) => { e.stopPropagation(); const next = !showGroupPanel; setShowGroupPanel(next); if (next) { setTasksPanelOpen(false); setRightPanelOpen(false); } }}
+            <button onClick={(e) => { e.stopPropagation(); setRightPanelView(showGroupPanel ? null : 'groupManage'); }}
               className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${showGroupPanel ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="群组设置"
               title="群组管理">
@@ -303,9 +251,9 @@ export default function AIGroupsClient() {
               <span className="text-[10px] font-medium">{selectedGroup.agents?.length || 0}</span>
             </button>
           )}
-          {/* 工作区面板切换 */}
-          <button onClick={(e) => { e.stopPropagation(); toggleRightPanel(); setTasksPanelOpen(false); setShowGroupPanel(false); }}
-            className="shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors text-muted-foreground touch-manipulation"
+          {/* 工作区=当前工作目录查看器（右列面板家族成员，用户拍板定义） */}
+          <button onClick={(e) => { e.stopPropagation(); setRightPanelView(rightPanelOpenState && rightPanelView === 'cwd' ? null : 'cwd'); }}
+            className={`shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${rightPanelOpenState && rightPanelView === 'cwd' ? 'text-primary' : 'text-muted-foreground'}`}
             aria-label="切换工作区">
             <PanelLeft className="w-4 h-4 scale-x-[-1]" />
           </button>
@@ -480,308 +428,12 @@ export default function AIGroupsClient() {
         </div>
       )}
       </div>
-      {/* ===== 任务看板面板：BoardPanel（openface 通用看板壳，平移展开带动画） ===== */}
-      {selectedGroup && (<>
-        <BoardPanel
-          open={tasksPanelOpen}
-          fullWidth={isMobile}
-          icon={<ListChecks className="w-3.5 h-3.5 text-primary" />}
-          title="任务看板"
-          count={`${tasks.length} 个任务`}
-        >
-          <AIGroupsTaskBoard />
-        </BoardPanel>
-      {/* 群组管理面板（任务看板样式：右侧常驻 / 移动端全宽） */}
-        <BoardPanel
-          open={showGroupPanel}
-          fullWidth={isMobile}
-          icon={<Settings className="w-3.5 h-3.5 text-primary" />}
-          title={t("aiGroups.groupManagement", "群组管理")}
-          count={`${selectedGroup.agents?.length || 0} 个成员`}
-        >
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {/* Agent 成员列表 */}
-            <AgentMemberList
-              agents={selectedGroup.agents || []}
-              editingAgent={editingAgent}
-              editName={editName}
-              editRole={editRole}
-              editModel={editModel}
-              setEditName={setEditName}
-              setEditRole={setEditRole}
-              setEditModel={setEditModel}
-              onStartEdit={startEditAgent}
-              onCancelEdit={cancelEditAgent}
-              onSaveEdit={saveEditAgent}
-              onDelete={deleteAgent}
-            />
-            {/* 添加 Agent 区域 */}
-            <AddAgentSection
-              show={showAddAgent}
-              onToggle={() => setShowAddAgent(!showAddAgent)}
-              agent={newAgent}
-              onChange={setNewAgent}
-              onAdd={addAgent}
-            />
-          </div>
-        </BoardPanel>
-      </>)}
+      {/* 任务看板/群组管理面板已整合进右列面板家族（right-panel-family，同簇互斥右列内切换） */}
       </div>
 
     </div>
   );
 }
 
-/* ====================================================================
- * Agent 成员列表组件
- * 展示所有 Agent 成员，支持编辑和删除
- * ==================================================================== */
-function AgentMemberList({
-  agents,
-  editingAgent,
-  editName, editRole, editModel,
-  setEditName, setEditRole, setEditModel,
-  onStartEdit, onCancelEdit, onSaveEdit, onDelete,
-}: {
-  agents: AgentRole[];
-  editingAgent: string | null;
-  editName: string; editRole: string; editModel: string;
-  setEditName: (v: string) => void;
-  setEditRole: (v: string) => void;
-  setEditModel: (v: string) => void;
-  onStartEdit: (a: AgentRole) => void;
-  onCancelEdit: () => void;
-  onSaveEdit: () => void;
-  onDelete: (id: string) => void;
-}) {
-  return (
-    <div className="space-y-2">
-      <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-        Agent 成员 ({agents.length})
-      </h4>
-      <div className="space-y-2">
-        {agents.map((a, i) => {
-          const Icon = ROLE_ICONS[a.role] || Bot;
-          const isEditing = editingAgent === a.agent_id;
-
-          return (
-            <div key={a.agent_id}
-              className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
-                isEditing ? 'border-primary/50 bg-primary/5' : 'border-border hover:bg-muted/50'
-              }`}>
-              {/* Agent 头像 */}
-              <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${getAgentAvatarColor(i)}`}>
-                <Icon className="w-4 h-4" />
-              </div>
-
-              {/* Agent 信息（普通模式 vs 编辑模式） */}
-              {isEditing ? (
-                /* --- 编辑模式 --- */
-                <div className="flex-1 space-y-2">
-                  <input value={editName} onChange={e => setEditName(e.target.value)}
-                    placeholder="名称"
-                    className="w-full px-2 py-1 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary" />
-                  <div className="flex gap-2">
-                    <select value={editRole} onChange={e => setEditRole(e.target.value)}
-                      className="flex-1 px-2 py-1 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary">
-                      <option value="advisor">顾问</option>
-                      <option value="executor">执行者</option>
-                      <option value="verifier">验证者</option>
-                      <option value="human">人工</option>
-                    </select>
-                    <input value={editModel} onChange={e => setEditModel(e.target.value)}
-                      placeholder="模型"
-                      className="flex-1 px-2 py-1 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary" />
-                  </div>
-                </div>
-              ) : (
-                /* --- 普通模式 --- */
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-medium truncate">{a.name}</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded ${ROLE_BG_COLORS[a.role]} ${ROLE_COLORS[a.role]}`}>
-                      {a.role}
-                    </span>
-                  </div>
-                  {a.model && (
-                    <span className="text-[10px] text-muted-foreground">{a.model}</span>
-                  )}
-                </div>
-              )}
-
-              {/* 操作按钮 */}
-              <div className="flex items-center gap-1 shrink-0">
-                {isEditing ? (
-                  /* --- 编辑模式按钮 --- */
-                  <>
-                    <button onClick={onSaveEdit}
-                      className="p-1.5 rounded hover:bg-green-500/20 text-green-500 transition-colors"
-                      title="保存">
-                      <Check className="w-3.5 h-3.5" />
-                    </button>
-                    <button onClick={onCancelEdit}
-                      className="p-1.5 rounded hover:bg-muted text-muted-foreground transition-colors"
-                      title="取消">
-                      <XIcon className="w-3.5 h-3.5" />
-                    </button>
-                  </>
-                ) : (
-                  /* --- 普通模式按钮 --- */
-                  <>
-                    <button onClick={() => onStartEdit(a)}
-                      className="p-1.5 rounded hover:bg-muted text-muted-foreground transition-colors"
-                      title="编辑">
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
-                    <button onClick={() => onDelete(a.agent_id)}
-                      className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-500 transition-colors"
-                      title="删除">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {/* 能力档案·综合排名（一级界面常驻）——994ad7a7 丢失功能接回 */}
-      <AgentLeaderboard />
-    </div>
-  );
-}
-
-/* ====================================================================
- * 能力档案 + 综合排名（一级界面常驻）——994ad7a7 重构中丢失的功能面，2026-10-23 接回
- * ==================================================================== */
-function AgentLeaderboard() {
-  const selectedGroup = useAIGroupsStore((s) => s.selectedGroup);
-  const agentProfiles = useAIGroupsStore((s) => s.agentProfiles);
-  const loadingProfile = useAIGroupsStore((s) => s.loadingProfile);
-  const fetchAgentProfile = useAIGroupsStore((s) => s.fetchAgentProfile);
-  const agents = selectedGroup?.agents || [];
-  if (agents.length === 0) return null;
-
-  return (
-    <div className="mt-3 pt-3 border-t border-border space-y-2">
-      <div className="flex items-center gap-1.5">
-        <Trophy className="w-3.5 h-3.5 text-amber-400" />
-        <span className="text-xs font-medium">能力档案 · 综合排名</span>
-        <button
-          onClick={() => agents.forEach((a) => { if (!agentProfiles[a.agent_id]) fetchAgentProfile(a.agent_id); })}
-          className="ml-auto text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-        >
-          {agents.some((a) => loadingProfile === a.agent_id) ? '加载中...' : '刷新档案'}
-        </button>
-      </div>
-      {agents.map((a) => {
-        const profile = agentProfiles[a.agent_id];
-        return (
-          <div key={a.agent_id} className="rounded-lg border border-border/50 bg-muted/20 p-2 space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium truncate">{a.name}</span>
-              {profile ? (
-                <div className="flex items-center gap-1">
-                  <Trophy className="w-3 h-3 text-amber-400" />
-                  <span className="text-[11px] font-bold text-amber-400">{profile.overall_rank.toFixed(1)}</span>
-                </div>
-              ) : (
-                <button
-                  onClick={() => fetchAgentProfile(a.agent_id)}
-                  className="text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                >
-                  {loadingProfile === a.agent_id ? '加载中...' : '查看能力档案'}
-                </button>
-              )}
-            </div>
-            {profile &&
-              profile.capabilities.map((cap, ci) => (
-                <div key={ci} className="space-y-0.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-muted-foreground">{cap.capability}</span>
-                    <div className="flex items-center gap-1">
-                      <span className="text-[10px] font-medium">{cap.avg_score.toFixed(1)}</span>
-                      {cap.trend === 'up' ? (
-                        <ArrowUp className="w-3 h-3 text-emerald-400" />
-                      ) : cap.trend === 'down' ? (
-                        <ArrowDown className="w-3 h-3 text-red-400" />
-                      ) : (
-                        <ArrowRight className="w-3 h-3 text-muted-foreground" />
-                      )}
-                    </div>
-                  </div>
-                  <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-500 bg-primary"
-                      style={{ width: `${Math.min(cap.avg_score * 10, 100)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ====================================================================
- * 添加 Agent 组件
- * 展开/收起的添加 Agent 表单
- * ==================================================================== */
-function AddAgentSection({
-  show, onToggle, agent, onChange, onAdd,
-  }: {
-  show: boolean;
-  onToggle: () => void;
-  agent: { name: string; role: string; model: string };
-  onChange: (a: { name: string; role: string; model: string }) => void;
-  onAdd: () => void;
-  }) {
-   const availableAgents = useAIGroupsStore((s) => s.availableAgents);
-   const fetchAvailableAgents = useAIGroupsStore((s) => s.fetchAvailableAgents);
-   const selectedGroup = useAIGroupsStore((s) => s.selectedGroup);
-   useEffect(() => { if (show) fetchAvailableAgents(); }, [show, fetchAvailableAgents]);
-   const choices = availableAgents.filter((a) => !(selectedGroup?.agents || []).some((m) => m.name === a.name));
-   return (
-    <div className="space-y-2">
-      {/* 展开/收起按钮 */}
-      <button onClick={onToggle}
-        className="w-full flex items-center justify-center gap-2 p-2 rounded-lg border border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-colors text-xs text-muted-foreground hover:text-primary">
-        <Plus className="w-4 h-4" />
-        {show ? '收起' : '添加新 Agent'}
-      </button>
-
-      {/* 添加表单 */}
-      {show && (
-        <div className="p-3 rounded-lg border border-border bg-muted/30 space-y-2">
-          <p className="text-[11px] text-muted-foreground">成员=系统接入的 AI Agent，选择入组</p>
-          <select value={agent.name}
-            onChange={e => {
-              const picked = availableAgents.find((a) => (a.agent_id || a.name) === e.target.value);
-              onChange({ ...agent, name: picked?.name || e.target.value, model: picked?.model || '' });
-            }}
-            className="w-full px-2 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary">
-            <option value="">选择接入的 Agent…</option>
-            {choices.map((a) => (
-              <option key={a.agent_id || a.name} value={a.agent_id || a.name}>{a.name}</option>
-            ))}
-          </select>
-          <div className="flex gap-2">
-            <select value={agent.role} onChange={e => onChange({ ...agent, role: e.target.value })}
-              className="flex-1 px-2 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary">
-              <option value="advisor">advisor (顾问)</option>
-              <option value="executor">executor (执行者)</option>
-              <option value="verifier">verifier (验证者)</option>
-              <option value="human">human (人工)</option>
-            </select>
-          </div>
-          <button onClick={onAdd} disabled={!agent.name.trim()}
-            className="w-full px-3 py-1.5 bg-primary text-primary-foreground rounded text-xs font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
-            添加
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
+// AgentMemberList / AgentLeaderboard / AddAgentSection 已迁移 group-manage-panel.tsx
+// （右列「群组管理」面板本体，2026-11-21 面板家族整合——本文件不再保有成员管理 UI）
