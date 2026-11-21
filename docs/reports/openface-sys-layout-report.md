@@ -41,10 +41,16 @@
 - `docs/reports/openface-sys-shots/after-mobile/`（10 页+soma-admin-selected）
 - 改后标题行探针（DOM 实测）：registry/healer/topology/intelligence/ai-engine/permission/soma-admin=**y=96 h=48**，admin tab 内=**y=145 h=48**（tab 条 96~145 后），banner 行=y=48 h=48。
 
+## 2026-11-21 续：跨车道形态收敛（页头→banner slots）
+
+主布局线交卷后全量对表：器官/功能车道（limb/nest/gene/sense/search/discovery 等）把自造头统一迁 **MainHeader banner slots**（标题/徽标/操作钮原样迁移零删减，页内无标题行，内容自 y=96 起=基准 /docs 同形）。为「整个系统的门面」全系统统一，本车道 6 张单头页（registry/healer/topology/intelligence/ai-engine/permission）+ soma-admin 页头按同款收敛：PanelTitleRow 位→banner `title/icon/badge/headerActions` 槽，文案逐字迁移零删减；registry/healer 数据口径继续零触碰（既有分割线随容器保留）。/admin 四 tab 内标题行保留为 **tab 段头**（PanelTitleRow 同壳；逐 tab 交互钮回调在 tab 组件内，body-map 现行归位形态同允内容段头）。改后真点复核：banner 承载标题/徽标/操作钮、内容区 y=96 起、右列 256px 对称维持。
+
+**提交（二次归位逐页）：** registry(amend 合入原页提交)/healer/topology/intelligence/ai-engine/permission/soma-admin 各一条「页头二次归位 banner slots」。
+
 ## 遗留/备注
 
 1. **soma-admin/admin-soma 连接器选中态真点**：本测试环境连接器数据为空（"No connectors"），右列详情代码位已按统一右列接线（workspace=PanelShell 16rem）；有数据后补拍选中态即可（monitoring 同款右列已实测 256px）。
-2. **跨车道形态差异（提请父级裁决）**：器官车道（limb/nest 等）把自造头迁入 MainHeader banner slots（标题/徽标/操作钮入 banner，页内无标题行）；本车道按本任务令文「PanelShell 标题行同壳 + PanelTitleRow（现行已归位形态）+ h-12 标题行」把页内标题行归位 PanelTitleRow（其与 banner 并存：banner=页面名（中文），标题行=页内内容标题，双语文案/逐 tab 标题零删减可保）。两者壳组件同源（MainHeader/PanelTitleRow/PanelShell），如需全系统统一为 banner-migration 款，本车道 10 页可按同款再迁（标题/徽标/操作钮→banner slots）。
+2. ~~跨车道形态差异~~ **已收敛**：本车道已按器官/功能车道同款（MainHeader banner slots）二次归位 7 处页头（见上节）；admin tab 段头保留 PanelTitleRow 同壳（含逐 tab 交互钮，回调在 tab 组件内）。
 3. **修复顺带根除的构建级故障**：Tailwind v4 自动扫描把未忽略的车道构建目录（.next-3012/.next-3014 陈旧 chunk 含损坏控制字符类名）当源码回灌 globals.css 产物致 dev 500——`.gitignore` 补 `.next-*` 断污染环（commit dc73cf97，.next/ 生产目录未触碰）。
 
 ## 提交清单（逐页增量，显式路径）
