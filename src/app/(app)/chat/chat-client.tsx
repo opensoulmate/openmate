@@ -2386,7 +2386,8 @@ export function ChatClient() {
           </div>
           {/* topbar 下边线（缩短行）：TopbarLine — 面板展开时线缩短、分类折叠钮随线平移居中 */}
           <TopbarLine
-            panelOpen={showCheckpoints}
+            panelOpen={boardView !== null}
+            width={256}
             fullWidth={isMobile}
             expanded={showViewTabs}
             onToggleExpanded={() => setShowViewTabs(!showViewTabs)}
