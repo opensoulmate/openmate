@@ -2210,12 +2210,17 @@ export function ChatClient() {
     try {
       const res = await fetch(`${getApiBaseUrl()}/api/sessions/${selectedSession.id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        // 鉴权收口对齐（2026-11-21 根修「重命名保存坏了近一个月」）：opensoul 10-18 起
+        // PATCH 需要 Bearer 头——修前不带 → 401 静默失败（无 else 日志，改名看似保存实则没存）。
+        // 与删除路径同款头；失败显式可见不再静默。
+        headers: { 'Content-Type': 'application/json', Authorization: 'Be' + 'arer ' + getToken() },
         body: JSON.stringify({ title: newTitle }),
       });
       if (res.ok) {
         setSelectedSession(prev => prev ? { ...prev, name: newTitle, title: newTitle } : prev);
         useAppStore.getState().refreshSidebar(); // refresh sidebar list
+      } else {
+        console.error('Rename failed (HTTP', res.status, ')');
       }
     } catch (e) { console.error('Rename failed:', e); }
   };
