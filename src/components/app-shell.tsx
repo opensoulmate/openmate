@@ -712,7 +712,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Track right panel width — desktop: 50vw, mobile: 75vw (capped at 384px)
   useEffect(() => {
-    const update = () => setRightPanelWidth(isMobile ? 256 : Math.round(window.innerWidth / 2));
+    const update = () => setRightPanelWidth(256); // 右列宽度=左栏等宽对称（SIDEBAR_WIDTH 16rem=256px，用户铁律：跟 leftpanel 宽度一致）
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
