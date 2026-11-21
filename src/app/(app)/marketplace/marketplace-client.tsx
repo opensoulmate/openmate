@@ -227,14 +227,6 @@ export function MarketplaceClient() {
     return sources.filter((s) => s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q));
   };
 
-  if (loading) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
   const filteredSkills = filterSources(skillSources);
   const filteredAgents = filterSources(agentSources);
 
@@ -313,6 +305,15 @@ export function MarketplaceClient() {
       </div>
     </RightPanel>
   ) : null;
+
+  // 早返回必须在全部 hooks 之后（2026-11-21 tags 同款教训）：loading 态只跳过渲染不跳过 hooks
+  if (loading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
       <PageLayout
