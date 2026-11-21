@@ -1,0 +1,205 @@
+{
+  "probes": [
+    {
+      "profile": "interpreter",
+      "cmd": [
+        "/home/climbing/.local/bin/interpreter",
+        "acp"
+      ],
+      "started_at": "2026-11-21 11:03:42",
+      "pid": 119039,
+      "proc_cmdline": "/home/climbing/.local/bin/interpreter acp",
+      "initialize": {
+        "protocolVersion": 1,
+        "agentCapabilities": {
+          "loadSession": true,
+          "promptCapabilities": {
+            "image": true,
+            "audio": false,
+            "embeddedContext": true
+          },
+          "mcpCapabilities": {
+            "http": false,
+            "sse": false,
+            "acp": false
+          },
+          "sessionCapabilities": {
+            "list": {},
+            "close": {}
+          },
+          "auth": {
+            "logout": {}
+          }
+        },
+        "authMethods": [
+          {
+            "id": "chatgpt",
+            "name": "Login with ChatGPT",
+            "description": "Use your ChatGPT login with Open Interpreter"
+          },
+          {
+            "type": "env_var",
+            "id": "codex-api-key",
+            "name": "Use CODEX_API_KEY",
+            "vars": [
+              {
+                "name": "CODEX_API_KEY"
+              }
+            ]
+          },
+          {
+            "type": "env_var",
+            "id": "openai-api-key",
+            "name": "Use OPENAI_API_KEY",
+            "vars": [
+              {
+                "name": "OPENAI_API_KEY"
+              }
+            ]
+          }
+        ],
+        "agentInfo": {
+          "name": "codex-acp",
+          "title": "Open Interpreter",
+          "version": "0.0.61"
+        }
+      },
+      "session_new": {
+        "sessionId": "01a1fc0f-4809-76ee-a010-026bbd445c66",
+        "modes": {
+          "currentModeId": "workspace-write",
+          "availableModes": [
+            {
+              "id": "read-only",
+              "name": "Read Only"
+            },
+            {
+              "id": "workspace-write",
+              "name": "Workspace Write"
+            },
+            {
+              "id": "full-access",
+              "name": "Full Access"
+            }
+          ]
+        },
+        "models": {
+          "currentModelId": "mimo-v2.5",
+          "availableModels": [
+            {
+              "modelId": "mimo-v2.5",
+              "name": "MiMo-V2.5",
+              "description": "mimo • Reasoning • Tool calling • Image input • Video input"
+            },
+            {
+              "modelId": "mimo-v2-omni",
+              "name": "MiMo-V2-Omni",
+              "description": "mimo • Reasoning • Tool calling • Image input • PDF input • Video input"
+            },
+            {
+              "modelId": "mimo-v2-pro",
+              "name": "MiMo-V2-Pro",
+              "description": "mimo • Reasoning • Tool calling"
+            },
+            {
+              "modelId": "mimo-v2.5-pro",
+              "name": "MiMo-V2.5-Pro",
+              "description": "mimo • Reasoning • Tool calling"
+            }
+          ]
+        },
+        "configOptions": [
+          {
+            "id": "model",
+            "name": "Model",
+            "category": "model",
+            "type": "select",
+            "currentValue": "mimo-v2.6-pro",
+            "options": [
+              {
+                "value": "mimo-v2.6-pro",
+                "name": "mimo-v2.6-pro"
+              }
+            ]
+          },
+          {
+            "id": "reasoning_effort",
+            "name": "Reasoning",
+            "category": "thought_level",
+            "type": "select",
+            "currentValue": "default",
+            "options": [
+              {
+                "value": "default",
+                "name": "Default"
+              },
+              {
+                "value": "minimal",
+                "name": "Minimal"
+              },
+              {
+                "value": "low",
+                "name": "Low"
+              },
+              {
+                "value": "medium",
+                "name": "Medium"
+              },
+              {
+                "value": "high",
+                "name": "High"
+              }
+            ]
+          },
+          {
+            "id": "harness",
+            "name": "Harness",
+            "category": "_harness",
+            "type": "select",
+            "currentValue": "",
+            "options": [
+              {
+                "value": "",
+                "name": "Native (recommended)",
+                "description": "Use the native Open Interpreter tool harness."
+              }
+            ]
+          }
+        ]
+      },
+      "cmdline_after_spawn": "/home/climbing/.local/bin/interpreter acp",
+      "turn1": {
+        "prompt": "请只回答数字：26+16等于多少？",
+        "chunks": 2,
+        "first_token_s": 3.986706018447876,
+        "reply": "4242",
+        "stop": "end_turn",
+        "error": null,
+        "elapsed_s": 4.1,
+        "events": []
+      },
+      "turn2": {
+        "prompt": "请记住这个暗号：榛子77。只回复两个字：已记",
+        "chunks": 2,
+        "first_token_s": 3.3479130268096924,
+        "reply": "已记已记",
+        "stop": "end_turn",
+        "error": null,
+        "elapsed_s": 3.5,
+        "events": []
+      },
+      "turn3": {
+        "prompt": "刚才的暗号是什么？只回复暗号本身，不要其他字",
+        "chunks": 3,
+        "first_token_s": 2.7220020294189453,
+        "reply": "榛子77榛子77",
+        "stop": "end_turn",
+        "error": null,
+        "elapsed_s": 2.9,
+        "events": []
+      },
+      "stderr_tail": [],
+      "stdout_nonrpc_tail": []
+    }
+  ]
+}

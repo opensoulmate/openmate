@@ -52,7 +52,8 @@ PROC_MARKER = {
     # 自带大脑自愈（重启+会话重放+队列放行），杀桥自身则由 ws_acp respawn 兜底
     "deepseek-harness": "--profile acp",
     "aider": "agent.cli_acp aider",
-    "interpreter": "agent.cli_acp interpreter",
+    # interpreter 2026-11-21 换 Rust 版原生 ACP（旧桥 marker=agent.cli_acp interpreter 作废）
+    "interpreter": "interpreter acp",
     # 2026-11-21 换原生 ACP stdio 直连（cmdline 实测形态：/usr/bin/env node
     # ~/.npm-global/bin/<name> --acp）；gemini 补登记（此前漏项）
     "qwen": "qwen --acp",

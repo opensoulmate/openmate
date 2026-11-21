@@ -155,8 +155,8 @@ AGENT_ROUTES = {
     # 自带 ACP——qwen/gemini --help 实锤 --acp，copilot help acp 官方口径——从
     # agent.cli_acp 批跑桥换 stdio 直连，批跑桥先天病（流式单段、无会话历史、
     # session/cancel -32601、TUI 污染）随换装根治；失败（缺凭据/报错）如实回
-    # JSON-RPC error，不假成功。aider 无 ACP；open-interpreter 实测无 ACP
-    # （--help 全选项与包源码 0 处 acp，仅 --server FastAPI）→ 两家保留批跑桥）
+    # JSON-RPC error，不假成功。aider 无 ACP → 保留批跑桥（桥仅此一家）；
+    # interpreter 已 Rust 重写换原生 acp（见下方路由注释））
     "aider":       {"cmd": [sys.executable, "-m", "agent.cli_acp", "aider"], "cwd": _ACPPROXY_DIR, "probe_timeout": 15},
     # qwen 原生 ACP stdio：大脑挂 ~/.qwen/settings.json 的 xiaomi-mimo provider
     # （envKey=XIAOMI_API_KEY，_inject_cred_env 随子进程注入；settings 默认
@@ -175,12 +175,17 @@ AGENT_ROUTES = {
     # 运行时推导，凭据取 XIAOMI_API_KEY，GitHub 认证可选）。真测：session/new 回
     # models.currentModelId=mimo-v2.6-pro
     "copilot":     {"cmd": ["copilot", "--acp"], "cwd": _USER_HOME, "brain_env": "copilot", "probe_timeout": 30},
-    # interpreter：open-interpreter 无原生 ACP（2026-11-21 探明：--help 全选项无
-    # acp、包源码 0 处，仅 --server FastAPI）→ 保留批跑桥（先天病如实标注：流式单段、
-    # 无会话历史、session/cancel -32601）。大脑 2026-11-21 起换 mimo（open-interpreter
-    # 基建是 litellm，openai/ 前缀吃 OPENAI_API_BASE/KEY env；回退本地 ollama 用
-    # CLI_ACP_INTERPRETER_MODEL=ollama_chat/qwen2.5:0.5b）
-    "interpreter": {"cmd": [sys.executable, "-m", "agent.cli_acp", "interpreter"], "cwd": _ACPPROXY_DIR, "probe_timeout": 15},
+    # interpreter：open-interpreter 已 Rust 重写（Codex fork；2026-11-21 用户纠偏，
+    # 旧 PyPI Python 0.4.3 血统的"无 ACP"结论作废）——`interpreter acp` 原生 stdio
+    # （openinterpreter.com/docs/terminal/acp 官方口径）。大脑按铁律接 mimo：Codex 系
+    # ~/.openinterpreter/config.toml model_providers（env_key=XIAOMI_API_KEY，
+    # _inject_cred_env 随子进程注入），真测 models.currentModelId=mimo-v2.6-pro。
+    # agent.oi_acp 薄桥只丢 codex-acp 的 end-of-message 复读块（消息全文复读导致
+    # "42"→"4242"，openinterpreter#1926 同款，配置压不住），其余零改动透传；
+    # 桥随子进程死亡退出，respawn+session/load 自愈在 ws_acp 层闭环。
+    # 旧 Python 版保留回退：~/.local/bin/interpreter-py-0.4.3-legacy（uv tool 原装）
+    "interpreter": {"cmd": [sys.executable, "-m", "agent.oi_acp"], "cwd": _ACPPROXY_DIR,
+                    "probe_timeout": 30},
     # DeepSeek 真货（2026-11-20 换装）：DeepSeek Harness（dsh，npm @deepseek-ai/dsh）
     # `dsh --profile acp` 原生 ACP stdio。agent.dsh_acp 薄桥只翻译 session/load →
     # session/resume（dsh 无 load），其余零改动透传；provider=xiaomi-mimo（mimo 兼容
