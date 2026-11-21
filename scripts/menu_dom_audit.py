@@ -156,7 +156,7 @@ SIDEBAR_POLICY = [
     {"route": "/will", "expect": "organ25"},
     {"route": "/download", "expect": "own-nav", "must_show": ["全部任务"]},
     {"route": "/monitoring", "expect": "own-nav", "must_show": ["概览"]},
-    {"route": "/learn", "expect": "own-nav", "must_show": ["筛选课程"]},
+    {"route": "/learn", "expect": "own-nav"},  # 侧栏仅课程列表（动态名）无静态锚；占位符不进 innerText
     {"route": "/knowledge", "expect": "own-nav", "must_show": ["共享请求"]},
     {"route": "/workflow", "expect": "own-nav"},
     {"route": "/evolution", "expect": "own-nav"},
