@@ -63,7 +63,7 @@ export const baseNavItems: BottomNavItem[] = [
   { href: "/knowledge", label: "nav.knowledge", icon: BookOpen },
   { href: "/learn", label: "nav.learn", icon: GraduationCap },
   { href: "/graph", label: "nav.graph", icon: Network },
-  { href: "/search", label: "nav.search", icon: Search }, // 统一搜索（工具移出器官区→一级直挂落位）
+  // /search 入口已删（2026-11-22 用户令：「bottombar 里面的搜索按钮删掉，有什么存在的意义吗」——⌘K 有全局搜索）
   { href: "/knowledge-requests", label: "nav.kbSharing", icon: Share2 },
   { href: "/cron", label: "nav.cron", icon: Clock },
   { href: "/workflow", label: "nav.workflow", icon: Workflow },

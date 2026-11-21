@@ -115,12 +115,14 @@ export function WorkspaceClient({ hideCreate, title = "工作区", bare }: { hid
 
   const handleBack = () => {
     if (currentPath === "~") return;
+    const isAbs = currentPath.startsWith("/");
     const parts = currentPath.split("/").filter(Boolean);
     if (parts.length <= 1) {
       setCurrentPath("~");
     } else {
       parts.pop();
-      setCurrentPath(parts.join("/"));
+      // 绝对路径必须还原标题斜杠——join 丢“/”会把 /home/climbing 打成 home/climbing（相对）→ /api/dir 报错
+      setCurrentPath((isAbs ? "/" : "") + parts.join("/"));
     }
   };
 
@@ -149,9 +151,12 @@ export function WorkspaceClient({ hideCreate, title = "工作区", bare }: { hid
   // Build breadcrumb segments
   const breadcrumbs = (): { label: string; path: string }[] => {
     if (currentPath === "~") return [{ label: "~", path: "~" }];
+    const isAbs = currentPath.startsWith("/");
     const parts = currentPath.split("/").filter(Boolean);
     const result: { label: string; path: string }[] = [{ label: "~", path: "~" }];
-    let built = "~";
+    // 路径真源=绝对口径（/api/dir 返回 /home/...）：built 从首段起建，
+    // 否则点面包屑发 /climbing（丢 /home）→ 400（返回/面包屑双报错根源）
+    let built = isAbs ? `/${parts[0]}` : parts[0];
     for (let i = 1; i < parts.length; i++) {
       built += `/${parts[i]}`;
       result.push({ label: parts[i], path: built });

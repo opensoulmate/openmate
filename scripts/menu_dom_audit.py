@@ -139,7 +139,6 @@ L2_BANNED_STRINGS = ["流程运行台", "进化回流", "商机发现", "二级�
 TOOLS_11 = [
     {"href": "/dashboard", "label": "仪表盘", "home": "topbar"},
     {"href": "/knowledge", "label": "知识库", "home": "bottombar"},
-    {"href": "/search", "label": "搜索", "home": "bottombar"},
     {"href": "/graph", "label": "知识图谱", "home": "bottombar"},
     {"href": "/workflow", "label": "工作流", "home": "bottombar"},
     {"href": "/tasks", "label": "任务收发台", "home": "bottombar"},
@@ -635,7 +634,7 @@ def check_tools_placement(live):
     for e in TOOLS_11:
         if e["href"] not in zone[e["home"]]:
             fails.append(f"[工具落位] 丢失: {e['href']} ({e['label']}) 应在 {e['home']} 一级直挂")
-    notes.append(f"[工具落位] 11 工具逐一核对（9 原有一级直挂 + /search /tasks 补挂）: {len(TOOLS_11)} 条")
+    notes.append(f"[工具落位] 10 工具逐一核对（/search 已删，2026-11-22 用户令）: {len(TOOLS_11)} 条")
     return fails, notes
 
 

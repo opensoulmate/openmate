@@ -74,6 +74,22 @@ export function CronClient() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  // 「更多」=任务周期筛选（全部/按年/按月/按周/按日，用户令 2026-11-22）：按 schedule 粒度过滤左侧任务列表
+  const [periodFilter, setPeriodFilter] = useState<'all' | 'year' | 'month' | 'week' | 'day'>('all');
+  const schedulePeriod = (s: string): 'year' | 'month' | 'week' | 'day' => {
+    const t = (s || '').trim().toLowerCase();
+    if (t.startsWith('@year') || t.startsWith('@annu')) return 'year';
+    if (t.startsWith('@month')) return 'month';
+    if (t.startsWith('@week')) return 'week';
+    const parts = t.split(/\s+/);
+    if (parts.length >= 5) {
+      const [, , dom, mon, dow] = parts;
+      if (mon !== '*') return 'year';   // 指定月份=年周期（如 0 0 1 1 *）
+      if (dom !== '*') return 'month';  // 指定日=月周期（如 0 0 1 * *）
+      if (dow !== '*') return 'week';   // 指定周几=周周期（如 0 0 * * 1）
+    }
+    return 'day';
+  };
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [viewMode, setViewMode] = useState<'year' | 'month' | 'week' | 'day'>('week');
   const { t } = useTranslation();
@@ -164,7 +180,14 @@ export function CronClient() {
   useEffect(() => {
     setPageSidebar(
       <LeftPanel
-        items={jobs}
+        items={periodFilter === 'all' ? jobs : jobs.filter(j => schedulePeriod(j.schedule) === periodFilter)}
+        moreItems={[
+          { key: 'p-all', label: '全部', selected: periodFilter === 'all', onClick: () => setPeriodFilter('all') },
+          { key: 'p-year', label: '按年', selected: periodFilter === 'year', onClick: () => setPeriodFilter('year') },
+          { key: 'p-month', label: '按月', selected: periodFilter === 'month', onClick: () => setPeriodFilter('month') },
+          { key: 'p-week', label: '按周', selected: periodFilter === 'week', onClick: () => setPeriodFilter('week') },
+          { key: 'p-day', label: '按日', selected: periodFilter === 'day', onClick: () => setPeriodFilter('day') },
+        ]}
         filter={(job, q) => {
           const jobId = job.job_id || job.id;
           const name = job.name || jobId;
@@ -227,7 +250,7 @@ export function CronClient() {
       />
     );
     return () => setPageSidebar(null);
-  }, [jobs, selectedJobId, t, setPageSidebar]);
+  }, [jobs, selectedJobId, t, setPageSidebar, periodFilter]);
 
   // 任务详情=整页 /cron/[id]（入口点击 router.push 路由，2026-11-19 根修）保留；
   // 2026-11-21 标准三区归位：selectedJobId 同时驱动页内 detail 右列（workspace prop=页面自身右列，
