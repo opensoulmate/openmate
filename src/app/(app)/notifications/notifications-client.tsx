@@ -211,7 +211,8 @@ export function NotificationsClient() {
             </button>
           )
         }}
-        placeholder={t('notifications.searchPlaceholder') || 'Search categories...'}
+        moreItems={[{ key: 'all', label: t('notifications.filter.all', '全部'), selected: filter === 'all', onClick: () => setFilter('all') }, { key: 'unread', label: t('notifications.filter.unread', '未读'), selected: filter === 'unread', onClick: () => setFilter('unread') }, { key: 'read', label: t('notifications.filter.read', '已读'), selected: filter === 'read', onClick: () => setFilter('read') }]}
+        placeholder={t('notifications.searchPlaceholder') || '搜索分类...'}
         header={
           <div className="px-3 py-3 border-b border-border">
             <div className="flex items-center gap-2">
@@ -355,21 +356,6 @@ export function NotificationsClient() {
 
       {/* Filters & Actions — single row */}
       <div className="flex items-center gap-2 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
-        {(['all', 'unread', 'read'] as const).map(f => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={cn(
-              'shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border touch-manipulation',
-              filter === f
-                ? 'bg-primary text-primary-foreground border-primary'
-                : 'bg-card text-muted-foreground border-border hover:bg-accent'
-            )}
-          >
-            {t(`notifications.filter.${f}`, f.charAt(0).toUpperCase() + f.slice(1))}
-          </button>
-        ))}
-
         <div className="w-px h-4 bg-border shrink-0 mx-1" />
 
         <button
