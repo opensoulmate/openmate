@@ -407,21 +407,12 @@ export function CortexClient() {
   ];
 
   return (
-      <PageLayout title="皮层">
-        
+      <PageLayout
+        title="OpenCortex"
+        icon={<Brain size={18} className="text-primary" />}
+        badge={t('organTag.cortex')}
+      >
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-            <Brain size={18} className="text-primary" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">OpenCortex</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.cortex')}</p>
-          </div>
-        </div>
-      </div>
 
       {/* Tab bar */}
       <div className="flex flex-wrap gap-1 border-b border-border px-3 lg:px-6 py-2 overflow-x-auto">
