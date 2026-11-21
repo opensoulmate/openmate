@@ -954,7 +954,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Right Panel — sidebar-style sliding, unified mobile/desktop */}
       {/* Gap: reserves space on desktop, zero on mobile (overlay mode) */}
       <div
-        className="shrink-0 transition-[width] duration-200 ease-linear max-lg:!w-0"
+        className="shrink-0 transition-[width] duration-300 ease-[var(--ease-emphasized)] max-lg:!w-0"
         style={{ width: rightPanelOpen ? rightPanelWidth : 0 }}
       />
       {/* Mobile backdrop — tap to close right panel */}
@@ -996,7 +996,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
       {/* Container: absolute positioned, slides with right property */}
       <div
-        className="absolute inset-y-0 top-0 z-10 h-full min-w-0 border-l border-border transition-[opacity,transform] duration-200 ease-linear flex flex-col overflow-hidden"
+        className="absolute inset-y-0 top-0 z-10 h-full min-w-0 border-l border-border transition-[opacity,transform] duration-300 ease-[var(--ease-emphasized)] flex flex-col overflow-hidden"
         style={{
           width: rightPanelWidth,
           right: 0,
