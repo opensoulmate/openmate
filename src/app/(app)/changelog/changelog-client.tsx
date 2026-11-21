@@ -115,7 +115,8 @@ export function ChangelogClient() {
       <LeftPanel
         items={components}
         filter={(c: Component, q: string) => c.component_name.toLowerCase().includes(q) || c.component_id.toLowerCase().includes(q)}
-        placeholder={t("heredity.searchComponents", "Search components...")}
+        moreItems={[{ key: 'all', label: t("heredity.allStatus", "全部状态"), selected: filterStatus === 'all', onClick: () => setFilterStatus('all') }, { key: 'active', label: t("heredity.active", "激活"), selected: filterStatus === 'active', onClick: () => setFilterStatus('active') }, { key: 'deprecated', label: t("heredity.deprecated", "弃用"), selected: filterStatus === 'deprecated', onClick: () => setFilterStatus('deprecated') }]}
+        placeholder={t("heredity.searchComponents", "搜索组件...")}
         renderItem={(c: Component) => (
           <button
             key={c.component_id}
@@ -253,15 +254,6 @@ export function ChangelogClient() {
                 className="w-full rounded-lg border border-border bg-background pl-9 pr-3 py-2 text-xs lg:text-sm"
               />
             </div>
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm"
-            >
-              <option value="all">{t("heredity.allStatus", "All Status")}</option>
-              <option value="active">{t("heredity.active", "Active")}</option>
-              <option value="deprecated">{t("heredity.deprecated", "Deprecated")}</option>
-            </select>
           </div>
         )}
 
