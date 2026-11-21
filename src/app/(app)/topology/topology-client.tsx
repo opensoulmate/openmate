@@ -9,7 +9,6 @@ import {
   Box, Server, Cpu, Globe,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
-import { PanelTitleRow } from '@opensoulmate/openface';
 
 interface TopologyStats {
   status: string;
@@ -138,19 +137,11 @@ export function TopologyClient() {
   };
 
   return (
-      <PageLayout title="系统拓扑">
-        
-    <div className="flex h-full flex-col overflow-hidden">
-      {/* 标题行同壳（PanelTitleRow h-12，只归位壳；拓扑内容照旧） */}
-      <PanelTitleRow
-        icon={<Network className="text-violet-500" />}
+      <PageLayout
         title={t("topology.title") || "System Topology"}
-        count={
-          <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-xs font-medium text-violet-500">
-            {t("topology.badge") || "Graph"}
-          </span>
-        }
-        actions={
+        icon={<Network size={20} className="text-violet-500" />}
+        badge={t("topology.badge") || "Graph"}
+        headerActions={
         <button
           onClick={fetchStats}
           disabled={loading}
@@ -160,7 +151,10 @@ export function TopologyClient() {
           {t("common.refresh") || "Refresh"}
         </button>
         }
-      />
+      >
+        
+    <div className="flex h-full flex-col overflow-hidden">
+      {/* 统一页头（自造大头归位 MainHeader banner slots：标题/徽标/操作钮原样迁移零删减）；拓扑内容照旧 */}
 
       <div className="flex-1 overflow-y-auto p-3 lg:p-6 space-y-3 lg:space-y-6">
         {error && (
