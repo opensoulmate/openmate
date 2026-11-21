@@ -148,7 +148,7 @@ export function LeftPanel<T>({
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={placeholder}
-            className="w-full h-8 pl-8 pr-8 text-xs bg-muted rounded-full focus:outline-none focus:ring-1 focus:ring-primary/30 transition-colors"
+            className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:outline-none focus:border-primary/50 transition-colors"
           />
           {query && (
             <button
