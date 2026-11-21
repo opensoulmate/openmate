@@ -488,7 +488,7 @@ export function WorkspacePanel({
           <div className="flex-1 overflow-y-auto p-3 space-y-4">
             <div className="space-y-2">
               <div className="text-xs text-muted-foreground">Agent</div>
-              <div className="flex items-center gap-2 p-2 rounded-md bg-muted/50">
+              <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
                 {sessionDetails.agentIcon && <span className="text-lg shrink-0">{sessionDetails.agentIcon}</span>}
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-medium truncate">{sessionDetails.agentName}</div>
@@ -506,11 +506,11 @@ export function WorkspacePanel({
             <div>
               <div className="text-xs text-muted-foreground mb-2">统计</div>
               <div className="grid grid-cols-2 gap-2">
-                <div className="p-2 rounded-md bg-muted/50 text-center">
+                <div className="p-2 rounded bg-muted/50 text-center">
                   <div className="text-lg font-bold">{sessionDetails.imageCount ?? 0}</div>
                   <div className="text-[10px] text-muted-foreground">图片</div>
                 </div>
-                <div className="p-2 rounded-md bg-muted/50 text-center">
+                <div className="p-2 rounded bg-muted/50 text-center">
                   <div className="text-lg font-bold">{sessionDetails.fileCount ?? 0}</div>
                   <div className="text-[10px] text-muted-foreground">文件</div>
                 </div>
@@ -565,7 +565,7 @@ export function WorkspacePanel({
             <>
               {tabIcon(tabs.find((t) => t.id === tab.id)?.type || 'new-tab')}
               <span className={`truncate flex-1 text-[13px] transition-colors ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>{tab.title}</span>
-              <span role="button" onClick={(e) => { e.stopPropagation(); closeTab(tab.id); }} className="shrink-0 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-70 group-active:opacity-70 hover:!opacity-100 hover:bg-[rgba(255,255,255,0.1)] transition-all cursor-pointer touch-manipulation" style={{ width: 20, height: 20 }}>
+              <span role="button" onClick={(e) => { e.stopPropagation(); closeTab(tab.id); }} className="shrink-0 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-70 group-active:opacity-70 hover:!opacity-100 hover:bg-[rgba(255,255,255,0.1)] transition-all cursor-pointer touch-manipulation" style={{ width: 20, height: 20 }}>
                 <X className="w-3 h-3 text-muted-foreground" />
               </span>
             </>
@@ -576,16 +576,16 @@ export function WorkspacePanel({
           <button
             onClick={() => (window as any).__omRecordToggle?.()}
             title={recUI.recording ? `录制中（${recUI.count} 步）——点击停止` : '录制业务流程：录一段操作，沉淀为可回放流程'}
-            className={`shrink-0 flex items-center gap-1 px-1.5 py-1.5 rounded-md transition-colors mr-1 ${recUI.recording ? 'bg-red-500/15 text-red-500' : 'hover:bg-muted/30 text-muted-foreground'}`}
+            className={`shrink-0 flex items-center gap-1 px-1.5 py-1.5 rounded transition-colors mr-1 ${recUI.recording ? 'bg-red-500/15 text-red-500' : 'hover:bg-muted/30 text-muted-foreground'}`}
           >
-            <span className={`w-2.5 h-2.5 rounded-md ${recUI.recording ? 'bg-red-500 animate-pulse' : 'bg-red-400/60'}`} />
+            <span className={`w-2.5 h-2.5 rounded-full ${recUI.recording ? 'bg-red-500 animate-pulse' : 'bg-red-400/60'}`} />
             {recUI.recording && <span className="text-xs tabular-nums">{recUI.count}</span>}
           </button>
         )}
         {(
           <button
             onClick={toggleFullscreen}
-            className="shrink-0 p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors mr-1"
+            className="shrink-0 p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors mr-1"
             title={isFullscreen ? '退出全屏' : '全屏'}
           >
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
