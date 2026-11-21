@@ -12,6 +12,8 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useAppStore } from '@/stores/app-store';
 import { AIGroupsTaskBoard } from '@/components/ai-groups-workspace';
 import { GroupManagePanel } from '@/components/group-manage-panel';
+import { WorkspaceClient } from '@/app/(app)/workspace/workspace-client';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { Send, Bot, User, Loader2, Paperclip, X, Wifi, WifiOff, FileText, Image as ImageIcon, Info, ChevronDown, ChevronLeft, ChevronRight, Plus, Bookmark, RotateCcw, Zap, Brain, PanelLeft, Copy, ThumbsUp, ThumbsDown, Share2, RefreshCw, MoreHorizontal, Volume2, MessageSquare, FolderOpen, Video, Music, Link2, CalendarDays, LocateFixed, ListChecks, Settings } from "lucide-react";
 import { SkirtTabs, BoardPanel, TopbarLine } from "@opensoulmate/openface";
 import { getApiBaseUrl, getToken, getUserId } from '@/lib/api-client';
@@ -1405,7 +1407,7 @@ export function ChatClient() {
   const setRightPanelView = useAppStore((s) => s.setRightPanelView);
   // 三按钮合并列（检查点/任务看板/群组设置，用户令「合并到一起，三个按钮点击哪个显示哪个」）——
   // 本地弹出态（默认隐藏/点击向左滑入/与 rightpanel 互斥单开）；宽=256 与左栏对称
-  const [boardView, setBoardView] = useState<'checkpoints' | 'tasks' | 'groupManage' | null>(null);
+  const [boardView, setBoardView] = useState<'checkpoints' | 'tasks' | 'groupManage' | 'files' | null>(null);
   const showCheckpoints = boardView === 'checkpoints'; // 顶栏书签计数/TopbarLine 缩线沿用
   const setShowCheckpoints = useCallback((next: boolean) => setBoardView(next ? 'checkpoints' : null), []);
   // 思考过程/工具调用显示开关，默认显示，状态持久化到 localStorage
@@ -2379,6 +2381,14 @@ export function ChatClient() {
               title="群组设置">
               <Settings className="w-4 h-4" />
             </button>
+            {/* 第四项=一级菜单工作区的文件目录列表（WorkspaceClient 本尊，用户令 2026-11-22；rightpanel 不动） */}
+            <button
+              onClick={(e) => { e.stopPropagation(); const next = boardView !== 'files'; setBoardView(next ? 'files' : null); if (next) { setRightPanelView(null); if (isMobile && sidebarOpen) toggleSidebar(); } }}
+              className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${boardView === 'files' ? 'text-primary' : 'text-muted-foreground'}`}
+              aria-label="切换文件目录"
+              title="文件目录">
+              <FolderOpen className="w-4 h-4" />
+            </button>
             {/* 工作区=当前工作目录查看器（右列面板家族成员，用户拍板定义） */}
             <button onClick={(e) => { e.stopPropagation(); const next = !(rightPanelOpenNow && rightPanelView === 'preview'); setRightPanelView(next ? 'preview' : null); if (next) setShowCheckpoints(false); if (isMobile && sidebarOpen) toggleSidebar(); }} className={`shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${rightPanelOpenNow && rightPanelView === 'preview' ? 'text-primary' : 'text-muted-foreground'}`} aria-label="切换工作区">
               <PanelLeft className="w-4 h-4 scale-x-[-1]" />
@@ -2773,11 +2783,11 @@ export function ChatClient() {
           open={boardView !== null}
           width={256}
           fullWidth={isMobile}
-          icon={boardView === 'tasks' ? <ListChecks className="w-3.5 h-3.5 text-primary" /> : boardView === 'groupManage' ? <Settings className="w-3.5 h-3.5 text-primary" /> : <Bookmark className="w-3.5 h-3.5 text-primary" />}
-          title={boardView === 'tasks' ? "任务看板" : boardView === 'groupManage' ? "群组设置" : t("chat.checkpoints", "检查点")}
+          icon={boardView === 'tasks' ? <ListChecks className="w-3.5 h-3.5 text-primary" /> : boardView === 'groupManage' ? <Settings className="w-3.5 h-3.5 text-primary" /> : boardView === 'files' ? <FolderOpen className="w-3.5 h-3.5 text-primary" /> : <Bookmark className="w-3.5 h-3.5 text-primary" />}
+          title={boardView === 'tasks' ? "任务看板" : boardView === 'groupManage' ? "群组设置" : boardView === 'files' ? "文件目录" : t("chat.checkpoints", "检查点")}
           count={boardView === 'checkpoints' ? `${checkpoints.length} 个检查点` : undefined}
         >
-          {boardView === 'tasks' ? <AIGroupsTaskBoard /> : boardView === 'groupManage' ? <GroupManagePanel /> : renderCheckpointList()}
+          {boardView === 'tasks' ? <AIGroupsTaskBoard /> : boardView === 'groupManage' ? <GroupManagePanel /> : boardView === 'files' ? <SidebarProvider><WorkspaceClient /></SidebarProvider> : renderCheckpointList()}
         </BoardPanel>
       {/* Delete Confirmation Dialog */}
       <Dialog
