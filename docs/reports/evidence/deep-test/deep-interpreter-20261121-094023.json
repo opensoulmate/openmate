@@ -1,0 +1,59 @@
+{
+  "agent": "interpreter",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=interpreter-b68ceec0d896",
+      "evidence": {
+        "route": "interpreter"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=1, first_token=25.85003900527954, stop=endTurn, err=None",
+      "evidence": {
+        "reply_head": "We were unable to determine the context window of this model. Defaulting to     \n8000.                                  "
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "fail",
+      "detail": "长回复轮 agent_message_chunk 数=1, 首token延迟=30.305003881454468",
+      "evidence": {
+        "chunks": 1,
+        "reply_head": "We were unable to determine the context window of this model. Defaulting to     "
+      }
+    },
+    {
+      "name": "multiturn 多轮上下文",
+      "status": "fail",
+      "detail": "第2轮回复含暗号'榛子77'=False；第1轮='We were unable to determine the context '，第2轮='We were unable to determine the context window of this model. Defaulting to     '",
+      "evidence": {}
+    },
+    {
+      "name": "interrupt 中断恢复",
+      "status": "fail",
+      "detail": "TimeoutError: recv静默超时(420.0s); 已收updates=[]（超时/断连）",
+      "evidence": {}
+    },
+    {
+      "name": "degrade 错误降级",
+      "status": "pass",
+      "detail": "杀掉子进程=[43376] → 自愈续答，respawn新进程=[22538, 50981]，耗时=32.4s",
+      "evidence": {
+        "killed": [
+          43376
+        ],
+        "respawn": [
+          22538,
+          50981
+        ],
+        "reply_head": "We were unable to determine the context window of this model. Defaulting to     "
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 3
+}

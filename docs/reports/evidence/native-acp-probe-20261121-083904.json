@@ -1,0 +1,204 @@
+{
+  "probes": [
+    {
+      "profile": "copilot",
+      "cmd": [
+        "/home/climbing/.npm-global/bin/copilot",
+        "--acp"
+      ],
+      "started_at": "2026-11-21 08:39:04",
+      "pid": 10180,
+      "proc_cmdline": "/usr/bin/env node /home/climbing/.npm-global/bin/copilot --acp",
+      "initialize": {
+        "protocolVersion": 1,
+        "agentCapabilities": {
+          "auth": {
+            "logout": {}
+          },
+          "loadSession": true,
+          "mcpCapabilities": {
+            "http": true,
+            "sse": true
+          },
+          "promptCapabilities": {
+            "image": true,
+            "audio": false,
+            "embeddedContext": true
+          },
+          "sessionCapabilities": {
+            "close": {},
+            "list": {}
+          }
+        },
+        "agentInfo": {
+          "name": "Copilot",
+          "title": "Copilot",
+          "version": "1.0.114"
+        },
+        "authMethods": [
+          {
+            "id": "copilot-login",
+            "name": "Log in with Copilot CLI",
+            "description": "Run `copilot login` in the terminal",
+            "_meta": {
+              "terminal-auth": {
+                "command": "/home/climbing/.npm-global/lib/node_modules/@github/copilot/node_modules/@github/copilot-linux-x64/copilot",
+                "args": [
+                  "login"
+                ],
+                "label": "Copilot Login"
+              }
+            }
+          }
+        ]
+      },
+      "session_new": {
+        "models": {
+          "availableModels": [
+            {
+              "modelId": "auto",
+              "name": "Auto",
+              "description": "Let Copilot pick the best model"
+            },
+            {
+              "modelId": "mimo-v2.6-pro",
+              "name": "mimo-v2.6-pro",
+              "description": "mimo-v2.6-pro",
+              "_meta": {
+                "copilotUsage": "1x",
+                "copilotEnablement": "enabled"
+              }
+            }
+          ],
+          "currentModelId": "mimo-v2.6-pro"
+        },
+        "configOptions": [
+          {
+            "type": "select",
+            "id": "mode",
+            "name": "Mode",
+            "category": "mode",
+            "description": "Controls how Copilot responds: a conversational agent, planning multi-step work, or autonomous autopilot.",
+            "currentValue": "https://agentclientprotocol.com/protocol/session-modes#agent",
+            "options": [
+              {
+                "value": "https://agentclientprotocol.com/protocol/session-modes#agent",
+                "name": "Agent",
+                "description": "Default agent mode for conversational interactions"
+              },
+              {
+                "value": "https://agentclientprotocol.com/protocol/session-modes#plan",
+                "name": "Plan",
+                "description": "Plan mode for creating and executing multi-step plans"
+              },
+              {
+                "value": "https://agentclientprotocol.com/protocol/session-modes#autopilot",
+                "name": "Autopilot",
+                "description": "Autonomous mode that enables allow-all and runs until task completion without user interaction (experimental)"
+              }
+            ]
+          },
+          {
+            "type": "select",
+            "id": "model",
+            "name": "Model",
+            "category": "model",
+            "description": "The AI model Copilot uses to generate responses.",
+            "currentValue": "mimo-v2.6-pro",
+            "options": [
+              {
+                "value": "auto",
+                "name": "Auto",
+                "description": "Let Copilot pick the best model",
+                "_meta": null
+              },
+              {
+                "value": "mimo-v2.6-pro",
+                "name": "mimo-v2.6-pro",
+                "description": "mimo-v2.6-pro",
+                "_meta": {
+                  "copilotUsage": "1x",
+                  "copilotEnablement": "enabled"
+                }
+              }
+            ]
+          },
+          {
+            "type": "select",
+            "id": "allow_all",
+            "name": "Allow All",
+            "category": "permissions",
+            "description": "Controls whether Copilot prompts for approval before using tools, accessing paths, or fetching URLs.",
+            "currentValue": "off",
+            "options": [
+              {
+                "value": "on",
+                "name": "On",
+                "description": "Automatically approve all tool, path, and URL requests"
+              },
+              {
+                "value": "off",
+                "name": "Off",
+                "description": "Require approval for tool, path, and URL requests"
+              }
+            ]
+          }
+        ],
+        "modes": {
+          "availableModes": [
+            {
+              "id": "https://agentclientprotocol.com/protocol/session-modes#agent",
+              "name": "Agent",
+              "description": "Default agent mode for conversational interactions"
+            },
+            {
+              "id": "https://agentclientprotocol.com/protocol/session-modes#plan",
+              "name": "Plan",
+              "description": "Plan mode for creating and executing multi-step plans"
+            },
+            {
+              "id": "https://agentclientprotocol.com/protocol/session-modes#autopilot",
+              "name": "Autopilot",
+              "description": "Autonomous mode that enables allow-all and runs until task completion without user interaction (experimental)"
+            }
+          ],
+          "currentModeId": "https://agentclientprotocol.com/protocol/session-modes#agent"
+        },
+        "sessionId": "a3b80d97-799d-4f5d-ae89-b3f487f7f8c3"
+      },
+      "cmdline_after_spawn": "node /home/climbing/.npm-global/bin/copilot --acp",
+      "turn1": {
+        "prompt": "请只回答数字：26+16等于多少？",
+        "chunks": 1,
+        "first_token_s": 1.4526476860046387,
+        "reply": "42",
+        "stop": "end_turn",
+        "error": null,
+        "elapsed_s": 1.6,
+        "events": []
+      },
+      "turn2": {
+        "prompt": "请记住这个暗号：榛子77。只回复两个字：已记",
+        "chunks": 1,
+        "first_token_s": 1.6691200733184814,
+        "reply": "已记",
+        "stop": "end_turn",
+        "error": null,
+        "elapsed_s": 1.8,
+        "events": []
+      },
+      "turn3": {
+        "prompt": "刚才的暗号是什么？只回复暗号本身，不要其他字",
+        "chunks": 2,
+        "first_token_s": 1.3186335563659668,
+        "reply": "榛子77",
+        "stop": "end_turn",
+        "error": null,
+        "elapsed_s": 1.5,
+        "events": []
+      },
+      "stderr_tail": [],
+      "stdout_nonrpc_tail": []
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "agent": "qwen",
+  "ts": "20261121-101122",
+  "steps": {
+    "new_sid": "f4f92c7a-ac92-40ee-97d5-cb43151e22b1",
+    "turn_a_ok": true,
+    "load_ok": true,
+    "turn_b_ok": true,
+    "messages_http": 200,
+    "msg_count": 4,
+    "user_a_readback": true,
+    "user_b_readback": true,
+    "assistant_rows": 2,
+    "last_active_is_this": true,
+    "session_row": true,
+    "agent_tag": true
+  },
+  "pass": true
+}

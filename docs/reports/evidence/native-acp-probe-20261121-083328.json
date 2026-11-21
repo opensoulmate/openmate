@@ -1,0 +1,60 @@
+{
+  "probes": [
+    {
+      "profile": "copilot",
+      "cmd": [
+        "/home/climbing/.npm-global/bin/copilot",
+        "--acp"
+      ],
+      "started_at": "2026-11-21 08:33:28",
+      "pid": 7432,
+      "proc_cmdline": "/usr/bin/env node /home/climbing/.npm-global/bin/copilot --acp",
+      "initialize": {
+        "protocolVersion": 1,
+        "agentCapabilities": {
+          "auth": {
+            "logout": {}
+          },
+          "loadSession": true,
+          "mcpCapabilities": {
+            "http": true,
+            "sse": true
+          },
+          "promptCapabilities": {
+            "image": true,
+            "audio": false,
+            "embeddedContext": true
+          },
+          "sessionCapabilities": {
+            "close": {},
+            "list": {}
+          }
+        },
+        "agentInfo": {
+          "name": "Copilot",
+          "title": "Copilot",
+          "version": "1.0.114"
+        },
+        "authMethods": [
+          {
+            "id": "copilot-login",
+            "name": "Log in with Copilot CLI",
+            "description": "Run `copilot login` in the terminal",
+            "_meta": {
+              "terminal-auth": {
+                "command": "/home/climbing/.npm-global/lib/node_modules/@github/copilot/node_modules/@github/copilot-linux-x64/copilot",
+                "args": [
+                  "login"
+                ],
+                "label": "Copilot Login"
+              }
+            }
+          }
+        ]
+      },
+      "exception": "TimeoutError('session/new no reply in 120s') | box, {\"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"session/new\",\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                                \"params\": {\"cwd\": HOME, \"mcpServers\": []}}, 120)\n                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/climbing/.hermes/cache/scratch/probe_native_acp.py\", line 83, in rpc\n    raise TimeoutError(f\"{msg.get('method')} no reply in {timeout}s\")\nTimeoutError: session/new no reply in 120s\n",
+      "stderr_tail": [],
+      "stdout_nonrpc_tail": []
+    }
+  ]
+}

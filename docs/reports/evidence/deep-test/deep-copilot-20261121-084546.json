@@ -1,0 +1,82 @@
+{
+  "agent": "copilot",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=d1a0c4d5-ca07-41e9-90e7-92fbc31bc65a",
+      "evidence": {
+        "route": "copilot"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=1, first_token=2.1489009857177734, stop=end_turn, err=None",
+      "evidence": {
+        "reply_head": "42"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "pass",
+      "detail": "长回复轮 agent_message_chunk 数=4, 首token延迟=2.682983875274658",
+      "evidence": {
+        "chunks": 4,
+        "reply_head": "1、2、3、4、5、6、7、8、9、10、11、12"
+      }
+    },
+    {
+      "name": "multiturn 多轮上下文",
+      "status": "pass",
+      "detail": "第2轮回复含暗号'榛子77'=True；第1轮='已记'，第2轮='榛子77'",
+      "evidence": {}
+    },
+    {
+      "name": "interrupt 中断恢复",
+      "status": "pass",
+      "detail": "cancel已发=True 提前停止=True (stop=cancelled, 回复字数=218) 恢复轮='恢复可用'",
+      "evidence": {
+        "cancel": {
+          "sent_after_s": 32.88279962539673,
+          "resp_id": 16,
+          "resp": {
+            "error": {
+              "code": -32601,
+              "message": "\"Method not found\": session/cancel",
+              "data": {
+                "method": "session/cancel"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "degrade 错误降级",
+      "status": "pass",
+      "detail": "杀掉子进程=[16628, 16640] → 优雅报错:{'code': -32602, 'message': 'Session d1a0c4d5-ca07-41e9-90e7-92fbc31bc65a not fo，respawn新进程=[13214, 13223, 13239, 13251, 13252, 13273, 13293, 13330, 18233, 18246]，耗时=7.5s",
+      "evidence": {
+        "killed": [
+          16628,
+          16640
+        ],
+        "respawn": [
+          13214,
+          13223,
+          13239,
+          13251,
+          13252,
+          13273,
+          13293,
+          13330,
+          18233,
+          18246
+        ],
+        "reply_head": ""
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 0
+}

@@ -1,0 +1,29 @@
+# gemini-gw：litellm proxy 的 Gemini 线格式面（/v1beta generateContent/
+# streamGenerateContent）→ mimo（OpenAI 兼容端点）翻译层。
+#
+# 为什么需要（2026-11-21 实锤）：gemini-cli 只讲 Gemini 协议（bundle 0 处
+# chat/completions；GOOGLE_GEMINI_BASE_URL gateway auth 也钉 protocol:"google"），
+# mimo 无 /v1beta（token-plan-cn 三路径实测 404）→ 直连不通。litellm proxy 自带
+# google_endpoints（google_genai adapter 把 Google 线格式请求翻译成 chat
+# completions）→ gemini --acp 经本层拿到 mimo 大脑，零各家 key。
+#
+# 凭据：os.environ 引用（wrapper 从 gland ~/.hermes/.env 注入），零硬编码不落密钥。
+general_settings:
+  master_key: os.environ/XIAOMI_API_KEY
+
+litellm_settings:
+  drop_params: true
+
+model_list:
+  # gemini ACP 路由钉 --model mimo-v2.6-pro（AGENT_ROUTES），主映射
+  - model_name: mimo-v2.6-pro
+    litellm_params:
+      model: openai/mimo-v2.6-pro
+      api_base: os.environ/XIAOMI_BASE_URL
+      api_key: os.environ/XIAOMI_API_KEY
+  # 别名兜底（gemini 侧 model 下拉/默认可能回这些名字）
+  - model_name: auto
+    litellm_params:
+      model: openai/mimo-v2.6-pro
+      api_base: os.environ/XIAOMI_BASE_URL
+      api_key: os.environ/XIAOMI_API_KEY

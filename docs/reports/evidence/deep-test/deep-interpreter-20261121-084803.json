@@ -1,0 +1,67 @@
+{
+  "agent": "interpreter",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=interpreter-7e82c1768ee8",
+      "evidence": {
+        "route": "interpreter"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=1, first_token=17.475154399871826, stop=endTurn, err=None",
+      "evidence": {
+        "reply_head": "26 + 16 = 42"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "fail",
+      "detail": "长回复轮 agent_message_chunk 数=1, 首token延迟=7.345844984054565",
+      "evidence": {
+        "chunks": 1,
+        "reply_head": "[code executed]\n| | | | | 12\n从1到12的数字是：12."
+      }
+    },
+    {
+      "name": "multiturn 多轮上下文",
+      "status": "fail",
+      "detail": "第2轮回复含暗号'榛子77'=False；第1轮='已记'，第2轮='jyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqyjyqy'",
+      "evidence": {}
+    },
+    {
+      "name": "interrupt 中断恢复",
+      "status": "pass",
+      "detail": "cancel已发=True 提前停止=True (stop=endTurn, 回复字数=113) 恢复轮='恢复可用'",
+      "evidence": {
+        "cancel": {
+          "sent_after_s": 9.499550580978394,
+          "resp_id": 16
+        }
+      }
+    },
+    {
+      "name": "degrade 错误降级",
+      "status": "pass",
+      "detail": "杀掉子进程=[19836] → 自愈续答，respawn新进程=[13203, 13230, 13286, 13322, 22538]，耗时=9.5s",
+      "evidence": {
+        "killed": [
+          19836
+        ],
+        "respawn": [
+          13203,
+          13230,
+          13286,
+          13322,
+          22538
+        ],
+        "reply_head": "降级续答"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 2
+}

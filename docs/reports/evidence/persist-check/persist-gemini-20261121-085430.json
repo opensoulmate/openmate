@@ -1,0 +1,9 @@
+{
+  "agent": "gemini",
+  "ts": "20261121-085427",
+  "steps": {
+    "new_sid": "",
+    "new_err": "{\"jsonrpc\": \"2.0\", \"id\": 2, \"error\": {\"code\": -32000, \"message\": \"Gemini API key is missing or not configured.\"}}"
+  },
+  "pass": false
+}

@@ -1,0 +1,297 @@
+{
+  "probes": [
+    {
+      "profile": "qwen",
+      "cmd": [
+        "/home/climbing/.npm-global/bin/qwen",
+        "--acp"
+      ],
+      "started_at": "2026-11-21 08:33:05",
+      "pid": 6509,
+      "proc_cmdline": "/usr/bin/env node /home/climbing/.npm-global/bin/qwen --acp",
+      "initialize": {
+        "protocolVersion": 1,
+        "agentInfo": {
+          "name": "qwen-code",
+          "title": "Qwen Code",
+          "version": "0.28.0"
+        },
+        "authMethods": [
+          {
+            "id": "openai",
+            "name": "Use OpenAI API key",
+            "description": "Requires setting the `OPENAI_API_KEY` environment variable",
+            "_meta": {
+              "type": "terminal",
+              "args": [
+                "--auth-type=openai"
+              ]
+            }
+          }
+        ],
+        "agentCapabilities": {
+          "loadSession": true,
+          "promptCapabilities": {
+            "image": true,
+            "audio": true,
+            "embeddedContext": true
+          },
+          "sessionCapabilities": {
+            "list": {},
+            "resume": {}
+          },
+          "mcpCapabilities": {
+            "sse": true,
+            "http": true
+          },
+          "_meta": {
+            "imageCapability": {
+              "autoHandlesWrongModel": true,
+              "maxBytes": 10380902,
+              "maxImagesPerTurn": 4
+            }
+          }
+        }
+      },
+      "session_new": {
+        "sessionId": "78030b7a-f1cd-43de-aae4-bcf514d90f7c",
+        "_meta": {
+          "generatedUi": {
+            "version": 1,
+            "enabled": false,
+            "reason": "unsupported-client"
+          }
+        },
+        "models": {
+          "currentModelId": "mimo-v2.6-pro(openai)",
+          "availableModels": [
+            {
+              "modelId": "mimo-v2.6-pro(openai)",
+              "name": "mimo-v2.6-pro (Xiaomi token-plan)",
+              "description": null,
+              "_meta": {
+                "contextLimit": 1048576,
+                "authType": "openai",
+                "baseModelId": "mimo-v2.6-pro",
+                "modalities": {},
+                "baseUrl": "https://token-plan-cn.xiaomimimo.com/v1",
+                "envKey": "XIAOMI_API_KEY",
+                "isRuntime": false
+              }
+            },
+            {
+              "modelId": "qwen2.5:0.5b(openai)",
+              "name": "qwen2.5:0.5b (Ollama local)",
+              "description": null,
+              "_meta": {
+                "contextLimit": 32768,
+                "authType": "openai",
+                "baseModelId": "qwen2.5:0.5b",
+                "modalities": {},
+                "baseUrl": "http://localhost:11434/v1",
+                "envKey": "OLLAMA_API_KEY",
+                "isRuntime": false
+              }
+            }
+          ]
+        },
+        "modes": {
+          "currentModeId": "auto",
+          "availableModes": [
+            {
+              "id": "plan",
+              "name": "Plan",
+              "description": "Analyze only, do not modify files or execute commands"
+            },
+            {
+              "id": "default",
+              "name": "Default",
+              "description": "Require approval for file edits or shell commands"
+            },
+            {
+              "id": "auto-edit",
+              "name": "Auto Edit",
+              "description": "Automatically approve file edits"
+            },
+            {
+              "id": "auto",
+              "name": "Auto",
+              "description": "LLM classifier auto-approves safe actions, blocks risky ones"
+            },
+            {
+              "id": "yolo",
+              "name": "YOLO",
+              "description": "Automatically approve all tools"
+            }
+          ]
+        },
+        "configOptions": [
+          {
+            "id": "mode",
+            "name": "Mode",
+            "description": "Session permission mode",
+            "category": "mode",
+            "type": "select",
+            "currentValue": "auto",
+            "options": [
+              {
+                "value": "plan",
+                "name": "Plan",
+                "description": "Analyze only, do not modify files or execute commands"
+              },
+              {
+                "value": "default",
+                "name": "Default",
+                "description": "Require approval for file edits or shell commands"
+              },
+              {
+                "value": "auto-edit",
+                "name": "Auto Edit",
+                "description": "Automatically approve file edits"
+              },
+              {
+                "value": "auto",
+                "name": "Auto",
+                "description": "LLM classifier auto-approves safe actions, blocks risky ones"
+              },
+              {
+                "value": "yolo",
+                "name": "YOLO",
+                "description": "Automatically approve all tools"
+              }
+            ]
+          },
+          {
+            "id": "model",
+            "name": "Model",
+            "description": "AI model to use",
+            "category": "model",
+            "type": "select",
+            "currentValue": "mimo-v2.6-pro(openai)",
+            "options": [
+              {
+                "value": "mimo-v2.6-pro(openai)",
+                "name": "mimo-v2.6-pro (Xiaomi token-plan)",
+                "description": ""
+              },
+              {
+                "value": "qwen2.5:0.5b(openai)",
+                "name": "qwen2.5:0.5b (Ollama local)",
+                "description": ""
+              }
+            ]
+          },
+          {
+            "id": "workflow_mode",
+            "name": "Workflow mode",
+            "description": "Prefer Workflow orchestration for this session",
+            "type": "select",
+            "currentValue": "off",
+            "options": [
+              {
+                "value": "off",
+                "name": "Off"
+              },
+              {
+                "value": "on",
+                "name": "On"
+              }
+            ],
+            "_meta": {
+              "qwen.workflowMode": {
+                "available": false,
+                "effective": false,
+                "reason": "workflow_unavailable"
+              }
+            }
+          },
+          {
+            "id": "reasoning_effort",
+            "name": "Reasoning effort",
+            "description": "How hard reasoning-capable models should think",
+            "category": "thought_level",
+            "type": "select",
+            "currentValue": "default",
+            "options": [
+              {
+                "value": "none",
+                "name": "Thinking off",
+                "description": "Disable thinking for this session"
+              },
+              {
+                "value": "default",
+                "name": "Default",
+                "description": "Use the model or provider default"
+              },
+              {
+                "value": "low",
+                "name": "Low",
+                "description": "Providers map or clamp the requested tier for the active model"
+              },
+              {
+                "value": "medium",
+                "name": "Medium",
+                "description": "Providers map or clamp the requested tier for the active model"
+              },
+              {
+                "value": "high",
+                "name": "High",
+                "description": "Providers map or clamp the requested tier for the active model"
+              },
+              {
+                "value": "xhigh",
+                "name": "Extra high",
+                "description": "Providers map or clamp the requested tier for the active model"
+              },
+              {
+                "value": "max",
+                "name": "Max",
+                "description": "Providers map or clamp the requested tier for the active model"
+              }
+            ]
+          }
+        ]
+      },
+      "cmdline_after_spawn": "node /home/climbing/.npm-global/bin/qwen --acp",
+      "turn1": {
+        "prompt": "请只回答数字：26+16等于多少？",
+        "chunks": 5,
+        "first_token_s": 0.6512269973754883,
+        "reply": "42",
+        "stop": "end_turn",
+        "error": null,
+        "elapsed_s": 2.0,
+        "events": [
+          "evt:qwen/notify/session/last-user-prompt"
+        ]
+      },
+      "turn2": {
+        "prompt": "请记住这个暗号：榛子77。只回复两个字：已记",
+        "chunks": 8,
+        "first_token_s": 0.007924318313598633,
+        "reply": "已记",
+        "stop": "end_turn",
+        "error": null,
+        "elapsed_s": 6.9,
+        "events": [
+          "evt:qwen/notify/session/last-user-prompt",
+          "evt:craft/drainMidTurnQueue"
+        ]
+      },
+      "turn3": {
+        "prompt": "刚才的暗号是什么？只回复暗号本身，不要其他字",
+        "chunks": 5,
+        "first_token_s": 0.3013784885406494,
+        "reply": "榛子77",
+        "stop": "end_turn",
+        "error": null,
+        "elapsed_s": 2.6,
+        "events": [
+          "evt:qwen/notify/session/last-user-prompt"
+        ]
+      },
+      "stderr_tail": [],
+      "stdout_nonrpc_tail": []
+    }
+  ]
+}

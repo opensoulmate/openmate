@@ -15,23 +15,23 @@
 | MiMo Code | ws_acp `mimo`（mimo acp） | xiaomi-token-plan-cn/mimo-v2.6-pro | `e2e-mimo-20261120-014223.json` → "42" | （一轮修复 3 处：key/模型/ACP 默认模型） |
 | OpenCode | ws_acp `opencode`（opencode acp） | opencode 已配 provider | `e2e-opencode-20261120-015917.json` → "42" | （一轮修复 PATH 归一） |
 | Ollama | ws_acp `ollama`（agent.ollama_acp 自研桥） | 本机 ollama qwen2.5:0.5b | `e2e-ollama-20261120-015412.json` → "42" | （一轮重建适配器） |
-| Aider | ws_acp `aider`（agent.cli_acp 新通用桥） | ollama_chat/qwen2.5:0.5b（本地，免凭据） | `e2e-aider-20261120-015514.json` → 含 "42" | 基线复验通过 |
-| Qwen Code | ws_acp `qwen`（agent.cli_acp） | 本机 ollama qwen2.5:0.5b（OpenAI 兼容 :11434/v1） | `e2e-qwen-20261120-015618.json` → "26+16=42" | 基线复验通过 |
-| Open Interpreter | ws_acp `interpreter`（agent.cli_acp） | ollama_chat/qwen2.5:0.5b | `e2e-interpreter-20261120-015802.json` → "26+16=42" | 基线复验通过 |
+| Aider | ws_acp `aider`（agent.cli_acp 通用桥） | **mimo-v2.6-pro（OpenAI 兼容端点，litellm openai/ 前缀）** | `e2e-aider-20261120-015514.json` → 含 "42" | 基线复验通过 |
+| Qwen Code | ws_acp `qwen`（**qwen --acp 原生 stdio 直连**） | **mimo-v2.6-pro（~/.qwen/settings.json xiaomi-mimo provider）** | `deep-qwen-20261121-101240.json` → 6/6（流式 9 chunks、cancel 真停、多轮带历史） | **2026-11-21 换原生 ACP**：批跑桥先天病（流式单段/无历史/cancel -32601）根治 |
+| Open Interpreter | ws_acp `interpreter`（agent.cli_acp 批跑桥——**探明无原生 ACP**：--help 全选项与包源码 0 处 acp，仅 --server） | **mimo-v2.6-pro（litellm openai/ 端点）** | `deep-interpreter-20261121-100328.json` → 3/6 | **2026-11-21 换 mimo 脑**（原 ollama 0.5b）；桥结构病如实标注：流式单段、无会话历史、cancel -32601；另根修 IPython kernel 挂进程不退 |
 | OpenClaw | ws_acp `openclaw`（openclaw acp → gateway :18789） | xiaomi-coding/mimo-v2.6-pro | `e2e-openclaw-20261120-021042.json` → "42" | （一轮修复 3 处） |
 | **Claude Code** | ws_acp `claude-code`（claude-agent-acp 桥） | **mimo-v2.6-pro（mimo Anthropic 兼容端点）** | `e2e-claude-code-20261120-083637.json` → "42" | **二轮转好使**：小米官方就有 Anthropic 兼容协议 `token-plan-cn.xiaomimimo.com/anthropic`（官方 Claude Code 配置指南，实测 `/v1/messages` 真回 "42"）——`~/.claude/settings.json` env 指 ANTHROPIC_BASE_URL+ANTHROPIC_AUTH_TOKEN+ANTHROPIC_MODEL=mimo-v2.6-pro。**无需协议翻译代理**；一轮"Anthropic 协议接不了"结论撤销 |
 | **Codex CLI** | ws_acp `codex`（@zed-industries/codex-acp 桥） | **mimo-v2.6-pro（mimo OpenAI 兼容端点）** | `e2e-codex-20261120-084734.json` → "42" | **二轮转好使**：`~/.codex/config.toml` 自定义 `[model_providers.mimo]`（env_key=XIAOMI_API_KEY，wire_api=responses）。**踩坑 4 处**：①TOML 顶层键写在 [tui] 之后被并进小节静默失效（model_provider 没生效、codex 还在打 OpenAI）；②codex 0.170 弃用 wire_api="chat"，只剩 "responses"；③mimo 网关不支持 Responses WebSocket 传输 → `supports_websockets=false` 直走 HTTPS（否则 5 次重连空转）；④mimo 网关拒收 web_search 工具（responses_feature_not_supported）→ 顶层 `web_search="disabled"`，另 `model_catalog_json` 指向 v2.6 元数据文件消除 fallback 警告 |
-| **Copilot CLI** | ws_acp `copilot`（agent.cli_acp） | **mimo-v2.6-pro（官方 BYOK）** | `e2e-copilot-20261120-083653.json` → "42" | **二轮转好使**：GitHub 官方 BYOK（docs.github.com "use-byok-models"，2026-04 起）——cli_acp copilot profile 注入 COPILOT_PROVIDER_BASE_URL/API_KEY/COPILOT_MODEL（凭据取 XIAOMI_API_KEY），**GitHub 认证可选**。一轮"要 Fine-Grained PAT"清单作废 |
+| **Copilot CLI** | ws_acp `copilot`（**copilot --acp 原生 stdio 直连**） | **mimo-v2.6-pro（官方 BYOK COPILOT_PROVIDER_*）** | `deep-copilot-20261121-101507.json` → 6/6（流式 4 chunks、cancel=stopReason `cancelled` 真停、多轮带历史） | **2026-11-21 换原生 ACP**（copilot help acp 官方口径）；旧批跑桥 cancel 无效/杀后静默挂死双病根治；BYOK env 迁 ws_acp._apply_brain_env |
 | **Pi** | ws_acp `pi`（pi-acp 桥） | **mimo-v2.6-pro（pi 内置 xiaomi-token-plan-cn provider）** | `e2e-pi-20261120-084719.json` → "42" | **二轮转好使**：pi 官方内置小米 Token Plan(China) provider（凭据变量 XIAOMI_TOKEN_PLAN_CN_API_KEY），`pi update --models` 刷出 v2.6 模型目录 + `~/.pi/agent/settings.json` defaultModel。**踩坑 3 处**：①auth.json 存过期 tp- key 抢先于 env（401）→ 换 gland 现值；②`~/node_modules/.bin/pi` 是 2026-04 遗留旧 @mariozechner 分支（依赖 cli-highlight 断裂、启动即 TypeError），pi-acp 的 npm 式 PATH 前插优先捡到它 → 路由钉死 `PI_ACP_PI_COMMAND` 绝对路径 + 重命名坏符号链接；③pi-acp 启动信息里 `spawnSync("pi")` 只认 PATH（不认 PI_ACP_PI_COMMAND）→ 同上修复后干净 |
 | **DeepSeek** | ws_acp `deepseek`（agent.ollama_acp + route env OLLAMA_MODEL） | **deepseek-r1:1.5b（R1 蒸馏版）经本地 ollama** | `e2e-deepseek-20261120-084028.json` → "42"（R1 风格推理 + boxed 答案） | **二轮转好使（条目如实归位）**：DeepSeek **无官方 CLI**（一轮证伪 pip deepseek-cli；本轮查实官方只出模型 API + 桌面端 **DeepSeek Harness**（macOS/Windows GUI，非 headless CLI，自带 xiaomi 供应商配置））；"deepseek-r1 经 ollama 已可用"实测**此前并未拉取**（ollama 仅有 bge-m3/qwen2.5:0.5b）——本轮实拉 deepseek-r1:1.5b（1.1GB）+ 新增 ws_acp deepseek 路由，端到端真对话通过。注意是 **R1 蒸馏版**非 671B 满血，更大变体按需 `ollama pull` |
+| **Gemini CLI** | ws_acp `gemini`（**gemini --acp 原生 stdio 直连**） | **mimo-v2.6-pro（经 gemini-gw 翻译层）** | `deep-gemini-20261121-100807.json` → 5/6（流式 4 chunks、多轮带历史、四态钉过） | **2026-11-21 转好使**：gemini-cli 只讲 Gemini 协议（bundle 0 处 chat/completions）→ 新建 **gemini-gw**（`agent/gemini_gw.py`+yaml，systemd --user :4210）：litellm proxy 原生 `/v1beta` Google 线格式面 + google_genai adapter 翻译到 OpenAI 兼容 mimo（generateContent/streamGenerateContent SSE 实测 200 回 "42"）。env 接线=GOOGLE_GEMINI_BASE_URL+GEMINI_API_KEY（值=gland XIAOMI_API_KEY，零硬编码）。**cancel=-32601**：gemini ACP 未实现 session/cancel（明确拒绝可恢复，同 pi/codex 档）；旧"缺 GEMINI_API_KEY/协议不通"结论撤销 |
 
 ## 二、确实接不了 / 仍缺凭据（❌ 如实标注原因）
 
 | Agent | 卡点（实测/官方文档证据） | 结论 |
 |---|---|---|
-| Gemini CLI | `e2e-gemini-20261120-084745.json`："Please set an Auth method…"。查实：gemini-cli 0.70 **只讲 Gemini 协议**（bundle 0 处 OpenAI 兼容内容生成器；GOOGLE_GEMINI_BASE_URL 只换 Gemini 协议地址，不能接 OpenAI 兼容端点）；mimo 三个域名 `/v1beta*` Gemini 端点实测均 404 | **协议不通，接不了 mimo**（除非自建 Gemini 协议翻译层，本轮未做）；要好使给 GEMINI_API_KEY 或 Google 交互登录 |
-| Cursor Agent | 官方文档（cursor.com/docs/cli）：cursor-agent **只连 Cursor 自家后端**，CURSOR_API_KEY 是 Cursor 账号 key，无自定义模型端点（第三方 BYOK 只有社区 TLS MITM 桥方案，不采用） | **官方架构接不了 mimo**；要好使需 CURSOR_API_KEY（Cursor 订阅/账号） |
-| Amazon Q | 官方 zip 安装器 + AWS Builder IdC 交互登录；模型由 AWS 后端托管，无 BYOK/自定义端点 | **官方架构接不了 mimo**；要好使需 AWS Builder ID 交互登录 |
+| Cursor Agent | **cursor-agent CLI 无第三方模型面**（官方口径三源互证：OpenAI Help Center "Cursor doesn't support BYOK in … the Cursor CLI"；ByteSeek/Sideren 文档同口径——`CURSOR_API_KEY` 是 Cursor 账号 key，模型跑 Cursor 后端；本机 curl cursor.com 两次超时无法装包实测，docs 证据为准） | **真·只能 Cursor 账号后端**，接不了 mimo（社区 cursor-cli-byok 包装层存在但按既往口径不采用第三方桥）；要好使需 CURSOR_API_KEY（Cursor 订阅/账号） |
+| Amazon Q | 官方文档（docs.aws.amazon.com "Selecting a model for chat on the command line"）：模型仅 Claude 3.7/Sonnet 4 系（AWS 后端托管），`q chat --model` 只认这几个；GitHub issue aws/amazon-q-developer-cli#2893 实证 Q CLI 模型命名空间无 OpenAI（Bedrock 有也用不上）；仓库已归档（"no longer being actively maintained"，迁 Kiro CLI） | **真·只能 AWS 后端**，无第三方 OpenAI 兼容端点，接不了 mimo；要好使需 AWS Builder ID 交互登录 |
 | Claude API / GPT API（技能预置 remote 三件） | 远端模型 API，非 CLI | 仍缺 ANTHROPIC_API_KEY / OPENAI_API_KEY（注：要"Claude 体验+mimo 大脑"直接用上面 Claude Code 条目即可） |
 
 > 凭据安全：key 只进本机配置文件（chmod 600）与子进程 env（ws_acp 从 ~/.hermes/.env 白名单注入），不进对话、不进 git。本轮所有 mimo 接入共用 gland 现成 XIAOMI_API_KEY，**零新凭据**。
@@ -81,9 +81,9 @@
 
 ## 七、剩余凭据清单（补齐哪项→哪项立刻转"好使"）
 
-1. **GEMINI_API_KEY** 或 Google 交互登录 → Gemini CLI 好使（走 Google 后端；接 mimo 需另建 Gemini 协议翻译层）
-2. **CURSOR_API_KEY**（+装 cursor-agent）→ Cursor Agent 好使（Cursor 后端，非 mimo）
-3. **AWS Builder ID 登录**（+装 Amazon Q）→ Amazon Q 好使（AWS 后端，非 mimo）
-4. **ANTHROPIC_API_KEY / OPENAI_API_KEY** → 技能预置 Claude/GPT remote 转好使
+0. ~~GEMINI_API_KEY~~ **已销账（2026-11-21）**：Gemini CLI 经 gemini-gw 接 mimo，零凭据好使（见 §一）
+1. **CURSOR_API_KEY**（+装 cursor-agent）→ Cursor Agent 好使（Cursor 后端，非 mimo；CLI 无 BYOK）
+2. **AWS Builder ID 登录**（+装 Amazon Q）→ Amazon Q 好使（AWS 后端，非 mimo）
+3. **ANTHROPIC_API_KEY / OPENAI_API_KEY** → 技能预置 Claude/GPT remote 转好使
 
-> 二轮后"缺凭据"从 8 项收敛到 4 项，其中 3 项是"官方架构就接不了 mimo"（Gemini 协议 / Cursor 后端 / AWS 后端），纯缺 key 的只剩 remote 三件共 1 项。
+> 三轮（2026-11-21）后"缺凭据"再销 1 项（Gemini）；余 3 项中 2 项是"官方架构就接不了 mimo"（Cursor CLI / AWS Q），纯缺 key 的只剩 remote 三件共 1 项。

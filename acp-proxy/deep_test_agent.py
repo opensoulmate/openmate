@@ -52,9 +52,12 @@ PROC_MARKER = {
     # 自带大脑自愈（重启+会话重放+队列放行），杀桥自身则由 ws_acp respawn 兜底
     "deepseek-harness": "--profile acp",
     "aider": "agent.cli_acp aider",
-    "qwen": "agent.cli_acp qwen",
     "interpreter": "agent.cli_acp interpreter",
-    "copilot": "agent.cli_acp copilot",
+    # 2026-11-21 换原生 ACP stdio 直连（cmdline 实测形态：/usr/bin/env node
+    # ~/.npm-global/bin/<name> --acp）；gemini 补登记（此前漏项）
+    "qwen": "qwen --acp",
+    "gemini": "gemini --acp",
+    "copilot": "copilot --acp",
     "codex": "codex-acp",
     "pi": "pi-acp",
     "claude-code": "claude-agent-acp",
@@ -173,6 +176,7 @@ class Session:
         self.ws = None
         self.sid = ""
         self.rid = 100
+        self.open_error = None
         self.updates: list[dict] = []
         self.all_msgs: list[dict] = []
 
@@ -190,6 +194,7 @@ class Session:
                                            "agent_id": self.agent}}, timeout=120)
         res = (r.get("result") or {})
         self.sid = res.get("sessionId") or res.get("session_id") or ""
+        self.open_error = r.get("error")  # 如实留证（如 gemini 缺 GEMINI_API_KEY 的 auth 错）
         self.rid = 10
         return self.sid
 
@@ -571,7 +576,8 @@ async def run(agent: str, only: set[str]) -> int:
         # 本会话 spawn 的子进程（session/new 窗口内新增）；degrade 只杀这些
         session_pids = set(find_agent_procs(agent, proxy_pid)) - before_open
         if not sid:
-            record("session/new", "fail", "未取得 sessionId（agent 起不来）")
+            record("session/new", "fail",
+                   f"未取得 sessionId（agent 起不来或拒开会话）: {getattr(sess, 'open_error', None)}")
             return 1
         record("session/new", "pass", f"sessionId={sid}", {"route": agent})
 

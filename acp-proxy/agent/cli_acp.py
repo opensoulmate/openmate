@@ -1,24 +1,28 @@
-"""Generic CLI ACP adapter — 把一次性(one-shot) CLI agent 接入 ACP stdio 面。
+"""Generic CLI ACP adapter — 把没有原生 ACP 的一次性 CLI agent 接入 ACP stdio 面。
 
-用途：aider / qwen / gemini / interpreter / copilot 这类 CLI 不原生讲 ACP，
-本适配器按 profile 把 session/prompt 的文本喂给对应 CLI 的一次性模式，
-把真实输出作为 agent_message_chunk 回传；CLI 失败（缺凭据/报错）必须以
-JSON-RPC error 如实上报，绝不假成功。
+用途：aider / open-interpreter 这类 CLI 不讲 ACP，本适配器按 profile 把
+session/prompt 的文本喂给对应 CLI 的一次性模式，把真实输出作为
+agent_message_chunk 回传；CLI 失败（缺凭据/报错）必须以 JSON-RPC error 如实
+上报，绝不假成功。
+
+2026-11-21 换装：qwen/gemini/copilot 原生自带 ACP（--help 实锤 --acp）→ 改
+ws_acp AGENT_ROUTES stdio 直连，本桥对应 profile 分支下架（批跑桥先天病：流式
+单段、无会话历史、session/cancel -32601、TUI 输出污染气泡）。open-interpreter
+探明无原生 ACP（--help 全选项与包源码 0 处 acp，仅 --server FastAPI）→
+interpreter 分支保留，先天病如实标注。
 
 用法：python -m agent.cli_acp <profile>
-profile ∈ {aider, qwen, gemini, interpreter, copilot}
+profile ∈ {aider, interpreter}
 """
 
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import uuid
 
 _WORKDIR = os.path.expanduser(os.environ.get("CLI_ACP_WORKDIR", "~/acp-cli-workspace"))
-_OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:0.5b")
 _TIMEOUT = float(os.environ.get("CLI_ACP_TIMEOUT", "420"))
 
 
@@ -78,33 +82,31 @@ def _child_env() -> dict:
 
 
 def _profile_env(profile: str, env: dict) -> dict:
-    """按 profile 注入模型端点配置（mimo 当大脑，2026-11-20）。
+    """按 profile 注入模型端点配置（mimo 当大脑，2026-11-20；2026-11-21 铁律
+    "支持第三方 OpenAI 兼容端点的就用 mimo" 扩到 interpreter——open-interpreter
+    基建是 litellm，openai/ 前缀直接吃 OPENAI_API_BASE/OPENAI_API_KEY）。
 
-    copilot 走官方 BYOK（docs.github.com: COPILOT_PROVIDER_* 环境变量，
-    GitHub 认证可选）；凭据取 gland 口径 XIAOMI_API_KEY，不硬编码。"""
-    if profile == "aider":
+    copilot 分支已随原生 ACP 换装迁至 ws_acp._apply_brain_env（2026-11-21）；
+    qwen/gemini 分支无 env 接线（qwen 挂 settings.json，gemini 走 gemini-gw）。
+    凭据取 gland 口径 XIAOMI_API_KEY，不硬编码。"""
+    if profile in ("aider", "interpreter"):
         # litellm openai/ 前缀走 OPENAI_API_BASE/OPENAI_API_KEY（凭据同 gland 口径）
         key = os.environ.get("XIAOMI_API_KEY", "")
         if key:
             env["OPENAI_API_BASE"] = os.environ.get(
                 "XIAOMI_BASE_URL", "https://token-plan-cn.xiaomimimo.com/v1")
             env["OPENAI_API_KEY"] = key
-    if profile == "copilot":
-        key = os.environ.get("XIAOMI_API_KEY", "")
-        if key:
-            env["COPILOT_PROVIDER_BASE_URL"] = os.environ.get(
-                "XIAOMI_BASE_URL", "https://token-plan-cn.xiaomimimo.com/v1")
-            env["COPILOT_PROVIDER_API_KEY"] = key
-            env.setdefault("COPILOT_PROVIDER_TYPE", "openai")
-            env.setdefault("COPILOT_MODEL",
-                           os.environ.get("CLI_ACP_COPILOT_MODEL", "mimo-v2.6-pro"))
     return env
 
 
 _INTERP_SCRIPT = r"""
 import sys
 from interpreter import interpreter as oi
-oi.llm.model = "ollama_chat/" + sys.argv[2]
+oi.llm.model = sys.argv[2]
+# 显式钉上下文/输出上限（不钉则 OI 报 "unable to determine the context window"
+# 并默认极小值 → 长回合吞吐异常/建议文本混进回复，2026-11-21 深测实测）
+oi.llm.context_window = 1048576
+oi.llm.max_tokens = 4096
 oi.auto_run = True
 oi.offline = True
 oi.verbose = False
@@ -136,6 +138,12 @@ text = "\n".join(x for x in out if x).strip()
 if not text:
     text = "(interpreter returned no text)"
 print(text)
+sys.stdout.flush()
+# 强退（2026-11-21 深测实测根修）：mimo 多步代码回合会拉起内嵌 IPython kernel
+# （Cell In[N]），脚本收尾后 kernel 非守护线程把进程吊住不退（chat-done 62s 后
+# 240s 仍活着）→ 桥等到超时。os._exit 跳过清理直接退，stdout 已 flush 不丢输出。
+import os as _os
+_os._exit(0)
 """
 
 
@@ -156,26 +164,17 @@ def _build_cmd(profile: str, prompt: str) -> list[str]:
                 "--no-analytics", "--no-pretty", "--chat-language", "Chinese",
                 "--map-tokens", "0",
                 "--model", model, "--message", prompt]
-    if profile == "qwen":
-        bin_ = shutil.which("qwen") or os.path.expanduser("~/.npm-global/bin/qwen")
-        # mimo 当大脑（~/.qwen/settings.json 已挂 xiaomi-mimo provider）；
-        # 0.5b 本地小模型=48s 首响"不好使"根因，2026-11-20 换脑
-        model = os.environ.get("CLI_ACP_QWEN_MODEL", "mimo-v2.6-pro")
-        return [bin_, "-m", model, prompt]
-    if profile == "gemini":
-        bin_ = shutil.which("gemini") or os.path.expanduser("~/.npm-global/bin/gemini")
-        return [bin_, "-p", prompt]
-    if profile == "copilot":
-        # 新版官方 Copilot CLI（npm @github/copilot）；旧 gh-copilot 扩展已废弃空壳
-        bin_ = shutil.which("copilot") or os.path.expanduser("~/.npm-global/bin/copilot")
-        return [bin_, "-p", prompt]
     if profile == "interpreter":
         py = os.path.expanduser("~/.local/share/uv/tools/open-interpreter/bin/python")
         # -I 隔离模式：工作目录里 agent 生成的杂文件（如 numbers.py）会遮蔽标准库
         # （python -c 把 cwd 放进 sys.path，numbers.py 遮蔽 stdlib numbers → decimal
         # import 炸 → pydantic_core 连环崩，2026-11-20 深测实测全回合阵亡）。
-        return [py, "-I", "-c", _INTERP_SCRIPT, prompt, _OLLAMA_MODEL]
-    raise ValueError(f"unknown profile: {profile}")
+        # 模型全规格走 argv（2026-11-21 换 mimo 脑：openai/ 前缀=litellm 走
+        # OPENAI_API_BASE/KEY env；回退本地 ollama 用
+        # CLI_ACP_INTERPRETER_MODEL=ollama_chat/qwen2.5:0.5b）
+        model = os.environ.get("CLI_ACP_INTERPRETER_MODEL", "openai/mimo-v2.6-pro")
+        return [py, "-I", "-c", _INTERP_SCRIPT, prompt, model]
+    raise ValueError(f"unknown profile: {profile}（qwen/gemini/copilot 已换原生 ACP stdio 直连，见 ws_acp.AGENT_ROUTES）")
 
 
 def _run_cli(profile: str, prompt: str, session_id: str) -> str:

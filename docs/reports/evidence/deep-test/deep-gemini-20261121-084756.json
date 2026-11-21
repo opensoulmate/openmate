@@ -1,0 +1,11 @@
+{
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "fail",
+      "detail": "未取得 sessionId（agent 起不来或拒开会话）: {'code': -32000, 'message': 'Gemini API key is missing or not configured.'}",
+      "evidence": {}
+    }
+  ],
+  "finished": false
+}

@@ -1,0 +1,43 @@
+{
+  "probes": [
+    {
+      "profile": "qwen",
+      "cmd": [
+        "/home/climbing/.npm-global/bin/qwen",
+        "--acp"
+      ],
+      "started_at": "2026-11-21 08:14:51",
+      "pid": 65097,
+      "proc_cmdline": "/usr/bin/env node /home/climbing/.npm-global/bin/qwen --acp",
+      "exception": "TypeError(\"'NoneType' object can't be awaited\")",
+      "stderr_tail": [],
+      "stdout_nonrpc_tail": []
+    },
+    {
+      "profile": "copilot",
+      "cmd": [
+        "/home/climbing/.npm-global/bin/copilot",
+        "--acp"
+      ],
+      "started_at": "2026-11-21 08:14:51",
+      "pid": 65098,
+      "proc_cmdline": "/usr/bin/env node /home/climbing/.npm-global/bin/copilot --acp",
+      "exception": "TypeError(\"'NoneType' object can't be awaited\")",
+      "stderr_tail": [],
+      "stdout_nonrpc_tail": []
+    },
+    {
+      "profile": "gemini",
+      "cmd": [
+        "/home/climbing/.npm-global/bin/gemini",
+        "--acp"
+      ],
+      "started_at": "2026-11-21 08:14:52",
+      "pid": 65102,
+      "proc_cmdline": "/usr/bin/env node /home/climbing/.npm-global/bin/gemini --acp",
+      "exception": "TypeError(\"'NoneType' object can't be awaited\")",
+      "stderr_tail": [],
+      "stdout_nonrpc_tail": []
+    }
+  ]
+}

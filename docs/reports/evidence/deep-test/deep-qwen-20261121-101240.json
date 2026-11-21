@@ -1,0 +1,72 @@
+{
+  "agent": "qwen",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=d00d97d9-f589-4b03-8058-405599caaf35",
+      "evidence": {
+        "route": "qwen"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=5, first_token=0.39905333518981934, stop=end_turn, err=None",
+      "evidence": {
+        "reply_head": "42"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "pass",
+      "detail": "长回复轮 agent_message_chunk 数=9, 首token延迟=0.11533594131469727",
+      "evidence": {
+        "chunks": 9,
+        "reply_head": "1、2、3、4、5、6、7、8、9、10、11、12"
+      }
+    },
+    {
+      "name": "multiturn 多轮上下文",
+      "status": "pass",
+      "detail": "第2轮回复含暗号'榛子77'=True；第1轮='已记'，第2轮='榛子77'",
+      "evidence": {}
+    },
+    {
+      "name": "interrupt 中断恢复",
+      "status": "pass",
+      "detail": "cancel已发=True 提前停止=True (stop=end_turn, 回复字数=0) 恢复轮='恢复可用'",
+      "evidence": {
+        "cancel": {
+          "sent_after_s": 0.019697189331054688,
+          "resp_id": 16,
+          "resp": {
+            "error": {
+              "code": -32601,
+              "message": "\"Method not found\": session/cancel",
+              "data": {
+                "method": "session/cancel"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "degrade 错误降级",
+      "status": "pass",
+      "detail": "杀掉子进程=[75685] → 自愈续答，respawn新进程=[74423]，耗时=6.6s",
+      "evidence": {
+        "killed": [
+          75685
+        ],
+        "respawn": [
+          74423
+        ],
+        "reply_head": "降级续答"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 0
+}

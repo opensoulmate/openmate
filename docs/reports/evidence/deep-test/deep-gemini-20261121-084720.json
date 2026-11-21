@@ -1,0 +1,11 @@
+{
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "fail",
+      "detail": "未取得 sessionId（agent 起不来）",
+      "evidence": {}
+    }
+  ],
+  "finished": false
+}

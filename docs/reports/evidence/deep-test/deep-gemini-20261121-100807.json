@@ -1,0 +1,74 @@
+{
+  "agent": "gemini",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=2cf184a7-5a4c-407d-a36b-02f8297bf81a",
+      "evidence": {
+        "route": "gemini"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=1, first_token=1.6905238628387451, stop=end_turn, err=None",
+      "evidence": {
+        "reply_head": "42"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "pass",
+      "detail": "长回复轮 agent_message_chunk 数=4, 首token延迟=1.4775400161743164",
+      "evidence": {
+        "chunks": 4,
+        "reply_head": "1、2、3、4、5、6、7、8、9、10、11、12"
+      }
+    },
+    {
+      "name": "multiturn 多轮上下文",
+      "status": "pass",
+      "detail": "第2轮回复含暗号'榛子77'=True；第1轮='已记'，第2轮='榛子77'",
+      "evidence": {}
+    },
+    {
+      "name": "interrupt 中断恢复",
+      "status": "partial",
+      "detail": "cancel已发=True 提前停止=False (stop=end_turn, 回复字数=287) 恢复轮='恢复可用'",
+      "evidence": {
+        "cancel": {
+          "sent_after_s": 2.0709118843078613,
+          "resp_id": 16,
+          "resp": {
+            "error": {
+              "code": -32601,
+              "message": "\"Method not found\": session/cancel",
+              "data": {
+                "method": "session/cancel"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "degrade 错误降级",
+      "status": "pass",
+      "detail": "杀掉子进程=[72096, 72138] → 自愈续答，respawn新进程=[73199, 73210]，耗时=14.9s",
+      "evidence": {
+        "killed": [
+          72096,
+          72138
+        ],
+        "respawn": [
+          73199,
+          73210
+        ],
+        "reply_head": "421、2、3、4、5、6、7、8、9、10、11、12已记榛子77《春天》\n\n春天是从一场细雨开始的。雨丝斜斜地织过屋檐，落在青石板上，溅起极轻的水花，像大地"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 1
+}

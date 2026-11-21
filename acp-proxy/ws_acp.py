@@ -65,9 +65,12 @@ os.environ["PATH"] = ":".join(_EXTRA_BIN_DIRS + [os.environ.get("PATH", "")]).rs
 # 自定义 OpenAI/Anthropic 兼容端点时需要 XIAOMI_API_KEY 等凭据——从 gland 口径
 # ~/.hermes/.env 读取注入子进程 env（只取白名单键，不硬编码、不外显、不落 git）。
 # 已在外层 env 显式设置的值优先（setdefault 语义）。
+# gemini 口径（2026-11-21 原生 ACP 换装）：gemini-cli 只讲 Gemini 协议接不了 mimo，
+# 大脑=GEMINI_API_KEY/GOOGLE_API_KEY（Google 后端）——白名单随子进程注入，缺则
+# gemini 子进程如实报 auth 错，绝不假成功。
 def _inject_cred_env(env: dict) -> dict:
     try:
-        want = ("XIAOMI_API_KEY", "XIAOMI_BASE_URL")
+        want = ("XIAOMI_API_KEY", "XIAOMI_BASE_URL", "GEMINI_API_KEY", "GOOGLE_API_KEY")
         found = {}
         with open(os.path.join(_USER_HOME, ".hermes", ".env")) as f:
             for line in f:
@@ -83,8 +86,38 @@ def _inject_cred_env(env: dict) -> dict:
             env.setdefault("MIMO_API_KEY", found["XIAOMI_API_KEY"])
         if found.get("XIAOMI_BASE_URL"):
             env.setdefault("XIAOMI_BASE_URL", found["XIAOMI_BASE_URL"])
+        for _gk in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+            if found.get(_gk):
+                env.setdefault(_gk, found[_gk])
     except Exception as e:  # noqa: BLE001 — 凭据加载失败不阻塞 spawn，子进程如实报错
         logger.warning(f"[ACP] cred env inject skipped: {e}")
+    return env
+
+
+# 路由级大脑 env 推导（2026-11-21 copilot 原生 ACP 换装）：值含密钥，不能进
+# route["env"] 静态字典（不硬编码、不落 git）——按 brain_env 标记运行时从已注入
+# 凭据推导，语义与 cli_acp._profile_env copilot 分支（官方 BYOK）一致。
+def _apply_brain_env(route: dict, env: dict) -> dict:
+    if route.get("brain_env") == "copilot":
+        # copilot 官方 BYOK（docs.github.com use-byok-models）：COPILOT_PROVIDER_*，
+        # GitHub 认证可选（copilot help acp：自有 model provider 即可开 session）
+        key = env.get("XIAOMI_API_KEY", "")
+        if key:
+            env.setdefault("COPILOT_PROVIDER_BASE_URL",
+                           env.get("XIAOMI_BASE_URL", "https://token-plan-cn.xiaomimimo.com/v1"))
+            env.setdefault("COPILOT_PROVIDER_API_KEY", key)
+            env.setdefault("COPILOT_PROVIDER_TYPE", "openai")
+            env.setdefault("COPILOT_MODEL",
+                           os.environ.get("CLI_ACP_COPILOT_MODEL", "mimo-v2.6-pro"))
+    elif route.get("brain_env") == "gemini":
+        # gemini 只讲 Gemini 协议（bundle 0 处 chat/completions；mimo /v1beta 404）
+        # → mimo 脑经 gemini-gw（litellm proxy 的 /v1beta Google 线格式面，google_genai
+        # adapter 翻译到 OpenAI 兼容 mimo）。gateway 鉴权 master_key=XIAOMI_API_KEY
+        # （gemini 默认 x-goog-api-key 头正好对上 litellm 的 google_ai_studio 头）。
+        env.setdefault("GOOGLE_GEMINI_BASE_URL",
+                       os.environ.get("GEMINI_GW_URL", "http://127.0.0.1:4210"))
+        if env.get("XIAOMI_API_KEY"):
+            env.setdefault("GEMINI_API_KEY", env["XIAOMI_API_KEY"])
     return env
 
 
@@ -118,14 +151,36 @@ AGENT_ROUTES = {
     # kind=model-direct——不进会话树（终版：撤入口不是分组）；路由保留，能力不删。
     "ollama":    {"cmd": [sys.executable, "-m", "agent.ollama_acp"], "cwd": _ACPPROXY_DIR,
                   "kind": "model-direct"},
-    # 一次性 CLI agent 的通用 ACP 适配器（2026-11-20 真装真测接入：
-    # aider/qwen/gemini/interpreter/copilot 不原生讲 ACP，由 agent.cli_acp
-    # 按 profile 转接；失败（缺凭据/报错）如实回 JSON-RPC error，不假成功）
+    # 一次性 CLI agent 的 ACP 接入（2026-11-21 换装：qwen/gemini/copilot 原生
+    # 自带 ACP——qwen/gemini --help 实锤 --acp，copilot help acp 官方口径——从
+    # agent.cli_acp 批跑桥换 stdio 直连，批跑桥先天病（流式单段、无会话历史、
+    # session/cancel -32601、TUI 污染）随换装根治；失败（缺凭据/报错）如实回
+    # JSON-RPC error，不假成功。aider 无 ACP；open-interpreter 实测无 ACP
+    # （--help 全选项与包源码 0 处 acp，仅 --server FastAPI）→ 两家保留批跑桥）
     "aider":       {"cmd": [sys.executable, "-m", "agent.cli_acp", "aider"], "cwd": _ACPPROXY_DIR, "probe_timeout": 15},
-    "qwen":        {"cmd": [sys.executable, "-m", "agent.cli_acp", "qwen"], "cwd": _ACPPROXY_DIR, "probe_timeout": 15},
-    "gemini":      {"cmd": [sys.executable, "-m", "agent.cli_acp", "gemini"], "cwd": _ACPPROXY_DIR, "probe_timeout": 15},
+    # qwen 原生 ACP stdio：大脑挂 ~/.qwen/settings.json 的 xiaomi-mimo provider
+    # （envKey=XIAOMI_API_KEY，_inject_cred_env 随子进程注入；settings 默认
+    # model=mimo-v2.6-pro）。真测（native-acp-probe-20261121）：session/new 回
+    # models.currentModelId=mimo-v2.6-pro(openai)，流式多 chunk、多轮带历史
+    "qwen":        {"cmd": ["qwen", "--acp"], "cwd": _USER_HOME, "probe_timeout": 30},
+    # gemini 原生 ACP stdio：gemini-cli 只讲 Gemini 协议（连 GOOGLE_GEMINI_BASE_URL
+    # 的 gateway auth 都钉 protocol:"google"；mimo /v1beta 实测 404）→ mimo 脑经
+    # gemini-gw（agent/gemini_gw.py：litellm /v1beta Google 线格式面 → OpenAI 兼容
+    # mimo 翻译层，systemd --user gemini-gw，凭据 XIAOMI_API_KEY 零硬编码）。
+    # brain_env=gemini 注入 GOOGLE_GEMINI_BASE_URL+GEMINI_API_KEY；--model 钉
+    # mimo-v2.6-pro（gateway model_list 主映射）
+    "gemini":      {"cmd": ["gemini", "--acp", "--model", "mimo-v2.6-pro"],
+                    "cwd": _USER_HOME, "brain_env": "gemini", "probe_timeout": 30},
+    # copilot 原生 ACP stdio：大脑走官方 BYOK COPILOT_PROVIDER_*（brain_env 标记
+    # 运行时推导，凭据取 XIAOMI_API_KEY，GitHub 认证可选）。真测：session/new 回
+    # models.currentModelId=mimo-v2.6-pro
+    "copilot":     {"cmd": ["copilot", "--acp"], "cwd": _USER_HOME, "brain_env": "copilot", "probe_timeout": 30},
+    # interpreter：open-interpreter 无原生 ACP（2026-11-21 探明：--help 全选项无
+    # acp、包源码 0 处，仅 --server FastAPI）→ 保留批跑桥（先天病如实标注：流式单段、
+    # 无会话历史、session/cancel -32601）。大脑 2026-11-21 起换 mimo（open-interpreter
+    # 基建是 litellm，openai/ 前缀吃 OPENAI_API_BASE/KEY env；回退本地 ollama 用
+    # CLI_ACP_INTERPRETER_MODEL=ollama_chat/qwen2.5:0.5b）
     "interpreter": {"cmd": [sys.executable, "-m", "agent.cli_acp", "interpreter"], "cwd": _ACPPROXY_DIR, "probe_timeout": 15},
-    "copilot":     {"cmd": [sys.executable, "-m", "agent.cli_acp", "copilot"], "cwd": _ACPPROXY_DIR, "probe_timeout": 15},
     # DeepSeek 真货（2026-11-20 换装）：DeepSeek Harness（dsh，npm @deepseek-ai/dsh）
     # `dsh --profile acp` 原生 ACP stdio。agent.dsh_acp 薄桥只翻译 session/load →
     # session/resume（dsh 无 load），其余零改动透传；provider=xiaomi-mimo（mimo 兼容
@@ -621,10 +676,13 @@ async def ws_acp_endpoint(client_ws: WebSocket):
             env["EVOLUTION_API_URL"] = "http://127.0.0.1:8092"
             _inject_cred_env(env)  # gland 口径凭据（mimo 当大脑，2026-11-20）
             env.update(route.get("env") or {})  # 路由级 env（如 ollama 模型指定）
+            _apply_brain_env(route, env)  # 路由级大脑 env 推导（copilot BYOK 等）
             logger.info(f"[ACP] spawn env check for {agent_id}: "
                         f"PI_ACP_PI_COMMAND={env.get('PI_ACP_PI_COMMAND')} "
                         f"OLLAMA_MODEL={env.get('OLLAMA_MODEL')} "
-                        f"XIAOMI_API_KEY={'set' if env.get('XIAOMI_API_KEY') else 'missing'}")
+                        f"XIAOMI_API_KEY={'set' if env.get('XIAOMI_API_KEY') else 'missing'} "
+                        f"COPILOT_PROVIDER_API_KEY={'set' if env.get('COPILOT_PROVIDER_API_KEY') else 'missing'} "
+                        f"GEMINI_API_KEY={'set' if env.get('GEMINI_API_KEY') else 'missing'}")
             # 归属盖章（2026-11-17）：把登录账号传给 agent 子进程——懒注册会话行时
             # 盖 user_id，杜绝"无主行"按写入端分裂记录（账号是唯一分区键）。
             env["SOULMATE_USER_ID"] = str(user_id)
@@ -999,6 +1057,7 @@ async def ws_acp_endpoint(client_ws: WebSocket):
             )
             _restart_env = _inject_cred_env(dict(os.environ))
             _restart_env.update(route.get("env") or {})
+            _apply_brain_env(route, _restart_env)  # 与初始 spawn 同款大脑 env 推导
             if use_pty:
                 # pty 路由 respawn 必须重开 pty（旧代码重启用 PIPE 起进程却继续往
                 # 旧 master_fd 写=写进死 pty 静默丢帧，hermes 路 respawn 全坏）
