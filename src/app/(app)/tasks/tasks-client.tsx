@@ -6,6 +6,9 @@ import {
 } from "lucide-react";
 import { PageLayout } from "@/components/page-layout";
 import { TriageRecordsPanel } from "@/components/task-triage-gate";
+import { LeftPanel } from "@/components/left-panel";
+import { RightPanel } from "@opensoulmate/openface";
+import { useAppStore } from "@/stores/app-store";
 
 /* 任务收发台 — 对接 acp-proxy /collab/*（每人任务收件箱）
  * 数据源：plugin.collab_api（工单账=flow_collab.WorkOrderStore）
@@ -102,6 +105,8 @@ export function TaskTable(props: {
   onDeliver?: (t: TaskView, result: string) => void;
   onRemind?: (t: TaskView) => void;
   onVerify?: (t: TaskView, evidence: string) => void;
+  onSelect?: (t: TaskView) => void;
+  selectedId?: string;
   deliverId?: string;
   deliverDraft?: string;
   setDeliverId?: (id: string) => void;
@@ -124,7 +129,8 @@ export function TaskTable(props: {
       {tasks.map((t) => (
         <div
           key={t.task_id}
-          className="rounded-lg border border-border/60 p-3 flex flex-col gap-2"
+          onClick={() => props.onSelect?.(t)}
+          className={`rounded-lg border p-3 flex flex-col gap-2 ${props.onSelect ? 'cursor-pointer' : ''} ${props.selectedId === t.task_id ? 'border-primary ring-1 ring-primary/30' : 'border-border/60'}`}
           data-testid="task-row"
         >
           <div className="flex items-center gap-2 flex-wrap">
@@ -349,8 +355,94 @@ export function TasksClient() {
     }
   };
 
+  const [selectedTask, setSelectedTask] = useState<TaskView | null>(null);
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar);
+
+  /* ── 注册左侧sidebar（LeftPanel）：工单清单（标准三区·左栏） ── */
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        items={tasks}
+        filter={(t: TaskView, q: string) =>
+          (t.title || '').toLowerCase().includes(q) || t.task_id.toLowerCase().includes(q) || (t.instruction || '').toLowerCase().includes(q)
+        }
+        placeholder="搜索工单..."
+        renderItem={(t: TaskView) => (
+          <button
+            key={t.task_id}
+            onClick={() => setSelectedTask(t)}
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+              selectedTask?.task_id === t.task_id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Inbox className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+              <span className="text-xs font-medium truncate flex-1">{t.title || t.instruction}</span>
+            </div>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="text-[10px] text-muted-foreground">{kindLabel(t.kind)}</span>
+              <span className={`text-[10px] ${t.bucket === 'overdue' ? 'text-red-500' : 'text-muted-foreground'}`}>{bucketLabel(t.bucket)}</span>
+              {t.verified === false && <span className="text-[10px] text-amber-500">未验证</span>}
+            </div>
+          </button>
+        )}
+        emptyState={<div className="flex flex-col items-center justify-center h-24 text-muted-foreground"><Inbox className="w-6 h-6 mb-2 opacity-40" /><p className="text-xs">（本桶暂无工单）</p></div>}
+      />
+    );
+    return () => setPageSidebar(null);
+  }, [tasks, selectedTask, setPageSidebar]);
+
+  /* ── 页内 detail 右列（workspace prop）：选中工单详情 ── */
+  const pageDetail = selectedTask ? (
+    <RightPanel
+      title={selectedTask.title || selectedTask.instruction}
+      subtitle={selectedTask.task_id}
+      icon={<Inbox className="w-4 h-4 text-primary" />}
+      badge={bucketLabel(selectedTask.bucket)}
+      onClose={() => setSelectedTask(null)}
+    >
+      <div className="space-y-3 p-3">
+        {selectedTask.instruction && selectedTask.instruction !== selectedTask.title && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">指令</div>
+            <p className="text-xs whitespace-pre-wrap">{selectedTask.instruction}</p>
+          </div>
+        )}
+        {[
+          { label: '类型', value: kindLabel(selectedTask.kind) },
+          { label: '状态', value: selectedTask.status },
+          { label: '分桶', value: `${bucketLabel(selectedTask.bucket)} · ${dueText(selectedTask.due_at, now)}` },
+          { label: '指派', value: selectedTask.assignee || '—' },
+          { label: '角色', value: selectedTask.role ? `@${selectedTask.role}` : '—' },
+          ...(selectedTask.target_agent ? [{ label: '目标Agent', value: selectedTask.target_agent }] : []),
+          ...(selectedTask.claimed_by ? [{ label: '认领', value: selectedTask.claimed_by }] : []),
+          ...(selectedTask.delivered_by ? [{ label: '交付', value: `${selectedTask.delivered_by}${selectedTask.delivered_at ? ' · ' + new Date(selectedTask.delivered_at * 1000).toLocaleString('zh-CN') : ''}` }] : []),
+          ...(selectedTask.reminders > 0 ? [{ label: '催办', value: `×${selectedTask.reminders}` }] : []),
+          ...(selectedTask.verified_by ? [{ label: '验收', value: selectedTask.verified_by }] : []),
+        ].map((item, i) => (
+          <div key={i} className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">{item.label}</span>
+            <span className="font-medium text-right">{item.value}</span>
+          </div>
+        ))}
+        {selectedTask.verify_evidence && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">验收证据</div>
+            <p className="text-xs whitespace-pre-wrap">{selectedTask.verify_evidence}</p>
+          </div>
+        )}
+        {selectedTask.result != null && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">交付物</div>
+            <p className="text-xs whitespace-pre-wrap">{typeof selectedTask.result === 'object' ? JSON.stringify(selectedTask.result, null, 2) : String(selectedTask.result)}</p>
+          </div>
+        )}
+      </div>
+    </RightPanel>
+  ) : null;
+
   return (
-    <PageLayout title="任务收发台">
+    <PageLayout title="任务收发台" icon={<Inbox className="w-5 h-5" />} workspace={pageDetail}>
       <div className="p-4 flex flex-col gap-4 h-full overflow-auto">
         {/* 分流记录：SoulMate 对话内自动分流（小→会话 / 中→群组 / 大→流程化）的任务在此回看 */}
         <TriageRecordsPanel />
@@ -393,6 +485,8 @@ export function TasksClient() {
           tasks={tasks}
           now={now}
           busyId={busyId}
+          onSelect={setSelectedTask}
+          selectedId={selectedTask?.task_id}
           deliverId={deliverId}
           deliverDraft={deliverDraft}
           setDeliverId={setDeliverId}
