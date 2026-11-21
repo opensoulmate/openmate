@@ -11,7 +11,6 @@ import {
   Gauge, Target, Users, ListTodo,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
-import { PanelTitleRow } from '@opensoulmate/openface';
 
 interface LayerStatus {
   status: string;
@@ -210,15 +209,11 @@ export function AiEngineClient() {
   const successPct = engineStatus ? Math.round(engineStatus.success_rate * 100) : 0;
 
   return (
-      <PageLayout title="AI 引擎">
-        
-    {/* 标题行同壳（PanelTitleRow h-12，只归位壳；模型内容照旧）——原内嵌大头提出到内容区顶部统一行位 */}
-    <PanelTitleRow
-      icon={<Brain />}
-      title={t("aiEngine.title", "AI Engine")}
-      subtitle={t("aiEngine.subtitle", "Prompt · Context · Harness · Loop · Graph")}
-      divider={false}
-      actions={
+      <PageLayout
+        title={t("aiEngine.title", "AI Engine")}
+        icon={<Brain size={20} className="text-primary" />}
+        badge={t("aiEngine.subtitle", "Prompt · Context · Harness · Loop · Graph")}
+        headerActions={
         <div className="flex items-center gap-2">
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
@@ -230,9 +225,10 @@ export function AiEngineClient() {
             <RefreshCw size={12} />
           </button>
         </div>
-      }
-    />
-
+        }
+      >
+        
+    {/* 统一页头（自造大头归位 MainHeader banner slots：标题/副签/操作钮原样迁移零删减）；模型内容照旧 */}
     <div className="flex-1 min-h-0 overflow-y-auto p-3 lg:p-6 space-y-3 lg:space-y-6">
       {error && (
         <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-500 flex items-center gap-2">
