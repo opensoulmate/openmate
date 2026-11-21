@@ -44,6 +44,7 @@ import {
   SidebarInset,
 } from "@/components/ui/sidebar";
 import { ConversationTree, type AgentInfo } from "@/components/conversation-tree";
+import { flattenTreeSessions, pickDeleteLanding } from "@/lib/session-landing";
 import { LeftPanel } from "@/components/left-panel";
 import { SwipeablePanels, getPanelIndex } from "@/components/swipeable-panels";
 import { useIsMobile, useMediaQuery } from "@/hooks/use-mobile";
@@ -849,6 +850,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <AlertDialogCancel>取消</AlertDialogCancel>
             <AlertDialogAction onClick={async () => {
               if (!deleteTargetId) return;
+              // 删除落点（2026-11-21 用户报障）：删的是当前打开的会话→主窗自动落到
+              // 下一个/上一个会话，没有了就落"新建会话"空态；已删=不可达，绝不留窗上。
+              const flat = flattenTreeSessions(agents as unknown as Array<{ id: string; sessions: Array<{ id: string }> }>);
+              const landing = pickDeleteLanding(flat, deleteTargetId);
+              const st = useAppStore.getState();
+              const deletedActive = st.activeSessionId === deleteTargetId;
               try {
                 const r = await fetch(`${getApiBaseUrl()}/api/sessions/${deleteTargetId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${getToken()}` } });
                 if (r.ok) {
@@ -857,6 +864,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     sessions: a.sessions.filter(s => s.id !== deleteTargetId),
                     sourceGroups: a.sourceGroups?.map(g => ({ ...g, sessions: g.sessions.filter(s => s.id !== deleteTargetId) })).filter(g => g.sessions.length > 0),
                   })));
+                  if (deletedActive) {
+                    if (landing) {
+                      const agent = agents.find((a: AgentInfo) => a.id === landing.agentId);
+                      const sess = agent?.sessions.find(s => s.id === landing.sessionId);
+                      clearSessionUnread(landing.sessionId);
+                      st.setActiveSession(landing.sessionId, landing.agentId === 'soulmate' ? null : landing.agentId, {
+                        agentIcon: agent?.icon,
+                        agentName: agent?.name,
+                        agentDescription: agent?.description || '',
+                        sessionName: sess?.name || sess?.title || '',
+                      });
+                    } else {
+                      // 树里没有别的会话了→新建会话空态（清空主窗，不许留已删内容）
+                      st.setActiveSession(null, st.activeAgentId, {});
+                    }
+                  }
                 }
               } catch (e) { console.error('Delete session failed:', e); }
               setDeleteTargetId(null);

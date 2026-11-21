@@ -88,6 +88,23 @@ assert(S().pendingUnreadJump === null, '③pendingUnreadJump 清除');
 const { firstUnreadIndex } = require(compile('src/lib/unread-jump.ts', 'lib/unread-jump.js'));
 assert(firstUnreadIndex(20, 2) === 18, '③未读2条→定位第18条（第一条未读）');
 
+// ── 删除落点（2026-11-21 用户报障：删除后聊天窗不跳转） ──
+const { flattenTreeSessions, pickDeleteLanding } = require(compile('src/lib/session-landing.ts', 'lib/session-landing.js'));
+const flat = flattenTreeSessions([
+  { id: 'A', sessions: [{ id: 's1' }, { id: 's2' }, { id: 's3' }] },
+  { id: 'B', sessions: [{ id: 't1' }] },
+]);
+assert(flat.length === 4 && flat[1].sessionId === 's2' && flat[3].agentId === 'B', '删除①树序展平（agent 序×会话序）');
+const l1 = pickDeleteLanding(flat, 's2');
+assert(l1 && l1.sessionId === 's3', '删除②删当前（中间）→落下一个 s3');
+const l2 = pickDeleteLanding(flat, 's3');
+assert(l2 && l2.sessionId === 't1', '删除③删当前（跨 agent 边界）→落下一个 t1');
+const l3 = pickDeleteLanding(flat, 't1');
+assert(l3 && l3.sessionId === 's3', '删除④删最后一条→落上一个 s3');
+assert(pickDeleteLanding([{ sessionId: 'only', agentId: 'A' }], 'only') === null, '删除⑤删唯一会话→null=新建会话空态');
+const l5 = pickDeleteLanding(flat, 'ghost-id');
+assert(l5 && l5.sessionId === 't1', '删除⑥删不在树的 id→落最后一条');
+
 // ── ⑤ 接线钉（源码级） ──
 const shellSrc = fs.readFileSync(path.join(ROOT, 'src/components/app-shell.tsx'), 'utf8');
 const tgStart = shellSrc.indexOf('const toggleAgent');
@@ -109,6 +126,19 @@ assert(ccSrc2.includes('pendingUnreadJump'), '⑤chat-client 接线：未读直�
 const ctSrc2 = fs.readFileSync(path.join(ROOT, 'src/components/conversation-tree.tsx'), 'utf8');
 assert(ctSrc2.includes('onUnreadJump'), '⑤conversation-tree 接线：badge 直达回调');
 assert(ctSrc2.includes('跳到未读消息'), '⑤badge 可点击直达（标题可见语义）');
+
+// 删除落点接线钉
+assert(shellSrc.includes('pickDeleteLanding'), '删除⑦app-shell 删当前会话→落点跳转接线');
+assert(shellSrc.includes('setActiveSession(null, st.activeAgentId, {})'), '删除⑦删唯一会话→新建会话空态接线');
+const delStart = ccSrc2.indexOf('const deleteSession');
+const delEnd = ccSrc2.indexOf('const loadHistory', delStart);
+assert(ccSrc2.slice(delStart, delEnd).includes('pickDeleteLanding'), '删除⑦chat-client 删除回调落点接线');
+const lhStart = ccSrc2.indexOf('const loadHistory');
+const lhEnd = ccSrc2.indexOf('}, [sessionDataMap]);', lhStart);
+const lhSrc = ccSrc2.slice(lhStart, lhEnd);
+const lhCode = lhSrc.replace(/\/\/[^\n]*/g, '');
+assert(lhCode.includes('r.status === 404'), '删除⑧404=已删→走空态分支');
+assert(lhCode.indexOf('updateSessionMessages(sessionId, () => [])') > lhCode.indexOf('r.status === 404'), '删除⑧404 清空已删内容（不许留窗上）');
 
 // ── 拆除钉（用户令 2026-11-21：「历史会话」分组=未授权结构，整组拆除） ──
 assert(!shellSrc.includes('HISTORY_GROUP_ID'), '拆除①app-shell 零 HISTORY_GROUP_ID');

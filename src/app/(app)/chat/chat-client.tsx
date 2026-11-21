@@ -25,6 +25,7 @@ import { NetworkWaitBanner } from '@/components/network-wait-banner';
 import { buildUserMessage } from './user-message';
 import { perfMark } from '@/lib/perf-marks';
 import { firstUnreadIndex } from '@/lib/unread-jump';
+import { flattenTreeSessions, pickDeleteLanding } from '@/lib/session-landing';
 import { bumpHistoryEpoch, useProgressiveRenderStart, getHistoryEpoch } from './progressive-render';
 
 const getApiUrl = () => getApiBaseUrl();
@@ -1662,9 +1663,26 @@ export function ChatClient() {
           })).filter(g => g.sessions.length > 0),
         })));
         if (selectedSession?.id === sessionId) {
-          setSelectedSession(null);
-          selectedSessionRef.current = null;
+          // 删除落点（2026-11-21 用户报障「删除后聊天窗不跳转」）：删的是当前打开的
+          // 会话→主窗自动落到下一个/上一个会话（树序），没有了就落"新建会话"空态；
+          // 已删=不可达，绝不留已删会话的内容在窗上。
+          const flat = flattenTreeSessions(agents);
+          const landing = pickDeleteLanding(flat, sessionId);
           clearCurrentSessionMessages();
+          if (landing) {
+            const agent = agents.find(a => a.id === landing.agentId);
+            const sess = agent?.sessions.find(s => s.id === landing.sessionId);
+            useAppStore.getState().setActiveSession(landing.sessionId, landing.agentId === 'soulmate' ? null : landing.agentId, {
+              agentIcon: agent?.icon,
+              agentName: agent?.name,
+              agentDescription: agent?.description || '',
+              sessionName: sess?.name || sess?.title || '',
+            });
+          } else {
+            setSelectedSession(null);
+            selectedSessionRef.current = null;
+            useAppStore.getState().setActiveSession(null, useAppStore.getState().activeAgentId, {});
+          }
         }
       } else {
         const errData = await res.json().catch(() => ({}));
@@ -1672,7 +1690,7 @@ export function ChatClient() {
       }
     } catch (e) { console.error("Delete failed:", e); }
     setDeleteConfirm(null);
-  }, [selectedSession]);
+  }, [selectedSession, agents]);
 
   const loadHistory = useCallback((sessionId: string) => {
     // 新建的 temp session 不需要加载历史，也不要清空（消息已经在 onSend 里写入了）
@@ -1748,8 +1766,19 @@ export function ChatClient() {
           updateSessionMessages(sessionId, () => msgs);
           if (msgs.length > 0) perfMark('messages-visible');
         }
+      } else if (r.status === 404) {
+        // 404=会话已删/不存在（2026-11-21 用户令「重开已删会话 id=404 走空态」）：
+        // 已删=不可达——绝不留已删会话的内容在窗上（本地缓存一并清），直落
+        // "新建会话"空态；线索走 console.error（真删除是用户主动行为，不需再解释）。
+        console.error('[loadHistory] 会话已删/不存在(404):', sessionId);
+        updateSessionMessages(sessionId, () => []);
+        if (useAppStore.getState().activeSessionId === sessionId) {
+          setSelectedSession(null);
+          selectedSessionRef.current = null;
+          useAppStore.getState().setActiveSession(null, useAppStore.getState().activeAgentId, {});
+        }
       } else {
-        // 读回失败必须可见（2026-11-20 病灶类全排查）：404=会话未持久化/已删，
+        // 读回失败必须可见（2026-11-20 病灶类全排查）：瞬时失败（500/网络断）≠删除，
         // 修前静默空列表=用户以为"消息丢了"却零线索。本地无缓存才提示（有缓存
         // 显示缓存即可，不打扰）。
         console.error('[loadHistory] 读回失败:', r.status, sessionId);
