@@ -22,6 +22,7 @@ import { isLightTheme } from "@/lib/theme";
 import { getApiBaseUrl, getToken } from "@/lib/api-client";
 import { friendlyAuthMessage } from "@/lib/auth-errors";
 import { PageLayout } from "@/components/page-layout";
+import { LeftPanel } from "@/components/left-panel";
 import { nodeTypes, prepareNodes, WorkflowFlowHealer } from "./components/workflow-nodes";
 import { edgeTypes, prepareEdges, buildEdge } from "./components/workflow-edges";
 import { WorkflowMiniMap } from "./components/workflow-minimap";
@@ -37,13 +38,11 @@ import {
   Clock,
   Calendar,
   Workflow,
-  Filter,
   Loader2,
   AlertCircle,
   CheckCircle,
   Zap,
   RefreshCw,
-  Search,
   GitBranch,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -109,7 +108,6 @@ export function WorkflowClient() {
   const [workflows, setWorkflows] = useState<WorkflowItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<WorkflowItem | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [actionLoading, setActionLoading] = useState<Record<string, string>>({});
@@ -397,89 +395,64 @@ export function WorkflowClient() {
     ? nodes.find((n) => n.id === selectedNodeId)
     : null;
 
-  const filteredWorkflows = useMemo(() => {
-    if (!searchQuery) return workflows;
-    const q = searchQuery.toLowerCase();
-    return workflows.filter(
-      (wf) =>
-        wf.name.toLowerCase().includes(q) ||
-        wf.description?.toLowerCase().includes(q) ||
-        wf.trigger.toLowerCase().includes(q),
-    );
-  }, [workflows, searchQuery]);
+  const sidebarFilterFn = useCallback(
+    (wf: WorkflowItem, q: string) =>
+      wf.name.toLowerCase().includes(q) ||
+      (wf.description || "").toLowerCase().includes(q) ||
+      wf.trigger.toLowerCase().includes(q),
+    [],
+  );
 
-  // ── Register sidebar ──
+  // ── Register sidebar（openface 标准左栏 LeftPanel：标准搜索行 [更多圆角钮][搜索框][加号圆角钮]，
+  //    状态筛选归位更多菜单、新建/刷新归位加号菜单；内容零删减，只换壳）──
   useEffect(() => {
     const sidebarContent = (
+      <LeftPanel
+        placeholder={t("workflow.searchPlaceholder") || "搜索工作流..."}
+        moreItems={filters.map((f) => ({
+          key: f.value,
+          label: f.label,
+          selected: activeFilter === f.value,
+          onClick: () => setActiveFilter(f.value),
+        }))}
+        addItems={[
+          {
+            key: "new",
+            label: t("workflow.newWorkflow") || "新建工作流",
+            icon: <Plus size={14} />,
+            onClick: () => setShowCreate((v) => !v),
+          },
+          {
+            key: "refresh",
+            label: t("common.refresh") || "刷新",
+            icon: <RefreshCw size={14} />,
+            onClick: fetchWorkflows,
+          },
+        ]}
+        renderContent={(query) => {
+          const shown = query ? workflows.filter((wf) => sidebarFilterFn(wf, query)) : workflows;
+          return (
       <div className="flex h-full flex-col">
-        {/* Search */}
-        <div className="shrink-0 p-2 border-b border-border">
-          <div className="relative">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t("workflow.searchPlaceholder") || "Search workflows..."}
-              className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
-        </div>
 
-        {/* Filters */}
-        <div className="shrink-0 flex items-center gap-1 border-b border-border px-2 py-1.5 overflow-x-auto">
-          <Filter size={11} className="mr-0.5 text-muted-foreground shrink-0" />
-          {filters.map((f) => (
-            <button
-              key={f.value}
-              onClick={() => setActiveFilter(f.value)}
-              className={cn(
-                "rounded-md px-2 py-0.5 text-[10px] transition-colors shrink-0",
-                activeFilter === f.value
-                  ? "bg-primary/15 text-primary font-medium"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Actions */}
-        <div className="shrink-0 flex items-center gap-1.5 border-b border-border px-2 py-1.5">
-          <button
-            onClick={() => setShowCreate(!showCreate)}
-            className="flex-1 inline-flex h-7 items-center justify-center gap-1 rounded-md bg-primary px-2 text-[10px] font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            <Plus size={12} />
-            {t("workflow.newWorkflow") || "New"}
-          </button>
-          <button
-            onClick={fetchWorkflows}
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-accent"
-          >
-            <RefreshCw size={12} />
-          </button>
-        </div>
-
-        {/* Create form */}
+                {/* Create form */}
         {showCreate && (
           <div className="shrink-0 border-b border-border p-2 space-y-2">
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder={t("workflow.workflowName") || "Workflow Name *"}
-              className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+              className="w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
             />
             <input
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
               placeholder={t("workflow.descriptionPlaceholder") || "Description"}
-              className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+              className="w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
             />
             <select
               value={newTrigger}
               onChange={(e) => setNewTrigger(e.target.value)}
-              className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+              className="w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
             >
               <option value="manual">{t("workflow.triggerManual") || "Manual"}</option>
               <option value="cron">{t("workflow.triggerCron") || "Cron"}</option>
@@ -510,17 +483,17 @@ export function WorkflowClient() {
               <Loader2 size={16} className="animate-spin mr-1.5" />
               <span className="text-xs">{t("common.loading") || "Loading..."}</span>
             </div>
-          ) : filteredWorkflows.length === 0 ? (
+          ) : shown.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-center px-3">
               <Workflow size={24} className="mb-2 text-muted-foreground/40" />
               <p className="text-[11px] text-muted-foreground">
-                {searchQuery
+                {query
                   ? (t("workflow.noResults") || "No matching workflows")
                   : (t("workflow.noWorkflows") || "No workflows yet")}
               </p>
             </div>
           ) : (
-            filteredWorkflows.map((wf) => {
+            shown.map((wf) => {
               const config = statusConfig[wf.status] || statusConfig.draft;
               const busy = actionLoading[wf.id];
               const isSelected = selectedApiWorkflowId === wf.id;
@@ -582,13 +555,16 @@ export function WorkflowClient() {
           )}
         </div>
       </div>
+          );
+        }}
+      />
     );
 
     setPageSidebar(sidebarContent);
     return () => setPageSidebar(null);
   }, [
-    workflows, loading, activeFilter, searchQuery, showCreate, newName, newDesc, newTrigger,
-    actionLoading, selectedApiWorkflowId, filteredWorkflows,
+    workflows, loading, activeFilter, showCreate, newName, newDesc, newTrigger,
+    actionLoading, selectedApiWorkflowId, sidebarFilterFn,
     fetchWorkflows, handleCreate, handleExecute, handleTogglePause, handleSelectWorkflow,
     setDeleteTarget, setPageSidebar, t,
   ]);

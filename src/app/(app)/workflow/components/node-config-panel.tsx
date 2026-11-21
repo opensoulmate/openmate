@@ -102,7 +102,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const inputCls =
-  "w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary";
+  "w-full px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors";
 
 // ── Type-specific configs ───────────────────────────────────────────────────
 
