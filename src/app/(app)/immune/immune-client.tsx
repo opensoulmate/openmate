@@ -395,7 +395,7 @@ export function ImmuneClient() {
               <button
                 onClick={handleModerate}
                 disabled={!moderateText.trim() || moderateLoading}
-                className="w-full py-2.5 bg-gradient-to-r from-red-500 to-pink-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:from-red-600 hover:to-pink-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-red-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-red-600 transition-all flex items-center justify-center gap-2"
               >
                 {moderateLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />}
                 {moderateLoading ? t('immune.t46482') : t('immune.start4')}
@@ -708,7 +708,7 @@ export function ImmuneClient() {
                 <button
                   onClick={handleInspect}
                   disabled={!inspectIp.trim()}
-                  className="w-full py-2.5 bg-gradient-to-r from-red-500 to-orange-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:from-red-600 hover:to-orange-600 transition-all flex items-center justify-center gap-2"
+                  className="w-full py-2.5 bg-red-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-red-600 transition-all flex items-center justify-center gap-2"
                 >
                   <Crosshair className="w-4 h-4" />
                   Inspect Request
