@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { X } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { PanelShell } from './panel-shell';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -41,6 +40,11 @@ export interface RightPanelProps {
 
 // ── Main Component ───────────────────────────────────────────────
 
+/**
+ * RightPanel — 右侧详情面板（统一面板壳 PanelShell 的右列形态）。
+ * 2026-11-21 归位：废弃自成一派的头部（p-3 大头+双行标题），改用统一标题行
+ * （h-12 + 同一分割线 + BoardPanel 同源 token）；内容原样经 children/sections 渲染。
+ */
 export function RightPanel({
   title,
   subtitle,
@@ -53,43 +57,19 @@ export function RightPanel({
   className,
 }: RightPanelProps) {
   return (
-    <div className={cn("flex flex-col h-full bg-background", className)}>
-      {/* Header */}
-      <div className="flex items-center justify-between p-3 lg:p-4 border-b border-border shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          {icon && <span className="text-sm shrink-0">{icon}</span>}
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="font-medium text-sm truncate">{title}</span>
-              {badge && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
-                  {badge}
-                </span>
-              )}
-            </div>
-            {subtitle && (
-              <p className="text-xs text-muted-foreground truncate">{subtitle}</p>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          {headerActions}
-          {onClose && (
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-md hover:bg-muted/50 transition-colors text-muted-foreground"
-              aria-label="关闭"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto p-3 lg:p-4 space-y-4">
-        {children || (
-          sections?.map((section, idx) => (
+    <PanelShell
+      icon={icon}
+      title={title}
+      subtitle={subtitle}
+      count={badge}
+      actions={headerActions}
+      onClose={onClose}
+      closeTitle="关闭"
+      className={className}
+    >
+      {children ?? (
+        <div className="space-y-4 p-3 lg:p-4">
+          {sections?.map((section, idx) => (
             <div key={idx} className="space-y-2">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -116,10 +96,10 @@ export function RightPanel({
                 ))}
               </div>
             </div>
-          ))
-        )}
-      </div>
-    </div>
+          ))}
+        </div>
+      )}
+    </PanelShell>
   );
 }
 
