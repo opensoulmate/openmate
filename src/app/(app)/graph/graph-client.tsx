@@ -420,6 +420,7 @@ export function GraphClient() {
       <LeftPanel
         items={entities}
         filter={(e: Entity, q: string) => e.name.toLowerCase().includes(q) || entityType(e).toLowerCase().includes(q)}
+        addItems={[{ key: 'new-entity', label: '新建实体', icon: <Plus className="w-4 h-4" />, onClick: () => setShowCreate(true) }]}
         placeholder={t("graph.searchPlaceholder") || "搜索实体..."}
         renderItem={(e: Entity) => (
           <button
@@ -464,9 +465,6 @@ export function GraphClient() {
 
         {/* Toolbar */}
         <div className="absolute top-4 left-4 flex gap-2">
-          <button onClick={() => setShowCreate(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm hover:bg-primary/90 shadow-lg touch-manipulation">
-            <Plus size={14} /> <span className="hidden sm:inline">{t("graph.addEntity") || "Add Entity"}</span><span className="sm:hidden">+</span>
-          </button>
           <button onClick={() => setShowRelCreate(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-card border text-xs lg:text-sm hover:bg-muted shadow-lg touch-manipulation">
             <Plus size={14} /> <span className="hidden sm:inline">{t("graph.addRelation") || "Add Relation"}</span><span className="sm:hidden">↗</span>
           </button>
