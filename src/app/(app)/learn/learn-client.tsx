@@ -358,13 +358,6 @@ export function LearnClient() {
         header={
           <div className="px-2 pb-2 flex gap-1.5">
             <button
-              onClick={() => { resetForm(); setShowCreateModal(true); }}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              {t('learn.createCourse') || '新建课程'}
-            </button>
-            <button
               onClick={handleImport}
               className="flex items-center justify-center rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors"
               title="导入"
@@ -373,6 +366,7 @@ export function LearnClient() {
             </button>
           </div>
         }
+        addItems={[{ key: 'new-course', label: '新建课程', icon: <Plus className="w-4 h-4" />, onClick: () => { resetForm(); setShowCreateModal(true); } }]}
         placeholder={t('learn.filterCourses') || '搜索课程...'}
         emptyState={
           <div className="px-2 py-8 text-center text-muted-foreground/50">
