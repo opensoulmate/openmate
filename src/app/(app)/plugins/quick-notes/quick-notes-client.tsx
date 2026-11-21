@@ -1,4 +1,7 @@
 'use client';
+import { PageLayout } from '@/components/page-layout';
+import { LeftPanel } from '@/components/left-panel';
+import { useAppStore } from '@/stores/app-store';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   StickyNote, Plus, Search, Tag, Pin, Trash2, Save, X, Check,
@@ -59,6 +62,7 @@ function MarkdownPreview({ content }: { content: string }) {
 }
 
 export function QuickNotesClient() {
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar);
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const [showSidebar, setShowSidebar] = useState(true);
@@ -270,8 +274,38 @@ export function QuickNotesClient() {
     );
   }
 
+  // ── 左栏归位标准侧栏槽 + openface 标准搜索行（自造 w-80 aside/自造搜索框拆除，功能原样）──
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        placeholder={t('plugins.searchNotes')}
+        onQueryChange={setSearchQuery}
+        addItems={[
+          { key: 'new-note', label: t('plugins.newNote'), icon: <Plus size={14} />, onClick: openCreate },
+          { key: 'refresh', label: '刷新', icon: <RefreshCw size={14} />, onClick: () => { fetchNotes(); fetchTags(); fetchStats(); } },
+        ]}
+        renderContent={() => (
+          <NoteListContent
+            notes={notes} pinnedNotes={pinnedNotes} regularNotes={regularNotes}
+            searchQuery={searchQuery} setSearchQuery={setSearchQuery}
+            filterTag={filterTag} setFilterTag={setFilterTag}
+            allTags={allTags} stats={stats}
+            editingNote={editingNote} openEdit={openEdit} openCreate={openCreate}
+            handleTogglePin={handleTogglePin} handleDelete={handleDelete}
+            fetchNotes={fetchNotes} fetchTags={fetchTags} fetchStats={fetchStats}
+            loading={loading} t={t}
+          />
+        )}
+      />
+    );
+    return () => setPageSidebar(null);
+  }, [notes, pinnedNotes, regularNotes, searchQuery, filterTag, allTags, stats, editingNote, loading, t, openCreate, openEdit, handleTogglePin, handleDelete, fetchNotes, fetchTags, fetchStats, setSearchQuery, setFilterTag]);
+
   return (
-    <div className="flex h-full overflow-hidden">
+    <PageLayout
+      title={t('plugins.quickNotesTitle')}
+      icon={<StickyNote size={16} className="text-primary" />}
+    >
       {/* Toast */}
       {toast && (
         <div className={`fixed bottom-6 right-6 z-[60] flex items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-lg ${
@@ -282,43 +316,6 @@ export function QuickNotesClient() {
           {toast.type === 'success' ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
           {toast.msg}
         </div>
-      )}
-
-      {/* Note List Panel — sidebar-style sliding on mobile, inline on desktop */}
-      {isMobile && showSidebar && (
-        <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setShowSidebar(false)} aria-hidden="true" />
-      )}
-      {isMobile ? (
-        showSidebar && (
-          <div
-            className="absolute inset-y-0 left-0 z-10 h-full w-80 min-w-0 border-r border-border transition-[left] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
-            style={{ left: 0 }}
-          >
-            <NoteListContent
-              notes={notes} pinnedNotes={pinnedNotes} regularNotes={regularNotes}
-              searchQuery={searchQuery} setSearchQuery={setSearchQuery}
-              filterTag={filterTag} setFilterTag={setFilterTag}
-              allTags={allTags} stats={stats}
-              editingNote={editingNote} openEdit={openEdit} openCreate={openCreate}
-              handleTogglePin={handleTogglePin} handleDelete={handleDelete}
-              fetchNotes={fetchNotes} fetchTags={fetchTags} fetchStats={fetchStats}
-              loading={loading} t={t}
-            />
-          </div>
-        )
-      ) : (
-      <div className="w-80 border-r border-border flex flex-col shrink-0">
-        <NoteListContent
-          notes={notes} pinnedNotes={pinnedNotes} regularNotes={regularNotes}
-          searchQuery={searchQuery} setSearchQuery={setSearchQuery}
-          filterTag={filterTag} setFilterTag={setFilterTag}
-          allTags={allTags} stats={stats}
-          editingNote={editingNote} openEdit={openEdit} openCreate={openCreate}
-          handleTogglePin={handleTogglePin} handleDelete={handleDelete}
-          fetchNotes={fetchNotes} fetchTags={fetchTags} fetchStats={fetchStats}
-          loading={loading} t={t}
-        />
-      </div>
       )}
 
       {/* Editor Panel */}
@@ -449,7 +446,7 @@ export function QuickNotesClient() {
           </button>
         </div>
       )}
-    </div>
+    </PageLayout>
   );
 }
 
@@ -493,16 +490,7 @@ function NoteListContent({
           </div>
         </div>
 
-        {/* Search */}
-        <div className="relative mb-3">
-          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            placeholder={t('plugins.searchNotes')}
-            className="w-full pl-8 pr-3 py-1.5 rounded-md border border-border bg-muted text-xs outline-none focus:ring-2 focus:ring-primary/30"
-          />
-        </div>
+        {/* 搜索已归位 openface 标准搜索行（LeftPanel），此处不再自造搜索框 */}
 
         {/* Stats */}
         <div className="flex gap-3 text-[10px] text-muted-foreground">

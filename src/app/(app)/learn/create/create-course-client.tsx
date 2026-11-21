@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from '@/components/page-layout';
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -189,22 +190,20 @@ export function CreateCourseClient() {
   };
 
   return (
-    <div className="flex h-full flex-col">
-      {/* Header */}
-      <div className="flex items-center gap-3 border-b border-border px-3 lg:px-6 py-4">
+    <PageLayout
+      title={t("createCourse.generateNew")}
+      headerActions={
         <Link
           href="/learn"
           className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          title={t("createCourse.generateNew")}
         >
           <ArrowLeft size={16} />
         </Link>
-        <div>
-          <h1 className="text-xs lg:text-sm font-semibold">{t("createCourse.generateNew")}</h1>
-          <p className="text-xs text-muted-foreground">
-            {t("createCourse.selectHint")}
-          </p>
-        </div>
-      </div>
+      }
+    >
+      {/* 副题保留为内容行（自造页头壳归位 MainHeader banner） */}
+      <p className="px-3 lg:px-6 pt-3 text-xs text-muted-foreground">{t("createCourse.selectHint")}</p>
 
       <div className="flex-1 overflow-y-auto p-3 lg:p-6">
         <div className="mx-auto max-w-2xl space-y-8">
@@ -304,13 +303,13 @@ export function CreateCourseClient() {
               </span>
             </label>
 
-            <div className="mb-3 flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-1.5">
+            <div className="mb-3 flex items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-1.5">
               <Search size={14} className="text-muted-foreground" />
               <input
                 value={knowledgeQuery}
                 onChange={(e) => setKnowledgeQuery(e.target.value)}
                 placeholder={t("createCourse.searchKb")}
-                className="flex-1 bg-transparent text-xs lg:text-sm outline-none placeholder:text-muted-foreground"
+                className="flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
               />
             </div>
 
@@ -464,6 +463,6 @@ export function CreateCourseClient() {
           </div>
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }

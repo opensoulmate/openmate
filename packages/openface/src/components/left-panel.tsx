@@ -36,6 +36,8 @@ interface LeftPanelProps<T> {
   searchLeft?: ReactNode;
   /** 搜索行右插槽（自定义按钮时覆盖标准加号钮） */
   searchRight?: ReactNode;
+  /** 搜索词变化回调（页面把标准搜索行接进自己的过滤逻辑，替代自造搜索框） */
+  onQueryChange?: (q: string) => void;
   /** Additional className */
   className?: string;
 }
@@ -126,6 +128,7 @@ export function LeftPanel<T>({
   addItems,
   searchLeft,
   searchRight,
+  onQueryChange,
   className,
 }: LeftPanelProps<T>) {
   const [query, setQuery] = useState('');
@@ -146,13 +149,13 @@ export function LeftPanel<T>({
           <input
             type="text"
             value={query}
-            onChange={e => setQuery(e.target.value)}
+            onChange={e => { setQuery(e.target.value); onQueryChange?.(e.target.value); }}
             placeholder={placeholder}
-            className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:outline-none focus:border-primary/50 transition-colors"
+            className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
           />
           {query && (
             <button
-              onClick={() => setQuery('')}
+              onClick={() => { setQuery(''); onQueryChange?.(''); }}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
               <X className="w-3.5 h-3.5" />

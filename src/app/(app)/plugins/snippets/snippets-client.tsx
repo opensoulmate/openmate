@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
+import { PageLayout } from '@/components/page-layout';
 import {
   FileCode, Plus, Search, Tag, Star, Trash2, Save, X, Check,
   Loader2, CheckCircle2, XCircle, Hash, RefreshCw, Copy, Pin,
@@ -251,26 +252,10 @@ export function SnippetsClient() {
   const filteredSnippetList = snippets;
 
   return (
-    <div className="flex h-full flex-col bg-background text-foreground">
-      {/* Toast */}
-      {toast && (
-        <div className="fixed right-4 top-4 z-50 flex items-center gap-2 rounded-lg border border-border bg-card px-2 lg:px-4 py-2.5 shadow-lg">
-          {toast.type === 'success' ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <XCircle className="h-4 w-4 text-red-500" />}
-          <span className="text-xs lg:text-sm">{toast.msg}</span>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-            <FileCode className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-lg font-semibold">代码片段</h1>
-            <p className="text-xs text-muted-foreground">{t('plugins.snippetsManage', { count: stats?.total || 0 })}</p>
-          </div>
-        </div>
+    <PageLayout
+      title="代码片段"
+      icon={<FileCode className="h-4 w-4 text-primary" />}
+      headerActions={
         <div className="flex items-center gap-2">
           <button onClick={handleExport} className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-accent" title={t('plugins.exportBtn')}>
             <Download className="h-3.5 w-3.5" /> {t('plugins.exportBtn')}
@@ -282,7 +267,18 @@ export function SnippetsClient() {
             <Plus className="h-3.5 w-3.5" /> {t('plugins.newSnippet')}
           </button>
         </div>
-      </div>
+      }
+    >
+      {/* Toast */}
+      {toast && (
+        <div className="fixed right-4 top-4 z-50 flex items-center gap-2 rounded-lg border border-border bg-card px-2 lg:px-4 py-2.5 shadow-lg">
+          {toast.type === 'success' ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <XCircle className="h-4 w-4 text-red-500" />}
+          <span className="text-xs lg:text-sm">{toast.msg}</span>
+        </div>
+      )}
+
+      {/* 页头壳归位 MainHeader banner：标题/图标进 banner，动作进 headerActions，副题保留内容行 */}
+      <p className="px-3 lg:px-6 pt-3 text-xs text-muted-foreground">{t('plugins.snippetsManage', { count: stats?.total || 0 })}</p>
 
       {/* Stats bar */}
       {stats && (
@@ -302,7 +298,7 @@ export function SnippetsClient() {
           <input
             type="text" placeholder={t('plugins.searchPlaceholder')}
             value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-            className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:border-primary"
+            className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
           />
         </div>
         <select value={filterLang} onChange={e => setFilterLang(e.target.value)}
@@ -503,6 +499,6 @@ export function SnippetsClient() {
           </div>
         </div>
       )}
-    </div>
+    </PageLayout>
   );
 }

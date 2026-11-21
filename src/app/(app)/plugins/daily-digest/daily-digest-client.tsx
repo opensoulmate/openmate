@@ -1,4 +1,5 @@
 'use client';
+import { PageLayout } from '@/components/page-layout';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -168,29 +169,23 @@ export function DailyDigestClient() {
   const avgResponse = Object.values(digest?.organ_summary || {}).reduce((s, o) => s + o.response_time_ms, 0) / Math.max(Object.keys(digest?.organ_summary || {}).length, 1);
 
   return (
+    <PageLayout
+      title="每日摘要"
+      icon={<Newspaper className="h-4 w-4 text-violet-400" />}
+      headerActions={
+        <button
+          onClick={generateDigest}
+          disabled={generating}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-violet-600 text-white text-xs font-medium hover:bg-violet-500 transition-all disabled:opacity-50"
+        >
+          {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+          {generating ? t('plugins.generating') : t('plugins.generateToday')}
+        </button>
+      }
+    >
     <div className="space-y-3 lg:space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-md bg-violet-500/10 border border-violet-500/20">
-            <Newspaper className="w-6 h-6 text-violet-400" />
-          </div>
-          <div>
-            <h1 className="text-xl lg:text-2xl font-bold">每日摘要</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground">{t("plugins.digestSubtitle") || "Cross-organ data aggregation · System health trends · Daily insights"}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={generateDigest}
-            disabled={generating}
-            className="flex items-center gap-2 px-4 py-2 rounded-md bg-violet-600 text-white text-xs lg:text-sm font-medium hover:bg-violet-500 transition-all disabled:opacity-50"
-          >
-            {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-            {generating ? t('plugins.generating') : t('plugins.generateToday')}
-          </button>
-        </div>
-      </div>
+      {/* 副题保留为内容行（自造页头壳归位 MainHeader banner） */}
+      <p className="text-xs lg:text-sm text-muted-foreground">{t("plugins.digestSubtitle") || "Cross-organ data aggregation · System health trends · Daily insights"}</p>
 
       {/* Tabs */}
       <div className="flex gap-1 p-1 bg-muted/30 rounded-lg w-fit">
@@ -535,5 +530,6 @@ export function DailyDigestClient() {
         </div>
       )}
     </div>
+    </PageLayout>
   );
 }

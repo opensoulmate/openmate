@@ -11,7 +11,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, Blocks } from "lucide-react";
+import { PageLayout } from "@/components/page-layout";
 
 // 直接导入插件页面组件（避免动态导入问题）
 import BiddingPage from "@/plugins/bidding/frontend/page";
@@ -48,8 +49,17 @@ export default function PluginPage() {
 
   if (!PluginComponent) {
     // plugin.yaml 清单式插件：UI DSL 页面由宿主组件渲染（菜单/页面/工具从清单长出）
-    return <PluginDslView pluginId={pluginName} />;
+    // 壳归位：标准 banner（MainHeader）统一挂上，DSL 内容零删减
+    return (
+      <PageLayout title={pluginName} icon={<Blocks size={16} className="text-primary" />}>
+        <PluginDslView pluginId={pluginName} />
+      </PageLayout>
+    );
   }
 
-  return <PluginComponent />;
+  return (
+    <PageLayout title={pluginName} icon={<Blocks size={16} className="text-primary" />}>
+      <PluginComponent />
+    </PageLayout>
+  );
 }

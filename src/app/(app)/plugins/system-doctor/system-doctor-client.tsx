@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
+import { PageLayout } from '@/components/page-layout';
 import { getApiBaseUrl } from '@/lib/api-client';
 import {
   Stethoscope, RefreshCw, Loader2, CheckCircle, AlertTriangle,
@@ -163,35 +164,28 @@ export function SystemDoctorClient() {
   ];
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3">
-          <Stethoscope size={20} className="text-rose-500" />
-          <h1 className="text-lg font-semibold">系统医生</h1>
-          {report && (
-            <span className={cn(
-              'rounded-sm border px-2.5 py-0.5 text-xs lg:text-sm font-bold',
-              GRADE_COLORS[report.grade] || 'text-muted-foreground/60'
-            )}>
-              {report.grade}
-            </span>
-          )}
+    <PageLayout
+      title="系统医生"
+      icon={<Stethoscope size={16} className="text-rose-500" />}
+      badge={report?.grade}
+      headerActions={
+        <div className="flex items-center gap-2">
           {lastScan > 0 && (
             <span className="text-xs text-muted-foreground">
               Last scan: {new Date(lastScan).toLocaleTimeString('zh-CN', { fractionalSecondDigits: 3 })}
             </span>
           )}
+          <button
+            onClick={runFullReport}
+            disabled={loading}
+            className="flex items-center gap-1.5 rounded-md bg-rose-500 px-3 py-1.5 text-xs text-white hover:bg-rose-600 disabled:opacity-50"
+          >
+            {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+            {loading ? 'Scanning...' : 'Run Diagnostics'}
+          </button>
         </div>
-        <button
-          onClick={runFullReport}
-          disabled={loading}
-          className="flex items-center gap-1.5 rounded-md bg-rose-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-rose-600 disabled:opacity-50"
-        >
-          {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
-          {loading ? 'Scanning...' : 'Run Diagnostics'}
-        </button>
-      </div>
+      }
+    >
 
       {/* Tabs */}
       <div className="flex gap-1 border-b border-border px-3 lg:px-6">
@@ -515,6 +509,6 @@ export function SystemDoctorClient() {
           </div>
         )}
       </div>
-    </div>
+    </PageLayout>
   );
 }

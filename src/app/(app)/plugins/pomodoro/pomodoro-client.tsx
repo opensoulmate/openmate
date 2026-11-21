@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { getApiBaseUrl } from "@/lib/api-client";
+import { PageLayout } from "@/components/page-layout";
 import { useTranslation } from "react-i18next";
 import {
   Timer, Play, Square, CheckCircle, XCircle, Clock,
@@ -172,17 +173,12 @@ export function PomodoroClient() {
   const strokeDashoffset = circumference - (progressPercent / 100) * circumference;
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center gap-2 lg:gap-3 px-3 lg:px-6 py-4 border-b border-border">
-        <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-red-500/10">
-          <Timer size={20} className="text-red-500" />
-        </div>
-        <div>
-          <h1 className="text-lg font-semibold">番茄钟</h1>
-          <p className="text-xs text-muted-foreground">{tr("plugins.pomodoroSubtitle") || "Pomodoro Technique — Focus 25min, Break 5min"}</p>
-        </div>
-      </div>
+    <PageLayout
+      title="番茄钟"
+      icon={<Timer size={16} className="text-red-500" />}
+    >
+      {/* 副题保留为内容行（自造页头壳归位 MainHeader banner） */}
+      <p className="px-3 lg:px-6 pt-3 text-xs text-muted-foreground">{tr("plugins.pomodoroSubtitle") || "Pomodoro Technique — Focus 25min, Break 5min"}</p>
 
       {/* Tabs */}
       <div className="flex gap-1 px-3 lg:px-6 pt-3">
@@ -410,6 +406,6 @@ export function PomodoroClient() {
           </div>
         )}
       </div>
-    </div>
+    </PageLayout>
   );
 }

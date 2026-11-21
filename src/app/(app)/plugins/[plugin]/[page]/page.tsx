@@ -9,10 +9,16 @@
 import { useParams } from "next/navigation";
 
 import { PluginDslView } from "@/components/plugin-ui/panel-renderer";
+import { PageLayout } from "@/components/page-layout";
+import { Blocks } from "lucide-react";
 
 export default function PluginSubPage() {
   const params = useParams();
   const pluginName = params.plugin as string;
   const pageId = params.page as string;
-  return <PluginDslView pluginId={pluginName} pageId={pageId} />;
+  return (
+    <PageLayout title={pluginName} icon={<Blocks size={16} className="text-primary" />}>
+      <PluginDslView pluginId={pluginName} pageId={pageId} />
+    </PageLayout>
+  );
 }

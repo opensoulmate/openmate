@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from '@/components/page-layout';
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -239,6 +240,7 @@ function TerminalPanel({
 // ─── Main Component ─────────────────────────────────────────────────────────
 
 export function WorkspaceDetailClient() {
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar);
   const params = useParams();
   const id = params.id as string;
   const workspace = useAppStore((s) => s.workspaces.find((w) => w.id === id));
@@ -376,91 +378,43 @@ export function WorkspaceDetailClient() {
     );
   }
 
-  return (
-    <div className="flex h-full overflow-hidden relative">
-      {/* Left: File tree — sidebar sliding on mobile, inline on desktop */}
-      {isMobile && showFileTree && (
-        <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setShowFileTree(false)} aria-hidden="true" />
-      )}
-      {isMobile ? (
-        showFileTree && (
-          <div
-            className="absolute inset-y-0 left-0 z-10 h-full w-72 min-w-0 border-r border-border transition-[left] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
-            style={{ left: 0 }}
-          >
-            <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
-              <FolderOpen size={14} className="text-muted-foreground" />
-              <span className="text-xs font-medium text-foreground truncate">
-                {workspace.name}
-              </span>
+  // ── 左栏文件树归位标准侧栏槽（pageSidebar）：移动/桌面同一份内容（原双份自造壳删除）──
+  useEffect(() => {
+    setPageSidebar(
+      <div className="flex h-full flex-col">
+        <div className="flex-1 overflow-y-auto p-1">
+          {fileTree.length === 0 ? (
+            <div className="flex flex-col items-center py-8 text-center">
+              <FolderOpen size={24} className="mb-2 text-muted-foreground" />
+              <p className="text-[10px] text-muted-foreground">未加载文件</p>
             </div>
-            <div className="flex-1 overflow-y-auto p-1">
-              {fileTree.length === 0 ? (
-                <div className="flex flex-col items-center py-8 text-center">
-                  <FolderOpen size={24} className="mb-2 text-muted-foreground" />
-                  <p className="text-[10px] text-muted-foreground">未加载文件</p>
-                </div>
-              ) : (
-                fileTree.map((node) => (
-                  <FileTreeNode
-                    key={node.path}
-                    node={node}
-                    depth={0}
-                    onSelect={(p) => { setSelectedFile(p); setShowFileTree(false); }}
-                    selected={selectedFile}
-                  />
-                ))
-              )}
-            </div>
-          </div>
-        )
-      ) : (
-        <div className="w-56 shrink-0 border-r border-border bg-sidebar flex flex-col">
-          <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
-            <FolderOpen size={14} className="text-muted-foreground" />
-            <span className="text-xs font-medium text-foreground truncate">
-              {workspace.name}
-            </span>
-          </div>
-          <div className="flex-1 overflow-y-auto p-1">
-            {fileTree.length === 0 ? (
-              <div className="flex flex-col items-center py-8 text-center">
-                <FolderOpen
-                  size={24}
-                  className="mb-2 text-muted-foreground"
-                />
-                <p className="text-[10px] text-muted-foreground">
-                  未加载文件
-                </p>
-              </div>
-            ) : (
-              fileTree.map((node) => (
-                <FileTreeNode
-                  key={node.path}
-                  node={node}
-                  depth={0}
-                  onSelect={setSelectedFile}
-                  selected={selectedFile}
-                />
-              ))
-            )}
-          </div>
+          ) : (
+            fileTree.map((node) => (
+              <FileTreeNode
+                key={node.path}
+                node={node}
+                depth={0}
+                onSelect={(p) => { setSelectedFile(p); }}
+                selected={selectedFile}
+              />
+            ))
+          )}
         </div>
-      )}
+      </div>
+    );
+    return () => setPageSidebar(null);
+  }, [fileTree, selectedFile, setSelectedFile, setPageSidebar]);
+
+  return (
+    <PageLayout
+      title={workspace.name}
+      icon={<FolderOpen size={16} className="text-muted-foreground" />}
+    >
 
       {/* Center: Editor + Terminal */}
       <div className="flex flex-1 flex-col overflow-hidden">
         {/* Editor toolbar with mobile toggles */}
         <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1">
-          {isMobile && (
-            <button
-              onClick={() => setShowFileTree(true)}
-              className="p-1.5 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-              title="文件树"
-            >
-              <PanelLeft size={16} />
-            </button>
-          )}
           {selectedFile && (
             <span className="text-xs text-muted-foreground truncate flex-1">
               {selectedFile.split("/").pop()}
@@ -553,6 +507,6 @@ export function WorkspaceDetailClient() {
           </button>
         </div>
       )}
-    </div>
+    </PageLayout>
   );
 }

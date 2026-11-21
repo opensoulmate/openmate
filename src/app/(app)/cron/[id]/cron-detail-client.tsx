@@ -1,4 +1,5 @@
 'use client';
+import { PageLayout } from '@/components/page-layout';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -163,9 +164,12 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
   const icon = agentIcons[agent] || agentIcons.default;
 
   return (
-    <div className="px-3 lg:px-6 py-4 lg:py-6 h-full overflow-y-auto max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-3 lg:mb-6">
+    <PageLayout
+      title={job.name || job.id}
+      icon={<span className="text-sm">{icon}</span>}
+      badge={job.status === 'active' ? (t('cronDetail.running')) : (t('cronDetail.paused'))}
+      headerActions={
+        <div className="flex items-center gap-2">
         <button
           onClick={() => router.push('/cron')}
           className="p-2 rounded-md hover:bg-muted transition-colors"
@@ -173,28 +177,6 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <div className="flex-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">{icon}</span>
-            <h1 className="text-xl lg:text-2xl font-bold">{job.name || job.id}</h1>
-            <span className={`px-2 py-0.5 rounded-sm text-xs font-medium ${
-              job.status === 'active'
-                ? 'bg-green-500/10 text-green-500'
-                : 'bg-amber-500/10 text-amber-500'
-            }`}>
-              {job.status === 'active' ? (t('cronDetail.running')) : (t('cronDetail.paused'))}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 mt-1">
-            <span className="text-xs text-muted-foreground font-mono">{taskId}</span>
-            <button onClick={copyId} className="p-0.5 rounded-md hover:bg-muted" title={t('cronDetail.copyId')}>
-              {copied ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3 text-muted-foreground" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2">
           {job.status === 'active' ? (
             <button
               onClick={() => handleAction('pause')}
@@ -231,6 +213,15 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
             {t('cronDetail.delete')}
           </button>
         </div>
+      }
+    >
+    <div className="px-3 lg:px-6 py-4 lg:py-6 h-full overflow-y-auto max-w-4xl mx-auto">
+      {/* ID 行保留为内容（自造页头壳归位 MainHeader banner） */}
+      <div className="px-3 lg:px-6 pt-3 flex items-center gap-2">
+        <span className="text-xs text-muted-foreground font-mono">{taskId}</span>
+        <button onClick={copyId} className="p-0.5 rounded-md hover:bg-muted" title={t('cronDetail.copyId')}>
+          {copied ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3 text-muted-foreground" />}
+        </button>
       </div>
 
       {/* Error banner */}
@@ -362,5 +353,6 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
         )}
       </div>
     </div>
+    </PageLayout>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { PageLayout } from "@/components/page-layout";
 import { useState, useEffect, useCallback } from "react";
 import { getApiBaseUrl } from "@/lib/api-client";
 import { useTranslation } from "react-i18next";
@@ -167,17 +168,12 @@ export function SmartCalcClient() {
   const currentUnits = units?.categories?.[unitCategory] || [];
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center gap-3 px-3 lg:px-6 py-4 border-b border-border">
-        <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10">
-          <Calculator size={20} className="text-primary" />
-        </div>
-        <div>
-          <h1 className="text-lg font-semibold">智能计算器</h1>
-          <p className="text-xs text-muted-foreground">{t("smartCalc.subtitle")}</p>
-        </div>
-      </div>
+    <PageLayout
+      title="智能计算器"
+      icon={<Calculator size={16} className="text-primary" />}
+    >
+      {/* 副题保留为内容行（自造页头壳归位 MainHeader banner） */}
+      <p className="px-3 lg:px-6 pt-3 text-xs text-muted-foreground">{t("smartCalc.subtitle")}</p>
 
       {/* Tabs */}
       <div className="flex gap-1 px-3 lg:px-6 pt-3">
@@ -417,6 +413,6 @@ export function SmartCalcClient() {
           </div>
         )}
       </div>
-    </div>
+    </PageLayout>
   );
 }

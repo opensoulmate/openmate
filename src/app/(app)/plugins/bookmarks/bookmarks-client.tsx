@@ -1,4 +1,7 @@
 "use client";
+import { PageLayout } from '@/components/page-layout';
+import { LeftPanel } from '@/components/left-panel';
+import { useAppStore } from '@/stores/app-store';
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { getApiBaseUrl } from "@/lib/api-client";
@@ -51,6 +54,7 @@ type Tab = "bookmarks" | "stats";
 type ViewMode = "grid" | "list";
 
 export function BookmarksClient() {
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar);
   const { t } = useTranslation();
   const apiBase = getApiBaseUrl();
   const pluginBase = `${apiBase}/api/plugins/bookmarks`;
@@ -237,60 +241,35 @@ export function BookmarksClient() {
 
   const allCollections = [{ id: "__all__", name: "All", icon: "📋", bookmark_count: bookmarks.length, description: "" }, ...collections];
 
-  return (
-    <div className="flex h-full overflow-hidden">
-      {/* Sidebar — sidebar-style sliding on mobile, inline on desktop */}
-      {isMobile && showSidebar && (
-        <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setShowSidebar(false)} aria-hidden="true" />
-      )}
-      {isMobile ? (
-        showSidebar && (
-          <div
-            className="absolute inset-y-0 left-0 z-10 h-full w-64 min-w-0 border-r border-border transition-[left] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
-            style={{ left: 0 }}
-          >
-            <BookmarkSidebar
-              allCollections={allCollections} collections={collections} tags={tags}
-              activeCollection={activeCollection} setActiveCollection={setActiveCollection}
-              activeTag={activeTag} setActiveTag={setActiveTag}
-              showFavoritesOnly={showFavoritesOnly} setShowFavoritesOnly={setShowFavoritesOnly}
-              openAdd={openAdd} setShowColModal={setShowColModal}
-              bookmarks={bookmarks} t={t}
-            />
-          </div>
-        )
-      ) : (
-      <aside className="w-64 border-r border-border bg-background/50 flex flex-col shrink-0">
-        <BookmarkSidebar
-          allCollections={allCollections} collections={collections} tags={tags}
-          activeCollection={activeCollection} setActiveCollection={setActiveCollection}
-          activeTag={activeTag} setActiveTag={setActiveTag}
-          showFavoritesOnly={showFavoritesOnly} setShowFavoritesOnly={setShowFavoritesOnly}
-          openAdd={openAdd} setShowColModal={setShowColModal}
-          bookmarks={bookmarks} t={t}
-        />
-      </aside>
-      )}
+  // ── 左栏归位标准侧栏槽 + openface 标准搜索行（自造搜索框/自造 aside 壳拆除，功能原样）──
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        placeholder="搜索书签..."
+        onQueryChange={setSearchQuery}
+        addItems={[{ key: 'add-bookmark', label: '添加书签', icon: <Bookmark className="w-4 h-4" />, onClick: openAdd }]}
+        renderContent={() => (
+          <BookmarkSidebar
+            allCollections={allCollections} collections={collections} tags={tags}
+            activeCollection={activeCollection} setActiveCollection={setActiveCollection}
+            activeTag={activeTag} setActiveTag={setActiveTag}
+            showFavoritesOnly={showFavoritesOnly} setShowFavoritesOnly={setShowFavoritesOnly}
+            openAdd={openAdd} setShowColModal={setShowColModal}
+            bookmarks={bookmarks} t={t}
+          />
+        )}
+      />
+    );
+    return () => setPageSidebar(null);
+  }, [allCollections, collections, tags, activeCollection, activeTag, showFavoritesOnly, openAdd, bookmarks, t, setSearchQuery]);
 
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
-        <header className="flex items-center gap-2 lg:gap-3 px-2 lg:px-4 md:px-3 lg:px-6 py-3 border-b border-border bg-background/30">
-          {isMobile && (
-            <button onClick={() => setShowSidebar(true)} className="p-1.5 rounded-md hover:bg-muted shrink-0">
-              <PanelLeft className="w-4 h-4 text-muted-foreground" />
-            </button>
-          )}
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="搜索书签..."
-              className="w-full pl-9 pr-4 py-2 rounded-md bg-muted/50 border border-border text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-violet-500 transition"
-            />
-          </div>
-          <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-0.5">
+  return (
+    <PageLayout
+      title="书签"
+      icon={<Bookmark className="h-4 w-4 text-violet-400" />}
+      headerActions={
+        <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 bg-muted/50 rounded-md p-0.5">
             <button onClick={() => setTab("bookmarks")} className={`px-3 py-1.5 rounded-md text-xs font-medium transition ${tab === "bookmarks" ? "bg-violet-600/20 text-violet-300" : "text-muted-foreground hover:text-foreground"}`}>
               <Bookmark className="w-3.5 h-3.5 inline mr-1" />Bookmarks
             </button>
@@ -298,7 +277,7 @@ export function BookmarksClient() {
               <BarChart3 className="w-3.5 h-3.5 inline mr-1" />Stats
             </button>
           </div>
-          <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-0.5">
+          <div className="flex items-center gap-1 bg-muted/50 rounded-md p-0.5">
             <button onClick={() => setViewMode("grid")} className={`p-1.5 rounded-md transition ${viewMode === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
               <Grid3X3 className="w-3.5 h-3.5" />
             </button>
@@ -306,8 +285,9 @@ export function BookmarksClient() {
               <List className="w-3.5 h-3.5" />
             </button>
           </div>
-        </header>
-
+        </div>
+      }
+    >
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-3 lg:p-6">
           {tab === "bookmarks" ? (
@@ -437,7 +417,6 @@ export function BookmarksClient() {
             )
           )}
         </div>
-      </main>
 
       {/* Add/Edit Modal */}
       {showModal && (
@@ -509,7 +488,7 @@ export function BookmarksClient() {
           <Check className="w-4 h-4 text-emerald-400" />{toast}
         </div>
       )}
-    </div>
+    </PageLayout>
   );
 }
 

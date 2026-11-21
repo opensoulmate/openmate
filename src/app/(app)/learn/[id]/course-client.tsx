@@ -1,4 +1,6 @@
 "use client";
+import { useAppStore } from '@/stores/app-store';
+import { PageLayout } from '@/components/page-layout';
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
@@ -47,6 +49,7 @@ interface CourseDetail {
 }
 
 export function CourseClient({ courseId }: { courseId: string }) {
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar);
   const { t } = useTranslation();
   const apiBase = getApiBaseUrl();
   const [course, setCourse] = useState<CourseDetail | null>(null);
@@ -148,31 +151,61 @@ export function CourseClient({ courseId }: { courseId: string }) {
     ? quizAnswers.filter((a, i) => a === currentQuiz[i]?.correctIndex).length
     : null;
 
+  // ── 左栏章节大纲归位标准侧栏槽（pageSidebar）：内容一处实现，移动/桌面同一份（原双份壳删除）──
+  const chapterSidebar = (
+    <div className="p-3 lg:p-4">
+      {/* Progress */}
+      <div className="mb-4">
+        <div className="mb-1 flex items-center justify-between text-xs">
+          <span className="text-muted-foreground">{t("learn.progress")}</span>
+          <span className="font-medium">{progress}%</span>
+        </div>
+        <div className="h-1.5 w-full overflow-hidden rounded-md bg-muted">
+          <div className="h-full rounded-md bg-primary transition-all" style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+      {/* Chapter list */}
+      <nav className="space-y-0.5">
+        {chapters.map((ch, i) => (
+          <button
+            key={ch.id}
+            onClick={() => handleChapterChange(i)}
+            className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs transition-colors ${
+              i === currentIndex
+                ? "bg-accent text-foreground font-medium"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground"
+            }`}
+          >
+            {ch.completed ? (
+              <CheckCircle2 size={14} className="shrink-0 text-green-500" />
+            ) : (
+              <Circle size={14} className="shrink-0" />
+            )}
+            <span className="truncate">{ch.title}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+
+  useEffect(() => {
+    setPageSidebar(chapterSidebar);
+    return () => setPageSidebar(null);
+  }, [chapterSidebar]);
+
   return (
-    <div className="flex h-full flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-4 md:px-3 lg:px-6 py-3 md:py-4">
-        <div className="flex items-center gap-2 md:gap-3">
-          {isMobile && (
-            <button onClick={() => setShowSidebar(true)} className="p-1 rounded-md hover:bg-muted">
-              <PanelLeft size={16} />
-            </button>
-          )}
+    <PageLayout
+      title={course.title}
+      badge={`${completedCount}/${chapters.length}`}
+      headerActions={
+        <div className="flex items-center gap-2">
           <Link
             href="/learn"
             className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+            title={t("learn.backToCourses") || "Back to courses"}
           >
             <ArrowLeft size={16} />
           </Link>
-          <div>
-            <h1 className="text-xs lg:text-sm font-semibold">{course.title}</h1>
-            <p className="text-xs text-muted-foreground">
-              {t("learn.chaptersCompletedCount", { completed: completedCount, total: chapters.length }) || `${completedCount}/${chapters.length} chapters completed`}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
           {currentQuiz.length > 0 && (
             <button
               onClick={() => setShowQuiz(!showQuiz)}
@@ -183,104 +216,14 @@ export function CourseClient({ courseId }: { courseId: string }) {
             </button>
           )}
         </div>
+      }
+    >
+      {/* 进度副题保留为内容行（自造页头壳归位 MainHeader banner） */}
+      <div className="px-4 md:px-3 lg:px-6 pt-3 text-xs text-muted-foreground">
+        {t("learn.chaptersCompletedCount", { completed: completedCount, total: chapters.length }) || `${completedCount}/${chapters.length} chapters completed`}
       </div>
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Chapter sidebar — sidebar-style sliding on mobile, inline on desktop */}
-        {isMobile && showSidebar && (
-          <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setShowSidebar(false)} aria-hidden="true" />
-        )}
-        {isMobile ? (
-          showSidebar && (
-            <div
-              className="absolute inset-y-0 left-0 z-10 h-full w-72 min-w-0 border-r border-border transition-[left] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
-              style={{ left: 0 }}
-            >
-              <div className="p-4 border-b border-border flex items-center justify-between">
-                <h3 className="text-xs lg:text-sm font-medium">{t("learn.chapters") || "Chapters"}</h3>
-                <button onClick={() => setShowSidebar(false)} className="p-1 rounded-md hover:bg-muted">
-                  <ChevronLeft size={16} />
-                </button>
-              </div>
-              <div className="flex-1 overflow-y-auto p-3 lg:p-4">
-                {/* Progress */}
-                <div className="mb-4">
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">{t("learn.progress")}</span>
-                    <span className="font-medium">{progress}%</span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-md bg-muted">
-                    <div
-                      className="h-full rounded-md bg-primary transition-all"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Chapter list */}
-                <nav className="space-y-0.5">
-                  {chapters.map((ch, i) => (
-                    <button
-                      key={ch.id}
-                      onClick={() => { handleChapterChange(i); if (isMobile) setShowSidebar(false); }}
-                      className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs lg:text-sm transition-colors ${
-                        i === currentIndex
-                          ? "bg-accent text-foreground font-medium"
-                          : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                      }`}
-                    >
-                      {ch.completed ? (
-                        <CheckCircle2 size={14} className="shrink-0 text-green-500" />
-                      ) : (
-                        <Circle size={14} className="shrink-0" />
-                      )}
-                      <span className="truncate">{ch.title}</span>
-                    </button>
-                  ))}
-                </nav>
-              </div>
-            </div>
-          )
-        ) : (
-          <aside className="w-64 shrink-0 overflow-y-auto border-r border-border p-3 lg:p-4">
-            {/* Progress */}
-            <div className="mb-4">
-              <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">{t("learn.progress")}</span>
-                <span className="font-medium">{progress}%</span>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-md bg-muted">
-                <div
-                  className="h-full rounded-md bg-primary transition-all"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Chapter list */}
-            <nav className="space-y-0.5">
-              {chapters.map((ch, i) => (
-                <button
-                  key={ch.id}
-                  onClick={() => handleChapterChange(i)}
-                  className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs lg:text-sm transition-colors ${
-                    i === currentIndex
-                      ? "bg-accent text-foreground font-medium"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                  }`}
-                >
-                  {ch.completed ? (
-                    <CheckCircle2 size={14} className="shrink-0 text-green-500" />
-                  ) : (
-                    <Circle size={14} className="shrink-0" />
-                  )}
-                  <span className="truncate">{ch.title}</span>
-                </button>
-              ))}
-            </nav>
-          </aside>
-        )}
-
         {/* Main content */}
         <div className="flex-1 overflow-y-auto">
           {!chapter ? (
@@ -434,6 +377,6 @@ export function CourseClient({ courseId }: { courseId: string }) {
           )}
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }
