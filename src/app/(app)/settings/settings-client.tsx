@@ -918,7 +918,7 @@ export function SettingsClient() {
     <div className="flex h-full flex-col lg:flex-row">
       {/* Mobile: top bar with hamburger + current section */}
       {isMobile && (
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-card/50 shrink-0">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-card shrink-0">
           <button onClick={() => setShowSidebar(true)} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground">
             <Menu size={18} />
           </button>
@@ -1666,7 +1666,7 @@ export function SettingsClient() {
           )}
 
           {/* Save button */}
-          <div className="sticky bottom-0 pt-4 pb-6 bg-background/80 backdrop-blur-sm">
+          <div className="sticky bottom-0 pt-4 pb-6 bg-background">
             <button onClick={handleSave} className={cn("w-full px-4 py-2.5 rounded-xl text-xs lg:text-sm font-medium flex items-center justify-center gap-2 transition-all",
               saved ? "bg-green-500 text-white" : "bg-primary text-primary-foreground hover:bg-primary/90")}>
               {saved ? <><Check size={16} />{t("settings.saved")}</> : <><Save size={16} />{t("settings.saveSettings")}</>}
