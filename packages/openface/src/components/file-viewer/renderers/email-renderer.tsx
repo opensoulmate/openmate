@@ -235,7 +235,7 @@ function EmailBody({ html, text, isDark }: EmailBodyProps) {
     <div className="flex items-center gap-1 border-b border-border/30 px-2 py-1">
       <button
         onClick={() => setRenderMode('html')}
-        className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
+        className={`px-2 py-0.5 rounded-sm text-[10px] font-medium transition-colors ${
           renderMode === 'html'
             ? 'bg-blue-500/20 text-blue-400'
             : 'text-muted-foreground/60 hover:text-muted-foreground'
@@ -245,7 +245,7 @@ function EmailBody({ html, text, isDark }: EmailBodyProps) {
       </button>
       <button
         onClick={() => setRenderMode('text')}
-        className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
+        className={`px-2 py-0.5 rounded-sm text-[10px] font-medium transition-colors ${
           renderMode === 'text'
             ? 'bg-blue-500/20 text-blue-400'
             : 'text-muted-foreground/60 hover:text-muted-foreground'
@@ -380,7 +380,7 @@ function AttachmentList({ attachments, isDark }: AttachmentListProps) {
               {/* 下载按钮 */}
               <button
                 onClick={() => handleDownload(att)}
-                className="shrink-0 p-1 rounded hover:bg-muted/30 opacity-0 group-hover:opacity-100 transition-opacity"
+                className="shrink-0 p-1 rounded-md hover:bg-muted/30 opacity-0 group-hover:opacity-100 transition-opacity"
                 title="下载附件"
               >
                 <Download className="w-3.5 h-3.5 text-muted-foreground" />
@@ -576,7 +576,7 @@ export function EmailRenderer({
       <div className="flex flex-col h-full min-h-0">
         {/* 工具栏 */}
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-500/20 text-blue-400">
+          <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-blue-500/20 text-blue-400">
             EML
           </span>
           <div className="flex-1" />
@@ -599,7 +599,7 @@ export function EmailRenderer({
       <div className="flex flex-col h-full min-h-0">
         {/* 工具栏 */}
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-500/20 text-red-400">
+          <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-red-500/20 text-red-400">
             EML
           </span>
           <div className="flex-1" />
@@ -629,7 +629,7 @@ export function EmailRenderer({
     <div className="flex flex-col h-full min-h-0">
       {/* 工具栏 */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-500/20 text-blue-400">
+        <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-blue-500/20 text-blue-400">
           EML
         </span>
         <div className="flex-1" />

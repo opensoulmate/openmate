@@ -281,10 +281,10 @@ export function McpClient() {
         placeholder={t("mcp.searchPlaceholder") || "搜索服务器..."}
         header={
           <div className="flex items-center gap-2 px-2 pb-2 shrink-0">
-            <span className="flex items-center gap-1 rounded-md bg-green-500/10 px-2 py-0.5 text-[10px] text-green-400">
+            <span className="flex items-center gap-1 rounded-sm bg-green-500/10 px-2 py-0.5 text-[10px] text-green-400">
               <span className="h-1.5 w-1.5 rounded-md bg-green-400" />{stats.connected}
             </span>
-            <span className="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+            <span className="flex items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
               <Wrench size={9} />{stats.total_tools} {t("mcp.tools") || "Tools"}
             </span>
           </div>
@@ -294,7 +294,7 @@ export function McpClient() {
             key={server.id}
             onClick={() => setSelectedServer(server)}
             className={cn(
-              "w-full text-left px-2 py-2 rounded-lg transition-colors",
+              "w-full text-left px-2 py-2 rounded-md transition-colors",
               selectedServer?.id === server.id
                 ? "bg-primary/15 border border-primary/30"
                 : "hover:bg-muted/50 border border-transparent"
@@ -302,7 +302,7 @@ export function McpClient() {
           >
             <div className="flex items-center gap-2 min-w-0">
               <div className={cn(
-                "flex h-6 w-6 items-center justify-center rounded shrink-0",
+                "flex h-6 w-6 items-center justify-center rounded-sm shrink-0",
                 server.connected ? "bg-green-500/10 text-green-400" : "bg-muted text-muted-foreground"
               )}>
                 <Server size={12} />
@@ -316,7 +316,7 @@ export function McpClient() {
                     <span className="h-1.5 w-1.5 rounded-md bg-muted-foreground/30 shrink-0" />
                   )}
                   {!server.enabled && (
-                    <span className="text-[9px] px-1 py-0.5 rounded bg-yellow-500/10 text-yellow-400 shrink-0">Off</span>
+                    <span className="text-[9px] px-1 py-0.5 rounded-sm bg-yellow-500/10 text-yellow-400 shrink-0">Off</span>
                   )}
                 </div>
                 <p className="text-[10px] text-muted-foreground truncate">
@@ -367,7 +367,7 @@ export function McpClient() {
               onClick={() => handleConnect(selectedServer)}
               disabled={!!detailBusy}
               className={cn(
-                "flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors",
+                "flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] font-medium transition-colors",
                 selectedServer.connected
                   ? "border border-red-500/30 text-red-400 hover:bg-red-500/10"
                   : "bg-primary text-primary-foreground hover:bg-primary/90",
@@ -431,7 +431,7 @@ export function McpClient() {
                       <button
                         onClick={(e) => { e.stopPropagation(); handleTestTool(selectedServer, tool); }}
                         disabled={!selectedServer.connected}
-                        className="rounded-md bg-primary/10 px-2 py-1 text-[10px] text-primary hover:bg-primary/20 disabled:opacity-30 shrink-0"
+                        className="rounded-sm bg-primary/10 px-2 py-1 text-[10px] text-primary hover:bg-primary/20 disabled:opacity-30 shrink-0"
                       >
                         {t("mcp.test") || "测试"}
                       </button>
@@ -457,15 +457,15 @@ export function McpClient() {
             MCP 服务器 · {t("mcp.serviceManagement") || "Model Context Protocol service management"}
           </span>
           <div className="hidden md:flex items-center gap-2">
-            <span className="flex items-center gap-1 rounded-md bg-green-500/10 px-2.5 py-1 text-xs text-green-400">
+            <span className="flex items-center gap-1 rounded-sm bg-green-500/10 px-2.5 py-1 text-xs text-green-400">
               <span className="h-1.5 w-1.5 rounded-md bg-green-400" />{stats.connected} {t("mcp.connectedBadge") || "Connected"}
             </span>
-            <span className="flex items-center gap-1 rounded-md bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1 rounded-sm bg-muted px-2.5 py-1 text-xs text-muted-foreground">
               <Wrench size={10} />{stats.total_tools} {t("mcp.tools") || "Tools"}
             </span>
           </div>
           <button onClick={() => { fetchServers(); fetchStats(); }}
-            className="rounded-lg border border-border px-3 py-2 text-xs lg:text-sm hover:bg-accent transition-colors">
+            className="rounded-md border border-border px-3 py-2 text-xs lg:text-sm hover:bg-accent transition-colors">
             <RefreshCw size={14} />
           </button>
                   </div>
@@ -486,12 +486,12 @@ export function McpClient() {
         <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-2 lg:py-4 space-y-4">
           {/* Search */}
           <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("mcp.searchPlaceholder") || "Search servers or tools..."}
-              className="w-full rounded-lg border border-border bg-muted/50 pl-9 pr-4 py-2.5 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30 transition-shadow"
+              className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
             />
           </div>
 
@@ -503,21 +503,21 @@ export function McpClient() {
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-3">
                 <input value={newName} onChange={(e) => setNewName(e.target.value)}
-                  placeholder={t("mcp.serverNamePlaceholder") || "Server Name *"} className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                  placeholder={t("mcp.serverNamePlaceholder") || "Server Name *"} className="w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
                 <input value={newUrl} onChange={(e) => setNewUrl(e.target.value)}
-                  placeholder="URL（如 stdio://server-name）*" className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                  placeholder="URL（如 stdio://server-name）*" className="w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
                 <input value={newDesc} onChange={(e) => setNewDesc(e.target.value)}
-                  placeholder={t("mcp.descriptionPlaceholder") || "Description"} className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                  placeholder={t("mcp.descriptionPlaceholder") || "Description"} className="w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
                 <select value={newTransport} onChange={(e) => setNewTransport(e.target.value)}
-                  className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30">
+                  className="w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors">
                   <option value="stdio">stdio</option>
                   <option value="sse">SSE</option>
                   <option value="http">HTTP</option>
                 </select>
               </div>
               <div className="flex gap-2 justify-end">
-                <button onClick={() => setShowAdd(false)} className="rounded-lg border border-border px-4 py-2 text-xs lg:text-sm hover:bg-accent">{t("common.cancel") || "Cancel"}</button>
-                <button onClick={handleAdd} className="rounded-lg bg-primary px-4 py-2 text-xs lg:text-sm text-primary-foreground hover:bg-primary/90">{t("common.add") || "Add"}</button>
+                <button onClick={() => setShowAdd(false)} className="rounded-md border border-border px-4 py-2 text-xs lg:text-sm hover:bg-accent">{t("common.cancel") || "Cancel"}</button>
+                <button onClick={handleAdd} className="rounded-md bg-primary px-4 py-2 text-xs lg:text-sm text-primary-foreground hover:bg-primary/90">{t("common.add") || "Add"}</button>
               </div>
             </div>
           )}
@@ -553,7 +553,7 @@ export function McpClient() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="text-xs lg:text-sm font-medium">{server.name}</span>
-                          <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{server.transport}</span>
+                          <span className="rounded-sm bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{server.transport}</span>
                           {server.connected ? (
                             <span className="flex items-center gap-1 text-[10px] text-green-400">
                               <span className="h-1.5 w-1.5 rounded-md bg-green-400" /> {t("mcp.connectedBadge") || "Connected"}
@@ -562,7 +562,7 @@ export function McpClient() {
                             <span className="text-[10px] text-muted-foreground">{t("mcp.notConnected") || "Not connected"}</span>
                           )}
                           {!server.enabled && (
-                            <span className="rounded-md bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-400">{t("mcp.disabledBadge") || "Disabled"}</span>
+                            <span className="rounded-sm bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-400">{t("mcp.disabledBadge") || "Disabled"}</span>
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground truncate mt-0.5">{server.description || server.url}</p>
@@ -570,13 +570,13 @@ export function McpClient() {
                       <div className="flex items-center gap-1">
                         <span className="text-xs text-muted-foreground mr-2">{server.tools.length} {t("mcp.tools") || "Tools"}</span>
                         <button onClick={() => handleToggleEnabled(server)}
-                          className={`rounded-lg p-2 transition-colors ${server.enabled ? "text-yellow-400 hover:bg-yellow-500/10" : "text-green-400 hover:bg-green-500/10"}`}
+                          className={`rounded-md p-2 transition-colors ${server.enabled ? "text-yellow-400 hover:bg-yellow-500/10" : "text-green-400 hover:bg-green-500/10"}`}
                           title={server.enabled ? (t("mcp.disable") || "Disable") : (t("mcp.enable") || "Enable")}>
                           {server.enabled ? <Power size={14} /> : <PowerOff size={14} />}
                         </button>
                         <button onClick={() => handleConnect(server)}
                           disabled={!!busy}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                          className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                             server.connected
                               ? "border border-red-500/30 text-red-400 hover:bg-red-500/10"
                               : "bg-primary text-primary-foreground hover:bg-primary/90"
@@ -584,7 +584,7 @@ export function McpClient() {
                           {busy ? <Loader2 size={12} className="animate-spin" /> : server.connected ? (t("mcp.disconnect") || "Disconnect") : (t("mcp.connect") || "Connect")}
                         </button>
                         <button onClick={() => handleDelete(server)}
-                          className="rounded-lg p-2 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-colors">
+                          className="rounded-md p-2 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-colors">
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -626,7 +626,7 @@ export function McpClient() {
                                       <button
                                         onClick={(e) => { e.stopPropagation(); handleTestTool(server, tool); }}
                                         disabled={!server.connected}
-                                        className="rounded-md bg-primary/10 px-2 py-1 text-[10px] text-primary hover:bg-primary/20 disabled:opacity-30 shrink-0"
+                                        className="rounded-sm bg-primary/10 px-2 py-1 text-[10px] text-primary hover:bg-primary/20 disabled:opacity-30 shrink-0"
                                       >
                                         {t("mcp.test") || "测试"}
                                       </button>
@@ -663,7 +663,7 @@ export function McpClient() {
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">{selectedTool.tool.description}</p>
               </div>
-              <button onClick={() => setSelectedTool(null)} className="rounded-lg p-1.5 hover:bg-muted">
+              <button onClick={() => setSelectedTool(null)} className="rounded-md p-1.5 hover:bg-muted">
                 <X size={16} />
               </button>
             </div>
@@ -679,7 +679,7 @@ export function McpClient() {
                   value={selectedTool.args}
                   onChange={(e) => setSelectedTool(prev => prev ? { ...prev, args: e.target.value } : null)}
                   placeholder={'{"key": "value"}'}
-                  className="w-full h-32 rounded-lg border border-border bg-muted/30 px-3 py-2 font-mono text-xs outline-none focus:ring-2 focus:ring-primary/30"
+                  className="w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
                 />
               </div>
 
@@ -687,7 +687,7 @@ export function McpClient() {
               <button
                 onClick={handleExecuteTool}
                 disabled={selectedTool.loading}
-                className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               >
                 {selectedTool.loading ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                 {t("mcp.execute") || "执行"}

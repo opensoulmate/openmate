@@ -150,7 +150,7 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
       <div className="flex flex-col items-center justify-center h-full gap-2 lg:gap-4">
         <AlertCircle className="w-12 h-12 text-destructive" />
         <p className="text-muted-foreground">{error}</p>
-        <button onClick={() => router.push('/cron')} className="px-4 py-2 rounded-lg border text-xs lg:text-sm hover:bg-muted">
+        <button onClick={() => router.push('/cron')} className="px-4 py-2 rounded-md border text-xs lg:text-sm hover:bg-muted">
           {t('cronDetail.backToList')}
         </button>
       </div>
@@ -168,7 +168,7 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
       <div className="flex items-center gap-3 mb-3 lg:mb-6">
         <button
           onClick={() => router.push('/cron')}
-          className="p-2 rounded-lg hover:bg-muted transition-colors"
+          className="p-2 rounded-md hover:bg-muted transition-colors"
           title={t('cronDetail.backToList')}
         >
           <ArrowLeft className="w-4 h-4" />
@@ -177,7 +177,7 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
           <div className="flex items-center gap-2">
             <span className="text-xl">{icon}</span>
             <h1 className="text-xl lg:text-2xl font-bold">{job.name || job.id}</h1>
-            <span className={`px-2 py-0.5 rounded-md text-xs font-medium ${
+            <span className={`px-2 py-0.5 rounded-sm text-xs font-medium ${
               job.status === 'active'
                 ? 'bg-green-500/10 text-green-500'
                 : 'bg-amber-500/10 text-amber-500'
@@ -187,7 +187,7 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
           </div>
           <div className="flex items-center gap-2 mt-1">
             <span className="text-xs text-muted-foreground font-mono">{taskId}</span>
-            <button onClick={copyId} className="p-0.5 rounded hover:bg-muted" title={t('cronDetail.copyId')}>
+            <button onClick={copyId} className="p-0.5 rounded-md hover:bg-muted" title={t('cronDetail.copyId')}>
               {copied ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3 text-muted-foreground" />}
             </button>
           </div>
@@ -199,7 +199,7 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
             <button
               onClick={() => handleAction('pause')}
               disabled={!!actionLoading}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs lg:text-sm hover:bg-muted transition-colors text-amber-500"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-md border text-xs lg:text-sm hover:bg-muted transition-colors text-amber-500"
             >
               {actionLoading === 'pause' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Pause className="w-4 h-4" />}
               {t('cronDetail.pause')}
@@ -208,7 +208,7 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
             <button
               onClick={() => handleAction('resume')}
               disabled={!!actionLoading}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs lg:text-sm hover:bg-muted transition-colors text-green-500"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-md border text-xs lg:text-sm hover:bg-muted transition-colors text-green-500"
             >
               {actionLoading === 'resume' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
               {t('cronDetail.resume')}
@@ -217,7 +217,7 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
           <button
             onClick={() => handleAction('run')}
             disabled={!!actionLoading}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm hover:bg-primary/90 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm hover:bg-primary/90 transition-colors"
           >
             {actionLoading === 'run' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
             {t('cronDetail.runNow')}
@@ -225,7 +225,7 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
           <button
             onClick={() => handleAction('delete')}
             disabled={!!actionLoading}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs lg:text-sm hover:bg-destructive/10 text-destructive transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-md border text-xs lg:text-sm hover:bg-destructive/10 text-destructive transition-colors"
           >
             {actionLoading === 'delete' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
             {t('cronDetail.delete')}
@@ -318,7 +318,7 @@ export function CronDetailClient({ taskId }: { taskId: string }) {
             <Clock className="w-4 h-4 text-muted-foreground" />
             {t('cronDetail.execHistory')}
           </h2>
-          <button onClick={loadHistory} className="p-1.5 rounded-lg hover:bg-muted transition-colors" title={t('cronDetail.refresh')}>
+          <button onClick={loadHistory} className="p-1.5 rounded-md hover:bg-muted transition-colors" title={t('cronDetail.refresh')}>
             <RefreshCw className="w-3.5 h-3.5 text-muted-foreground" />
           </button>
         </div>

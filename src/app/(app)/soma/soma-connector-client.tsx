@@ -259,16 +259,16 @@ export function SomaConnectorClient() {
         headerActions={
           <div className="flex items-center gap-2">
             <button onClick={() => setShowCapabilities(!showCapabilities)}
-              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs lg:text-sm transition-colors",
+              className={cn("flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs lg:text-sm transition-colors",
                 showCapabilities ? "bg-cyan-500 text-white" : "border border-border hover:bg-muted")}>
               <Info size={14} /> {t("soma.platformCapabilities")}
             </button>
             <button onClick={() => setShowRegister(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-cyan-600">
+              className="flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-cyan-600">
               <Plus size={14} /> {t("soma.registerComponent")}
             </button>
             <button onClick={() => { fetchHealth(); fetchComponents(); }}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
+              className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
               <RefreshCw size={14} />
             </button>
           </div>
@@ -283,7 +283,7 @@ export function SomaConnectorClient() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={cn(
-              "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs lg:text-sm transition-colors",
+              "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs lg:text-sm transition-colors",
               activeTab === tab.id
                 ? "bg-cyan-500/10 text-cyan-600 font-medium"
                 : "text-muted-foreground hover:bg-muted"
@@ -425,11 +425,11 @@ export function SomaConnectorClient() {
                       </div>
                       <div className="flex gap-2">
                         <button onClick={() => handleHeartbeat(selected.component_id)}
-                          className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                          className="flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
                           <Zap size={12} /> {t("soma.sendHeartbeat")}
                         </button>
                         <button onClick={() => handleUnregister(selected.component_id)}
-                          className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
+                          className="flex items-center gap-1 rounded-md border border-red-500/30 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
                           <Trash2 size={12} /> {t("soma.unregister")}
                         </button>
                       </div>
@@ -449,7 +449,7 @@ export function SomaConnectorClient() {
                         <h4 className="text-xs text-muted-foreground mb-2">{t("soma.capabilityTags")}</h4>
                         <div className="flex flex-wrap gap-2">
                           {selected.capabilities.map((cap) => (
-                            <span key={cap} className="rounded-md bg-cyan-500/10 px-3 py-1 text-xs text-cyan-600">
+                            <span key={cap} className="rounded-sm bg-cyan-500/10 px-3 py-1 text-xs text-cyan-600">
                               {cap}
                             </span>
                           ))}
@@ -477,11 +477,11 @@ export function SomaConnectorClient() {
                     </div>
                     <div className="flex gap-2">
                       <button onClick={() => handleHeartbeat(selected.component_id)}
-                        className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                        className="flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
                         <Zap size={12} /> {t("soma.sendHeartbeat")}
                       </button>
                       <button onClick={() => handleUnregister(selected.component_id)}
-                        className="flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
+                        className="flex items-center gap-1 rounded-md border border-red-500/30 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
                         <Trash2 size={12} /> {t("soma.unregister")}
                       </button>
                     </div>
@@ -502,7 +502,7 @@ export function SomaConnectorClient() {
                       <h4 className="text-xs text-muted-foreground mb-2">{t("soma.capabilityTags")}</h4>
                       <div className="flex flex-wrap gap-2">
                         {selected.capabilities.map((cap) => (
-                          <span key={cap} className="rounded-md bg-cyan-500/10 px-3 py-1 text-xs text-cyan-600">
+                          <span key={cap} className="rounded-sm bg-cyan-500/10 px-3 py-1 text-xs text-cyan-600">
                             {cap}
                           </span>
                         ))}
@@ -535,7 +535,7 @@ export function SomaConnectorClient() {
                 {t("soma.collectorsTitle")}
               </h2>
               <button onClick={fetchCollectors}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
                 <RefreshCw size={12} /> {t("soma.refresh")}
               </button>
             </div>
@@ -568,7 +568,7 @@ export function SomaConnectorClient() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className={cn("text-xs font-medium px-2 py-0.5 rounded-md",
+                        <span className={cn("text-xs font-medium px-2 py-0.5 rounded-sm",
                           col.status === "running" ? "bg-emerald-500/10 text-emerald-500" :
                           col.status === "error" ? "bg-red-500/10 text-red-500" :
                           "bg-muted-foreground/10 text-muted-foreground")}>
@@ -579,20 +579,20 @@ export function SomaConnectorClient() {
                         <div className="flex gap-1">
                           {col.status !== "running" && (
                             <button onClick={() => handleCollectorAction(col.id, "start")}
-                              className="rounded-lg border border-emerald-500/30 px-2 py-1 text-xs text-emerald-500 hover:bg-emerald-500/10"
+                              className="rounded-sm border border-emerald-500/30 px-2 py-1 text-xs text-emerald-500 hover:bg-emerald-500/10"
                               title={t("soma.startCollector")}>
                               <Play size={12} />
                             </button>
                           )}
                           {col.status === "running" && (
                             <button onClick={() => handleCollectorAction(col.id, "stop")}
-                              className="rounded-lg border border-red-500/30 px-2 py-1 text-xs text-red-500 hover:bg-red-500/10"
+                              className="rounded-sm border border-red-500/30 px-2 py-1 text-xs text-red-500 hover:bg-red-500/10"
                               title={t("soma.stopCollector")}>
                               <Square size={12} />
                             </button>
                           )}
                           <button onClick={() => handleCollectorAction(col.id, "restart")}
-                            className="rounded-lg border border-border px-2 py-1 text-xs hover:bg-muted"
+                            className="rounded-sm border border-border px-2 py-1 text-xs hover:bg-muted"
                             title={t("soma.restartCollector")}>
                             <RotateCcw size={12} />
                           </button>
@@ -620,7 +620,7 @@ export function SomaConnectorClient() {
                       )}
                     </div>
                     {col.error && (
-                      <div className="mt-3 rounded-lg border border-red-500/30 bg-red-500/5 p-2">
+                      <div className="mt-3 rounded-md border border-red-500/30 bg-red-500/5 p-2">
                         <p className="text-xs text-red-400">{col.error}</p>
                       </div>
                     )}
@@ -640,7 +640,7 @@ export function SomaConnectorClient() {
                 {t("soma.syncTitle")}
               </h2>
               <button onClick={fetchSyncHistory}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
                 <RefreshCw size={12} /> {t("soma.refresh")}
               </button>
             </div>
@@ -693,7 +693,7 @@ export function SomaConnectorClient() {
                           <span className="font-mono text-xs">{record.component_id}</span>
                         </td>
                         <td className="px-2 lg:px-4 py-2">
-                          <span className="rounded-md bg-cyan-500/10 px-2 py-0.5 text-xs text-cyan-600">{record.data_type}</span>
+                          <span className="rounded-sm bg-cyan-500/10 px-2 py-0.5 text-xs text-cyan-600">{record.data_type}</span>
                         </td>
                         <td className="px-2 lg:px-4 py-2">
                           <span className={cn("flex items-center gap-1 text-xs",
@@ -740,11 +740,11 @@ export function SomaConnectorClient() {
             <div className="w-full max-w-md rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-4">
               <h3 className="font-semibold">{t("soma.registerExternal")}</h3>
               <input value={regId} onChange={(e) => setRegId(e.target.value)}
-                placeholder={t("soma.componentIdPlaceholder")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                placeholder={t("soma.componentIdPlaceholder")} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               <input value={regName} onChange={(e) => setRegName(e.target.value)}
-                placeholder={t("soma.componentNamePlaceholder")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                placeholder={t("soma.componentNamePlaceholder")} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               <select value={regType} onChange={(e) => setRegType(e.target.value)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm">
                 <option value="collector">{t("soma.collector")}</option>
                 <option value="processor">{t("soma.processor")}</option>
                 <option value="connector">{t("soma.connector")}</option>
@@ -752,14 +752,14 @@ export function SomaConnectorClient() {
                 <option value="custom">{t("soma.custom")}</option>
               </select>
               <input value={regVersion} onChange={(e) => setRegVersion(e.target.value)}
-                placeholder={t("soma.versionPlaceholder")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                placeholder={t("soma.versionPlaceholder")} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               <input value={regCaps} onChange={(e) => setRegCaps(e.target.value)}
-                placeholder={t("soma.capsPlaceholder")} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                placeholder={t("soma.capsPlaceholder")} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               <div className="flex justify-end gap-2">
                 <button onClick={() => setShowRegister(false)}
-                  className="rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">{t("soma.cancel")}</button>
+                  className="rounded-md border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">{t("soma.cancel")}</button>
                 <button onClick={handleRegister} disabled={loading || !regId.trim() || !regName.trim()}
-                  className="rounded-lg bg-cyan-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-cyan-600 disabled:opacity-50">
+                  className="rounded-md bg-cyan-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-cyan-600 disabled:opacity-50">
                   {loading ? t("soma.registering") : t("soma.register")}
                 </button>
               </div>

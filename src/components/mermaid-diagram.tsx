@@ -119,7 +119,7 @@ export function MermaidDiagram({ code }: MermaidDiagramProps) {
         <div className="flex items-center gap-0.5 bg-black/20 rounded-md p-0.5">
           <button
             onClick={() => setView('diagram')}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${
               view === 'diagram' ? 'bg-white/10 text-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -128,7 +128,7 @@ export function MermaidDiagram({ code }: MermaidDiagramProps) {
           </button>
           <button
             onClick={() => setView('code')}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${
               view === 'code' ? 'bg-white/10 text-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >

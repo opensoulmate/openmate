@@ -71,11 +71,11 @@ function formatBytes(bytes: number): string {
 
 function StatusBadge({ online }: { online: boolean }) {
   return online ? (
-    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
+    <span className="inline-flex items-center gap-1 rounded-sm bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
       <CheckCircle size={10} /> Online
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
+    <span className="inline-flex items-center gap-1 rounded-sm bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
       <XCircle size={10} /> Offline
     </span>
   );
@@ -233,7 +233,7 @@ export function VoiceClient() {
             <button
               onClick={() => { fetchStats(); fetchProfiles(); }}
               disabled={loading}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors disabled:opacity-50 shrink-0 touch-manipulation"
+              className="flex items-center gap-1.5 rounded-md border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors disabled:opacity-50 shrink-0 touch-manipulation"
             >
               <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
               <span className="hidden sm:inline">{t("common.refresh") || "Refresh"}</span>
@@ -261,7 +261,7 @@ export function VoiceClient() {
             onChange={(e) => setSynthText(e.target.value)}
             rows={3}
             placeholder={t("voice.synth.placeholder", "输入要合成的文字…")}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs text-muted-foreground mr-1">
@@ -270,7 +270,7 @@ export function VoiceClient() {
             <button
               onClick={() => setSynthProfileId("")}
               className={cn(
-                "rounded px-2 py-1 text-xs no-underline transition-colors",
+                "rounded-sm px-2 py-1 text-xs no-underline transition-colors",
                 synthProfileId === ""
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-muted"
@@ -283,7 +283,7 @@ export function VoiceClient() {
                 key={p.profile_id}
                 onClick={() => setSynthProfileId(p.profile_id)}
                 className={cn(
-                  "rounded px-2 py-1 text-xs no-underline transition-colors",
+                  "rounded-sm px-2 py-1 text-xs no-underline transition-colors",
                   synthProfileId === p.profile_id
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-muted"
@@ -314,7 +314,7 @@ export function VoiceClient() {
             <button
               onClick={() => runSynthesize(synthText)}
               disabled={synthesizing || !synthText.trim()}
-              className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs lg:text-sm text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 no-underline"
+              className="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs lg:text-sm text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 no-underline"
             >
               {synthesizing ? (
                 <Loader2 size={14} className="animate-spin" />
@@ -338,7 +338,7 @@ export function VoiceClient() {
             <h3 className="text-xs lg:text-sm font-semibold">
               {t("voice.outputs.title", "合成结果")}
             </h3>
-            <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
+            <span className="rounded-sm bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
               {outputs.length}
             </span>
           </div>
@@ -355,7 +355,7 @@ export function VoiceClient() {
                     <button
                       onClick={() => deleteOutput(o.output_id)}
                       title={t("voice.outputs.delete", "删除")}
-                      className="rounded p-1 text-muted-foreground hover:bg-red-500/10 hover:text-red-500 transition-colors shrink-0"
+                      className="rounded-md p-1 text-muted-foreground hover:bg-red-500/10 hover:text-red-500 transition-colors shrink-0"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -376,7 +376,7 @@ export function VoiceClient() {
                     <a
                       href={`${apiBase}${o.audio_url}`}
                       download={`${o.output_id}.mp3`}
-                      className="flex items-center gap-1 rounded px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted no-underline"
+                      className="flex items-center gap-1 rounded-sm px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted no-underline"
                     >
                       <Download size={12} />
                       {t("voice.outputs.download", "下载")}
@@ -395,7 +395,7 @@ export function VoiceClient() {
             <h3 className="text-xs lg:text-sm font-semibold">
               {t("voice.kb.title", "知识库有声朗读")}
             </h3>
-            <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
+            <span className="rounded-sm bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
               {knowledge.length}
             </span>
           </div>
@@ -413,7 +413,7 @@ export function VoiceClient() {
                   <button
                     onClick={() => readKnowledge(k)}
                     disabled={readingId === k.id || synthesizing}
-                    className="flex items-center gap-1 rounded bg-primary/10 px-2 py-1 text-[10px] text-primary no-underline hover:bg-primary/20 transition-colors disabled:opacity-50"
+                    className="flex items-center gap-1 rounded-sm bg-primary/10 px-2 py-1 text-[10px] text-primary no-underline hover:bg-primary/20 transition-colors disabled:opacity-50"
                   >
                     {readingId === k.id ? (
                       <Loader2 size={12} className="animate-spin" />
@@ -472,21 +472,21 @@ export function VoiceClient() {
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-muted-foreground">{t("voice.totalSynthesized") || "Synthesized"}</span>
-                  <div className="rounded-lg p-1.5 bg-rose-500/10"><Mic size={14} className="text-rose-500" /></div>
+                  <div className="rounded-md p-1.5 bg-rose-500/10"><Mic size={14} className="text-rose-500" /></div>
                 </div>
                 <p className="text-xl lg:text-2xl font-bold">{stats.engine.total_synthesized}</p>
               </div>
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-muted-foreground">{t("voice.totalCharacters") || "Characters"}</span>
-                  <div className="rounded-lg p-1.5 bg-blue-500/10"><Hash size={14} className="text-blue-500" /></div>
+                  <div className="rounded-md p-1.5 bg-blue-500/10"><Hash size={14} className="text-blue-500" /></div>
                 </div>
                 <p className="text-xl lg:text-2xl font-bold">{stats.engine.total_characters.toLocaleString()}</p>
               </div>
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-muted-foreground">{t("voice.cacheHits") || "Cache Hits"}</span>
-                  <div className="rounded-lg p-1.5 bg-emerald-500/10"><Database size={14} className="text-emerald-500" /></div>
+                  <div className="rounded-md p-1.5 bg-emerald-500/10"><Database size={14} className="text-emerald-500" /></div>
                 </div>
                 <p className="text-xl lg:text-2xl font-bold">{stats.engine.cache_hits}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">
@@ -496,7 +496,7 @@ export function VoiceClient() {
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-muted-foreground">{t("voice.errors") || "Errors"}</span>
-                  <div className="rounded-lg p-1.5 bg-red-500/10"><XCircle size={14} className="text-red-500" /></div>
+                  <div className="rounded-md p-1.5 bg-red-500/10"><XCircle size={14} className="text-red-500" /></div>
                 </div>
                 <p className="text-xl lg:text-2xl font-bold">{stats.engine.errors}</p>
               </div>
@@ -507,7 +507,7 @@ export function VoiceClient() {
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-muted-foreground">{t("voice.totalProfiles") || "Total Profiles"}</span>
-                  <div className="rounded-lg p-1.5 bg-violet-500/10"><Settings size={14} className="text-violet-500" /></div>
+                  <div className="rounded-md p-1.5 bg-violet-500/10"><Settings size={14} className="text-violet-500" /></div>
                 </div>
                 <p className="text-xl lg:text-2xl font-bold">{stats.profiles.total_profiles}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">
@@ -517,13 +517,13 @@ export function VoiceClient() {
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 col-span-2">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-muted-foreground">{t("voice.languageBreakdown") || "Language Breakdown"}</span>
-                  <div className="rounded-lg p-1.5 bg-amber-500/10"><Globe size={14} className="text-amber-500" /></div>
+                  <div className="rounded-md p-1.5 bg-amber-500/10"><Globe size={14} className="text-amber-500" /></div>
                 </div>
                 <div className="flex flex-wrap gap-2 mt-2">
                   {Object.entries(languages).map(([lang, count]) => (
                     <span
                       key={lang}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-500"
+                      className="inline-flex items-center gap-1.5 rounded-sm bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-500"
                     >
                       <Languages size={10} />
                       {lang}: {count}
@@ -545,7 +545,7 @@ export function VoiceClient() {
               <h3 className="text-xs lg:text-sm font-semibold flex items-center gap-2">
                 <Mic size={14} className="text-rose-500" />
                 {t("voice.voiceProfiles") || "Voice Profiles"}
-                <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
+                <span className="rounded-sm bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
                   {profiles.length}
                 </span>
               </h3>
@@ -557,14 +557,14 @@ export function VoiceClient() {
                     <div className="flex items-center gap-2">
                       <span className="text-xs lg:text-sm font-medium">{p.name}</span>
                       {p.builtin && (
-                        <span className="rounded-md bg-blue-500/10 px-1.5 py-0.5 text-[9px] text-blue-500">
+                        <span className="rounded-sm bg-blue-500/10 px-1.5 py-0.5 text-[9px] text-blue-500">
                           {t("voice.builtin") || "builtin"}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">{p.description || p.voice_id}</p>
                   </div>
-                  <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground">
+                  <span className="rounded-sm bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground">
                     {p.language}
                   </span>
                 </div>

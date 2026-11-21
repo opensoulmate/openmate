@@ -73,7 +73,7 @@ export default function NotFound() {
         <div className="mt-6">
           <button
             onClick={() => window.history.back()}
-            className="flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors mx-auto"
+            className="flex items-center gap-2 rounded-md border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors mx-auto"
           >
             <ArrowLeft size={14} />
             返回上一页

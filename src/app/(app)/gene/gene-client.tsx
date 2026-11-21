@@ -451,7 +451,7 @@ export function GeneClient() {
             </div>
             <button
               onClick={() => fetchSkills()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted/30 text-muted-foreground hover:bg-muted/50 transition-all shrink-0"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-muted/30 text-muted-foreground hover:bg-muted/50 transition-all shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${skillsLoading ? "animate-spin" : ""}`} />
               {t("gene.refresh")}
@@ -465,7 +465,7 @@ export function GeneClient() {
             <div className="flex flex-wrap gap-1.5">
               <button
                 onClick={() => setSkillCategory("")}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-all ${
+                className={`px-2.5 py-1 rounded-sm text-xs font-medium border transition-all ${
                   skillCategory === ""
                     ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
                     : "bg-muted/30 border-border text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -479,7 +479,7 @@ export function GeneClient() {
                 <button
                   key={c.category}
                   onClick={() => setSkillCategory(c.category)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-all ${
+                  className={`px-2.5 py-1 rounded-sm text-xs font-medium border transition-all ${
                     skillCategory === c.category
                       ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
                       : "bg-muted/30 border-border text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -532,7 +532,7 @@ export function GeneClient() {
               <button
                 onClick={handleRevert}
                 disabled={reverting}
-                className="w-full py-2 bg-amber-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2 bg-amber-500 text-white rounded-md font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
               >
                 {reverting ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
                 {t("gene.revertConfirm")}
@@ -566,7 +566,7 @@ export function GeneClient() {
                       <div className="text-xs text-muted-foreground truncate">{skill.description}</div>
                     </div>
                     <div className="flex items-center gap-2 lg:gap-3 shrink-0 text-xs text-muted-foreground">
-                      <span className="px-2 py-0.5 rounded bg-muted/40">{labelOrRaw(t, categoryLabelKey(skill.category), skill.category)}</span>
+                      <span className="px-2 py-0.5 rounded-md bg-muted/40">{labelOrRaw(t, categoryLabelKey(skill.category), skill.category)}</span>
                       {/* 来源chip（后端source口径归一直出）：extract绿/seed蓝/test玫红/unknown灰，未映射值虚线框直出原值 */}
                       <span className={`px-2 py-0.5 rounded ${sourceTone(skill.source || "")}`}>{labelOrRaw(t, sourceLabelKey(skill.source || ""), skill.source || "—")}</span>
                       <span>{t("gene.skillUsage")} {skill.usage_count}</span>
@@ -603,7 +603,7 @@ export function GeneClient() {
                               {revertibleEvents.includes(ev.event) && (
                                 <button
                                   onClick={() => handleRevertPreview(skill.skill_id, ev.audit_id)}
-                                  className="shrink-0 px-2 py-1 rounded bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 transition-colors"
+                                  className="shrink-0 px-2 py-1 rounded-sm bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 transition-colors"
                                 >
                                   {t("gene.revertToBefore")}
                                 </button>
@@ -620,7 +620,7 @@ export function GeneClient() {
                 <button
                   onClick={() => fetchSkills(skillCursor, true)}
                   disabled={skillLoadingMore || !skillCursor}
-                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-muted/30 text-muted-foreground hover:bg-muted/50 transition-all disabled:opacity-50"
+                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium bg-muted/30 text-muted-foreground hover:bg-muted/50 transition-all disabled:opacity-50"
                 >
                   {skillLoadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {t("gene.loadMore")}
@@ -642,7 +642,7 @@ export function GeneClient() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t("gene.search")}
-              className="w-full bg-card border border-border rounded-lg pl-10 pr-4 py-2.5 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500/50 transition-all"
+              className="w-full bg-card border border-border rounded-md pl-10 pr-4 py-2.5 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500/50 transition-all"
             />
             {searchQuery && (
               <button
@@ -658,7 +658,7 @@ export function GeneClient() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setSelectedCategory("")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
                 !selectedCategory
                   ? "bg-foreground text-background"
                   : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
@@ -672,7 +672,7 @@ export function GeneClient() {
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(selectedCategory === cat ? "" : cat)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
                     selectedCategory === cat
                       ? "text-white"
                       : "text-muted-foreground hover:opacity-80"
@@ -713,13 +713,13 @@ export function GeneClient() {
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
                             <span
-                              className="px-2 py-0.5 rounded text-xs font-medium"
+                              className="px-2 py-0.5 rounded-sm text-xs font-medium"
                               style={{ background: `${color}20`, color, border: `1px solid ${color}40` }}
                             >
                               {CATEGORY_LABELS[tmpl.category] || tmpl.category}
                             </span>
                             {tmpl.builtin && (
-                              <span className="text-xs text-muted-foreground bg-muted/30 px-2 py-0.5 rounded">{t("gene.text12")}</span>
+                              <span className="text-xs text-muted-foreground bg-muted/30 px-2 py-0.5 rounded-sm">{t("gene.text12")}</span>
                             )}
                             <span className="text-xs text-muted-foreground ml-auto">v{tmpl.version}</span>
                           </div>
@@ -741,7 +741,7 @@ export function GeneClient() {
                         {tmpl.tags.length > 0 && (
                           <div className="flex flex-wrap gap-1">
                             {tmpl.tags.map(tag => (
-                              <span key={tag} className="px-2 py-0.5 bg-muted/30 rounded text-xs flex items-center gap-1">
+                              <span key={tag} className="px-2 py-0.5 bg-muted/30 rounded-sm text-xs flex items-center gap-1">
                                 <Tag className="w-2.5 h-2.5" /> {tag}
                               </span>
                             ))}
@@ -779,26 +779,26 @@ export function GeneClient() {
                               setInstTemplateId(tmpl.template_id)
                               setActiveTab("instantiate")
                             }}
-                            className="flex items-center gap-1 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-lg text-xs font-medium hover:bg-emerald-500/20 transition-colors"
+                            className="flex items-center gap-1 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-md text-xs font-medium hover:bg-emerald-500/20 transition-colors"
                           >
                             <Play className="w-3 h-3" /> {t("gene.text6")}
                           </button>
                           <button
                             onClick={() => handleExport(tmpl.template_id)}
-                            className="flex items-center gap-1 px-3 py-1.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-lg text-xs font-medium hover:bg-blue-500/20 transition-colors"
+                            className="flex items-center gap-1 px-3 py-1.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-md text-xs font-medium hover:bg-blue-500/20 transition-colors"
                           >
                             <Download className="w-3 h-3" /> {t("gene.text18")}
                           </button>
                           <button
                             onClick={() => handleClone(tmpl.template_id)}
-                            className="flex items-center gap-1 px-3 py-1.5 bg-purple-500/10 text-purple-400 border border-purple-500/20 rounded-lg text-xs font-medium hover:bg-purple-500/20 transition-colors"
+                            className="flex items-center gap-1 px-3 py-1.5 bg-purple-500/10 text-purple-400 border border-purple-500/20 rounded-md text-xs font-medium hover:bg-purple-500/20 transition-colors"
                           >
                             <CopyPlus className="w-3 h-3" /> {t("gene.text19")}
                           </button>
                           {!tmpl.builtin && (
                             <button
                               onClick={() => handleDelete(tmpl.template_id)}
-                              className="flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 border border-red-500/20 rounded-lg text-xs font-medium hover:bg-red-500/20 transition-colors"
+                              className="flex items-center gap-1 px-3 py-1.5 bg-red-500/10 text-red-400 border border-red-500/20 rounded-md text-xs font-medium hover:bg-red-500/20 transition-colors"
                             >
                               <Trash2 className="w-3 h-3" /> {t("gene.delete")}
                             </button>
@@ -826,7 +826,7 @@ export function GeneClient() {
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder={t("gene.text21")}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
+                className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
               />
             </div>
             <div>
@@ -834,7 +834,7 @@ export function GeneClient() {
               <select
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
+                className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
               >
                 <option value="agent">Agent</option>
                 <option value="knowledge_base">{t("gene.text1")}</option>
@@ -849,7 +849,7 @@ export function GeneClient() {
                 onChange={(e) => setNewDescription(e.target.value)}
                 placeholder={t("gene.text23")}
                 rows={3}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm resize-none"
+                className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm resize-none"
               />
             </div>
             <div>
@@ -859,7 +859,7 @@ export function GeneClient() {
                 value={newTags}
                 onChange={(e) => setNewTags(e.target.value)}
                 placeholder="rag, qa, knowledge"
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
+                className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
               />
             </div>
             <div>
@@ -868,13 +868,13 @@ export function GeneClient() {
                 value={newConfig}
                 onChange={(e) => setNewConfig(e.target.value)}
                 rows={6}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm font-mono resize-none"
+                className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm font-mono resize-none"
               />
             </div>
             <button
               onClick={handleCreate}
               disabled={!newName || createLoading}
-              className="w-full py-2.5 bg-emerald-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-emerald-500 text-white rounded-md font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
             >
               {createLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               {createLoading ? t("gene.text25") : t("gene.create")}
@@ -922,7 +922,7 @@ export function GeneClient() {
               <select
                 value={instTemplateId}
                 onChange={(e) => setInstTemplateId(e.target.value)}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
+                className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
               >
                 <option value="">-- {t("gene.select")} --</option>
                 {templates.map(t => (
@@ -955,7 +955,7 @@ export function GeneClient() {
                 value={instVariables}
                 onChange={(e) => setInstVariables(e.target.value)}
                 rows={6}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm font-mono resize-none"
+                className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm font-mono resize-none"
                 placeholder='{"key": "value"}'
               />
             </div>
@@ -963,7 +963,7 @@ export function GeneClient() {
             <button
               onClick={handleInstantiate}
               disabled={!instTemplateId || instLoading}
-              className="w-full py-2.5 bg-emerald-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-emerald-500 text-white rounded-md font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
             >
               {instLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
               {instLoading ? t("gene.text33") : t("gene.start")}
@@ -1017,7 +1017,7 @@ export function GeneClient() {
                 value={importJson}
                 onChange={(e) => setImportJson(e.target.value)}
                 rows={10}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm font-mono resize-none"
+                className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm font-mono resize-none"
                 placeholder={'{\n  "name": "My Template",\n  "category": "agent",\n  "description": "...",\n  "tags": ["custom"],\n  "config": {}\n}'}
               />
             </div>
@@ -1033,7 +1033,7 @@ export function GeneClient() {
             <button
               onClick={handleImport}
               disabled={!importJson.trim() || importLoading}
-              className="w-full py-2.5 bg-blue-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-blue-600 transition-all flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-blue-500 text-white rounded-md font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-blue-600 transition-all flex items-center justify-center gap-2"
             >
               {importLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
               {importLoading ? t("gene.text39") : t("gene.import")}
@@ -1077,7 +1077,7 @@ export function GeneClient() {
               </div>
               <button
                 onClick={handleExportAll}
-                className="w-full py-2.5 bg-emerald-500 text-white rounded-lg font-medium text-xs lg:text-sm hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-emerald-500 text-white rounded-md font-medium text-xs lg:text-sm hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
               >
                 <Download className="w-4 h-4" /> {t("gene.all")}
               </button>

@@ -34,7 +34,7 @@ export interface PluginInfo {
   name: string;
   version: string;
   description: string;
-  status: 'loaded' | 'error' | 'disabled';
+  status: 'loaded' | 'enabled' | 'error' | 'disabled';
   manifest?: PluginManifest;
 }
 
@@ -109,7 +109,7 @@ export function getPluginNavItems(plugins: PluginInfo[]): Array<{
   }> = [];
 
   for (const plugin of plugins) {
-    if (plugin.status !== 'loaded' || !plugin.manifest?.frontend?.nav) {
+    if ((plugin.status !== 'loaded' && plugin.status !== 'enabled') || !plugin.manifest?.frontend?.nav) {
       continue;
     }
 

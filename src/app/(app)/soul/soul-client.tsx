@@ -165,7 +165,7 @@ export default function SoulClient() {
         headerActions={
           <div className="flex items-center gap-2 shrink-0">
             <button onClick={() => { fetchDashboard(); }}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted touch-manipulation">
+              className="flex items-center gap-1.5 rounded-md border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted touch-manipulation">
               <RefreshCw size={14} />
             </button>
           </div>
@@ -179,7 +179,7 @@ export default function SoulClient() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={cn(
-              "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs lg:text-sm transition-colors whitespace-nowrap",
+              "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs lg:text-sm transition-colors whitespace-nowrap",
               activeTab === tab.id
                 ? "bg-violet-500/10 text-violet-600 font-medium"
                 : "text-muted-foreground hover:bg-muted"
@@ -292,7 +292,7 @@ export default function SoulClient() {
                 {t("soul.knowledgeTitle")}
               </h2>
               <button onClick={fetchKnowledge}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
                 <RefreshCw size={12} /> {t("soul.refresh")}
               </button>
             </div>
@@ -348,7 +348,7 @@ export default function SoulClient() {
                         <td className="px-2 lg:px-4 py-2">
                           <div className="flex flex-wrap gap-1">
                             {(item.tags || []).map((tag: string) => (
-                              <span key={tag} className="rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{tag}</span>
+                              <span key={tag} className="rounded-sm bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{tag}</span>
                             ))}
                           </div>
                         </td>
@@ -373,7 +373,7 @@ export default function SoulClient() {
                 {t("soul.graphTitle")}
               </h2>
               <button onClick={fetchGraph}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
                 <RefreshCw size={12} /> {t("soul.refresh")}
               </button>
             </div>
@@ -424,7 +424,7 @@ export default function SoulClient() {
                 {t("soul.agentTitle")}
               </h2>
               <button onClick={fetchAgent}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
                 <RefreshCw size={12} /> {t("soul.refresh")}
               </button>
             </div>
@@ -456,7 +456,7 @@ export default function SoulClient() {
                   <div key={agent.id || agent.agent_id || idx} className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2 lg:gap-3">
-                        <div className="rounded-lg bg-violet-500/10 p-2">
+                        <div className="rounded-md bg-violet-500/10 p-2">
                           <Bot size={14} className="text-violet-500" />
                         </div>
                         <div>
@@ -464,7 +464,7 @@ export default function SoulClient() {
                           <p className="text-xs text-muted-foreground font-mono">{agent.type || agent.agent_type || "-"}</p>
                         </div>
                       </div>
-                      <span className={cn("text-xs font-medium px-2 py-0.5 rounded-md",
+                      <span className={cn("text-xs font-medium px-2 py-0.5 rounded-sm",
                         agent.status === "online" || agent.status === "running" ? "bg-emerald-500/10 text-emerald-500" :
                         agent.status === "error" ? "bg-red-500/10 text-red-500" :
                         "bg-muted-foreground/10 text-muted-foreground")}>
@@ -474,7 +474,7 @@ export default function SoulClient() {
                     {agent.capabilities && (
                       <div className="flex flex-wrap gap-1 mt-2">
                         {(Array.isArray(agent.capabilities) ? agent.capabilities : []).map((cap: string) => (
-                          <span key={cap} className="rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{cap}</span>
+                          <span key={cap} className="rounded-sm bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{cap}</span>
                         ))}
                       </div>
                     )}
@@ -494,7 +494,7 @@ export default function SoulClient() {
                 {t("soul.llmTitle")}
               </h2>
               <button onClick={fetchLlm}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
                 <RefreshCw size={12} /> {t("soul.refresh")}
               </button>
             </div>
@@ -560,7 +560,7 @@ export default function SoulClient() {
                 {t("soul.settingsTitle")}
               </h2>
               <button onClick={fetchSettings}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
                 <RefreshCw size={12} /> {t("soul.refresh")}
               </button>
             </div>

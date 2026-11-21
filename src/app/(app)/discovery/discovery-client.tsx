@@ -223,7 +223,7 @@ export function DiscoveryClient() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
         <div className="flex items-center gap-2 lg:gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-cyan-500/10">
             <Search size={20} className="text-cyan-500" />
           </div>
           <div>
@@ -231,7 +231,7 @@ export function DiscoveryClient() {
             <p className="text-xs lg:text-sm text-muted-foreground truncate">本地软件扫描与适配器管理</p>
           </div>
         </div>
-        <button onClick={runFullScan} disabled={scanning} className={cn("flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors touch-manipulation", scanning && "text-muted-foreground")}>
+        <button onClick={runFullScan} disabled={scanning} className={cn("flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors touch-manipulation", scanning && "text-muted-foreground")}>
           <RefreshCw className={cn("w-4 h-4", scanning && "animate-spin")} />
           {scanning ? "扫描中..." : "完整扫描"}
         </button>
@@ -252,7 +252,7 @@ export function DiscoveryClient() {
       {/* Tabs */}
       <div className="flex gap-1 px-3 lg:px-6 pt-3 border-b border-border">
         {(["scan", "adapters"] as Tab[]).map(t => (
-          <button key={t} onClick={() => setTab(t)} className={cn("px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium rounded-lg transition-colors touch-manipulation", tab === t ? "bg-cyan-500/10 text-cyan-400" : "text-muted-foreground hover:text-foreground hover:bg-muted/30")}>
+          <button key={t} onClick={() => setTab(t)} className={cn("px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium rounded-md transition-colors touch-manipulation", tab === t ? "bg-cyan-500/10 text-cyan-400" : "text-muted-foreground hover:text-foreground hover:bg-muted/30")}>
             {t === "scan" ? <><Monitor className="w-4 h-4 inline mr-1.5" />系统扫描</> : <><Plug className="w-4 h-4 inline mr-1.5" />适配器</>}
           </button>
         ))}
@@ -284,7 +284,10 @@ export function DiscoveryClient() {
             <div className="rounded-xl border border-border bg-card">
               <div className="flex items-center justify-between px-2 lg:px-4 py-2 lg:py-3 border-b border-border">
                 <h3 className="font-semibold flex items-center gap-2"><Cpu className="w-4 h-4 text-cyan-400" /> 运行中的进程 ({filteredProcesses.length})</h3>
-                <input value={processFilter} onChange={e => setProcessFilter(e.target.value)} placeholder="过滤进程..." className="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-border bg-background text-xs lg:text-sm" />
+                <div className="relative w-full sm:w-64">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <input value={processFilter} onChange={e => setProcessFilter(e.target.value)} placeholder="过滤进程..." className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
+              </div>
               </div>
               <div className="max-h-80 overflow-y-auto overflow-x-auto">
                 <table className="w-full text-xs lg:text-sm min-w-[550px]">
@@ -319,11 +322,14 @@ export function DiscoveryClient() {
             <div className="rounded-xl border border-border bg-card">
               <div className="flex items-center justify-between px-2 lg:px-4 py-2 lg:py-3 border-b border-border">
                 <h3 className="font-semibold flex items-center gap-2"><Terminal className="w-4 h-4 text-emerald-400" /> CLI 工具 ({filteredTools.length})</h3>
-                <input value={toolFilter} onChange={e => setToolFilter(e.target.value)} placeholder="过滤工具..." className="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-border bg-background text-xs lg:text-sm" />
+                <div className="relative w-full sm:w-64">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <input value={toolFilter} onChange={e => setToolFilter(e.target.value)} placeholder="过滤工具..." className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
+              </div>
               </div>
               <div className="max-h-60 overflow-y-auto p-3 lg:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {filteredTools.map(tool => (
-                  <div key={tool.name} className="flex items-center gap-2 px-3 py-2 rounded-lg border text-xs lg:text-sm border-emerald-500/30 bg-emerald-500/5">
+                  <div key={tool.name} className="flex items-center gap-2 px-3 py-2 rounded-md border text-xs lg:text-sm border-emerald-500/30 bg-emerald-500/5">
                     <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                     <span className="font-medium truncate">{tool.name}</span>
                     {tool.version && <span className="text-xs text-muted-foreground ml-auto">{tool.version}</span>}
@@ -373,7 +379,7 @@ export function DiscoveryClient() {
             <div className="rounded-xl border border-border bg-card">
               <div className="flex items-center justify-between px-2 lg:px-4 py-2 lg:py-3 border-b border-border">
                 <h3 className="font-semibold flex items-center gap-2"><Plug className="w-4 h-4 text-amber-400" /> Configured Adapters ({adapters.length})</h3>
-                <button onClick={() => setShowAddAdapter(!showAddAdapter)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs lg:text-sm hover:bg-amber-500 transition-colors touch-manipulation">
+                <button onClick={() => setShowAddAdapter(!showAddAdapter)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-600 text-white text-xs lg:text-sm hover:bg-amber-500 transition-colors touch-manipulation">
                   <Plus className="w-3.5 h-3.5" /> Add Adapter
                 </button>
               </div>
@@ -409,7 +415,7 @@ export function DiscoveryClient() {
                 <h3 className="font-semibold flex items-center gap-2"><Plus className="w-4 h-4 text-amber-400" /> 配置新适配器</h3>
                 <div className="flex gap-2">
                   {(["rest", "database", "filesystem"] as const).map(t => (
-                    <button key={t} onClick={() => setAdapterType(t)} className={cn("px-2 lg:px-4 py-2 rounded-lg text-xs lg:text-sm font-medium transition-colors touch-manipulation", adapterType === t ? "bg-amber-600 text-white" : "bg-muted text-muted-foreground hover:text-foreground")}>
+                    <button key={t} onClick={() => setAdapterType(t)} className={cn("px-2 lg:px-4 py-2 rounded-md text-xs lg:text-sm font-medium transition-colors touch-manipulation", adapterType === t ? "bg-amber-600 text-white" : "bg-muted text-muted-foreground hover:text-foreground")}>
                       {t === "rest" ? <><Globe className="w-3.5 h-3.5 inline mr-1" />REST</> : t === "database" ? <><Database className="w-3.5 h-3.5 inline mr-1" />数据库</> : <><FolderOpen className="w-3.5 h-3.5 inline mr-1" />文件系统</>}
                     </button>
                   ))}
@@ -419,11 +425,11 @@ export function DiscoveryClient() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-3">
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">基础 URL</label>
-                      <input value={adapterConfig.url || ""} onChange={e => setAdapterConfig({...adapterConfig, url: e.target.value})} placeholder="https://api.example.com" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs lg:text-sm" />
+                      <input value={adapterConfig.url || ""} onChange={e => setAdapterConfig({...adapterConfig, url: e.target.value})} placeholder="https://api.example.com" className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">认证方式</label>
-                      <select value={adapterConfig.auth_type || "none"} onChange={e => setAdapterConfig({...adapterConfig, auth_type: e.target.value})} className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs lg:text-sm">
+                      <select value={adapterConfig.auth_type || "none"} onChange={e => setAdapterConfig({...adapterConfig, auth_type: e.target.value})} className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors">
                         <option value="none">None</option>
                         <option value="bearer">Bearer Token</option>
                         <option value="basic">Basic 认证</option>
@@ -431,11 +437,11 @@ export function DiscoveryClient() {
                     </div>
                     <div className="col-span-2">
                       <label className="text-xs text-muted-foreground mb-1 block">认证 Token（如需要）</label>
-                      <input value={adapterConfig.auth_token || ""} onChange={e => setAdapterConfig({...adapterConfig, auth_token: e.target.value})} placeholder="Bearer token 或 base64 凭据" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs lg:text-sm" type="password" />
+                      <input value={adapterConfig.auth_token || ""} onChange={e => setAdapterConfig({...adapterConfig, auth_token: e.target.value})} placeholder="Bearer token 或 base64 凭据" className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" type="password" />
                     </div>
                     <div className="col-span-2">
                       <label className="text-xs text-muted-foreground mb-1 block">附加请求头（JSON）</label>
-                      <input value={adapterConfig.headers || ""} onChange={e => setAdapterConfig({...adapterConfig, headers: e.target.value})} placeholder='{"X-Custom": "value"}' className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs lg:text-sm font-mono" />
+                      <input value={adapterConfig.headers || ""} onChange={e => setAdapterConfig({...adapterConfig, headers: e.target.value})} placeholder='{"X-Custom": "value"}' className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
                     </div>
                   </div>
                 )}
@@ -444,7 +450,7 @@ export function DiscoveryClient() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-3">
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">数据库类型</label>
-                      <select value={adapterConfig.db_type || "sqlite"} onChange={e => setAdapterConfig({...adapterConfig, db_type: e.target.value})} className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs lg:text-sm">
+                      <select value={adapterConfig.db_type || "sqlite"} onChange={e => setAdapterConfig({...adapterConfig, db_type: e.target.value})} className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors">
                         <option value="sqlite">SQLite</option>
                         <option value="postgresql">PostgreSQL</option>
                         <option value="mysql">MySQL</option>
@@ -452,7 +458,7 @@ export function DiscoveryClient() {
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">连接字符串</label>
-                      <input value={adapterConfig.connection_string || ""} onChange={e => setAdapterConfig({...adapterConfig, connection_string: e.target.value})} placeholder="sqlite:///path/to/db.sqlite" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs lg:text-sm" />
+                      <input value={adapterConfig.connection_string || ""} onChange={e => setAdapterConfig({...adapterConfig, connection_string: e.target.value})} placeholder="sqlite:///path/to/db.sqlite" className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
                     </div>
                   </div>
                 )}
@@ -461,15 +467,15 @@ export function DiscoveryClient() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-3">
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">根路径</label>
-                      <input value={adapterConfig.root_path || ""} onChange={e => setAdapterConfig({...adapterConfig, root_path: e.target.value})} placeholder="/home/user/documents" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs lg:text-sm" />
+                      <input value={adapterConfig.root_path || ""} onChange={e => setAdapterConfig({...adapterConfig, root_path: e.target.value})} placeholder="/home/user/documents" className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">文件匹配模式（逗号分隔）</label>
-                      <input value={adapterConfig.patterns || ""} onChange={e => setAdapterConfig({...adapterConfig, patterns: e.target.value})} placeholder="*.md, *.txt, *.json" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs lg:text-sm" />
+                      <input value={adapterConfig.patterns || ""} onChange={e => setAdapterConfig({...adapterConfig, patterns: e.target.value})} placeholder="*.md, *.txt, *.json" className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">监听变更</label>
-                      <select value={adapterConfig.watch || "false"} onChange={e => setAdapterConfig({...adapterConfig, watch: e.target.value})} className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs lg:text-sm">
+                      <select value={adapterConfig.watch || "false"} onChange={e => setAdapterConfig({...adapterConfig, watch: e.target.value})} className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors">
                         <option value="false">否</option>
                         <option value="true">是</option>
                       </select>
@@ -478,7 +484,7 @@ export function DiscoveryClient() {
                 )}
 
                 <div className="flex gap-2">
-                  <button onClick={configureAdapter} disabled={testingAdapter} className="flex items-center gap-2 px-2 lg:px-4 py-2 rounded-lg bg-amber-600 text-white text-xs lg:text-sm hover:bg-amber-500 transition-colors disabled:opacity-50 touch-manipulation">
+                  <button onClick={configureAdapter} disabled={testingAdapter} className="flex items-center gap-2 px-2 lg:px-4 py-2 rounded-md bg-amber-600 text-white text-xs lg:text-sm hover:bg-amber-500 transition-colors disabled:opacity-50 touch-manipulation">
                     {testingAdapter ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
                     Configure & Test
                   </button>
@@ -494,8 +500,8 @@ export function DiscoveryClient() {
               {/* REST 探测 */}
               <div className="rounded-xl border border-border bg-card/30 p-3 lg:p-4 space-y-3">
                 <h4 className="font-medium flex items-center gap-2 text-xs lg:text-sm"><Globe className="w-4 h-4 text-blue-400" /> REST 探测</h4>
-                <input value={restProbeUrl} onChange={e => setRestProbeUrl(e.target.value)} placeholder="https://httpbin.org/get" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs lg:text-sm" />
-                <button onClick={probeRest} disabled={testingAdapter || !restProbeUrl} className="w-full px-3 py-2 rounded-lg bg-blue-600 text-white text-xs lg:text-sm hover:bg-blue-500 disabled:opacity-50 transition-colors touch-manipulation">
+                <input value={restProbeUrl} onChange={e => setRestProbeUrl(e.target.value)} placeholder="https://httpbin.org/get" className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
+                <button onClick={probeRest} disabled={testingAdapter || !restProbeUrl} className="w-full px-3 py-2 rounded-md bg-blue-600 text-white text-xs lg:text-sm hover:bg-blue-500 disabled:opacity-50 transition-colors touch-manipulation">
                   {testingAdapter ? <RefreshCw className="w-3.5 h-3.5 animate-spin inline" /> : <Play className="w-3.5 h-3.5 inline" />} Probe
                 </button>
                 {restProbeResult && <pre className="p-2 rounded bg-background border border-border text-xs font-mono overflow-x-auto max-h-32">{restProbeResult}</pre>}
@@ -504,12 +510,12 @@ export function DiscoveryClient() {
               {/* DB Query */}
               <div className="rounded-xl border border-border bg-card/30 p-3 lg:p-4 space-y-3">
                 <h4 className="font-medium flex items-center gap-2 text-xs lg:text-sm"><Database className="w-4 h-4 text-purple-400" /> 数据库查询</h4>
-                <input value={dbQueryInput} onChange={e => setDbQueryInput(e.target.value)} placeholder="SELECT * FROM table LIMIT 10" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs lg:text-sm font-mono" onKeyDown={e => e.key === "Enter" && queryDb()} />
+                <input value={dbQueryInput} onChange={e => setDbQueryInput(e.target.value)} placeholder="SELECT * FROM table LIMIT 10" className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" onKeyDown={e => e.key === "Enter" && queryDb()} />
                 <div className="flex gap-2">
-                  <button onClick={() => queryDb()} disabled={testingAdapter || !dbQueryInput} className="flex-1 px-3 py-2 rounded-lg bg-purple-600 text-white text-xs lg:text-sm hover:bg-purple-500 disabled:opacity-50 transition-colors touch-manipulation">
+                  <button onClick={() => queryDb()} disabled={testingAdapter || !dbQueryInput} className="flex-1 px-3 py-2 rounded-md bg-purple-600 text-white text-xs lg:text-sm hover:bg-purple-500 disabled:opacity-50 transition-colors touch-manipulation">
                     <Play className="w-3.5 h-3.5 inline" /> Query
                   </button>
-                  <button onClick={listTables} disabled={testingAdapter} className="px-3 py-2 rounded-lg bg-muted text-foreground text-xs lg:text-sm hover:bg-muted/80 disabled:opacity-50 transition-colors touch-manipulation">
+                  <button onClick={listTables} disabled={testingAdapter} className="px-3 py-2 rounded-md bg-muted text-foreground text-xs lg:text-sm hover:bg-muted/80 disabled:opacity-50 transition-colors touch-manipulation">
                     <Layers className="w-3.5 h-3.5 inline" /> Tables
                   </button>
                 </div>
@@ -520,19 +526,19 @@ export function DiscoveryClient() {
               <div className="rounded-xl border border-border bg-card/30 p-3 lg:p-4 space-y-3">
                 <h4 className="font-medium flex items-center gap-2 text-xs lg:text-sm"><FolderOpen className="w-4 h-4 text-emerald-400" /> 文件系统浏览</h4>
                 <div className="flex gap-2">
-                  <input value={fsPath} onChange={e => setFsPath(e.target.value)} placeholder="/" className="flex-1 px-3 py-2 rounded-lg border border-border bg-background text-xs lg:text-sm" onKeyDown={e => e.key === "Enter" && listFs()} />
-                  <button onClick={() => listFs()} disabled={testingAdapter} className="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs lg:text-sm hover:bg-emerald-500 disabled:opacity-50 transition-colors touch-manipulation">
+                  <input value={fsPath} onChange={e => setFsPath(e.target.value)} placeholder="/" className="flex-1 w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" onKeyDown={e => e.key === "Enter" && listFs()} />
+                  <button onClick={() => listFs()} disabled={testingAdapter} className="px-3 py-2 rounded-md bg-emerald-600 text-white text-xs lg:text-sm hover:bg-emerald-500 disabled:opacity-50 transition-colors touch-manipulation">
                     <Eye className="w-3.5 h-3.5" />
                   </button>
                 </div>
                 <div className="max-h-40 overflow-y-auto space-y-0.5">
                   {fsPath !== "/" && (
-                    <button onClick={() => { const parent = fsPath.split("/").slice(0, -1).join("/") || "/"; listFs(parent); }} className="w-full text-left px-2 py-1 rounded text-xs lg:text-sm text-muted-foreground hover:bg-muted/50 flex items-center gap-1.5 touch-manipulation">
+                    <button onClick={() => { const parent = fsPath.split("/").slice(0, -1).join("/") || "/"; listFs(parent); }} className="w-full text-left px-2 py-1 rounded-sm text-xs lg:text-sm text-muted-foreground hover:bg-muted/50 flex items-center gap-1.5 touch-manipulation">
                       <ArrowRight className="w-3 h-3 rotate-180" /> ..
                     </button>
                   )}
                   {fsListing.map((f, i) => (
-                    <button key={i} onClick={() => { if (f.is_dir) listFs(fsPath === "/" ? `/${f.name}` : `${fsPath}/${f.name}`); }} className={cn("w-full text-left px-2 py-1 rounded text-xs lg:text-sm hover:bg-muted/50 flex items-center gap-1.5 touch-manipulation", f.is_dir ? "text-emerald-400" : "text-foreground")}>
+                    <button key={i} onClick={() => { if (f.is_dir) listFs(fsPath === "/" ? `/${f.name}` : `${fsPath}/${f.name}`); }} className={cn("w-full text-left px-2 py-1 rounded-sm text-xs lg:text-sm hover:bg-muted/50 flex items-center gap-1.5 touch-manipulation", f.is_dir ? "text-emerald-400" : "text-foreground")}>
                       {f.is_dir ? <FolderOpen className="w-3 h-3 shrink-0" /> : <FileText className="w-3 h-3 shrink-0" />}
                       <span className="truncate">{f.name}</span>
                       {!f.is_dir && <span className="ml-auto text-xs text-muted-foreground">{(f.size / 1024).toFixed(1)}K</span>}

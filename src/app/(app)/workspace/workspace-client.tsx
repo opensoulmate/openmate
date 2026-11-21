@@ -171,7 +171,7 @@ export function WorkspaceClient() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowMkdir(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors"
+              className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors"
             >
               <FolderPlus size={14} />
               {t("workspace.create", "Create Directory")}
@@ -179,7 +179,7 @@ export function WorkspaceClient() {
             <button
               onClick={() => fetchDir(currentPath)}
               disabled={loading}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors disabled:opacity-50"
             >
               <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
               {t("workspace.refresh", "Refresh")}
@@ -194,7 +194,7 @@ export function WorkspaceClient() {
               <button
                 onClick={() => handleBreadcrumbClick(crumb.path)}
                 className={cn(
-                  "px-1.5 py-0.5 rounded text-xs hover:bg-accent transition-colors",
+                  "px-1.5 py-0.5 rounded-sm text-xs hover:bg-accent transition-colors",
                   i === arr.length - 1
                     ? "text-foreground font-medium"
                     : "text-muted-foreground"
@@ -305,14 +305,14 @@ export function WorkspaceClient() {
           <>
             <button
               onClick={() => { setShowMkdir(false); setMkdirName(""); }}
-              className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent"
+              className="rounded-md border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent"
             >
               {t("common.cancel", "Cancel")}
             </button>
             <button
               onClick={handleMkdir}
               disabled={!mkdirName.trim() || mkdirLoading}
-              className="rounded-lg bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
               {mkdirLoading ? (
                 <Loader2 size={14} className="animate-spin" />
@@ -333,7 +333,7 @@ export function WorkspaceClient() {
             onChange={(e) => setMkdirName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleMkdir()}
             placeholder={t("workspace.newFolder", "New Folder")}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             autoFocus
           />
         </div>

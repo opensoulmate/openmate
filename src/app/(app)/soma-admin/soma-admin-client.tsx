@@ -187,7 +187,7 @@ export default function SomaAdminClient() {
           <button
             onClick={() => toggleConnector(selectedConnector.name || selectedConnector.id)}
             className={cn(
-              "flex items-center gap-2 rounded-lg px-4 py-2 text-xs lg:text-sm font-medium transition-colors",
+              "flex items-center gap-2 rounded-md px-4 py-2 text-xs lg:text-sm font-medium transition-colors",
               selectedConnector.enabled
                 ? "bg-red-500/10 text-red-500 hover:bg-red-500/20"
                 : "bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20"
@@ -231,7 +231,7 @@ export default function SomaAdminClient() {
         headerActions={
         <div className="flex items-center gap-2 shrink-0">
           <button onClick={() => { fetchDashboard(); if (activeTab === "connectors") fetchConnectors(); if (activeTab === "collectors") fetchCollectors(); }}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted touch-manipulation">
+            className="flex items-center gap-1.5 rounded-md border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted touch-manipulation">
             <RefreshCw size={14} />
           </button>
         </div>
@@ -248,7 +248,7 @@ export default function SomaAdminClient() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={cn(
-              "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs lg:text-sm transition-colors whitespace-nowrap",
+              "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs lg:text-sm transition-colors whitespace-nowrap",
               activeTab === tab.id
                 ? "bg-cyan-500/10 text-cyan-600 font-medium"
                 : "text-muted-foreground hover:bg-muted"
@@ -332,7 +332,7 @@ export default function SomaAdminClient() {
                 {t("somaAdmin.connectorsTitle")}
               </h2>
               <button onClick={fetchConnectors}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
                 <RefreshCw size={12} /> {t("somaAdmin.refresh")}
               </button>
             </div>
@@ -364,7 +364,7 @@ export default function SomaAdminClient() {
                       )}>
                       <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-2">
-                          <div className="rounded-lg bg-cyan-500/10 p-1.5">
+                          <div className="rounded-md bg-cyan-500/10 p-1.5">
                             <Plug size={14} className="text-cyan-500" />
                           </div>
                           <span className="font-medium text-xs lg:text-sm">{conn.name}</span>
@@ -398,7 +398,7 @@ export default function SomaAdminClient() {
                 {t("somaAdmin.collectorsTitle")}
               </h2>
               <button onClick={fetchCollectors}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
                 <RefreshCw size={12} /> {t("somaAdmin.refresh")}
               </button>
             </div>
@@ -449,7 +449,7 @@ export default function SomaAdminClient() {
                           <p className="text-xs text-muted-foreground font-mono">{col.id}</p>
                         </div>
                       </div>
-                      <span className={cn("text-xs font-medium px-2 py-0.5 rounded-md",
+                      <span className={cn("text-xs font-medium px-2 py-0.5 rounded-sm",
                         col.status === "running" || col.status === "active" ? "bg-emerald-500/10 text-emerald-500" :
                         col.status === "error" ? "bg-red-500/10 text-red-500" :
                         "bg-muted-foreground/10 text-muted-foreground")}>
@@ -475,7 +475,7 @@ export default function SomaAdminClient() {
                       )}
                     </div>
                     {col.error && (
-                      <div className="mt-3 rounded-lg border border-red-500/30 bg-red-500/5 p-2">
+                      <div className="mt-3 rounded-md border border-red-500/30 bg-red-500/5 p-2">
                         <p className="text-xs text-red-400">{col.error}</p>
                       </div>
                     )}
@@ -495,7 +495,7 @@ export default function SomaAdminClient() {
                 {t("somaAdmin.configTitle")}
               </h2>
               <button onClick={fetchConfig}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
+                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
                 <RefreshCw size={12} /> {t("somaAdmin.refresh")}
               </button>
             </div>

@@ -32,7 +32,7 @@ export function EngineTargetSelect({
             key={opt.key}
             type="button"
             onClick={() => onChange(opt.key)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
               selected ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
             }`}
           >

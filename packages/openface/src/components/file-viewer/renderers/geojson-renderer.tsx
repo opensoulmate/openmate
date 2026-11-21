@@ -381,13 +381,13 @@ export function GeojsonRenderer({
       {/* 工具栏 */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
         {/* 格式标签 */}
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-500/20 text-green-400">
+        <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-green-500/20 text-green-400">
           GEOJSON
         </span>
 
         {/* 要素数量 */}
         {!loading && !error && featureCount > 0 && (
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-500/20 text-blue-400">
+          <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-blue-500/20 text-blue-400">
             {featureCount} 个要素
           </span>
         )}
@@ -403,28 +403,28 @@ export function GeojsonRenderer({
         <div className="flex items-center gap-0.5 ml-2">
           <button
             onClick={handleZoomIn}
-            className="p-1 rounded hover:bg-muted/30 text-muted-foreground/70 hover:text-foreground transition-colors"
+            className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground/70 hover:text-foreground transition-colors"
             title="放大"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={handleZoomOut}
-            className="p-1 rounded hover:bg-muted/30 text-muted-foreground/70 hover:text-foreground transition-colors"
+            className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground/70 hover:text-foreground transition-colors"
             title="缩小"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={handleToggleLayer}
-            className="p-1 rounded hover:bg-muted/30 text-muted-foreground/70 hover:text-foreground transition-colors"
+            className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground/70 hover:text-foreground transition-colors"
             title={darkMode ? '切换到亮色底图' : '切换到暗色底图'}
           >
             <Layers className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={handleToggleFullscreen}
-            className="p-1 rounded hover:bg-muted/30 text-muted-foreground/70 hover:text-foreground transition-colors"
+            className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground/70 hover:text-foreground transition-colors"
             title={isFullscreen ? '退出全屏' : '全屏'}
           >
             {isFullscreen ? (

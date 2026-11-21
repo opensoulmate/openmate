@@ -39,7 +39,7 @@ export function XlsxRenderer({ fileUrl, fileBuffer, fileName, onError }: Rendere
       <RendererToolbar fileName={fileName} fileUrl={fileUrl} category="XLS">
         {sheets.length > 1 && sheets.map((s, i) => (
           <button key={i} onClick={() => setActiveSheet(i)}
-            className={`px-2 py-0.5 text-xs rounded transition-colors ${i === activeSheet ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
+            className={`px-2 py-0.5 text-xs rounded-sm transition-colors ${i === activeSheet ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
             {s.name}
           </button>
         ))}

@@ -113,7 +113,7 @@ export function LoginAccountField({
         }}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className={`w-full px-4 py-3 rounded-lg border bg-background text-sm ${hasHistory ? 'pr-12' : ''}`}
+        className={`w-full px-4 py-3 rounded-md border bg-background text-sm ${hasHistory ? 'pr-12' : ''}`}
         autoFocus={autoFocus}
         disabled={disabled}
         autoComplete="username"

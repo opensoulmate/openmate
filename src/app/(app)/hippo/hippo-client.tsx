@@ -232,7 +232,7 @@ export function HippoClient() {
         badge={t('organTag.hippo')}
         headerActions={
           <button onClick={() => { fetchStats(); tab === "memories" && fetchMemories(); tab === "sessions" && fetchSessions(); }}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
+            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
             <RefreshCw size={14} /> {t("common.refresh") || "Refresh"}
           </button>
         }
@@ -258,7 +258,7 @@ export function HippoClient() {
         <div className="flex gap-2">
           {tabs.map((tabItem) => (
             <button key={tabItem.id} onClick={() => setTab(tabItem.id)}
-              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs lg:text-sm transition-colors",
+              className={cn("flex items-center gap-1.5 rounded-md px-3 py-2 text-xs lg:text-sm transition-colors",
                 tab === tabItem.id ? "bg-indigo-500/10 text-indigo-600 font-medium" : "hover:bg-muted text-muted-foreground")}>
               <tabItem.icon size={14} /> {tabItem.label}
             </button>
@@ -274,10 +274,10 @@ export function HippoClient() {
               <div className="flex flex-col sm:flex-row gap-2 lg:gap-3">
                 <input value={newSessionId} onChange={(e) => setNewSessionId(e.target.value)}
                   placeholder={t("hippo.sessionId") || "Session ID"}
-                  className="w-32 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                  className="w-32 rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-indigo-500/20" />
                 <input value={newContent} onChange={(e) => setNewContent(e.target.value)}
                   placeholder={t("hippo.contentPlaceholder") || "Memory content..."}
-                  className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
                   onKeyDown={(e) => e.key === "Enter" && handleCreateMemory()} />
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-muted-foreground">{t("hippo.importance") || "Importance"}</label>
@@ -287,7 +287,7 @@ export function HippoClient() {
                   <span className="text-xs w-6">{newImportance}</span>
                 </div>
                 <button onClick={handleCreateMemory} disabled={loading}
-                  className="rounded-lg bg-indigo-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-indigo-600 disabled:opacity-50">
+                  className="rounded-md bg-indigo-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-indigo-600 disabled:opacity-50">
                   {loading ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                 </button>
               </div>
@@ -300,7 +300,7 @@ export function HippoClient() {
                 <input value={searchSession} onChange={(e) => setSearchSession(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && fetchMemories()}
                   placeholder={t("hippo.filterSession") || "Filter by Session"}
-                  className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                  className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-indigo-500/20" />
               </div>
               <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
                 <input type="checkbox" checked={includeArchived} onChange={(e) => { setIncludeArchived(e.target.checked); fetchMemories(); }} />
@@ -354,7 +354,7 @@ export function HippoClient() {
                     {m.tags.length > 0 && (
                       <div className="flex gap-1">
                         {m.tags.map((tag) => (
-                          <span key={tag} className="inline-block rounded-md bg-indigo-500/10 px-2 py-0.5 text-[10px] text-indigo-500">
+                          <span key={tag} className="inline-block rounded-sm bg-indigo-500/10 px-2 py-0.5 text-[10px] text-indigo-500">
                             {tag}
                           </span>
                         ))}
@@ -372,11 +372,11 @@ export function HippoClient() {
           <div className="space-y-4">
             <div className="flex items-center gap-2 lg:gap-3">
               <button onClick={handleLifecycleCheck}
-                className="flex items-center gap-1.5 rounded-lg bg-indigo-500 px-3 py-2 text-xs lg:text-sm text-white hover:bg-indigo-600">
+                className="flex items-center gap-1.5 rounded-md bg-indigo-500 px-3 py-2 text-xs lg:text-sm text-white hover:bg-indigo-600">
                 <Zap size={14} /> {t("hippo.lifecycleCheck") || "Lifecycle Check"}
               </button>
               <button onClick={fetchSessions}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs lg:text-sm hover:bg-muted">
+                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs lg:text-sm hover:bg-muted">
                 <RefreshCw size={14} />
               </button>
             </div>
@@ -422,7 +422,7 @@ export function HippoClient() {
           <div className="space-y-4">
             <div className="flex items-center gap-2 lg:gap-3">
               <button onClick={handleRunDecay} disabled={loading}
-                className="flex items-center gap-1.5 rounded-lg bg-indigo-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-indigo-600 disabled:opacity-50">
+                className="flex items-center gap-1.5 rounded-md bg-indigo-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-indigo-600 disabled:opacity-50">
                 {loading ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                 {t("hippo.runDecay") || "Run Decay"}
               </button>
@@ -481,22 +481,22 @@ export function HippoClient() {
                 <div>
                   <label className="text-xs text-muted-foreground">{t("hippo.ageHours") || "Age (hours)"}</label>
                   <input type="number" value={simAge} onChange={(e) => setSimAge(parseFloat(e.target.value) || 0)}
-                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                    className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground">{t("hippo.importance") || "Importance"}</label>
                   <input type="number" min="0" max="1" step="0.1" value={simImportance}
                     onChange={(e) => setSimImportance(parseFloat(e.target.value) || 0)}
-                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                    className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground">{t("hippo.accessCount") || "Access Count"}</label>
                   <input type="number" value={simAccess} onChange={(e) => setSimAccess(parseInt(e.target.value) || 0)}
-                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                    className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                 </div>
               </div>
               <button onClick={handleSimulate}
-                className="rounded-lg bg-indigo-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-indigo-600">
+                className="rounded-md bg-indigo-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-indigo-600">
                 <BarChart3 size={14} className="inline mr-1" />
                 {t("hippo.runSimulation") || "Run Simulation"}
               </button>

@@ -384,7 +384,7 @@ export function KnowledgeClient() {
               key={item.id}
               onClick={() => { setSelectedItem(item); setSelectedRequest(null); }}
               className={cn(
-                'w-full text-left px-2 py-2 rounded-lg transition-colors group/item',
+                'w-full text-left px-2 py-2 rounded-md transition-colors group/item',
                 selectedItem?.id === item.id
                   ? 'bg-violet-500/15 border border-violet-500/30'
                   : 'hover:bg-muted/50 border border-transparent'
@@ -400,7 +400,7 @@ export function KnowledgeClient() {
                   {item.tags.slice(0, 3).map(tag => (
                     <span
                       key={tag}
-                      className="text-[10px] px-1.5 py-0.5 rounded bg-violet-500/10 text-violet-400 border border-violet-500/20"
+                      className="text-[10px] px-1.5 py-0.5 rounded-sm bg-violet-500/10 text-violet-400 border border-violet-500/20"
                     >
                       {tag}
                     </span>
@@ -417,7 +417,7 @@ export function KnowledgeClient() {
               <button
                 onClick={handleRefresh}
                 disabled={refreshing}
-                className="flex items-center justify-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors disabled:opacity-50"
+                className="flex items-center justify-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors disabled:opacity-50"
               >
                 <RefreshCw className={cn('w-3.5 h-3.5', refreshing && 'animate-spin')} />
               </button>
@@ -449,7 +449,7 @@ export function KnowledgeClient() {
                 key={req.id}
                 onClick={() => { setSelectedRequest(req); setSelectedItem(null); }}
                 className={cn(
-                  'w-full text-left px-2 py-2 rounded-lg transition-colors',
+                  'w-full text-left px-2 py-2 rounded-md transition-colors',
                   selectedRequest?.id === req.id
                     ? 'bg-primary/10 border border-primary/30'
                     : 'hover:bg-muted/50 border border-transparent'
@@ -473,7 +473,7 @@ export function KnowledgeClient() {
             <div className="px-2 pb-2 flex gap-1.5">
               <button
                 onClick={() => setShowCreate(true)}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                className="flex-1 flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t('knowledgeRequests.newRequest', '新建请求')}
@@ -481,7 +481,7 @@ export function KnowledgeClient() {
               <button
                 onClick={handleRefresh}
                 disabled={refreshing}
-                className="flex items-center justify-center rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors disabled:opacity-50"
+                className="flex items-center justify-center rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted transition-colors disabled:opacity-50"
               >
                 <RefreshCw className={cn('w-3.5 h-3.5', refreshing && 'animate-spin')} />
               </button>
@@ -562,7 +562,7 @@ export function KnowledgeClient() {
                 value: (
                   <div className="flex flex-wrap gap-1">
                     {selectedItem.tags.map(tag => (
-                      <span key={tag} className="px-2 py-0.5 bg-violet-500/10 text-violet-400 border border-violet-500/20 rounded text-xs flex items-center gap-1">
+                      <span key={tag} className="px-2 py-0.5 bg-violet-500/10 text-violet-400 border border-violet-500/20 rounded-sm text-xs flex items-center gap-1">
                         <TagIcon className="w-2.5 h-2.5" /> {tag}
                       </span>
                     ))}
@@ -613,19 +613,19 @@ export function KnowledgeClient() {
                     <input
                       value={reviewNote}
                       onChange={(e) => setReviewNote(e.target.value)}
-                      className="w-full px-2 py-1.5 border rounded text-xs bg-background"
+                      className="w-full px-2 py-1.5 border rounded-md text-xs bg-background"
                       placeholder={t('knowledgeRequests.reviewNote', 'Review note (optional)')}
                     />
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleReview(selectedRequest.id, 'approved')}
-                        className="flex-1 px-3 py-1.5 bg-green-500 text-white rounded text-xs hover:bg-green-600 flex items-center justify-center gap-1"
+                        className="flex-1 px-3 py-1.5 bg-green-500 text-white rounded-md text-xs hover:bg-green-600 flex items-center justify-center gap-1"
                       >
                         <CheckCircle className="w-3 h-3" /> {t('common.approve', 'Approve')}
                       </button>
                       <button
                         onClick={() => handleReview(selectedRequest.id, 'rejected')}
-                        className="flex-1 px-3 py-1.5 bg-red-500 text-white rounded text-xs hover:bg-red-600 flex items-center justify-center gap-1"
+                        className="flex-1 px-3 py-1.5 bg-red-500 text-white rounded-md text-xs hover:bg-red-600 flex items-center justify-center gap-1"
                       >
                         <XCircle className="w-3 h-3" /> {t('common.reject', 'Reject')}
                       </button>
@@ -663,7 +663,7 @@ export function KnowledgeClient() {
             <button
               onClick={() => { setActiveTab('items'); setSelectedRequest(null); }}
               className={cn(
-                'px-3 py-2 text-xs font-medium rounded-lg transition-colors',
+                'px-3 py-2 text-xs font-medium rounded-md transition-colors',
                 activeTab === 'items'
                   ? 'bg-violet-500/10 text-violet-500'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -675,7 +675,7 @@ export function KnowledgeClient() {
             <button
               onClick={() => { setActiveTab('requests'); setSelectedItem(null); }}
               className={cn(
-                'px-3 py-2 text-xs font-medium rounded-lg transition-colors relative',
+                'px-3 py-2 text-xs font-medium rounded-md transition-colors relative',
                 activeTab === 'requests'
                   ? 'bg-primary/10 text-primary'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -684,7 +684,7 @@ export function KnowledgeClient() {
               <FileText className="w-3.5 h-3.5 inline mr-1.5" />
               {t('knowledge.tabRequests', '共享请求')}
               {pendingRequests > 0 && (
-                <span className="ml-1.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-md bg-yellow-500/15 text-yellow-600 text-[10px] font-semibold">
+                <span className="ml-1.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-sm bg-yellow-500/15 text-yellow-600 text-[10px] font-semibold">
                   {pendingRequests}
                 </span>
               )}
@@ -692,7 +692,7 @@ export function KnowledgeClient() {
             <button
               onClick={() => { setActiveTab('sharing'); setSelectedItem(null); setSelectedRequest(null); }}
               className={cn(
-                'px-3 py-2 text-xs font-medium rounded-lg transition-colors',
+                'px-3 py-2 text-xs font-medium rounded-md transition-colors',
                 activeTab === 'sharing'
                   ? 'border-emerald-500 text-emerald-500'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -791,7 +791,7 @@ export function KnowledgeClient() {
                 {selectedItem.tags && selectedItem.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {selectedItem.tags.map(tag => (
-                      <span key={tag} className="px-2 py-0.5 bg-violet-500/10 text-violet-400 border border-violet-500/20 rounded text-xs flex items-center gap-1">
+                      <span key={tag} className="px-2 py-0.5 bg-violet-500/10 text-violet-400 border border-violet-500/20 rounded-sm text-xs flex items-center gap-1">
                         <TagIcon className="w-2.5 h-2.5" /> {tag}
                       </span>
                     ))}
@@ -826,7 +826,7 @@ export function KnowledgeClient() {
                     key={s}
                     onClick={() => setRequestFilter(s)}
                     className={cn(
-                      'px-2.5 py-1 rounded-md text-xs transition-colors',
+                      'px-2.5 py-1 rounded-sm text-xs transition-colors',
                       requestFilter === s
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-secondary hover:bg-secondary/80 text-muted-foreground'
@@ -958,7 +958,7 @@ export function KnowledgeClient() {
                   <div className="flex items-center gap-2 text-xs">
                     <span className="text-muted-foreground">{t('knowledgeRequests.status', 'Status')}:</span>
                     <span className={cn(
-                      'px-2 py-0.5 rounded-md text-xs border',
+                      'px-2 py-0.5 rounded-sm text-xs border',
                       selectedRequest.status === 'approved' ? 'bg-green-500/10 text-green-600 border-green-500/20'
                         : selectedRequest.status === 'rejected' ? 'bg-red-500/10 text-red-600 border-red-500/20'
                         : 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20'
@@ -986,19 +986,19 @@ export function KnowledgeClient() {
                     <input
                       value={reviewNote}
                       onChange={(e) => setReviewNote(e.target.value)}
-                      className="w-full px-3 py-2 border rounded text-sm bg-background"
+                      className="w-full px-3 py-2 border rounded-md text-sm bg-background"
                       placeholder={t('knowledgeRequests.reviewNote', 'Review note (optional)')}
                     />
                     <div className="flex gap-2">
                       <button
                         onClick={() => { handleReview(selectedRequest.id, 'approved'); setSelectedRequest(null); }}
-                        className="flex-1 px-3 py-2 bg-green-500 text-white rounded text-xs hover:bg-green-600 flex items-center justify-center gap-1.5"
+                        className="flex-1 px-3 py-2 bg-green-500 text-white rounded-md text-xs hover:bg-green-600 flex items-center justify-center gap-1.5"
                       >
                         <CheckCircle className="w-3.5 h-3.5" /> {t('common.approve', 'Approve')}
                       </button>
                       <button
                         onClick={() => { handleReview(selectedRequest.id, 'rejected'); setSelectedRequest(null); }}
-                        className="flex-1 px-3 py-2 bg-red-500 text-white rounded text-xs hover:bg-red-600 flex items-center justify-center gap-1.5"
+                        className="flex-1 px-3 py-2 bg-red-500 text-white rounded-md text-xs hover:bg-red-600 flex items-center justify-center gap-1.5"
                       >
                         <XCircle className="w-3.5 h-3.5" /> {t('common.reject', 'Reject')}
                       </button>

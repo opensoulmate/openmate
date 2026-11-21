@@ -146,7 +146,7 @@ function ToastContainer({ toasts, onRemove }: { toasts: Toast[]; onRemove: (id: 
             </div>
             <button
               onClick={() => onRemove(toast.id)}
-              className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground transition-colors"
+              className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:text-foreground transition-colors"
             >
               <X size={14} />
             </button>

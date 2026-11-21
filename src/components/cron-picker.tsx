@@ -122,7 +122,7 @@ export function CronPicker({ value, onChange, className }: CronPickerProps) {
               setShowCustom(false);
             }}
             className={cn(
-              "rounded-md px-2.5 py-1 text-xs transition-colors",
+              "rounded-sm px-2.5 py-1 text-xs transition-colors",
               value === preset.value
                 ? "bg-primary/15 text-primary font-medium"
                 : "border border-border text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -135,7 +135,7 @@ export function CronPicker({ value, onChange, className }: CronPickerProps) {
           type="button"
           onClick={() => setShowCustom(!showCustom)}
           className={cn(
-            "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition-colors",
+            "inline-flex items-center gap-1 rounded-sm px-2.5 py-1 text-xs transition-colors",
             showCustom || !activePreset
               ? "bg-primary/15 text-primary font-medium"
               : "border border-border text-muted-foreground hover:bg-accent hover:text-foreground",

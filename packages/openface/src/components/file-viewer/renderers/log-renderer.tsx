@@ -68,12 +68,12 @@ export function LogRenderer({ fileUrl, fileBuffer, fileName, onError }: Renderer
     <div className="flex flex-col h-full min-h-0">
       <RendererToolbar fileName={fileName} fileUrl={fileUrl} category="LOG" onCopy={handleCopy}>
         <button onClick={() => setAutoScroll(!autoScroll)}
-          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${autoScroll ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}
+          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${autoScroll ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}
           title="自动滚动到底部">
           <ArrowDown className="w-3.5 h-3.5" /><span className="hidden sm:inline">跟踪</span>
         </button>
         <button onClick={() => setShowSearch(!showSearch)}
-          className={`p-1.5 rounded transition-colors ${showSearch ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`} title="搜索">
+          className={`p-1.5 rounded-md transition-colors ${showSearch ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`} title="搜索">
           <Search className="w-3.5 h-3.5" />
         </button>
         {searchTerm && <span className="text-[10px] text-primary">{filteredLines.length}/{lines.length}</span>}

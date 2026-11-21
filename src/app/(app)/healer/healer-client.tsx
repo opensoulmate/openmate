@@ -207,20 +207,20 @@ export function HealerClient() {
         headerActions={
         <div className="flex items-center gap-2">
           <button onClick={handleDiagnoseAll} disabled={loading}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted disabled:opacity-50">
+            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted disabled:opacity-50">
             {loading ? <Loader2 size={14} className="animate-spin" /> : <Stethoscope size={14} />}
             {t("healer.diagnoseAll")}
           </button>
           <button onClick={handleHealAll} disabled={loading}
-            className="flex items-center gap-1.5 rounded-lg border border-teal-500/30 px-3 py-1.5 text-xs lg:text-sm text-teal-600 hover:bg-teal-500/10 disabled:opacity-50">
+            className="flex items-center gap-1.5 rounded-md border border-teal-500/30 px-3 py-1.5 text-xs lg:text-sm text-teal-600 hover:bg-teal-500/10 disabled:opacity-50">
             <Wrench size={14} /> {t("healer.healAll")}
           </button>
           <button onClick={handleFullCycle} disabled={loading}
-            className="flex items-center gap-1.5 rounded-lg bg-teal-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-teal-600 disabled:opacity-50">
+            className="flex items-center gap-1.5 rounded-md bg-teal-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-teal-600 disabled:opacity-50">
             <Zap size={14} /> {t("healer.fullCycle")}
           </button>
           <button onClick={() => { fetchHealth(); }}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
+            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
             <RefreshCw size={14} />
           </button>
         </div>
@@ -267,7 +267,7 @@ export function HealerClient() {
         <div className="flex gap-2">
           {tabs.map((tabItem) => (
             <button key={tabItem.id} onClick={() => setTab(tabItem.id)}
-              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs lg:text-sm",
+              className={cn("flex items-center gap-1.5 rounded-md px-3 py-2 text-xs lg:text-sm",
                 tab === tabItem.id ? "bg-teal-500/10 text-teal-600 font-medium" : "hover:bg-muted text-muted-foreground")}>
               <tabItem.icon size={14} /> {tabItem.label}
             </button>
@@ -319,7 +319,7 @@ export function HealerClient() {
                       <XCircle size={18} className="text-red-500" />
                     )}
                     <span className="font-medium text-xs lg:text-sm capitalize">{r.organ}</span>
-                    <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium",
+                    <span className={cn("rounded-sm px-2 py-0.5 text-xs font-medium",
                       severityBg(r.severity), severityColor(r.severity))}>
                       {r.severity}
                     </span>
@@ -331,14 +331,14 @@ export function HealerClient() {
                         // 无自动修复手段如实显示（监控诚实性根修②）：禁摆一个点了没反应的修复按钮
                         <span
                           title={r.root_cause}
-                          className="flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-500">
+                          className="flex items-center gap-1 rounded-sm border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-500">
                           <AlertTriangle size={12} />
                           {t("healer.noRemedy", "无自动修复手段")}
                         </span>
                       ) : (
                         <button onClick={(e) => { e.stopPropagation(); handleHealSingle(r.organ); }}
                           disabled={healingOrg === r.organ}
-                          className="flex items-center gap-1 rounded-lg bg-teal-500 px-2.5 py-1 text-xs text-white hover:bg-teal-600 disabled:opacity-50">
+                          className="flex items-center gap-1 rounded-sm bg-teal-500 px-2.5 py-1 text-xs text-white hover:bg-teal-600 disabled:opacity-50">
                           {healingOrg === r.organ ? <Loader2 size={12} className="animate-spin" /> : <Wrench size={12} />}
                           {t("healer.healAction")}
                         </button>
@@ -360,7 +360,7 @@ export function HealerClient() {
                         <span className="text-xs font-medium text-muted-foreground">{t("healer.symptomLabel")}</span>
                         <div className="flex flex-wrap gap-1.5 mt-1">
                           {r.symptoms.map((s, i) => (
-                            <span key={i} className="rounded bg-muted px-2 py-0.5 text-xs">{s}</span>
+                            <span key={i} className="rounded-sm bg-muted px-2 py-0.5 text-xs">{s}</span>
                           ))}
                         </div>
                       </div>

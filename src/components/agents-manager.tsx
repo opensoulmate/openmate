@@ -364,13 +364,13 @@ export function AgentsClient() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('agents.searchPlaceholder', '搜索 Agent...')}
-            className="w-40 lg:w-56 pl-8 pr-3 py-2 rounded-lg border bg-background text-xs lg:text-sm focus:outline-none focus:ring-1 focus:ring-primary/40"
+            className="w-40 lg:w-56 pl-8 pr-3 py-2 rounded-md border bg-background text-xs lg:text-sm focus:outline-none focus:ring-1 focus:ring-primary/40"
           />
         </div>
-        <button onClick={() => detect(true)} className="px-2 lg:px-4 py-2 rounded-lg border hover:bg-muted flex items-center gap-2 text-xs lg:text-sm">
+        <button onClick={() => detect(true)} className="px-2 lg:px-4 py-2 rounded-md border hover:bg-muted flex items-center gap-2 text-xs lg:text-sm">
           <RefreshCw className="w-4 h-4" /> {t('agents.autoDetect')}
         </button>
-        <button onClick={() => setShowAddAgent(true)} className="px-2 lg:px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 flex items-center gap-2 text-xs lg:text-sm">
+        <button onClick={() => setShowAddAgent(true)} className="px-2 lg:px-4 py-2 rounded-md bg-foreground text-background hover:bg-foreground/90 flex items-center gap-2 text-xs lg:text-sm">
           ＋ {t('agents.addAgent')}
         </button>
         </>
@@ -389,7 +389,7 @@ export function AgentsClient() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
         <div className="flex gap-2 flex-wrap">
           {(['all', 'available', 'unavailable'] as const).map(f => (
-            <button key={f} onClick={() => setFilter(f)} className={`px-3 py-1.5 rounded-lg text-xs lg:text-sm transition-colors touch-manipulation ${filter === f ? 'bg-primary text-primary-foreground' : 'border hover:bg-muted'}`}>
+            <button key={f} onClick={() => setFilter(f)} className={`px-3 py-1.5 rounded-md text-xs lg:text-sm transition-colors touch-manipulation ${filter === f ? 'bg-primary text-primary-foreground' : 'border hover:bg-muted'}`}>
               {f === 'all' ? t('agents.allAgents') : f === 'available' ? t('agents.onlyAvailable') : t('agents.onlyUnavailable')}
             </button>
           ))}
@@ -398,14 +398,14 @@ export function AgentsClient() {
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">{t('agents.selectAll')} {selected.size}</span>
             <button onClick={batchInstall} disabled={!!batchAction}
-              className="px-3 py-1.5 rounded-lg text-xs bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1 disabled:opacity-50 touch-manipulation">
+              className="px-3 py-1.5 rounded-md text-xs bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1 disabled:opacity-50 touch-manipulation">
               {batchAction === 'install' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />} {t('agents.batchInstall')}
             </button>
             <button onClick={batchUninstall} disabled={!!batchAction}
-              className="px-3 py-1.5 rounded-lg text-xs border border-red-500/30 text-red-500 hover:bg-red-500/5 flex items-center gap-1 disabled:opacity-50 touch-manipulation">
+              className="px-3 py-1.5 rounded-md text-xs border border-red-500/30 text-red-500 hover:bg-red-500/5 flex items-center gap-1 disabled:opacity-50 touch-manipulation">
               {batchAction === 'uninstall' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />} {t('agents.deleteAgent')}
             </button>
-            <button onClick={() => setSelected(new Set())} className="px-2 py-1.5 rounded-lg text-xs border hover:bg-muted touch-manipulation">{t('agents.deselectAll')}</button>
+            <button onClick={() => setSelected(new Set())} className="px-2 py-1.5 rounded-md text-xs border hover:bg-muted touch-manipulation">{t('agents.deselectAll')}</button>
           </div>
         )}
       </div>
@@ -441,12 +441,12 @@ export function AgentsClient() {
                   <div className="flex items-center gap-2">
                     <h3 className="font-medium truncate text-sm">{agent.name}</h3>
                     {agent.available ? (
-                      <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-green-500/10 text-green-600 shrink-0">{t('agents.installed')}{agent.version ? formatVersion(agent.version) : ''}</span>
+                      <span className="px-1.5 py-0.5 rounded-sm text-[10px] bg-green-500/10 text-green-600 shrink-0">{t('agents.installed')}{agent.version ? formatVersion(agent.version) : ''}</span>
                     ) : (
-                      <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-muted text-muted-foreground shrink-0">{t('agents.unavailable')}</span>
+                      <span className="px-1.5 py-0.5 rounded-sm text-[10px] bg-muted text-muted-foreground shrink-0">{t('agents.unavailable')}</span>
                     )}
                     {agent.support_tier && (
-                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] border shrink-0 ${TIER_LABEL[agent.support_tier]?.cls || ''}`}>
+                      <span className={`px-1.5 py-0.5 rounded-sm text-[10px] border shrink-0 ${TIER_LABEL[agent.support_tier]?.cls || ''}`}>
                         {TIER_LABEL[agent.support_tier]?.text || agent.support_tier}
                       </span>
                     )}
@@ -454,7 +454,7 @@ export function AgentsClient() {
                   {agent.description && <p className="text-xs text-muted-foreground truncate hidden sm:block">{agent.description}</p>}
                 </div>
                 <button onClick={(e) => { e.stopPropagation(); testConnection(agent); }}
-                  className="px-2.5 py-1.5 rounded-lg text-xs border hover:bg-muted flex items-center gap-1 shrink-0 touch-manipulation" title={t('agents.testConnection')}>
+                  className="px-2.5 py-1.5 rounded-md text-xs border hover:bg-muted flex items-center gap-1 shrink-0 touch-manipulation" title={t('agents.testConnection')}>
                   {testing[agent.id] === 'running' ? <Loader2 className="w-3 h-3 animate-spin" />
                     : testing[agent.id] === 'ok' ? <CheckCircle className="w-3 h-3 text-green-500" />
                     : testing[agent.id] === 'fail' ? <XCircle className="w-3 h-3 text-red-500" />
@@ -462,23 +462,23 @@ export function AgentsClient() {
                   {testing[agent.id] === 'ok' ? '成功' : testing[agent.id] === 'fail' ? '失败' : t('agents.testConnection')}
                 </button>
                 <button onClick={(e) => { e.stopPropagation(); setConfiguringAgent(configuringAgent === agent.id ? null : agent.id); }}
-                  className="px-2.5 py-1.5 rounded-lg text-xs border hover:bg-muted shrink-0 touch-manipulation" title={t('agents.modelConfig')}>
+                  className="px-2.5 py-1.5 rounded-md text-xs border hover:bg-muted shrink-0 touch-manipulation" title={t('agents.modelConfig')}>
                   {t('agents.edit')}
                 </button>
                 {agent.available ? (
                   <>
                     <button onClick={(e) => { e.stopPropagation(); handleUpdate(agent); }} disabled={!!isInstalling}
-                      className="px-2 py-1.5 rounded-lg text-xs border hover:bg-muted disabled:opacity-50 touch-manipulation" title={t('agents.restart')}>
+                      className="px-2 py-1.5 rounded-md text-xs border hover:bg-muted disabled:opacity-50 touch-manipulation" title={t('agents.restart')}>
                       <ArrowUpCircle className="w-3 h-3" />
                     </button>
                     <button onClick={(e) => { e.stopPropagation(); (agent as any).custom ? deleteCustomAgent(agent.id) : handleUninstall(agent); }}
-                      className="px-2 py-1.5 rounded-lg text-xs border border-red-500/30 text-red-500 hover:bg-red-500/5 touch-manipulation" title={t('agents.deleteAgent')}>
+                      className="px-2 py-1.5 rounded-md text-xs border border-red-500/30 text-red-500 hover:bg-red-500/5 touch-manipulation" title={t('agents.deleteAgent')}>
                       <Trash2 className="w-3 h-3" />
                     </button>
                   </>
                 ) : (
                   <button onClick={(e) => { e.stopPropagation(); startInstall(agent); }} disabled={!!isInstalling}
-                    className="px-2.5 py-1.5 rounded-lg text-xs border hover:bg-muted flex items-center gap-1 disabled:opacity-50 touch-manipulation">
+                    className="px-2.5 py-1.5 rounded-md text-xs border hover:bg-muted flex items-center gap-1 disabled:opacity-50 touch-manipulation">
                     {isInstalling ? <><Loader2 className="w-3 h-3 animate-spin" /> {t('agents.installing')}</> : <><Download className="w-3 h-3" /> {t('agents.install')}</>}
                   </button>
                 )}
@@ -554,7 +554,7 @@ export function AgentsClient() {
                             setAgentConfigs(newConfigs);
                             localStorage.setItem('openmate-agent-configs', JSON.stringify(newConfigs));
                           }}
-                          className="flex-1 px-2 py-1 rounded border border-border bg-background text-xs"
+                          className="flex-1 px-2 py-1 rounded-sm border border-border bg-background text-xs"
                         >
                           <option value="">{t('agents.selectProvider')}</option>
                           {providers.map(p => (
@@ -572,7 +572,7 @@ export function AgentsClient() {
                             setAgentConfigs(newConfigs);
                             localStorage.setItem('openmate-agent-configs', JSON.stringify(newConfigs));
                           }}
-                          className="flex-1 px-2 py-1 rounded border border-border bg-background text-xs"
+                          className="flex-1 px-2 py-1 rounded-sm border border-border bg-background text-xs"
                         >
                           <option value="">{t('agents.selectModel')}</option>
                           {(() => {
@@ -609,19 +609,19 @@ export function AgentsClient() {
             <div className="grid grid-cols-2 gap-2">
               <label className="text-xs text-muted-foreground">ID（英文唯一标识）
                 <input value={newAgent.id} onChange={e => setNewAgent({ ...newAgent, id: e.target.value })}
-                  className="mt-1 w-full px-2 py-1.5 rounded border border-border bg-background text-xs" placeholder="my-agent" />
+                  className="mt-1 w-full px-2 py-1.5 rounded-md border border-border bg-background text-xs" placeholder="my-agent" />
               </label>
               <label className="text-xs text-muted-foreground">名称
                 <input value={newAgent.name} onChange={e => setNewAgent({ ...newAgent, name: e.target.value })}
-                  className="mt-1 w-full px-2 py-1.5 rounded border border-border bg-background text-xs" placeholder="我的Agent" />
+                  className="mt-1 w-full px-2 py-1.5 rounded-md border border-border bg-background text-xs" placeholder="我的Agent" />
               </label>
               <label className="text-xs text-muted-foreground">图标（emoji）
                 <input value={newAgent.icon} onChange={e => setNewAgent({ ...newAgent, icon: e.target.value })}
-                  className="mt-1 w-full px-2 py-1.5 rounded border border-border bg-background text-xs" />
+                  className="mt-1 w-full px-2 py-1.5 rounded-md border border-border bg-background text-xs" />
               </label>
               <label className="text-xs text-muted-foreground">传输方式
                 <select value={newAgent.transport} onChange={e => setNewAgent({ ...newAgent, transport: e.target.value })}
-                  className="mt-1 w-full px-2 py-1.5 rounded border border-border bg-background text-xs">
+                  className="mt-1 w-full px-2 py-1.5 rounded-md border border-border bg-background text-xs">
                   <option value="stdio">stdio</option>
                   <option value="pty">pty</option>
                 </select>
@@ -629,19 +629,19 @@ export function AgentsClient() {
             </div>
             <label className="text-xs text-muted-foreground block">描述
               <input value={newAgent.description} onChange={e => setNewAgent({ ...newAgent, description: e.target.value })}
-                className="mt-1 w-full px-2 py-1.5 rounded border border-border bg-background text-xs" />
+                className="mt-1 w-full px-2 py-1.5 rounded-md border border-border bg-background text-xs" />
             </label>
             <label className="text-xs text-muted-foreground block">启动命令（空格分隔，ACP协议入口）
               <input value={newAgent.cmd} onChange={e => setNewAgent({ ...newAgent, cmd: e.target.value })}
-                className="mt-1 w-full px-2 py-1.5 rounded border border-border bg-background text-xs font-mono" placeholder="python3 my_agent_acp.py --stdio" />
+                className="mt-1 w-full px-2 py-1.5 rounded-md border border-border bg-background text-xs font-mono" placeholder="python3 my_agent_acp.py --stdio" />
             </label>
             <label className="text-xs text-muted-foreground block">工作目录（可选）
               <input value={newAgent.cwd} onChange={e => setNewAgent({ ...newAgent, cwd: e.target.value })}
-                className="mt-1 w-full px-2 py-1.5 rounded border border-border bg-background text-xs font-mono" placeholder="/home/climbing" />
+                className="mt-1 w-full px-2 py-1.5 rounded-md border border-border bg-background text-xs font-mono" placeholder="/home/climbing" />
             </label>
             <div className="flex justify-end gap-2 pt-1">
-              <button onClick={() => setShowAddAgent(false)} className="px-3 py-1.5 rounded-lg border text-xs">取消</button>
-              <button onClick={submitCustomAgent} className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs">保存并注册</button>
+              <button onClick={() => setShowAddAgent(false)} className="px-3 py-1.5 rounded-md border text-xs">取消</button>
+              <button onClick={submitCustomAgent} className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs">保存并注册</button>
             </div>
           </div>
         </div>

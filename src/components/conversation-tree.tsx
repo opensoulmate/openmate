@@ -67,7 +67,7 @@ export interface AgentInfo {
 
 function UnreadBadge({ count, onClick }: { count: number; onClick?: (e: MouseEvent) => void }) {
   if (count <= 0) return null;
-  const cls = "inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-md bg-red-500 text-white text-[9px] font-bold leading-none shrink-0";
+  const cls = "inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-sm bg-red-500 text-white text-[9px] font-bold leading-none shrink-0";
   // 未读徽标直达（2026-11-21 用户报障根修）：badge 可点击=跳到对应未读消息（用户令②）
   if (onClick) {
     return (
@@ -196,7 +196,7 @@ export function ConversationTree({
                 {agent.needsCredentials && (
                   <span
                     data-testid="needs-credentials-badge"
-                    className="shrink-0 text-[9px] leading-none px-1 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    className="shrink-0 text-[9px] leading-none px-1 py-0.5 rounded-sm border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
                     title={t("sidebar.needsCredentialsHint", "缺 API 凭据，补齐后可对话")}
                   >
                     {t("sidebar.needsCredentials", "需凭据")}
@@ -220,7 +220,7 @@ export function ConversationTree({
               {!agent.needsCredentials && agent.kind !== 'dm' && (
                 <button
                   onClick={(e) => { e.stopPropagation(); onNewSession?.(agent.id); }}
-                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-all shrink-0"
+                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transition-all shrink-0"
                   title={t("sidebar.newChat", "新建会话")}
                 >
                   <Plus size={13} />
@@ -277,7 +277,7 @@ export function ConversationTree({
                       {onDeleteSession && session.kind !== 'dm' && (
                             <button
                               onClick={(e) => { e.stopPropagation(); onDeleteSession(session.id); }}
-                              className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-all"
+                              className="opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-all"
                               title="删除会话"
                             >
                               <Trash2 size={12} />
@@ -325,7 +325,7 @@ export function ConversationTree({
                       {onDeleteSession && session.kind !== 'dm' && (
                         <button
                           onClick={(e) => { e.stopPropagation(); onDeleteSession(session.id); }}
-                          className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-all"
+                          className="opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-all"
                           title="删除会话"
                         >
                           <Trash2 size={12} />

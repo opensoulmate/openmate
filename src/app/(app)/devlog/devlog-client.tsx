@@ -109,7 +109,7 @@ export function DevlogClient() {
               <span className="text-sm font-semibold">开发记录</span>
             </div>
             <div className="flex gap-1 px-2">
-              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">{logs.length} 条记录</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">{logs.length} 条记录</span>
             </div>
           </div>
         }
@@ -228,7 +228,7 @@ export function DevlogClient() {
           <div className="relative max-w-sm mb-4">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索开发记录..."
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-muted text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+              className="w-full pl-9 pr-3 py-2 rounded-md border border-border bg-muted text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30" />
           </div>
 
           {/* 开发记录卡片网格 */}
@@ -266,7 +266,7 @@ export function DevlogClient() {
                     {log.date && (
                       <div className="flex items-center gap-1">
                         <Calendar size={10} className="text-muted-foreground" />
-                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{log.date}</span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">{log.date}</span>
                       </div>
                     )}
                   </div>

@@ -113,7 +113,7 @@ function StatusBadge({ enabled }: { enabled: boolean }) {
   const { t } = useTranslation();
   return (
     <span className={cn(
-      "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium",
+      "inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-medium",
       enabled
         ? "bg-green-500/10 text-green-600 dark:text-green-400"
         : "bg-muted text-muted-foreground"
@@ -133,7 +133,7 @@ function TypeBadge({ type }: { type: string }) {
   };
   return (
     <span className={cn(
-      "inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium",
+      "inline-flex items-center rounded-sm px-2 py-0.5 text-[11px] font-medium",
       colors[type] || "bg-muted text-muted-foreground"
     )}>
       {type}
@@ -197,7 +197,7 @@ function PluginCard({
           onClick={handleToggle}
           disabled={toggling}
           className={cn(
-            "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+            "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
             "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
           )}
         >
@@ -212,7 +212,7 @@ function PluginCard({
         <button
           onClick={() => onInstall(plugin.id)}
           className={cn(
-            "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+            "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
             "bg-green-500/10 text-green-600 hover:bg-green-500/20 dark:text-green-400"
           )}
         >
@@ -226,13 +226,13 @@ function PluginCard({
             <span className="text-[11px] text-destructive">{t("plugins.confirmUninstall") || "Confirm uninstall?"}</span>
             <button
               onClick={() => { onUninstall(plugin.id); setShowConfirm(false); }}
-              className="rounded-lg bg-destructive/10 px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/20"
+              className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/20"
             >
               {t("plugins.confirm") || "Confirm"}
             </button>
             <button
               onClick={() => setShowConfirm(false)}
-              className="rounded-lg bg-muted px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted/80"
+              className="rounded-md bg-muted px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted/80"
             >
               {t("plugins.cancel") || "Cancel"}
             </button>
@@ -240,7 +240,7 @@ function PluginCard({
         ) : (
           <button
             onClick={() => setShowConfirm(true)}
-            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-destructive/70 hover:text-destructive hover:bg-destructive/10 transition-colors ml-auto"
+            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-destructive/70 hover:text-destructive hover:bg-destructive/10 transition-colors ml-auto"
           >
             <Trash2 size={13} />
             {t("plugins.uninstall") || "Uninstall"}
@@ -285,7 +285,7 @@ function InstallDialog({ onClose, onInstalled }: { onClose: () => void; onInstal
             </div>
             <h2 className="text-base font-semibold">{t("plugins.installPlugin") || "Install Plugin"}</h2>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+          <button onClick={onClose} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
             <X size={16} />
           </button>
         </div>
@@ -299,7 +299,7 @@ function InstallDialog({ onClose, onInstalled }: { onClose: () => void; onInstal
               onChange={(e) => setManifest(e.target.value)}
               placeholder={`{\n  "name": "my-plugin",\n  "version": "1.0.0",\n  "type": "tool",\n  "description": "A sample plugin"\n}`}
               rows={10}
-              className="w-full rounded-lg border border-border bg-muted/50 px-3 py-2.5 text-xs lg:text-sm font-mono outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+              className="w-full rounded-md border border-border bg-muted/50 px-3 py-2.5 text-xs lg:text-sm font-mono outline-none focus:ring-2 focus:ring-primary/30 resize-none"
             />
           </div>
 
@@ -312,13 +312,13 @@ function InstallDialog({ onClose, onInstalled }: { onClose: () => void; onInstal
         </div>
 
         <div className="flex items-center justify-end gap-2 px-3 lg:px-6 py-2 lg:py-4 border-t border-border bg-muted/30">
-          <button onClick={onClose} className="rounded-lg px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+          <button onClick={onClose} className="rounded-md px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
             {t("plugins.cancel") || "Cancel"}
           </button>
           <button
             onClick={handleInstall}
             disabled={!manifest.trim() || installing}
-            className="flex items-center gap-1.5 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-1.5 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {installing ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
             {t("plugins.install") || "Install"}
@@ -411,14 +411,14 @@ export function PluginsClient() {
                 key={plugin.id}
                 onClick={() => setSelectedPlugin(plugin)}
                 className={cn(
-                  "w-full text-left px-2 py-2 rounded-lg transition-colors group/item",
+                  "w-full text-left px-2 py-2 rounded-md transition-colors group/item",
                   selectedPlugin?.id === plugin.id
                     ? "bg-primary/15 border border-primary/30"
                     : "hover:bg-muted/50 border border-transparent"
                 )}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="flex h-6 w-6 items-center justify-center rounded bg-primary/10 text-primary shrink-0">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-sm bg-primary/10 text-primary shrink-0">
                     <Package size={12} />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -443,7 +443,7 @@ export function PluginsClient() {
                     key={tab}
                     onClick={() => setSidebarTab(tab)}
                     className={cn(
-                      "flex-1 py-2 text-xs font-medium transition-colors rounded-lg",
+                      "flex-1 py-2 text-xs font-medium transition-colors rounded-md",
                       sidebarTab === tab
                         ? "bg-primary/10 text-primary"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -469,7 +469,7 @@ export function PluginsClient() {
         <div className="px-2 py-2 border-t border-border shrink-0">
           <button
             onClick={() => setShowInstall(true)}
-            className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+            className="w-full flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
           >
             <Plus size={12} />
             {t("plugins.installPlugin") || "Install Plugin"}
@@ -496,7 +496,7 @@ export function PluginsClient() {
             <button
               onClick={() => handleToggle(selectedPlugin.id, !selectedPlugin.enabled)}
               className={cn(
-                "flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors",
+                "flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] font-medium transition-colors",
                 selectedPlugin.enabled
                   ? "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
                   : "bg-green-500/10 text-green-600 hover:bg-green-500/20"
@@ -559,14 +559,14 @@ export function PluginsClient() {
             <div className="flex items-center gap-2">
               <button
                 onClick={loadPlugins}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs lg:text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                className="flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs lg:text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               >
                 <RefreshCw size={14} />
                 {t("plugins.refresh") || "Refresh"}
               </button>
               <button
                 onClick={() => setShowInstall(true)}
-                className="flex items-center gap-1.5 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                className="flex items-center gap-1.5 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
               >
                 <Plus size={14} />
                 {t("plugins.installPlugin") || "Install Plugin"}
@@ -583,14 +583,14 @@ export function PluginsClient() {
                 placeholder={t("plugins.searchPlugins") || "Search plugins..."}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg border border-border bg-muted/50 pl-9 pr-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                className="w-full rounded-md border border-border bg-muted/50 pl-9 pr-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30"
               />
             </div>
             {types.length > 2 && (
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
-                className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                className="rounded-md border border-border bg-muted/50 px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30"
               >
                 {types.map((tp) => (
                   <option key={tp} value={tp}>{tp === "all" ? (t("plugins.allTypes") || "All Types") : tp}</option>
@@ -614,7 +614,7 @@ export function PluginsClient() {
               <p className="text-xs text-muted-foreground mb-4">{error}</p>
               <button
                 onClick={loadPlugins}
-                className="flex items-center gap-1.5 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                className="flex items-center gap-1.5 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
               >
                 <RefreshCw size={14} />
                 {t("plugins.retry") || "Retry"}
@@ -636,7 +636,7 @@ export function PluginsClient() {
               {!searchQuery && filterType === "all" && (
                 <button
                   onClick={() => setShowInstall(true)}
-                  className="flex items-center gap-1.5 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className="flex items-center gap-1.5 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
                   <Plus size={14} />
                   {t("plugins.installPlugin") || "Install Plugin"}

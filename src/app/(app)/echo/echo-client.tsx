@@ -234,7 +234,7 @@ export function EchoClient() {
         badge={t('organTag.echo')}
         headerActions={
           <button onClick={() => { fetchHealth(); tab === "channels" && fetchChannels(); tab === "history" && fetchHistory(); tab === "templates" && fetchTemplates(); }}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
+            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted">
             <RefreshCw size={14} /> {t("common.refresh") || "Refresh"}
           </button>
         }
@@ -244,13 +244,13 @@ export function EchoClient() {
             icon={<span>{selectedTemplate.icon}</span>}
             title={selectedTemplate.name}
             subtitle={
-              <span className={cn("text-[10px] px-1.5 py-0.5 rounded-md", categoryColor(selectedTemplate.category))}>
+              <span className={cn("text-[10px] px-1.5 py-0.5 rounded-sm", categoryColor(selectedTemplate.category))}>
                 {selectedTemplate.category}
               </span>
             }
             actions={
               <button onClick={() => handleDeleteTemplate(selectedTemplate.template_id)}
-                className="rounded-lg border border-red-500/30 px-2 py-1 text-xs text-red-500 hover:bg-red-500/10">
+                className="rounded-sm border border-red-500/30 px-2 py-1 text-xs text-red-500 hover:bg-red-500/10">
                 <Trash2 size={12} />
               </button>
             }
@@ -279,7 +279,7 @@ export function EchoClient() {
                           value={templateVars[v] || ""}
                           onChange={(e) => setTemplateVars({ ...templateVars, [v]: e.target.value })}
                           placeholder={v}
-                          className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-xs"
+                          className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs"
                         />
                       </div>
                     ))}
@@ -290,7 +290,7 @@ export function EchoClient() {
               {/* Channel Override */}
               <div className="flex flex-col sm:flex-row gap-2 lg:gap-3">
                 <select value={sendChannel} onChange={(e) => setSendChannel(e.target.value)}
-                  className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
+                  className="rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm">
                   <option value="console">控制台</option>
                   <option value="webhook">Webhook</option>
                   <option value="dingtalk">{t("echo.t83975") || "DingTalk"}</option>
@@ -300,18 +300,18 @@ export function EchoClient() {
                   <option value="email">{t("echo.t32383") || "Email"}</option>
                 </select>
                 <input value={sendTarget} onChange={(e) => setSendTarget(e.target.value)}
-                  placeholder={t("echo.t63160") || "Target address (optional)"} className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                  placeholder={t("echo.t63160") || "Target address (optional)"} className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
               </div>
 
               {/* Action Buttons */}
               <div className="flex gap-2">
                 <button onClick={() => handleTemplateSend(selectedTemplate)} disabled={sendingTemplate}
-                  className="flex items-center gap-2 rounded-lg bg-pink-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-pink-600 disabled:opacity-50">
+                  className="flex items-center gap-2 rounded-md bg-pink-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-pink-600 disabled:opacity-50">
                   {sendingTemplate ? <RefreshCw size={14} className="animate-spin" /> : <Zap size={14} />}
                   {t("echo.t72588") || "Send"}
                 </button>
                 <button onClick={() => handleTemplatePreview(selectedTemplate)}
-                  className="flex items-center gap-2 rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">
+                  className="flex items-center gap-2 rounded-md border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">
                   <Eye size={14} /> {t("echo.preview") || "Preview"}
                 </button>
               </div>
@@ -373,7 +373,7 @@ export function EchoClient() {
         <div className="flex gap-2">
           {tabs.map((tabItem) => (
             <button key={tabItem.id} onClick={() => setTab(tabItem.id)}
-              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs lg:text-sm",
+              className={cn("flex items-center gap-1.5 rounded-md px-3 py-2 text-xs lg:text-sm",
                 tab === tabItem.id ? "bg-pink-500/10 text-pink-600 font-medium" : "hover:bg-muted text-muted-foreground")}>
               <tabItem.icon size={14} /> {tabItem.label}
             </button>
@@ -385,7 +385,7 @@ export function EchoClient() {
           <div className="space-y-4 max-w-xl">
             <div className="flex flex-col sm:flex-row gap-2 lg:gap-3">
               <select value={sendChannel} onChange={(e) => setSendChannel(e.target.value)}
-                className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
+                className="rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm">
                 <option value="webhook">Webhook</option>
                 <option value="dingtalk">{t("echo.t83975") || "DingTalk"}</option>
                 <option value="wechat_work">{t("echo.t19991") || "WeCom"}</option>
@@ -395,19 +395,19 @@ export function EchoClient() {
                 <option value="console">{t("echo.t24631") || "Console"}</option>
               </select>
               <input value={sendTarget} onChange={(e) => setSendTarget(e.target.value)}
-                placeholder={t("echo.t63160") || "Target address (optional)"} className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                placeholder={t("echo.t63160") || "Target address (optional)"} className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
             </div>
             <input value={sendTitle} onChange={(e) => setSendTitle(e.target.value)}
-              placeholder={t("echo.t20317") || "Message title"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+              placeholder={t("echo.t20317") || "Message title"} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
             <textarea value={sendContent} onChange={(e) => setSendContent(e.target.value)}
-              placeholder={t("echo.t31187") || "Message content"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm min-h-[100px] resize-none" />
+              placeholder={t("echo.t31187") || "Message content"} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm min-h-[100px] resize-none" />
             <div className="flex gap-2">
               <button onClick={handleSend}
-                className="flex items-center gap-2 rounded-lg bg-pink-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-pink-600">
+                className="flex items-center gap-2 rounded-md bg-pink-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-pink-600">
                 <Send size={14} /> {t("echo.t72588") || "Send"}
               </button>
               <button onClick={handleBroadcast}
-                className="flex items-center gap-2 rounded-lg border border-pink-500/30 px-2 lg:px-4 py-2 text-xs lg:text-sm text-pink-600 hover:bg-pink-500/10">
+                className="flex items-center gap-2 rounded-md border border-pink-500/30 px-2 lg:px-4 py-2 text-xs lg:text-sm text-pink-600 hover:bg-pink-500/10">
                 <Radio size={14} /> {t("echo.t63980") || "Broadcast all channels"}
               </button>
             </div>
@@ -426,7 +426,7 @@ export function EchoClient() {
             <div className="flex items-center justify-between">
               <h3 className="text-xs lg:text-sm font-medium">{t("echo.messageTemplates") || "Message Templates"}</h3>
               <button onClick={() => setShowCreateTemplate(true)}
-                className="flex items-center gap-1.5 rounded-lg bg-pink-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-pink-600">
+                className="flex items-center gap-1.5 rounded-md bg-pink-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-pink-600">
                 <Plus size={14} /> {t("echo.createTemplate") || "New Template"}
               </button>
             </div>
@@ -452,7 +452,7 @@ export function EchoClient() {
                         <span>{tpl.icon}</span>
                         <span className="font-medium text-xs lg:text-sm">{tpl.name}</span>
                       </div>
-                      <span className={cn("text-[10px] px-1.5 py-0.5 rounded-md", categoryColor(tpl.category))}>
+                      <span className={cn("text-[10px] px-1.5 py-0.5 rounded-sm", categoryColor(tpl.category))}>
                         {tpl.category}
                       </span>
                     </div>
@@ -484,12 +484,12 @@ export function EchoClient() {
                   <h3 className="font-semibold">{t("echo.createNewTemplate") || "New Message Template"}</h3>
                   <div className="grid grid-cols-2 gap-2 lg:gap-3">
                     <input value={newTplName} onChange={(e) => setNewTplName(e.target.value)}
-                      placeholder={t("echo.templateName") || "Template Name"} className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      placeholder={t("echo.templateName") || "Template Name"} className="rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                     <div className="flex gap-2">
                       <input value={newTplIcon} onChange={(e) => setNewTplIcon(e.target.value)}
-                        placeholder={t("echo.icon") || "Icon"} className="w-16 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                        placeholder={t("echo.icon") || "Icon"} className="w-16 rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                       <select value={newTplCategory} onChange={(e) => setNewTplCategory(e.target.value)}
-                        className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
+                        className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm">
                         <option value="custom">{t("echo.custom") || "Custom"}</option>
                         <option value="task">{t("echo.task") || "Task"}</option>
                         <option value="alert">{t("echo.alert") || "Alert"}</option>
@@ -498,17 +498,17 @@ export function EchoClient() {
                     </div>
                   </div>
                   <input value={newTplDesc} onChange={(e) => setNewTplDesc(e.target.value)}
-                    placeholder={t("echo.descriptionOptional") || "Description (optional)"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                    placeholder={t("echo.descriptionOptional") || "Description (optional)"} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   <input value={newTplTitle} onChange={(e) => setNewTplTitle(e.target.value)}
-                    placeholder={t("echo.titleTemplatePlaceholder") || "Title template, e.g.: ✅ Task complete: {{task_name}}"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                    placeholder={t("echo.titleTemplatePlaceholder") || "Title template, e.g.: ✅ Task complete: {{task_name}}"} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   <textarea value={newTplContent} onChange={(e) => setNewTplContent(e.target.value)}
-                    placeholder={t("echo.contentTemplatePlaceholder") || "Content template, supports {{variable}} variables"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm min-h-[120px] resize-none" />
+                    placeholder={t("echo.contentTemplatePlaceholder") || "Content template, supports {{variable}} variables"} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm min-h-[120px] resize-none" />
                   <p className="text-xs text-muted-foreground">{t("echo.variableHelp") || "Use {{variable_name}} syntax to define variables, e.g. {{task_name}}, {{duration}}"}</p>
                   <div className="flex justify-end gap-2">
                     <button onClick={() => setShowCreateTemplate(false)}
-                      className="rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">{t("echo.cancel") || "Cancel"}</button>
+                      className="rounded-md border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">{t("echo.cancel") || "Cancel"}</button>
                     <button onClick={handleCreateTemplate}
-                      className="rounded-lg bg-pink-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-pink-600">{t("echo.create") || "Create"}</button>
+                      className="rounded-md bg-pink-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-pink-600">{t("echo.create") || "Create"}</button>
                   </div>
                 </div>
               </div>
@@ -524,22 +524,22 @@ export function EchoClient() {
                 <label className="text-xs text-muted-foreground">端点</label>
                 <input value={chEndpoint} onChange={(e) => setChEndpoint(e.target.value)}
                   placeholder="Webhook URL / SMTP 主机"
-                  className="block rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm w-full sm:w-80" />
+                  className="block rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm w-full sm:w-80" />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground">Token / 密码</label>
                 <input value={chToken} onChange={(e) => setChToken(e.target.value)}
                   placeholder="API Token / SMTP 密码" type="password"
-                  className="block rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm w-48" />
+                  className="block rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm w-48" />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground">附加参数（JSON）</label>
                 <input value={chExtra} onChange={(e) => setChExtra(e.target.value)}
                   placeholder='{"smtp_port":587,"username":"..."}'
-                  className="block rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm w-full sm:w-64" />
+                  className="block rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm w-full sm:w-64" />
               </div>
               <button onClick={fetchChannelHealth} disabled={testingHealth}
-                className="flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs lg:text-sm text-white hover:bg-emerald-600 disabled:opacity-50">
+                className="flex items-center gap-1.5 rounded-md bg-emerald-500 px-3 py-2 text-xs lg:text-sm text-white hover:bg-emerald-600 disabled:opacity-50">
                 {testingHealth ? <RefreshCw size={14} className="animate-spin" /> : <CheckCircle size={14} />}
                 {t("echo.testHealth") || "Test Health"}
               </button>
@@ -568,7 +568,7 @@ export function EchoClient() {
                     </div>
                     <div className="flex items-center gap-2">
                       {healthInfo && (
-                        <span className={cn("text-[10px] px-1.5 py-0.5 rounded-md",
+                        <span className={cn("text-[10px] px-1.5 py-0.5 rounded-sm",
                           healthInfo.status === "ok" ? "bg-emerald-500/20 text-emerald-500" :
                           healthInfo.status === "unconfigured" ? "bg-yellow-500/20 text-yellow-500" :
                           "bg-red-500/20 text-red-500")}>
@@ -584,7 +584,7 @@ export function EchoClient() {
                   {ch.has_token && <p className="text-xs text-muted-foreground">{t("echo.t36791") || "Token configured"}</p>}
                   {healthInfo?.error && <p className="text-xs text-red-400 mt-1">{healthInfo.error}</p>}
                   <button onClick={() => handleConfigure(ch.channel)}
-                    className="mt-2 rounded-lg border border-border px-3 py-1 text-xs hover:bg-muted">
+                    className="mt-2 rounded-sm border border-border px-3 py-1 text-xs hover:bg-muted">
                     {t("echo.t45063") || "Update config"}
                   </button>
                 </div>

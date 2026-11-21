@@ -172,10 +172,10 @@ export function PermissionClient() {
 
       {/* Tabs */}
       <div className="flex gap-1 border-b">
-        <button onClick={() => setActiveTab('policies')} className={`px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium rounded-lg transition-colors ${activeTab === 'policies' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
+        <button onClick={() => setActiveTab('policies')} className={`px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium rounded-md transition-colors ${activeTab === 'policies' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
           <FileText className="w-4 h-4 inline mr-1.5" />{t('permission.policies', '访问策略')}
         </button>
-        <button onClick={() => setActiveTab('roles')} className={`px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium rounded-lg transition-colors ${activeTab === 'roles' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
+        <button onClick={() => setActiveTab('roles')} className={`px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium rounded-md transition-colors ${activeTab === 'roles' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
           <Users className="w-4 h-4 inline mr-1.5" />{t('permission.roles', '角色管理')}
         </button>
       </div>
@@ -253,13 +253,13 @@ export function PermissionClient() {
                       <td className="px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm font-mono">{p.resource}</td>
                       <td className="px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm">{p.action}</td>
                       <td className="px-2 lg:px-4 py-2 lg:py-3">
-                        <span className={`px-2 py-0.5 rounded-md text-xs border ${effectColor(p.effect)}`}>{p.effect}</span>
+                        <span className={`px-2 py-0.5 rounded-sm text-xs border ${effectColor(p.effect)}`}>{p.effect}</span>
                       </td>
                       <td className="px-2 lg:px-4 py-2 lg:py-3">
                         {deleteTarget === p ? (
                           <div className="flex gap-1">
-                            <button onClick={() => handleDeletePolicy(p)} className="px-1.5 py-0.5 bg-red-500 text-white rounded text-xs">{t('common.confirm', '确认')}</button>
-                            <button onClick={() => setDeleteTarget(null)} className="px-1.5 py-0.5 border rounded text-xs"><X className="w-3 h-3" /></button>
+                            <button onClick={() => handleDeletePolicy(p)} className="px-1.5 py-0.5 bg-red-500 text-white rounded-sm text-xs">{t('common.confirm', '确认')}</button>
+                            <button onClick={() => setDeleteTarget(null)} className="px-1.5 py-0.5 border rounded-sm text-xs"><X className="w-3 h-3" /></button>
                           </div>
                         ) : (
                           <button onClick={() => setDeleteTarget(p)} className="p-1 text-muted-foreground hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
@@ -296,7 +296,7 @@ export function PermissionClient() {
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {userRoles.roles.map((role, i) => (
-                      <span key={i} className="px-2 py-1 bg-primary/10 text-primary rounded-md text-xs lg:text-sm flex items-center gap-1">
+                      <span key={i} className="px-2 py-1 bg-primary/10 text-primary rounded-sm text-xs lg:text-sm flex items-center gap-1">
                         {role}
                         <button onClick={() => handleDeleteRole(userRoles.username, role)} className="ml-1 hover:text-red-500"><X className="w-3 h-3" /></button>
                       </span>

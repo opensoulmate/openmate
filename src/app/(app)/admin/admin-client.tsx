@@ -39,7 +39,7 @@ export function AdminClient() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs lg:text-sm transition-colors whitespace-nowrap",
+                "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs lg:text-sm transition-colors whitespace-nowrap",
                 activeTab === tab.id
                   ? "bg-primary/10 text-primary font-medium"
                   : "text-muted-foreground hover:bg-muted"

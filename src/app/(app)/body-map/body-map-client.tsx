@@ -540,11 +540,11 @@ export function BodyMapClient() {
         <div className="flex items-center gap-3">
           <Activity size={20} className="text-primary" />
           <h1 className="text-base lg:text-lg font-semibold">{t("bodyMap.title", "System Body Map")}</h1>
-          <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+          <span className="rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
             {okCount}/{totalCount} {t("bodyMap.healthy", "Online")}
           </span>
           {errorCount > 0 && (
-            <span className="rounded-md bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500">
+            <span className="rounded-sm bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500">
               {errorCount} {t("bodyMap.errors", "Error")}
             </span>
           )}
@@ -557,7 +557,7 @@ export function BodyMapClient() {
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
             className={cn(
-              "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors",
+              "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors",
               autoRefresh
                 ? "bg-green-500/10 text-green-500 border border-green-500/30"
                 : "border border-border text-muted-foreground hover:bg-muted"
@@ -568,26 +568,26 @@ export function BodyMapClient() {
           </button>
           <button
             onClick={checkAllOrgans}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
+            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
           >
             <RefreshCw size={12} /> {t("bodyMap.refresh", "Refresh")}
           </button>
           <button
             onClick={resetPositions}
             title={t("bodyMap.resetLayout", "重置布局")}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
+            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
           >
             <RotateCcw size={12} /> {t("bodyMap.resetLayout", "重置布局")}
           </button>
           <button
             onClick={toggleFullscreen}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
+            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
           >
             {fullscreen ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
           </button>
           <button
             onClick={() => setShowDetails(!showDetails)}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
+            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
           >
             {showDetails ? <PanelRightClose size={12} /> : <PanelRightOpen size={12} />}
           </button>
@@ -695,7 +695,7 @@ export function BodyMapClient() {
         </div>
 
         {/* 拖动提示 */}
-        <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-muted-foreground/70 bg-background/60 rounded-md px-3 py-1">
+        <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-muted-foreground/70 bg-background/60 rounded-sm px-3 py-1">
           {t("bodyMap.dragHint", "拖动器官可重排布局（自动记住）；悬停看关联邻居，点击看关系说明")}
         </div>
 
@@ -814,15 +814,15 @@ function OrganDetailsBlock({
           </div>
           <div className="flex items-center gap-2">
             {selectedStatus.status === "ok" ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
+              <span className="inline-flex items-center gap-1 rounded-sm bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
                 <CheckCircle size={10} /> {t("bodyMap.healthy", "Healthy")}
               </span>
             ) : selectedStatus.status === "error" ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
+              <span className="inline-flex items-center gap-1 rounded-sm bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
                 <XCircle size={10} /> {t("bodyMap.errors", "Error")}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                 <Loader2 size={10} className="animate-spin" /> {t("bodyMap.loading", "Checking...")}
               </span>
             )}

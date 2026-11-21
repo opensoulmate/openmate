@@ -310,7 +310,7 @@ export function NerveClient() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 lg:gap-4">
             <button
               onClick={() => setActiveTab("publish")}
-              className="bg-card border border-border rounded-xl p-3 lg:p-4 text-left hover:border-blue-500/30 hover:bg-blue-500/5 transition-all group"
+              className="bg-card border border-border rounded-md p-3 lg:p-4 text-left hover:border-blue-500/30 hover:bg-blue-500/5 transition-all group"
             >
               <Send className="w-6 h-6 text-blue-400 mb-2 group-hover:scale-110 transition-transform" />
               <h4 className="font-semibold text-xs lg:text-sm">{t('nerve.text5')}</h4>
@@ -318,7 +318,7 @@ export function NerveClient() {
             </button>
             <button
               onClick={() => setActiveTab("subscriptions")}
-              className="bg-card border border-border rounded-xl p-3 lg:p-4 text-left hover:border-purple-500/30 hover:bg-purple-500/5 transition-all group"
+              className="bg-card border border-border rounded-md p-3 lg:p-4 text-left hover:border-purple-500/30 hover:bg-purple-500/5 transition-all group"
             >
               <Radio className="w-6 h-6 text-purple-400 mb-2 group-hover:scale-110 transition-transform" />
               <h4 className="font-semibold text-xs lg:text-sm">{t('nerve.text11')}</h4>
@@ -326,7 +326,7 @@ export function NerveClient() {
             </button>
             <button
               onClick={() => setActiveTab("nodes")}
-              className="bg-card border border-border rounded-xl p-3 lg:p-4 text-left hover:border-green-500/30 hover:bg-green-500/5 transition-all group"
+              className="bg-card border border-border rounded-md p-3 lg:p-4 text-left hover:border-green-500/30 hover:bg-green-500/5 transition-all group"
             >
               <Server className="w-6 h-6 text-green-400 mb-2 group-hover:scale-110 transition-transform" />
               <h4 className="font-semibold text-xs lg:text-sm">{t('nerve.text4')}</h4>
@@ -356,7 +356,7 @@ export function NerveClient() {
                     <span className="text-xs text-muted-foreground font-mono whitespace-nowrap">
                       {formatTime(evt.timestamp)}
                     </span>
-                    <span className="px-2 py-0.5 bg-blue-500/10 text-blue-400 rounded text-xs font-mono">{evt.topic}</span>
+                    <span className="px-2 py-0.5 bg-blue-500/10 text-blue-400 rounded-sm text-xs font-mono">{evt.topic}</span>
                     {evt.source && <span className="text-xs text-muted-foreground">from {evt.source}</span>}
                     <span className="ml-auto text-xs text-muted-foreground">
                       → {evt.delivered_to.length} subscribers
@@ -380,13 +380,13 @@ export function NerveClient() {
                 value={eventTopicFilter}
                 onChange={(e) => setEventTopicFilter(e.target.value)}
                 placeholder={t('nerve.text14')}
-                className="flex-1 bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
+                className="flex-1 bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
               />
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={fetchEvents}
-                className="flex items-center gap-1 px-3 py-2 bg-muted/30 border border-border rounded-lg text-xs lg:text-sm hover:bg-muted/50 transition-colors"
+                className="flex items-center gap-1 px-3 py-2 bg-muted/30 border border-border rounded-md text-xs lg:text-sm hover:bg-muted/50 transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" /> {t('nerve.refresh')}
               </button>
@@ -413,7 +413,7 @@ export function NerveClient() {
                         <span className="text-xs text-muted-foreground font-mono whitespace-nowrap">
                           {formatTime(evt.timestamp)}
                         </span>
-                        <span className="px-2 py-0.5 bg-blue-500/10 text-blue-400 rounded text-xs font-mono">{evt.topic}</span>
+                        <span className="px-2 py-0.5 bg-blue-500/10 text-blue-400 rounded-sm text-xs font-mono">{evt.topic}</span>
                         {evt.source && <span className="text-xs text-muted-foreground">from {evt.source}</span>}
                         <span className="ml-auto text-xs text-muted-foreground">
                           → {evt.delivered_to.length}
@@ -465,27 +465,27 @@ export function NerveClient() {
                 value={newSubId}
                 onChange={(e) => setNewSubId(e.target.value)}
                 placeholder={t('nerve.t82001')}
-                className="bg-muted/30 border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
+                className="bg-muted/30 border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
               />
               <input
                 type="text"
                 value={newSubPattern}
                 onChange={(e) => setNewSubPattern(e.target.value)}
                 placeholder={t('nerve.text19')}
-                className="bg-muted/30 border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
+                className="bg-muted/30 border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
               />
               <input
                 type="text"
                 value={newSubCallback}
                 onChange={(e) => setNewSubCallback(e.target.value)}
                 placeholder={t('nerve.text20')}
-                className="bg-muted/30 border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
+                className="bg-muted/30 border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
               />
             </div>
             <button
               onClick={handleSubscribe}
               disabled={!newSubId || !newSubPattern}
-              className="mt-3 px-4 py-2 bg-blue-500/10 text-blue-400 border border-blue-500/30 rounded-lg text-xs lg:text-sm font-medium hover:bg-blue-500/20 transition-colors disabled:opacity-40"
+              className="mt-3 px-4 py-2 bg-blue-500/10 text-blue-400 border border-blue-500/30 rounded-md text-xs lg:text-sm font-medium hover:bg-blue-500/20 transition-colors disabled:opacity-40"
             >
               {t('nerve.subscribe')}
             </button>
@@ -509,7 +509,7 @@ export function NerveClient() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-xs lg:text-sm">{sub.id}</span>
-                        <span className="px-2 py-0.5 bg-purple-500/10 text-purple-400 rounded text-xs font-mono">
+                        <span className="px-2 py-0.5 bg-purple-500/10 text-purple-400 rounded-sm text-xs font-mono">
                           {sub.topic_pattern}
                         </span>
                       </div>
@@ -547,12 +547,12 @@ export function NerveClient() {
                 value={newNodeId}
                 onChange={(e) => setNewNodeId(e.target.value)}
                 placeholder={t('nerve.t28135')}
-                className="flex-1 bg-muted/30 border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
+                className="flex-1 bg-muted/30 border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
               />
               <select
                 value={newNodeType}
                 onChange={(e) => setNewNodeType(e.target.value)}
-                className="bg-muted/30 border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
+                className="bg-muted/30 border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
               >
                 <option value="soma">Soma</option>
                 <option value="sense">Sense</option>
@@ -563,7 +563,7 @@ export function NerveClient() {
               <button
                 onClick={handleRegisterNode}
                 disabled={!newNodeId}
-                className="px-4 py-2 bg-green-500/10 text-green-400 border border-green-500/30 rounded-lg text-xs lg:text-sm font-medium hover:bg-green-500/20 transition-colors disabled:opacity-40"
+                className="px-4 py-2 bg-green-500/10 text-green-400 border border-green-500/30 rounded-md text-xs lg:text-sm font-medium hover:bg-green-500/20 transition-colors disabled:opacity-40"
               >
                 {t('nerve.register')}
               </button>
@@ -589,7 +589,7 @@ export function NerveClient() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-xs lg:text-sm">{node.node_id}</span>
-                        <span className="px-2 py-0.5 bg-muted/50 rounded text-xs">{node.node_type}</span>
+                        <span className="px-2 py-0.5 bg-muted/50 rounded-sm text-xs">{node.node_type}</span>
                         <span className={`text-xs ${node.status === "online" ? "text-green-400" : "text-muted-foreground"}`}>
                           {node.status}
                         </span>
@@ -601,7 +601,7 @@ export function NerveClient() {
                     </div>
                     <button
                       onClick={() => handleHeartbeat(node.node_id)}
-                      className="px-2 py-1 text-xs bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded hover:bg-blue-500/20 transition-colors"
+                      className="px-2 py-1 text-xs bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-sm hover:bg-blue-500/20 transition-colors"
                     >
                       {t('nerve.heartbeat')}
                     </button>
@@ -631,7 +631,7 @@ export function NerveClient() {
                 value={pubTopic}
                 onChange={(e) => setPubTopic(e.target.value)}
                 placeholder={t('nerve.text31')}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm font-mono"
+                className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm font-mono"
               />
             </div>
             <div>
@@ -641,7 +641,7 @@ export function NerveClient() {
                 value={pubSource}
                 onChange={(e) => setPubSource(e.target.value)}
                 placeholder={t('nerve.t04967')}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm"
+                className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm"
               />
             </div>
             <div>
@@ -650,13 +650,13 @@ export function NerveClient() {
                 value={pubData}
                 onChange={(e) => setPubData(e.target.value)}
                 rows={8}
-                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-xs lg:text-sm font-mono resize-none"
+                className="w-full bg-card border border-border rounded-md px-3 py-2 text-xs lg:text-sm font-mono resize-none"
               />
             </div>
             <button
               onClick={handlePublish}
               disabled={!pubTopic || pubLoading}
-              className="w-full py-2.5 bg-blue-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-blue-600 transition-all flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-blue-500 text-white rounded-md font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-blue-600 transition-all flex items-center justify-center gap-2"
             >
               {pubLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               {pubLoading ? t('nerve.text35') : t('nerve.publishEvent')}

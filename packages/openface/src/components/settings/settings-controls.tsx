@@ -35,7 +35,7 @@ export function Toggle({ checked, onChange, label }: ToggleProps) {
   return (
     <div className="flex items-center justify-between">
       {label && <span className="text-xs lg:text-sm">{label}</span>}
-      <button onClick={() => onChange(!checked)} className={cn("relative inline-flex h-5 w-9 items-center rounded-md transition-colors", checked ? "bg-primary" : "bg-muted-foreground/30")}>
+      <button onClick={() => onChange(!checked)} className={cn("relative inline-flex h-5 w-9 items-center rounded-sm transition-colors", checked ? "bg-primary" : "bg-muted-foreground/30")}>
         <span className={cn("inline-block h-3.5 w-3.5 rounded-md bg-white transition-transform shadow-sm", checked ? "translate-x-[18px]" : "translate-x-[3px]")} />
       </button>
     </div>
@@ -51,7 +51,7 @@ export interface SelectInputProps {
 
 export function SelectInput({ value, onChange, options }: SelectInputProps) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded-lg border border-border bg-muted px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30">
+    <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded-md border border-border bg-muted px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30">
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
   );
@@ -108,7 +108,7 @@ export function TextInput({ value, onChange, placeholder, type = "text" }: TextI
   return (
     <div className="relative">
       <input type={type === "password" && !showPassword ? "password" : "text"} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-        className="w-full rounded-lg border border-border bg-muted px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30 pr-8" />
+        className="w-full rounded-md border border-border bg-muted px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30 pr-8" />
       {type === "password" && (
         <button onClick={() => setShowPassword(!showPassword)} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
           {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}

@@ -66,7 +66,7 @@ export function FileViewerToolbar({
 }: FileViewerToolbarProps) {
   return (
     <div className="flex items-center gap-2 px-3 py-2 border-b border-border shrink-0">
-      <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+      <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-sm">
         {categoryLabels[category]}
       </span>
       <span className="text-sm font-medium truncate flex-1">{fileName}</span>
@@ -76,7 +76,7 @@ export function FileViewerToolbar({
           <button
             onClick={onToggleEdit}
             className={cn(
-              "px-2 py-1 text-xs rounded transition-colors",
+              "px-2 py-1 text-xs rounded-sm transition-colors",
               editMode
                 ? "bg-primary/10 text-primary hover:bg-primary/20"
                 : "hover:bg-muted text-muted-foreground"
@@ -89,7 +89,7 @@ export function FileViewerToolbar({
         {editMode && onSave && (
           <button
             onClick={onSave}
-            className="px-2 py-1 text-xs rounded bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+            className="px-2 py-1 text-xs rounded-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             title="保存"
           >
             保存
@@ -98,7 +98,7 @@ export function FileViewerToolbar({
         {editMode && onSendBack && (
           <button
             onClick={onSendBack}
-            className="px-2 py-1 text-xs rounded bg-green-500/10 text-green-500 hover:bg-green-500/20 transition-colors"
+            className="px-2 py-1 text-xs rounded-sm bg-green-500/10 text-green-500 hover:bg-green-500/20 transition-colors"
             title="发回给AI"
           >
             发回
@@ -107,7 +107,7 @@ export function FileViewerToolbar({
         {onDownload && (
           <button
             onClick={onDownload}
-            className="p-1.5 rounded hover:bg-muted text-muted-foreground transition-colors"
+            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground transition-colors"
             title="下载"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

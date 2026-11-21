@@ -35,11 +35,11 @@ interface CaptureStats {
 
 function TypeBadge({ type, t }: { type: string; t: (k: string) => string }) {
   return type === "page" ? (
-    <span className="inline-flex items-center gap-1 rounded-md bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-500">
+    <span className="inline-flex items-center gap-1 rounded-sm bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-500">
       <Globe size={10} /> {t("capture.page")}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-md bg-purple-500/10 px-2 py-0.5 text-[10px] font-medium text-purple-500">
+    <span className="inline-flex items-center gap-1 rounded-sm bg-purple-500/10 px-2 py-0.5 text-[10px] font-medium text-purple-500">
       <Type size={10} /> {t("capture.selection")}
     </span>
   );
@@ -52,7 +52,7 @@ function StatusBadge({ status, t }: { status: string; t: (k: string) => string }
     promoted: "bg-blue-500/10 text-blue-500",
   };
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium", colors[status] || "bg-muted-foreground/10 text-muted-foreground")}>
+    <span className={cn("inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[10px] font-medium", colors[status] || "bg-muted-foreground/10 text-muted-foreground")}>
       {t(`capture.${status}`) || status}
     </span>
   );
@@ -139,7 +139,7 @@ export function CaptureClient() {
           <button
             key={c.id}
             onClick={() => setSelectedCapture(c)}
-            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+            className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
               selectedCapture?.id === c.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
             }`}
           >
@@ -196,7 +196,7 @@ export function CaptureClient() {
             <div className="text-[10px] text-muted-foreground mb-1">关键词</div>
             <div className="flex flex-wrap gap-1">
               {selectedCapture.keywords.map((kw, i) => (
-                <span key={i} className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                <span key={i} className="inline-flex items-center gap-0.5 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                   <Hash size={8} /> {kw}
                 </span>
               ))}
@@ -215,7 +215,7 @@ export function CaptureClient() {
         headerActions={
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground truncate">{t('organTag.capture')}</span>
-            <button onClick={fetchData} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent">
+            <button onClick={fetchData} className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-accent">
               <RefreshCw size={12} className={loading ? "animate-spin" : ""} /> {t("capture.refresh")}
             </button>
           </div>
@@ -245,7 +245,7 @@ export function CaptureClient() {
         <div className="relative flex-1">
           <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={search} onChange={e => setSearch(e.target.value)}
-            placeholder={t("capture.searchPlaceholder", "搜索采集...")} className="w-full rounded-lg border border-border bg-background py-1.5 pl-7 pr-3 text-xs" />
+            placeholder={t("capture.searchPlaceholder", "搜索采集...")} className="w-full rounded-md border border-border bg-background py-1.5 pl-7 pr-3 text-xs" />
         </div>
       </div>
 
@@ -288,7 +288,7 @@ export function CaptureClient() {
                     {capture.keywords && capture.keywords.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
                         {capture.keywords.map((kw, i) => (
-                          <span key={i} className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          <span key={i} className="inline-flex items-center gap-0.5 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                             <Hash size={8} /> {kw}
                           </span>
                         ))}
@@ -299,14 +299,14 @@ export function CaptureClient() {
                     {capture.status !== "promoted" && (
                       <button onClick={() => handlePromote(capture.id)}
                         disabled={promoting === capture.id}
-                        className="flex items-center gap-1 rounded-lg bg-blue-500/10 px-2 py-1.5 text-[10px] font-medium text-blue-500 hover:bg-blue-500/20 disabled:opacity-50"
+                        className="flex items-center gap-1 rounded-md bg-blue-500/10 px-2 py-1.5 text-[10px] font-medium text-blue-500 hover:bg-blue-500/20 disabled:opacity-50"
                         title={t("capture.promoteToKB")}>
                         {promoting === capture.id ? <Loader2 size={10} className="animate-spin" /> : <ArrowUpCircle size={10} />}
                         {t("capture.promote")}
                       </button>
                     )}
                     <button onClick={() => handleDelete(capture.id)}
-                      className="flex items-center gap-1 rounded-lg bg-red-500/10 px-2 py-1.5 text-[10px] font-medium text-red-500 hover:bg-red-500/20"
+                      className="flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-1.5 text-[10px] font-medium text-red-500 hover:bg-red-500/20"
                       title={t("capture.delete")}>
                       <Trash2 size={10} />
                     </button>

@@ -182,7 +182,7 @@ export function HlsRenderer({ fileName, fileUrl, fileBuffer, onError, className 
                 </h4>
                 <div className="space-y-0.5 max-h-[300px] overflow-auto">
                   {info.segments.slice(0, 50).map((seg, i) => (
-                    <div key={i} className="flex items-center gap-2 px-2 py-1 text-xs bg-muted/10 rounded">
+                    <div key={i} className="flex items-center gap-2 px-2 py-1 text-xs bg-muted/10 rounded-sm">
                       <span className="text-muted-foreground w-6 text-right">#{i + 1}</span>
                       <span>{formatDuration(seg.duration)}</span>
                       <span className="text-muted-foreground truncate flex-1">{seg.uri}</span>

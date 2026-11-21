@@ -123,14 +123,14 @@ function QrConfirmView() {
           <button
             onClick={handleConfirm}
             disabled={busy}
-            className="w-full min-h-[44px] px-4 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 flex items-center justify-center gap-2 mb-2"
+            className="w-full min-h-[44px] px-4 py-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 flex items-center justify-center gap-2 mb-2"
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
             {busy ? t('login.pleaseWait') : t('login.qrConfirmButton', '确认登录')}
           </button>
           <button
             onClick={handleSwitchAccount}
-            className="w-full min-h-[44px] px-4 py-3 rounded-lg border text-sm text-muted-foreground hover:bg-muted"
+            className="w-full min-h-[44px] px-4 py-3 rounded-md border text-sm text-muted-foreground hover:bg-muted"
           >
             {t('login.qrConfirmSwitch', '不是本人？切换账号')}
           </button>

@@ -509,12 +509,12 @@ export function Model3dRenderer({
       {/* 工具栏 */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
         {/* 格式标签 */}
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-500/20 text-purple-400">
+        <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-purple-500/20 text-purple-400">
           3D
         </span>
 
         {/* 扩展名标签 */}
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-500/20 text-blue-400">
+        <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-blue-500/20 text-blue-400">
           {getFileExtension(fileName).toUpperCase()}
         </span>
 
@@ -530,7 +530,7 @@ export function Model3dRenderer({
           {/* 重置视角 */}
           <button
             onClick={handleResetView}
-            className="p-1 rounded hover:bg-muted/30 text-muted-foreground/70 hover:text-foreground transition-colors"
+            className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground/70 hover:text-foreground transition-colors"
             title="重置视角"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -539,7 +539,7 @@ export function Model3dRenderer({
           {/* 线框模式切换 */}
           <button
             onClick={handleToggleWireframe}
-            className={`p-1 rounded hover:bg-muted/30 transition-colors ${
+            className={`p-1 rounded-md hover:bg-muted/30 transition-colors ${
               wireframe
                 ? 'text-blue-400'
                 : 'text-muted-foreground/70 hover:text-foreground'
@@ -552,7 +552,7 @@ export function Model3dRenderer({
           {/* 全屏切换 */}
           <button
             onClick={handleToggleFullscreen}
-            className="p-1 rounded hover:bg-muted/30 text-muted-foreground/70 hover:text-foreground transition-colors"
+            className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground/70 hover:text-foreground transition-colors"
             title={isFullscreen ? '退出全屏' : '全屏'}
           >
             {isFullscreen ? (

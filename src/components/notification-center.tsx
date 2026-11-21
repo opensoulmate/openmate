@@ -175,7 +175,7 @@ export function NotificationCenter() {
       >
         <Bell size={16} />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500 px-1 text-[9px] font-bold text-white">
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-sm bg-red-500 px-1 text-[9px] font-bold text-white">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -192,7 +192,7 @@ export function NotificationCenter() {
                 {t("notifications.title") || "Notification Center"}
               </h3>
               {unreadCount > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-red-500/10 px-1.5 text-[10px] font-medium text-red-500">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-sm bg-red-500/10 px-1.5 text-[10px] font-medium text-red-500">
                   {unreadCount}
                 </span>
               )}
@@ -304,7 +304,7 @@ export function NotificationCenter() {
                           {formatTime(notif.timestamp, t)}
                         </span>
                         {notif.organ && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
                             {notif.organ}
                           </span>
                         )}
@@ -319,7 +319,7 @@ export function NotificationCenter() {
                             e.stopPropagation();
                             handleMarkRead(notif.id);
                           }}
-                          className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+                          className="flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
                           title={t("notifications.markRead") || "Mark as read"}
                         >
                           <Check size={12} />
@@ -330,7 +330,7 @@ export function NotificationCenter() {
                           e.stopPropagation();
                           handleDismiss(notif.id);
                         }}
-                        className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-red-500 transition-colors"
+                        className="flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-red-500 transition-colors"
                         title={t("notifications.dismiss") || "Dismiss"}
                       >
                         <Trash2 size={12} />

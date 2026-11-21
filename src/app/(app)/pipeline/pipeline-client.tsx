@@ -185,7 +185,7 @@ export function PipelineClient() {
           <button
             onClick={() => { setShowHistory(!showHistory); setSelectedHistory(null); }}
             className={cn(
-              "flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-colors",
+              "flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs transition-colors",
               showHistory ? "bg-primary/10 border-primary/20 text-primary" : "border-border hover:bg-muted"
             )}
           >
@@ -255,7 +255,7 @@ export function PipelineClient() {
                   key={pt.key}
                   onClick={() => setPipeline(pt.key)}
                   className={cn(
-                    "rounded-lg border px-3 py-1.5 text-xs transition-colors",
+                    "rounded-md border px-3 py-1.5 text-xs transition-colors",
                     pipeline === pt.key
                       ? "bg-primary/10 border-primary/30 text-primary font-medium"
                       : "border-border hover:bg-muted text-muted-foreground"
@@ -272,12 +272,12 @@ export function PipelineClient() {
               <input
                 ref={fileRef}
                 type="file"
-                className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-xs file:font-medium hover:file:bg-muted/80"
+                className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-xs file:font-medium hover:file:bg-muted/80"
               />
               <button
                 onClick={handleUpload}
                 disabled={uploading}
-                className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
                 {uploading ? (
                   <Loader2 size={14} className="animate-spin" />
@@ -369,7 +369,7 @@ export function PipelineClient() {
                       key={h.pipeline_id}
                       onClick={() => setSelectedHistory(h)}
                       className={cn(
-                        "flex w-full items-center gap-2 lg:gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-muted/50",
+                        "flex w-full items-center gap-2 lg:gap-3 rounded-md border p-3 text-left transition-colors hover:bg-muted/50",
                         selectedHistory?.pipeline_id === h.pipeline_id ? "border-primary/30 bg-primary/5" : "border-border"
                       )}
                     >
@@ -377,7 +377,7 @@ export function PipelineClient() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-medium">{h.pipeline_type}</span>
-                          <span className={cn("text-[10px] px-1.5 py-0.5 rounded-md", cfg.color, cfg.bg)}>
+                          <span className={cn("text-[10px] px-1.5 py-0.5 rounded-sm", cfg.color, cfg.bg)}>
                             {h.status}
                           </span>
                         </div>
@@ -459,7 +459,7 @@ function PipelineResultCard({ result, stages }: { result: PipelineResult; stages
                     {stageInfo?.label || step.step}
                   </span>
                   <StepStatusIcon size={12} className={stepCfg.color} />
-                  <span className={cn("text-[10px] px-1.5 py-0.5 rounded-md", stepCfg.color, stepCfg.bg)}>
+                  <span className={cn("text-[10px] px-1.5 py-0.5 rounded-sm", stepCfg.color, stepCfg.bg)}>
                     {step.status}
                   </span>
                 </div>

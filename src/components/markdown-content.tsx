@@ -93,7 +93,7 @@ const CodeBlock = memo(function CodeBlock({
           {hasSecrets && (
             <button
               onClick={() => setShowSecrets(v => !v)}
-              className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-white/5"
+              className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded-sm hover:bg-white/5"
               title={showSecrets
                 ? t('markdown.maskSecretsTip', { defaultValue: '重新遮蔽敏感数据' })
                 : t('markdown.revealSecretsTip', { defaultValue: '显示敏感数据（默认已遮蔽）' })}
@@ -109,7 +109,7 @@ const CodeBlock = memo(function CodeBlock({
           {!isEditing && (
             <button
               onClick={() => { setShowSecrets(true); setIsEditing(true); }}
-              className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-white/5"
+              className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded-sm hover:bg-white/5"
             >
               <Pencil className="w-3 h-3" />
               <span>{t('markdown.edit')}</span>
@@ -117,7 +117,7 @@ const CodeBlock = memo(function CodeBlock({
           )}
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-white/5"
+            className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded-sm hover:bg-white/5"
           >
             {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
             {copied ? t('markdown.copied') : t('markdown.copy')}
@@ -147,13 +147,13 @@ const CodeBlock = memo(function CodeBlock({
           <div className="flex justify-end gap-2 px-3 py-2 bg-[var(--color-secondary)] border-t border-border/50">
             <button
               onClick={handleCancel}
-              className="px-3 py-1 text-sm bg-background rounded border border-border hover:bg-secondary"
+              className="px-3 py-1 text-sm bg-background rounded-sm border border-border hover:bg-secondary"
             >
               {t('markdown.cancel')}
             </button>
             <button
               onClick={handleApply}
-              className="px-3 py-1 text-sm bg-primary text-primary-foreground rounded hover:bg-primary/90"
+              className="px-3 py-1 text-sm bg-primary text-primary-foreground rounded-sm hover:bg-primary/90"
             >
               {t('markdown.apply')}
             </button>
@@ -251,7 +251,7 @@ function MediaFileCard({ filePath }: { filePath: string }) {
               console.warn('[media-preview] Failed:', err);
             }
           }}
-          className="flex items-center gap-1 px-2 py-1 rounded text-xs text-primary hover:bg-primary/10 transition-colors"
+          className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-primary hover:bg-primary/10 transition-colors"
         >
           <Eye className="w-3 h-3" />
           预览
@@ -282,14 +282,14 @@ function MediaFileCard({ filePath }: { filePath: string }) {
               console.warn('[media-download] Failed:', err);
             }
           }}
-          className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors"
+          className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-muted-foreground hover:bg-muted/50 transition-colors"
         >
           <Download className="w-3 h-3" />
           下载
         </a>
         <button
           onClick={(e) => { e.stopPropagation(); copyToClipboard(filePath); }}
-          className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors"
+          className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-muted-foreground hover:bg-muted/50 transition-colors"
         >
           <Copy className="w-3 h-3" />
           复制路径

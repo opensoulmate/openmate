@@ -86,7 +86,7 @@ async function fetchFileDataUrl(filePath: string, mimeType?: string): Promise<st
   export function renderAttachmentActions(f: { name: string; messageId?: string; data?: string; filePath?: string; mimeType?: string }, onViewChange?: (id: string) => void) {
   return (
     <>
-      {f.messageId && <button onClick={(e) => { e.stopPropagation(); jumpToMessage(f.messageId!, onViewChange); }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors" title="跳转到会话中此消息">
+      {f.messageId && <button onClick={(e) => { e.stopPropagation(); jumpToMessage(f.messageId!, onViewChange); }} className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-muted-foreground hover:bg-muted/50 transition-colors" title="跳转到会话中此消息">
         <LocateFixed className="w-3 h-3" />
         跳转
       </button>}
@@ -103,7 +103,7 @@ async function fetchFileDataUrl(filePath: string, mimeType?: string): Promise<st
           store.setPendingFilePreview({ url: dataUrl, name: f.name, mimeType: f.mimeType });
           store.setRightPanelOpen(true);
         }
-      }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-primary hover:bg-primary/10 transition-colors">
+      }} className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-primary hover:bg-primary/10 transition-colors">
         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
         预览
       </button>
@@ -125,11 +125,11 @@ async function fetchFileDataUrl(filePath: string, mimeType?: string): Promise<st
             console.warn('[file-download] Failed:', f.filePath);
           }
         }
-      }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
+      }} className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
         下载
       </button>}
-      {f.data && <button onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(atob(f.data!)); }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
+      {f.data && <button onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(atob(f.data!)); }} className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
         <Copy className="w-3 h-3" />
         复制
       </button>}
@@ -283,22 +283,22 @@ export function MessageViewTabs({ view, onChange, data }: { view: string; onChan
                 {tab.id === 'dates' && <CalendarDays className="w-3.5 h-3.5 shrink-0" />}
                 <span className="hidden lg:inline truncate text-xs">{tab.title}</span>
                 {tab.id === 'docs' && docAttachments.length > 0 && (
-                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-md font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{docAttachments.length}</span>
+                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-sm font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{docAttachments.length}</span>
                 )}
                 {tab.id === 'others' && otherAttachments.length > 0 && (
-                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-md font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{otherAttachments.length}</span>
+                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-sm font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{otherAttachments.length}</span>
                 )}
                 {tab.id === 'images' && imageAttachments.length > 0 && (
-                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-md font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{imageAttachments.length}</span>
+                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-sm font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{imageAttachments.length}</span>
                 )}
                 {tab.id === 'videos' && videoAttachments.length > 0 && (
-                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-md font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{videoAttachments.length}</span>
+                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-sm font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{videoAttachments.length}</span>
                 )}
                 {tab.id === 'audio' && audioAttachments.length > 0 && (
-                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-md font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{audioAttachments.length}</span>
+                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-sm font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{audioAttachments.length}</span>
                 )}
                 {tab.id === 'links' && linkItems.length > 0 && (
-                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-md font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{linkItems.length}</span>
+                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-sm font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{linkItems.length}</span>
                 )}
               </>
             )}
@@ -574,15 +574,15 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                         </div>
                       </div>
                       <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
-                        <button onClick={() => jumpToMessage(link.messageId)} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors" title="跳转到会话中此消息">
+                        <button onClick={() => jumpToMessage(link.messageId)} className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-muted-foreground hover:bg-muted/50 transition-colors" title="跳转到会话中此消息">
                           <LocateFixed className="w-3 h-3" />
                           跳转
                         </button>
-                        <a href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 rounded text-xs text-primary hover:bg-primary/10 transition-colors">
+                        <a href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-primary hover:bg-primary/10 transition-colors">
                           <Link2 className="w-3 h-3" />
                           打开链接
                         </a>
-                        <button onClick={() => navigator.clipboard.writeText(link.url)} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
+                        <button onClick={() => navigator.clipboard.writeText(link.url)} className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
                           <Copy className="w-3 h-3" />
                           复制链接
                         </button>
@@ -612,11 +612,11 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
               <div className="max-w-sm mx-auto rounded-xl border border-border/60 bg-background overflow-hidden">
                 {/* 月份导航 */}
                 <div className="flex items-center justify-between px-4 py-3 border-b border-border/30 bg-muted/20">
-                  <button onClick={() => setCalMonth(new Date(y, m - 1, 1))} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="上个月">
+                  <button onClick={() => setCalMonth(new Date(y, m - 1, 1))} className="p-1.5 rounded-md hover:bg-muted/50 text-muted-foreground transition-colors" title="上个月">
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <span className="text-sm font-medium">{y}年{m + 1}月</span>
-                  <button onClick={() => setCalMonth(new Date(y, m + 1, 1))} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="下个月">
+                  <button onClick={() => setCalMonth(new Date(y, m + 1, 1))} className="p-1.5 rounded-md hover:bg-muted/50 text-muted-foreground transition-colors" title="下个月">
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -637,7 +637,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                         key={cell.dateStr}
                         disabled={!has}
                         onClick={() => { const first = cell.group?.messages[0]; if (first) jumpToMessage(first.id); }}
-                        className={`relative aspect-square rounded-lg flex flex-col items-center justify-center text-xs transition-colors ${has ? 'bg-primary/15 text-primary font-semibold hover:bg-primary/25 cursor-pointer' : 'text-muted-foreground/40'} ${isToday ? 'ring-1 ring-primary' : ''}`}
+                        className={`relative aspect-square rounded-md flex flex-col items-center justify-center text-xs transition-colors ${has ? 'bg-primary/15 text-primary font-semibold hover:bg-primary/25 cursor-pointer' : 'text-muted-foreground/40'} ${isToday ? 'ring-1 ring-primary' : ''}`}
                         title={has ? `${cell.dateStr}：${cell.group!.count}条消息，点击跳转` : cell.dateStr}
                       >
                         {cell.d}

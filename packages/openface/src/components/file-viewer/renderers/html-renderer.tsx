@@ -85,7 +85,7 @@ export function HtmlRenderer({ fileUrl, fileBuffer, fileName, onSave, onSendToAg
 
   const ModeBtn = ({ icon: Icon, label, m }: { icon: React.ComponentType<{ className?: string }>; label: string; m: ViewMode }) => (
     <button onClick={() => setMode(m)}
-      className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${mode === m ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
+      className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${mode === m ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
       <Icon className="w-3.5 h-3.5" /><span className="hidden sm:inline">{label}</span>
     </button>
   );

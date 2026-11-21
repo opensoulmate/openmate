@@ -146,11 +146,11 @@ export function MonthView({ jobs, selectedJobId, onSelectJob }: MonthViewProps) 
     <div className="py-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <button onClick={() => setViewDate(new Date(year, month - 1, 1))} className="p-1.5 rounded hover:bg-muted">
+        <button onClick={() => setViewDate(new Date(year, month - 1, 1))} className="p-1.5 rounded-md hover:bg-muted">
           <ChevronLeft size={16} />
         </button>
         <span className="text-base font-semibold">{year}年{month + 1}月</span>
-        <button onClick={() => setViewDate(new Date(year, month + 1, 1))} className="p-1.5 rounded hover:bg-muted">
+        <button onClick={() => setViewDate(new Date(year, month + 1, 1))} className="p-1.5 rounded-md hover:bg-muted">
           <ChevronRight size={16} />
         </button>
       </div>
@@ -190,7 +190,7 @@ export function MonthView({ jobs, selectedJobId, onSelectJob }: MonthViewProps) 
                     key={`${job.id}-${j}`}
                     onClick={() => onSelectJob(job.job_id || job.id)}
                     className={cn(
-                      'w-full text-left px-1 py-0.5 rounded text-[9px] truncate mb-0.5 transition-colors',
+                      'w-full text-left px-1 py-0.5 rounded-sm text-[9px] truncate mb-0.5 transition-colors',
                       isActive ? 'bg-green-500/15 text-green-400' : 'bg-amber-500/15 text-amber-400',
                       isSelected && 'ring-1 ring-primary',
                     )}
@@ -246,7 +246,7 @@ export function DayView({ jobs, selectedJobId, onSelectJob }: DayViewProps) {
     <div className="h-full flex flex-col">
       {/* Day header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
-        <button onClick={() => { const d = new Date(viewDate); d.setDate(d.getDate() - 1); setViewDate(d); }} className="p-1.5 rounded hover:bg-muted">
+        <button onClick={() => { const d = new Date(viewDate); d.setDate(d.getDate() - 1); setViewDate(d); }} className="p-1.5 rounded-md hover:bg-muted">
           <ChevronLeft size={16} />
         </button>
         <div className="text-center">
@@ -255,7 +255,7 @@ export function DayView({ jobs, selectedJobId, onSelectJob }: DayViewProps) {
           {isToday && <span className="ml-2 text-xs text-primary">今天</span>}
           <div className="text-xs text-muted-foreground mt-0.5">{dayJobs.length}个任务</div>
         </div>
-        <button onClick={() => { const d = new Date(viewDate); d.setDate(d.getDate() + 1); setViewDate(d); }} className="p-1.5 rounded hover:bg-muted">
+        <button onClick={() => { const d = new Date(viewDate); d.setDate(d.getDate() + 1); setViewDate(d); }} className="p-1.5 rounded-md hover:bg-muted">
           <ChevronRight size={16} />
         </button>
       </div>

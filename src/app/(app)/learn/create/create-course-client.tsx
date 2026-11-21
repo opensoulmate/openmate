@@ -337,7 +337,7 @@ export function CreateCourseClient() {
                       }`}
                     >
                       <div
-                        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border ${
                           selected
                             ? "border-primary bg-primary text-primary-foreground"
                             : "border-border"
@@ -356,7 +356,7 @@ export function CreateCourseClient() {
                           {item.tags.map((tag) => (
                             <span
                               key={tag}
-                              className="inline-flex items-center gap-0.5 rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                              className="inline-flex items-center gap-0.5 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
                             >
                               <Tag size={8} />
                               {tag}
@@ -383,7 +383,7 @@ export function CreateCourseClient() {
             <div className="flex gap-3">
               <button
                 onClick={() => setGenMode("ai")}
-                className={`flex items-center gap-2 rounded-lg border px-4 py-3 text-xs lg:text-sm transition-colors ${
+                className={`flex items-center gap-2 rounded-md border px-4 py-3 text-xs lg:text-sm transition-colors ${
                   genMode === "ai"
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border text-muted-foreground hover:border-primary/40"
@@ -397,7 +397,7 @@ export function CreateCourseClient() {
               </button>
               <button
                 onClick={() => setGenMode("manual")}
-                className={`flex items-center gap-2 rounded-lg border px-4 py-3 text-xs lg:text-sm transition-colors ${
+                className={`flex items-center gap-2 rounded-md border px-4 py-3 text-xs lg:text-sm transition-colors ${
                   genMode === "manual"
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border text-muted-foreground hover:border-primary/40"

@@ -97,7 +97,7 @@ function StepCard({
       onClick={() => hasDetails && setExpanded(!expanded)}
     >
       <div className="flex items-center gap-2.5">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-medium">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-muted text-[10px] font-medium">
           {index + 1}
         </span>
         {statusIcon(step.status)}
@@ -167,7 +167,7 @@ export function WorkflowExecutionPanel() {
             <button
               onClick={() => setTab("current")}
               className={cn(
-                "rounded-md px-2.5 py-1 text-xs transition-colors",
+                "rounded-sm px-2.5 py-1 text-xs transition-colors",
                 tab === "current"
                   ? "bg-primary/10 text-primary font-medium"
                   : "text-muted-foreground hover:text-foreground",
@@ -178,7 +178,7 @@ export function WorkflowExecutionPanel() {
             <button
               onClick={() => setTab("history")}
               className={cn(
-                "rounded-md px-2.5 py-1 text-xs transition-colors",
+                "rounded-sm px-2.5 py-1 text-xs transition-colors",
                 tab === "history"
                   ? "bg-primary/10 text-primary font-medium"
                   : "text-muted-foreground hover:text-foreground",
@@ -190,7 +190,7 @@ export function WorkflowExecutionPanel() {
           {isExecuting && (
             <button
               onClick={cancelExecution}
-              className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-destructive hover:bg-destructive/10 transition-colors"
+              className="flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-destructive hover:bg-destructive/10 transition-colors"
             >
               <StopCircle size={12} />
               {t("workflowBuilder.cancel")}

@@ -518,7 +518,7 @@ export function WorkflowClient() {
                         <button
                           onClick={(e) => { e.stopPropagation(); handleExecute(wf); }}
                           disabled={!!busy}
-                          className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+                          className="flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground"
                           title={t("workflow.execute") || "Execute"}
                         >
                           {busy === "execute" ? <Loader2 size={10} className="animate-spin" /> : <Play size={10} />}
@@ -528,7 +528,7 @@ export function WorkflowClient() {
                         <button
                           onClick={(e) => { e.stopPropagation(); handleTogglePause(wf); }}
                           disabled={!!busy}
-                          className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+                          className="flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground"
                           title={wf.status === "paused" ? (t("workflow.resume") || "Resume") : (t("workflow.pause") || "Pause")}
                         >
                           {busy === "toggle" ? <Loader2 size={10} className="animate-spin" /> : wf.status === "paused" ? <Play size={10} /> : <Pause size={10} />}
@@ -536,7 +536,7 @@ export function WorkflowClient() {
                       )}
                       <button
                         onClick={(e) => { e.stopPropagation(); setDeleteTarget(wf); }}
-                        className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:text-destructive"
+                        className="flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground hover:text-destructive"
                         title={t("workflow.delete") || "Delete"}
                       >
                         <Trash2 size={10} />

@@ -47,7 +47,7 @@ export function MemoryMarkerBadge({ marker }: { marker?: MemoryMarker | null }) 
       {/* Trigger badge — 紧凑内联（kilocode："本回复用了记忆"） */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className="inline-flex items-center gap-1.5 rounded-md border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[11px] font-medium text-violet-600 dark:text-violet-400 transition-colors hover:opacity-80"
+        className="inline-flex items-center gap-1.5 rounded-sm border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[11px] font-medium text-violet-600 dark:text-violet-400 transition-colors hover:opacity-80"
         title={`本回复用了记忆（${typeLabel}）— 点击查看详情`}
       >
         <Brain className="h-3 w-3" />

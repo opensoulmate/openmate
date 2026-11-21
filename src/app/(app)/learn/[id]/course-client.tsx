@@ -154,7 +154,7 @@ export function CourseClient({ courseId }: { courseId: string }) {
       <div className="flex items-center justify-between border-b border-border px-4 md:px-3 lg:px-6 py-3 md:py-4">
         <div className="flex items-center gap-2 md:gap-3">
           {isMobile && (
-            <button onClick={() => setShowSidebar(true)} className="p-1 rounded hover:bg-muted">
+            <button onClick={() => setShowSidebar(true)} className="p-1 rounded-md hover:bg-muted">
               <PanelLeft size={16} />
             </button>
           )}
@@ -198,7 +198,7 @@ export function CourseClient({ courseId }: { courseId: string }) {
             >
               <div className="p-4 border-b border-border flex items-center justify-between">
                 <h3 className="text-xs lg:text-sm font-medium">{t("learn.chapters") || "Chapters"}</h3>
-                <button onClick={() => setShowSidebar(false)} className="p-1 rounded hover:bg-muted">
+                <button onClick={() => setShowSidebar(false)} className="p-1 rounded-md hover:bg-muted">
                   <ChevronLeft size={16} />
                 </button>
               </div>
@@ -332,7 +332,7 @@ export function CourseClient({ courseId }: { courseId: string }) {
                                     : "border-border hover:bg-accent"
                             }`}
                           >
-                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border text-[10px]">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border border-border text-[10px]">
                               {String.fromCharCode(65 + oi)}
                             </span>
                             {opt}
@@ -375,7 +375,7 @@ export function CourseClient({ courseId }: { courseId: string }) {
                   {course.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
+                      className="rounded-sm bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
                     >
                       {tag}
                     </span>

@@ -272,13 +272,13 @@ export function SnippetsClient() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={handleExport} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent" title={t('plugins.exportBtn')}>
+          <button onClick={handleExport} className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-accent" title={t('plugins.exportBtn')}>
             <Download className="h-3.5 w-3.5" /> {t('plugins.exportBtn')}
           </button>
-          <button onClick={() => { fetchSnippets(); fetchTags(); fetchStats(); }} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent">
+          <button onClick={() => { fetchSnippets(); fetchTags(); fetchStats(); }} className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-accent">
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
-          <button onClick={openCreate} className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:bg-primary/90">
+          <button onClick={openCreate} className="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:bg-primary/90">
             <Plus className="h-3.5 w-3.5" /> {t('plugins.newSnippet')}
           </button>
         </div>
@@ -302,21 +302,21 @@ export function SnippetsClient() {
           <input
             type="text" placeholder={t('plugins.searchPlaceholder')}
             value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-            className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:border-primary"
+            className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:border-primary"
           />
         </div>
         <select value={filterLang} onChange={e => setFilterLang(e.target.value)}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none">
+          className="rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none">
           <option value="">{t('plugins.allLanguages')}</option>
           {allLanguages.map(lang => <option key={lang} value={lang}>{lang}</option>)}
         </select>
         <select value={filterTag} onChange={e => setFilterTag(e.target.value)}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none">
+          className="rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none">
           <option value="">{t('plugins.allTags')}</option>
           {allTags.map(t => <option key={t.name} value={t.name}>{t.name} ({t.count})</option>)}
         </select>
         <button onClick={() => setFilterStarred(!filterStarred)}
-          className={`flex items-center gap-1 rounded-lg border px-3 py-2 text-xs lg:text-sm ${filterStarred ? 'border-yellow-500 bg-yellow-500/10 text-yellow-500' : 'border-border hover:bg-accent'}`}>
+          className={`flex items-center gap-1 rounded-md border px-3 py-2 text-xs lg:text-sm ${filterStarred ? 'border-yellow-500 bg-yellow-500/10 text-yellow-500' : 'border-border hover:bg-accent'}`}>
           <Star className={`h-3.5 w-3.5 ${filterStarred ? 'fill-yellow-500' : ''}`} /> {t('plugins.starred')}
         </button>
         <div className="flex rounded-lg border border-border">
@@ -351,23 +351,23 @@ export function SnippetsClient() {
                       <h3 className="truncate text-xs lg:text-sm font-medium">{s.title || t('plugins.noTitle')}</h3>
                     </div>
                     <div className="mt-0.5 flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium" style={{ backgroundColor: (LANG_COLORS[s.language] || '#6e7681') + '20', color: LANG_COLORS[s.language] || '#6e7681' }}>
+                      <span className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[10px] font-medium" style={{ backgroundColor: (LANG_COLORS[s.language] || '#6e7681') + '20', color: LANG_COLORS[s.language] || '#6e7681' }}>
                         <Code2 className="h-2.5 w-2.5" /> {s.language}
                       </span>
                       {s.filename && <span className="truncate text-[10px] text-muted-foreground">{s.filename}</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                    <button onClick={() => handleStar(s.id)} className="rounded p-1 hover:bg-accent" title={t('plugins.starred')}>
+                    <button onClick={() => handleStar(s.id)} className="rounded-md p-1 hover:bg-accent" title={t('plugins.starred')}>
                       <Star className={`h-3.5 w-3.5 ${s.starred ? 'fill-yellow-500 text-yellow-500' : ''}`} />
                     </button>
-                    <button onClick={() => handleCopy(s)} className="rounded p-1 hover:bg-accent" title={t('plugins.copy')}>
+                    <button onClick={() => handleCopy(s)} className="rounded-md p-1 hover:bg-accent" title={t('plugins.copy')}>
                       {copiedId === s.id ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
                     </button>
-                    <button onClick={() => openEdit(s)} className="rounded p-1 hover:bg-accent" title={t('plugins.edit')}>
+                    <button onClick={() => openEdit(s)} className="rounded-md p-1 hover:bg-accent" title={t('plugins.edit')}>
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
-                    <button onClick={() => handleDelete(s.id)} className="rounded p-1 hover:bg-accent hover:text-red-500" title={t('plugins.delete')}>
+                    <button onClick={() => handleDelete(s.id)} className="rounded-md p-1 hover:bg-accent hover:text-red-500" title={t('plugins.delete')}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -380,7 +380,7 @@ export function SnippetsClient() {
                 <div className="flex items-center justify-between border-t border-border px-2 lg:px-4 py-2">
                   <div className="flex flex-wrap gap-1">
                     {s.tags.slice(0, 3).map(tag => (
-                      <span key={tag} className="rounded bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">{tag}</span>
+                      <span key={tag} className="rounded-sm bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">{tag}</span>
                     ))}
                     {s.tags.length > 3 && <span className="text-[10px] text-muted-foreground">+{s.tags.length - 3}</span>}
                   </div>
@@ -398,7 +398,7 @@ export function SnippetsClient() {
                   <Star className={`h-4 w-4 ${s.starred ? 'fill-yellow-500 text-yellow-500' : 'text-muted-foreground'}`} />
                 </button>
                 {s.pinned && <Pin className="h-3.5 w-3.5 shrink-0 text-primary fill-primary" />}
-                <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium" style={{ backgroundColor: (LANG_COLORS[s.language] || '#6e7681') + '20', color: LANG_COLORS[s.language] || '#6e7681' }}>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-[10px] font-medium" style={{ backgroundColor: (LANG_COLORS[s.language] || '#6e7681') + '20', color: LANG_COLORS[s.language] || '#6e7681' }}>
                   {s.language}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -407,16 +407,16 @@ export function SnippetsClient() {
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-1">
                   {s.tags.slice(0, 2).map(tag => (
-                    <span key={tag} className="rounded bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">{tag}</span>
+                    <span key={tag} className="rounded-sm bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">{tag}</span>
                   ))}
                 </div>
                 <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo(s.updated_at)}</span>
                 <div className="flex shrink-0 items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => handleCopy(s)} className="rounded p-1 hover:bg-accent" title={t('plugins.copy')}>
+                  <button onClick={() => handleCopy(s)} className="rounded-md p-1 hover:bg-accent" title={t('plugins.copy')}>
                     {copiedId === s.id ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
                   </button>
-                  <button onClick={() => openEdit(s)} className="rounded p-1 hover:bg-accent"><Edit3 className="h-3.5 w-3.5" /></button>
-                  <button onClick={() => handleDelete(s.id)} className="rounded p-1 hover:bg-accent hover:text-red-500"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button onClick={() => openEdit(s)} className="rounded-md p-1 hover:bg-accent"><Edit3 className="h-3.5 w-3.5" /></button>
+                  <button onClick={() => handleDelete(s.id)} className="rounded-md p-1 hover:bg-accent hover:text-red-500"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               </div>
             ))}
@@ -431,7 +431,7 @@ export function SnippetsClient() {
             {/* Modal header */}
             <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-3">
               <h2 className="text-base font-semibold">{editingSnippet ? t('plugins.editSnippet') : t('plugins.newSnippet')}</h2>
-              <button onClick={closeEditor} className="rounded-lg p-1.5 hover:bg-accent"><X className="h-4 w-4" /></button>
+              <button onClick={closeEditor} className="rounded-md p-1.5 hover:bg-accent"><X className="h-4 w-4" /></button>
             </div>
             {/* Modal body */}
             <div className="flex-1 overflow-y-auto p-3 lg:p-6 space-y-4">
@@ -439,12 +439,12 @@ export function SnippetsClient() {
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-muted-foreground">{t('plugins.title')}</label>
                   <input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:border-primary" placeholder={t('plugins.titlePlaceholder')} />
+                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:border-primary" placeholder={t('plugins.titlePlaceholder')} />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-muted-foreground">{t('plugins.language')}</label>
                   <select value={form.language} onChange={e => setForm({ ...form, language: e.target.value })}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none">
+                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none">
                     {allLanguages.length > 0 ? allLanguages.map(l => <option key={l} value={l}>{l}</option>) : (
                       ['text','python','javascript','typescript','tsx','html','css','rust','go','java','bash','sql','json','yaml','markdown'].map(l => <option key={l} value={l}>{l}</option>)
                     )}
@@ -455,19 +455,19 @@ export function SnippetsClient() {
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-muted-foreground">{t('plugins.filename')}</label>
                   <input value={form.filename} onChange={e => setForm({ ...form, filename: e.target.value })}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:border-primary" placeholder={t('plugins.filenamePlaceholder')} />
+                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:border-primary" placeholder={t('plugins.filenamePlaceholder')} />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-muted-foreground">{t('plugins.description')}</label>
                   <input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:border-primary" placeholder={t('plugins.descriptionPlaceholder')} />
+                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:border-primary" placeholder={t('plugins.descriptionPlaceholder')} />
                 </div>
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-muted-foreground">{t('plugins.tags')}</label>
                 <div className="flex flex-wrap items-center gap-2">
                   {form.tags.map(tag => (
-                    <span key={tag} className="flex items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-xs text-primary">
+                    <span key={tag} className="flex items-center gap-1 rounded-sm bg-primary/10 px-2.5 py-1 text-xs text-primary">
                       {tag}
                       <button onClick={() => removeTag(tag)} className="ml-0.5 hover:text-red-500"><X className="h-3 w-3" /></button>
                     </span>
@@ -480,7 +480,7 @@ export function SnippetsClient() {
               <div className="flex-1">
                 <label className="mb-1.5 block text-xs font-medium text-muted-foreground">{t('plugins.content')}</label>
                 <textarea value={form.content} onChange={e => setForm({ ...form, content: e.target.value })}
-                  className="h-64 w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs lg:text-sm outline-none focus:border-primary resize-none" placeholder={t('plugins.contentPlaceholder')} />
+                  className="h-64 w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-xs lg:text-sm outline-none focus:border-primary resize-none" placeholder={t('plugins.contentPlaceholder')} />
               </div>
               <div className="flex items-center gap-2 lg:gap-4">
                 <label className="flex items-center gap-2 text-xs lg:text-sm">
@@ -495,8 +495,8 @@ export function SnippetsClient() {
             </div>
             {/* Modal footer */}
             <div className="flex items-center justify-end gap-3 border-t border-border px-3 lg:px-6 py-3">
-              <button onClick={closeEditor} className="rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-accent">{t('plugins.cancel')}</button>
-              <button onClick={handleSave} className="flex items-center gap-2 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm text-primary-foreground hover:bg-primary/90">
+              <button onClick={closeEditor} className="rounded-md border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-accent">{t('plugins.cancel')}</button>
+              <button onClick={handleSave} className="flex items-center gap-2 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm text-primary-foreground hover:bg-primary/90">
                 <Save className="h-4 w-4" /> {editingSnippet ? t('plugins.saveBtn') : t('plugins.createBtn')}
               </button>
             </div>

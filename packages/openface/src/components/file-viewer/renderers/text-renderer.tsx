@@ -72,7 +72,7 @@ ${selectedText}
       <RendererToolbar fileName={fileName} fileUrl={fileUrl} category="TXT" onCopy={handleCopy}
         onSave={onSave ? handleSave : undefined} dirty={dirty} onSendToAgent={onSendToAgent ? handleSendToAI : undefined}>
         <button onClick={() => setEditMode(!editMode)}
-          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${editMode ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
+          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${editMode ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
           {editMode ? <Eye className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
           <span className="hidden sm:inline">{editMode ? '查看' : '编辑'}</span>
         </button>

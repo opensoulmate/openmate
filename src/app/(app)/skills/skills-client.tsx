@@ -154,14 +154,14 @@ export function SkillsClient() {
             key={skill.name}
             onClick={() => setSelectedSkill(skill)}
             className={cn(
-              "w-full text-left px-2 py-2 rounded-lg transition-colors group/item",
+              "w-full text-left px-2 py-2 rounded-md transition-colors group/item",
               selectedSkill?.name === skill.name
                 ? "bg-primary/15 border border-primary/30"
                 : "hover:bg-muted/50 border border-transparent"
             )}
           >
             <div className="flex items-center gap-1.5 min-w-0">
-              <div className="flex h-6 w-6 items-center justify-center rounded bg-primary/10 shrink-0">
+              <div className="flex h-6 w-6 items-center justify-center rounded-sm bg-primary/10 shrink-0">
                 <Puzzle size={12} className="text-primary" />
               </div>
               <span className="text-xs font-medium truncate flex-1">{skill.name}</span>
@@ -171,7 +171,7 @@ export function SkillsClient() {
             </div>
             <div className="flex items-center gap-1.5 mt-1 pl-7">
               {skill.category && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground">
+                <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-muted/50 text-muted-foreground">
                   {skill.category}
                 </span>
               )}
@@ -191,7 +191,7 @@ export function SkillsClient() {
                   key={c}
                   onClick={() => setCategory(c)}
                   className={cn(
-                    "px-2 py-0.5 rounded-md text-[10px] transition-colors",
+                    "px-2 py-0.5 rounded-sm text-[10px] transition-colors",
                     category === c
                       ? "bg-primary/15 text-primary font-medium border border-primary/30"
                       : "text-muted-foreground hover:text-foreground border border-transparent"
@@ -253,14 +253,14 @@ export function SkillsClient() {
           selectedSkill.installed ? (
             <button
               onClick={() => { handleUninstall(selectedSkill); setSelectedSkill(null); }}
-              className="px-2 py-1 rounded-md text-xs border border-red-500/30 text-red-500 hover:bg-red-500/5 flex items-center gap-1"
+              className="px-2 py-1 rounded-sm text-xs border border-red-500/30 text-red-500 hover:bg-red-500/5 flex items-center gap-1"
             >
               <Trash2 size={10} />{t('skills.uninstall')}
             </button>
           ) : (
             <button
               onClick={() => handleInstall(selectedSkill)}
-              className="px-2 py-1 rounded-md text-xs bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1"
+              className="px-2 py-1 rounded-sm text-xs bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1"
             >
               <Download size={10} />{t('skills.install')}
             </button>
@@ -280,11 +280,11 @@ export function SkillsClient() {
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground truncate hidden lg:inline">{t('skills.description')}</span>
           <button onClick={handleMigrate} disabled={migrating}
-            className="px-3 py-1.5 rounded-lg border hover:bg-muted flex items-center gap-2 text-xs disabled:opacity-50">
+            className="px-3 py-1.5 rounded-md border hover:bg-muted flex items-center gap-2 text-xs disabled:opacity-50">
             {migrating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             {migrating ? t('skills.migrating') : t('skills.migrate')}
           </button>
-          <button onClick={fetchSkills} className="px-3 py-1.5 rounded-lg border hover:bg-muted flex items-center gap-2 text-xs"><RefreshCw className="w-4 h-4" /> {t('skills.refresh')}</button>
+          <button onClick={fetchSkills} className="px-3 py-1.5 rounded-md border hover:bg-muted flex items-center gap-2 text-xs"><RefreshCw className="w-4 h-4" /> {t('skills.refresh')}</button>
         </div>
       }
     >
@@ -310,7 +310,7 @@ export function SkillsClient() {
           <div className="relative flex-1">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('skills.searchPlaceholder')}
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-muted text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+              className="w-full pl-9 pr-3 py-2 rounded-md border border-border bg-muted text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30" />
           </div>
         </div>
 
@@ -351,12 +351,12 @@ export function SkillsClient() {
                   {skill.installed ? (
                     <div className="flex items-center gap-1.5">
                       {skill.version && <span className="text-[10px] text-muted-foreground">v{skill.version}</span>}
-                      <button onClick={(e) => { e.stopPropagation(); handleUninstall(skill); }} className="px-2 py-1 rounded-lg text-xs border border-red-500/30 text-red-500 hover:bg-red-500/5 flex items-center gap-1">
+                      <button onClick={(e) => { e.stopPropagation(); handleUninstall(skill); }} className="px-2 py-1 rounded-sm text-xs border border-red-500/30 text-red-500 hover:bg-red-500/5 flex items-center gap-1">
                         <Trash2 size={10} />{t('skills.uninstall')}
                       </button>
                     </div>
                   ) : (
-                    <button onClick={(e) => { e.stopPropagation(); handleInstall(skill); }} className="px-2.5 py-1 rounded-lg text-xs bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1">
+                    <button onClick={(e) => { e.stopPropagation(); handleInstall(skill); }} className="px-2.5 py-1 rounded-sm text-xs bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1">
                       <Download size={10} />{t('skills.install')}
                     </button>
                   )}

@@ -121,7 +121,7 @@ export function ChangelogClient() {
           <button
             key={c.component_id}
             onClick={() => { setSelectedComponent(c); }}
-            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+            className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
               selectedComponent?.component_id === c.component_id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
             }`}
           >
@@ -153,7 +153,7 @@ export function ChangelogClient() {
     >
       <div className="space-y-3 p-3">
         <div className="flex items-center gap-2">
-          <span className={`text-xs px-2 py-0.5 rounded-md ${
+          <span className={`text-xs px-2 py-0.5 rounded-sm ${
             selectedComponent.status === "active" ? "bg-emerald-500/10 text-emerald-500" : "bg-muted text-muted-foreground"
           }`}>{selectedComponent.status}</span>
           <span className="text-[10px] text-muted-foreground">{t("heredity.versions", "Total Versions")}: {selectedComponent.total_versions}</span>
@@ -194,7 +194,7 @@ export function ChangelogClient() {
             )}
             <button
               onClick={() => { fetchComponents(); fetchHealth(); if (tab === "changelog") fetchChangelog(); }}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted"
+              className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted"
             >
               <RefreshCw size={14} /> {t("heredity.refresh", "Refresh")}
             </button>
@@ -235,7 +235,7 @@ export function ChangelogClient() {
         <div className="flex gap-2">
           {tabs.map((t) => (
             <button key={t.id} onClick={() => setTab(t.id)}
-              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs lg:text-sm",
+              className={cn("flex items-center gap-1.5 rounded-md px-3 py-2 text-xs lg:text-sm",
                 tab === t.id ? "bg-emerald-500/10 text-emerald-600 font-medium" : "hover:bg-muted text-muted-foreground")}>
               <t.icon size={14} /> {t.label}
             </button>
@@ -251,7 +251,7 @@ export function ChangelogClient() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("heredity.searchComponents", "Search components...")}
-                className="w-full rounded-lg border border-border bg-background pl-9 pr-3 py-2 text-xs lg:text-sm"
+                className="w-full rounded-md border border-border bg-background pl-9 pr-3 py-2 text-xs lg:text-sm"
               />
             </div>
           </div>
@@ -267,7 +267,7 @@ export function ChangelogClient() {
                     <Package size={16} className="text-primary" />
                     <span className="font-medium text-xs lg:text-sm">{c.component_name}</span>
                   </div>
-                  <span className={cn("text-xs px-2 py-0.5 rounded-md",
+                  <span className={cn("text-xs px-2 py-0.5 rounded-sm",
                     c.status === "active" ? "bg-emerald-500/10 text-emerald-500" : "bg-muted text-muted-foreground")}>
                     {c.status}
                   </span>
@@ -283,7 +283,7 @@ export function ChangelogClient() {
                 {Object.keys(c.dependencies).length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {Object.entries(c.dependencies).map(([dep, constraint]) => (
-                      <span key={dep} className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+                      <span key={dep} className="rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
                         {dep} {constraint}
                       </span>
                     ))}
@@ -324,7 +324,7 @@ export function ChangelogClient() {
                         <td className="px-2 lg:px-4 py-2.5 text-xs font-mono">v{entry.version}</td>
                         <td className="px-2 lg:px-4 py-2.5 text-xs">
                           {entry.changes?.map((change, j) => (
-                            <span key={j} className="inline-block rounded bg-muted px-1.5 py-0.5 text-[10px] mr-1 mb-0.5">
+                            <span key={j} className="inline-block rounded-sm bg-muted px-1.5 py-0.5 text-[10px] mr-1 mb-0.5">
                               {change}
                             </span>
                           )) || "—"}
@@ -352,11 +352,11 @@ export function ChangelogClient() {
                   const toComp = components.find((c) => c.component_id === edge.to);
                   return (
                     <div key={i} className="flex items-center gap-2 text-xs">
-                      <span className="rounded bg-primary/10 px-2 py-1 font-medium text-primary">
+                      <span className="rounded-md bg-primary/10 px-2 py-1 font-medium text-primary">
                         {fromComp?.component_name || edge.from}
                       </span>
                       <ArrowRight size={12} className="text-muted-foreground" />
-                      <span className="rounded bg-emerald-500/10 px-2 py-1 font-medium text-emerald-600">
+                      <span className="rounded-md bg-emerald-500/10 px-2 py-1 font-medium text-emerald-600">
                         {toComp?.component_name || edge.to}
                       </span>
                       <span className="font-mono text-muted-foreground">{edge.constraint}</span>
@@ -384,7 +384,7 @@ export function ChangelogClient() {
                       return (
                         <div key={dep} className="flex items-center justify-between">
                           <span className="text-xs font-medium">{comp?.component_name || dep}</span>
-                          <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                          <span className="rounded-sm bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
                             {count} {t("heredity.dependent", "dependent")}
                           </span>
                         </div>

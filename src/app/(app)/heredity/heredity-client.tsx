@@ -216,7 +216,7 @@ export function HeredityClient() {
                       <h4 className="text-xs text-muted-foreground mb-2">{t('heredity.dependencies') || t('heredity.dependencies')}</h4>
                       <div className="flex flex-wrap gap-2">
                         {Object.entries(componentDetail.current.dependencies).map(([dep, ver]) => (
-                          <span key={dep} className="rounded-md bg-teal-500/10 px-3 py-1 text-xs text-teal-600">
+                          <span key={dep} className="rounded-sm bg-teal-500/10 px-3 py-1 text-xs text-teal-600">
                             {dep} {String(ver)}
                           </span>
                         ))}
@@ -230,7 +230,7 @@ export function HeredityClient() {
                     <div className="space-y-1">
                       {componentDetail.versions?.map((v: any, i: number) => (
                         <div key={i} className="flex items-center gap-2 lg:gap-3 text-xs lg:text-sm py-1">
-                          <span className={cn("rounded-md px-2 py-0.5 text-[10px]", STATUS_COLORS[v.status] || "bg-muted")}>
+                          <span className={cn("rounded-sm px-2 py-0.5 text-[10px]", STATUS_COLORS[v.status] || "bg-muted")}>
                             {v.status}
                           </span>
                           <span className="font-mono text-xs lg:text-sm">v{v.version}</span>
@@ -260,12 +260,12 @@ export function HeredityClient() {
         headerActions={
           <div className="flex items-center gap-2 lg:gap-3">
             {platform && (
-              <span className="rounded-md bg-muted px-1.5 lg:px-2 py-0.5 text-[10px] lg:text-xs text-muted-foreground shrink-0">
+              <span className="rounded-sm bg-muted px-1.5 lg:px-2 py-0.5 text-[10px] lg:text-xs text-muted-foreground shrink-0">
                 v{platform.platform_version}
               </span>
             )}
             <button onClick={() => { fetchPlatform(); tab === "migrations" && fetchMigrations(); tab === "changelog" && fetchChangelog(); }}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors shrink-0 touch-manipulation">
+              className="flex items-center gap-1.5 rounded-md border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors shrink-0 touch-manipulation">
               <RefreshCw size={14} />
             </button>
           </div>
@@ -292,7 +292,7 @@ export function HeredityClient() {
         <div className="flex gap-2">
           {tabs.map((tabItem) => (
             <button key={tabItem.id} onClick={() => setTab(tabItem.id)}
-              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs lg:text-sm transition-colors",
+              className={cn("flex items-center gap-1.5 rounded-md px-3 py-2 text-xs lg:text-sm transition-colors",
                 tab === tabItem.id ? "bg-teal-500/10 text-teal-600 font-medium" : "hover:bg-muted text-muted-foreground")}>
               <tabItem.icon size={14} /> {tabItem.label}
             </button>
@@ -307,7 +307,7 @@ export function HeredityClient() {
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t("heredity.searchComponents") || "Search components..."}
-                  className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-teal-500/20" />
+                  className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-teal-500/20" />
               </div>
               <span className="text-xs text-muted-foreground">{filteredComponents.length} {t('heredity.componentsCount') || t('heredity.t55429')}</span>
             </div>
@@ -318,12 +318,12 @@ export function HeredityClient() {
                 {filteredComponents.map((c) => (
                   <button key={c.component_id}
                     onClick={() => setSelectedComponent(c.component_id)}
-                    className={cn("w-full text-left rounded-xl border p-3 lg:p-4 transition-colors",
+                    className={cn("w-full text-left rounded-md border p-3 lg:p-4 transition-colors",
                       selectedComponent === c.component_id ? "border-teal-500/50 bg-teal-500/5" : "border-border bg-card hover:border-teal-500/30")}>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="text-xs lg:text-sm font-medium">{c.component_name}</span>
-                        <span className={cn("rounded-md px-2 py-0.5 text-[10px]", STATUS_COLORS[c.status] || "bg-muted")}>
+                        <span className={cn("rounded-sm px-2 py-0.5 text-[10px]", STATUS_COLORS[c.status] || "bg-muted")}>
                           {c.status}
                         </span>
                       </div>
@@ -353,7 +353,7 @@ export function HeredityClient() {
               <h3 className="text-xs lg:text-sm font-medium">{t('heredity.createMigration') || t('heredity.t45504')}</h3>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-3">
                 <select value={migComponentId} onChange={(e) => setMigComponentId(e.target.value)}
-                  className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none">
+                  className="rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none">
                   <option value="">{t("heredity.selectComponent") || "Select component..."}</option>
                   {components.map((c) => (
                     <option key={c.component_id} value={c.component_id}>{c.component_name} (v{c.current_version})</option>
@@ -361,12 +361,12 @@ export function HeredityClient() {
                 </select>
                 <input value={migFrom} onChange={(e) => setMigFrom(e.target.value)}
                   placeholder={t("heredity.fromVersion") || "Source version (e.g. 0.1.0)"}
-                  className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-teal-500/20" />
+                  className="rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-teal-500/20" />
                 <input value={migTo} onChange={(e) => setMigTo(e.target.value)}
                   placeholder={t("heredity.toVersion") || "Target version (e.g. 0.2.0)"}
-                  className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-teal-500/20" />
+                  className="rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-teal-500/20" />
                 <button onClick={handleCreateMigration} disabled={loading}
-                  className="flex items-center justify-center gap-1.5 rounded-lg bg-teal-500 px-4 py-2 text-xs lg:text-sm text-white hover:bg-teal-600 disabled:opacity-50">
+                  className="flex items-center justify-center gap-1.5 rounded-md bg-teal-500 px-4 py-2 text-xs lg:text-sm text-white hover:bg-teal-600 disabled:opacity-50">
                   {loading ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                   {t('common.create') || t('heredity.text22')}
                 </button>
@@ -385,25 +385,25 @@ export function HeredityClient() {
                   <div key={m.migration_id} className="rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 lg:gap-3">
-                        <span className={cn("rounded-md px-2 py-0.5 text-[10px]", STATUS_COLORS[m.status] || "bg-muted")}>
+                        <span className={cn("rounded-sm px-2 py-0.5 text-[10px]", STATUS_COLORS[m.status] || "bg-muted")}>
                           {m.status}
                         </span>
                         <span className="text-xs lg:text-sm font-medium">{m.component_id}</span>
                         <span className="font-mono text-xs lg:text-sm text-muted-foreground">
                           {m.from_version} → {m.to_version}
                         </span>
-                        {m.dry_run && <span className="rounded-md bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-600">试运行</span>}
+                        {m.dry_run && <span className="rounded-sm bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-600">试运行</span>}
                       </div>
                       <div className="flex items-center gap-2">
                         {(m.status === "pending") && (
                           <button onClick={() => handleExecuteMigration(m.migration_id)} disabled={loading}
-                            className="flex items-center gap-1 rounded-lg bg-teal-500 px-3 py-1.5 text-xs text-white hover:bg-teal-600 disabled:opacity-50">
+                            className="flex items-center gap-1 rounded-md bg-teal-500 px-3 py-1.5 text-xs text-white hover:bg-teal-600 disabled:opacity-50">
                             <Play size={12} /> {t('heredity.execute') || t('heredity.execute')}
                           </button>
                         )}
                         {(m.status === "completed" || m.status === "failed") && (
                           <button onClick={() => handleRollbackMigration(m.migration_id)} disabled={loading}
-                            className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50">
+                            className="flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50">
                             <RotateCcw size={12} /> {t('heredity.rollback') || t('heredity.rollback')}
                           </button>
                         )}
@@ -443,7 +443,7 @@ export function HeredityClient() {
                         <div className="flex items-center gap-2">
                           <span className="text-xs lg:text-sm font-medium">{entry.component_id}</span>
                           <span className="font-mono text-xs text-muted-foreground">v{entry.version}</span>
-                          <span className={cn("rounded-md px-1.5 py-0.5 text-[10px]", STATUS_COLORS[entry.change_type] || "bg-muted")}>
+                          <span className={cn("rounded-sm px-1.5 py-0.5 text-[10px]", STATUS_COLORS[entry.change_type] || "bg-muted")}>
                             {entry.change_type}
                           </span>
                         </div>
@@ -469,15 +469,15 @@ export function HeredityClient() {
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => handleBumpPlatform("patch")} disabled={loading}
-                    className="rounded-lg border border-border px-3 py-2 text-xs lg:text-sm hover:bg-muted disabled:opacity-50">
+                    className="rounded-md border border-border px-3 py-2 text-xs lg:text-sm hover:bg-muted disabled:opacity-50">
                     {t("heredity.patch") || "Patch"} +1
                   </button>
                   <button onClick={() => handleBumpPlatform("minor")} disabled={loading}
-                    className="rounded-lg border border-border px-3 py-2 text-xs lg:text-sm hover:bg-muted disabled:opacity-50">
+                    className="rounded-md border border-border px-3 py-2 text-xs lg:text-sm hover:bg-muted disabled:opacity-50">
                     {t("heredity.minor") || "Minor"} +1
                   </button>
                   <button onClick={() => handleBumpPlatform("major")} disabled={loading}
-                    className="rounded-lg bg-teal-500 px-3 py-2 text-xs lg:text-sm text-white hover:bg-teal-600 disabled:opacity-50">
+                    className="rounded-md bg-teal-500 px-3 py-2 text-xs lg:text-sm text-white hover:bg-teal-600 disabled:opacity-50">
                     {t("heredity.major") || "Major"} +1
                   </button>
                 </div>
@@ -511,7 +511,7 @@ export function HeredityClient() {
                         <span className="text-xs text-muted-foreground">{t('heredity.noDeps') || t('heredity.noDeps')}</span>
                       ) : (
                         Object.entries(c.dependencies).map(([dep, ver]) => (
-                          <span key={dep} className="rounded bg-teal-500/10 px-2 py-0.5 text-xs text-teal-600">
+                          <span key={dep} className="rounded-sm bg-teal-500/10 px-2 py-0.5 text-xs text-teal-600">
                             {dep} {ver}
                           </span>
                         ))

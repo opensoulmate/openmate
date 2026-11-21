@@ -54,7 +54,7 @@ function OAuthCallback() {
         {status === 'error' && <XCircle className="w-10 h-10 text-red-500 mx-auto mb-4" />}
         <p className="text-sm text-muted-foreground">{msg || t('oauth.processing', '正在处理授权…')}</p>
         {status === 'error' && (
-          <button onClick={() => (window.location.href = '/')} className="mt-4 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm">
+          <button onClick={() => (window.location.href = '/')} className="mt-4 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm">
             {t('oauth.backToLogin', '返回登录')}
           </button>
         )}

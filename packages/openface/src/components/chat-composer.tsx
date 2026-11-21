@@ -27,7 +27,7 @@ export function ChatToolButton({
       title={title}
       onClick={onClick}
       disabled={disabled}
-      className={cn('p-1.5 rounded hover:bg-muted/30 text-muted-foreground/40 hover:text-muted-foreground transition-colors', className)}
+      className={cn('p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground/40 hover:text-muted-foreground transition-colors', className)}
     >
       {children}
     </button>

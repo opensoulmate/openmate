@@ -190,7 +190,7 @@ export function PomodoroClient() {
           <button
             key={t}
             onClick={() => { setTab(t); if (t === "history") fetchSessions(); if (t === "settings") fetchStats(); }}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
               tab === t ? "bg-red-500 text-white" : "text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
           >
@@ -240,14 +240,14 @@ export function PomodoroClient() {
                   value={taskName}
                   onChange={(e) => setTaskName(e.target.value)}
                   placeholder={tr("plugins.taskNameOptional") || "Task name (optional)"}
-                  className="w-full rounded-lg border border-border bg-muted px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-red-500/30"
+                  className="w-full rounded-md border border-border bg-muted px-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-red-500/30"
                 />
                 <div className="flex items-center gap-2">
                   <label className="text-xs text-muted-foreground">{tr("plugins.duration") || "Duration"}</label>
                   <select
                     value={duration}
                     onChange={(e) => setDuration(Number(e.target.value))}
-                    className="rounded-lg border border-border bg-muted px-2 py-1.5 text-xs lg:text-sm outline-none"
+                    className="rounded-md border border-border bg-muted px-2 py-1.5 text-xs lg:text-sm outline-none"
                   >
                     {[15, 20, 25, 30, 45, 60].map((m) => (
                       <option key={m} value={m}>{tr("plugins.minutes", { m }) || `${m} min`}</option>
@@ -257,7 +257,7 @@ export function PomodoroClient() {
                 <button
                   onClick={startTimer}
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-xs lg:text-sm font-medium text-white hover:bg-red-600 disabled:opacity-50"
+                  className="w-full flex items-center justify-center gap-2 rounded-md bg-red-500 px-4 py-3 text-xs lg:text-sm font-medium text-white hover:bg-red-600 disabled:opacity-50"
                 >
                   {loading ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
                   {tr("plugins.startFocus") || "Start Focus"}
@@ -268,14 +268,14 @@ export function PomodoroClient() {
                 <button
                   onClick={() => stopTimer(true)}
                   disabled={loading}
-                  className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-3 text-xs lg:text-sm font-medium text-white hover:bg-emerald-600 disabled:opacity-50"
+                  className="flex-1 flex items-center justify-center gap-2 rounded-md bg-emerald-500 px-4 py-3 text-xs lg:text-sm font-medium text-white hover:bg-emerald-600 disabled:opacity-50"
                 >
                   <CheckCircle size={16} /> {tr("plugins.done") || "Complete"}
                 </button>
                 <button
                   onClick={() => stopTimer(false)}
                   disabled={loading}
-                  className="flex-1 flex items-center justify-center gap-2 rounded-lg border border-border px-4 py-3 text-xs lg:text-sm font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
+                  className="flex-1 flex items-center justify-center gap-2 rounded-md border border-border px-4 py-3 text-xs lg:text-sm font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
                 >
                   <XCircle size={16} /> {tr("plugins.cancel") || "Cancel"}
                 </button>
@@ -386,7 +386,7 @@ export function PomodoroClient() {
                 </div>
               </div>
               <button onClick={saveConfig}
-                className="w-full rounded-lg bg-primary px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90">
+                className="w-full rounded-md bg-primary px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90">
                 {tr("plugins.saveConfig") || "Save Settings"}
               </button>
             </div>

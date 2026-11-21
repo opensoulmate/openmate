@@ -35,7 +35,7 @@ function ChatMenuLayer({ open, onClose, align, children }: {
   return (
     <>
       <div className="fixed inset-0 z-40" onClick={onClose} />
-      <div className={`absolute top-full mt-1.5 z-50 min-w-[184px] rounded-xl border border-border bg-popover p-1.5 shadow-lg ${align === 'left' ? 'left-0' : 'right-0'}`}>
+      <div className={`absolute top-full mt-1.5 z-50 min-w-[184px] rounded-md border border-border bg-popover p-1.5 shadow-lg ${align === 'left' ? 'left-0' : 'right-0'}`}>
         {children}
       </div>
     </>
@@ -59,7 +59,7 @@ export function ChatFilterMenu({ filterKey, onFilter }: { filterKey: ChatFilterK
           <button
             key={key}
             onClick={() => { onFilter(key); setOpen(false); }}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 min-h-[48px] text-sm transition-colors ${filterKey === key ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted'}`}
+            className={`flex w-full items-center gap-3 rounded-md px-3 min-h-[48px] text-sm transition-colors ${filterKey === key ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted'}`}
           >
             <Icon className="h-[22px] w-[22px] shrink-0" />
             <span className="flex-1 text-left">{label}</span>
@@ -93,7 +93,7 @@ export function ChatAddMenu({ onNewSession, onNewGroup }: { onNewSession: () => 
         {/* 新建会话：现有能力（空白入口默认 SoulMate 新会话流） */}
         <button
           onClick={() => { onNewSession(); setOpen(false); }}
-          className="flex w-full items-center gap-3 rounded-lg px-3 min-h-[48px] text-sm text-foreground hover:bg-muted transition-colors"
+          className="flex w-full items-center gap-3 rounded-md px-3 min-h-[48px] text-sm text-foreground hover:bg-muted transition-colors"
         >
           <MessageSquarePlus className="h-[22px] w-[22px] shrink-0" />
           <span className="flex-1 text-left">新建会话</span>
@@ -101,7 +101,7 @@ export function ChatAddMenu({ onNewSession, onNewGroup }: { onNewSession: () => 
         {/* 新建群组（二页合一后入口层唯一覆盖点）：展开建组表单（表单内创建/取消=确认层） */}
         <button
           onClick={() => { onNewGroup(); setOpen(false); }}
-          className="flex w-full items-center gap-3 rounded-lg px-3 min-h-[48px] text-sm text-foreground hover:bg-muted transition-colors"
+          className="flex w-full items-center gap-3 rounded-md px-3 min-h-[48px] text-sm text-foreground hover:bg-muted transition-colors"
         >
           <Users className="h-[22px] w-[22px] shrink-0" />
           <span className="flex-1 text-left">新建群组</span>
@@ -109,7 +109,7 @@ export function ChatAddMenu({ onNewSession, onNewGroup }: { onNewSession: () => 
         {/* 创建智能体 → 现有 agent 管理/注册真入口（设置·Agent 管理） */}
         <button
           onClick={() => { setOpen(false); router.push('/settings#agentManage'); }}
-          className="flex w-full items-center gap-3 rounded-lg px-3 min-h-[48px] text-sm text-foreground hover:bg-muted transition-colors"
+          className="flex w-full items-center gap-3 rounded-md px-3 min-h-[48px] text-sm text-foreground hover:bg-muted transition-colors"
         >
           <Wand2 className="h-[22px] w-[22px] shrink-0" />
           <span className="flex-1 text-left">创建智能体</span>

@@ -43,7 +43,7 @@ export default function SpendingPage() {
           <button
             key={s.sessionId}
             onClick={() => setSelectedSession(s)}
-            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+            className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
               selectedSession?.sessionId === s.sessionId
                 ? 'bg-primary/10 text-primary'
                 : 'hover:bg-muted/50'
@@ -97,7 +97,7 @@ export default function SpendingPage() {
       icon={<DollarSign className="w-5 h-5" />}
       workspace={pageDetail}
       headerActions={
-        <button onClick={handleClear} className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg bg-muted hover:bg-muted/80 text-muted-foreground transition-colors">
+        <button onClick={handleClear} className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-md bg-muted hover:bg-muted/80 text-muted-foreground transition-colors">
           <Trash2 className="w-3.5 h-3.5" />
           清空记录
         </button>

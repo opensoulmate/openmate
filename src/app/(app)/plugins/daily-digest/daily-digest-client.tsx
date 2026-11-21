@@ -172,7 +172,7 @@ export function DailyDigestClient() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-violet-500/10 border border-violet-500/20">
+          <div className="p-2 rounded-md bg-violet-500/10 border border-violet-500/20">
             <Newspaper className="w-6 h-6 text-violet-400" />
           </div>
           <div>
@@ -184,7 +184,7 @@ export function DailyDigestClient() {
           <button
             onClick={generateDigest}
             disabled={generating}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-violet-600 text-white text-xs lg:text-sm font-medium hover:bg-violet-500 transition-all disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-md bg-violet-600 text-white text-xs lg:text-sm font-medium hover:bg-violet-500 transition-all disabled:opacity-50"
           >
             {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
             {generating ? t('plugins.generating') : t('plugins.generateToday')}
@@ -435,7 +435,7 @@ export function DailyDigestClient() {
                 <button
                   key={item.id}
                   onClick={() => viewDigest(item.date)}
-                  className="w-full flex items-center gap-2 lg:gap-4 p-3 lg:p-4 rounded-xl border border-border bg-card hover:bg-muted/30 transition-all text-left group"
+                  className="w-full flex items-center gap-2 lg:gap-4 p-3 lg:p-4 rounded-md border border-border bg-card hover:bg-muted/30 transition-all text-left group"
                 >
                   {/* Score badge */}
                   <div className={cn(
@@ -484,7 +484,7 @@ export function DailyDigestClient() {
               <button
                 key={key}
                 onClick={() => fetchTrends(key)}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-muted/30 hover:bg-muted/50 transition-colors"
+                className="px-3 py-1.5 rounded-md text-xs font-medium bg-muted/30 hover:bg-muted/50 transition-colors"
               >
                 {label}
               </button>
@@ -514,7 +514,7 @@ export function DailyDigestClient() {
                       className="flex-1 group relative"
                     >
                       <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 hidden group-hover:block z-10">
-                        <div className="px-2 py-1 rounded bg-popover border text-xs whitespace-nowrap">
+                        <div className="px-2 py-1 rounded-sm bg-popover border text-xs whitespace-nowrap">
                           {point.date}: {point.value.toFixed(1)}
                         </div>
                       </div>

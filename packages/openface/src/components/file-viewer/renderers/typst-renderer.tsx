@@ -307,7 +307,7 @@ export function TypstRenderer({
       {/* ---- 工具栏 ---- */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
         {/* 格式徽章 */}
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/20 text-emerald-400">
+        <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-emerald-500/20 text-emerald-400">
           TYPST
         </span>
         <div className="w-px h-4 bg-border/30 mx-0.5" />
@@ -315,7 +315,7 @@ export function TypstRenderer({
         {/* 源码/预览切换 */}
         <button
           onClick={() => setShowSource(false)}
-          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
+          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${
             !showSource
               ? 'bg-primary/20 text-primary'
               : 'hover:bg-muted/30 text-muted-foreground'
@@ -327,7 +327,7 @@ export function TypstRenderer({
         </button>
         <button
           onClick={() => setShowSource(true)}
-          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
+          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${
             showSource
               ? 'bg-primary/20 text-primary'
               : 'hover:bg-muted/30 text-muted-foreground'
@@ -343,7 +343,7 @@ export function TypstRenderer({
         {/* 缩放控制 */}
         <button
           onClick={handleZoomOut}
-          className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
           title="缩小"
         >
           <ZoomOut className="w-3.5 h-3.5" />
@@ -353,7 +353,7 @@ export function TypstRenderer({
         </span>
         <button
           onClick={handleZoomIn}
-          className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
           title="放大"
         >
           <ZoomIn className="w-3.5 h-3.5" />
@@ -361,7 +361,7 @@ export function TypstRenderer({
 
         <button
           onClick={handleReset}
-          className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
           title="重置视图"
         >
           <RotateCcw className="w-3.5 h-3.5" />
@@ -378,7 +378,7 @@ export function TypstRenderer({
         {/* 全屏 */}
         <button
           onClick={toggleFullscreen}
-          className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
           title={isFullscreen ? '退出全屏' : '全屏'}
         >
           {isFullscreen ? (
@@ -391,7 +391,7 @@ export function TypstRenderer({
         {/* 下载 SVG */}
         <button
           onClick={handleDownloadSVG}
-          className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
           title="下载 SVG"
           disabled={!svgContent}
         >

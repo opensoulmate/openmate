@@ -124,7 +124,7 @@ export function GitBundleRenderer({ fileName, fileUrl, fileBuffer, onError, clas
               <div>
                 <h4 className="text-xs font-medium text-muted-foreground mb-1">前置条件（Prerequisites）</h4>
                 {info.prerequisites.map((p, i) => (
-                  <code key={i} className="block text-xs font-mono px-2 py-1 bg-muted/20 rounded mb-1">{p}</code>
+                  <code key={i} className="block text-xs font-mono px-2 py-1 bg-muted/20 rounded-sm mb-1">{p}</code>
                 ))}
               </div>
             )}

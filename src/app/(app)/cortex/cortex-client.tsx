@@ -421,7 +421,7 @@ export function CortexClient() {
             key={t.id}
             onClick={() => { setTab(t.id); setError(""); }}
             className={cn(
-              "flex items-center gap-2 rounded-lg px-2 lg:px-4 py-2 text-xs lg:text-sm transition-colors whitespace-nowrap",
+              "flex items-center gap-2 rounded-md px-2 lg:px-4 py-2 text-xs lg:text-sm transition-colors whitespace-nowrap",
               tab === t.id
                 ? "bg-primary/10 text-primary font-medium"
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
@@ -455,14 +455,14 @@ export function CortexClient() {
                 value={planGoal}
                 onChange={(e) => setPlanGoal(e.target.value)}
                 placeholder={t('cortex.description')}
-                className="w-full rounded-lg border border-border bg-background px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+                className="w-full rounded-md border border-border bg-background px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
                 rows={3}
               />
               <div className="mt-3 flex gap-2">
                 <button
                   onClick={handlePlan}
                   disabled={planLoading || !planGoal.trim()}
-                  className="flex items-center gap-2 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-2 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                 >
                   {planLoading ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />}
                   {planLoading ? t('cortex.text13') : t('cortex.start')}
@@ -470,7 +470,7 @@ export function CortexClient() {
                 {planResult && (
                   <button
                     onClick={() => { setPlanResult(null); setPlanGoal(""); }}
-                    className="flex items-center gap-2 rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    className="flex items-center gap-2 rounded-md border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm text-muted-foreground hover:text-foreground transition-colors"
                   >
                     <RotateCcw size={15} />
                     {t('cortex.plan.clear')}
@@ -497,7 +497,7 @@ export function CortexClient() {
                       <div className="flex-1 min-w-0">
                         <p className="text-xs lg:text-sm font-medium">{task.description}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <span className={cn("rounded-md px-2 py-0.5 text-[11px] font-medium", PRIORITY_LABEL[task.priority]?.color)}>
+                          <span className={cn("rounded-sm px-2 py-0.5 text-[11px] font-medium", PRIORITY_LABEL[task.priority]?.color)}>
                             {PRIORITY_LABEL[task.priority]?.label || `P${task.priority}`}
                           </span>
                           {task.dependencies.length > 0 && (
@@ -527,14 +527,14 @@ export function CortexClient() {
                 value={agentTopic}
                 onChange={(e) => setAgentTopic(e.target.value)}
                 placeholder={t('cortex.text17')}
-                className="w-full rounded-lg border border-border bg-background px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+                className="w-full rounded-md border border-border bg-background px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
                 rows={3}
               />
               <div className="mt-3 flex gap-2">
                 <button
                   onClick={handleAgent}
                   disabled={agentLoading || !agentTopic.trim()}
-                  className="flex items-center gap-2 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-2 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                 >
                   {agentLoading ? <Loader2 size={15} className="animate-spin" /> : <Zap size={15} />}
                   {agentLoading ? t('cortex.text18') : t('cortex.text19')}
@@ -542,7 +542,7 @@ export function CortexClient() {
                 {agentResult && (
                   <button
                     onClick={() => { setAgentResult(null); setAgentTopic(""); }}
-                    className="flex items-center gap-2 rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    className="flex items-center gap-2 rounded-md border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm text-muted-foreground hover:text-foreground transition-colors"
                   >
                     <RotateCcw size={15} />
                     {t('cortex.plan.clear')}
@@ -567,7 +567,7 @@ export function CortexClient() {
                   return (
                     <div key={i} className="rounded-xl border border-border bg-card overflow-hidden">
                       <div className={cn("flex items-center gap-2 border-b px-5 py-2 lg:py-3", colorClass)}>
-                        <div className="flex h-6 w-6 items-center justify-center rounded-md bg-current/10 text-xs font-bold">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-sm bg-current/10 text-xs font-bold">
                           {i + 1}
                         </div>
                         <span className="text-xs lg:text-sm font-medium capitalize">{step.role || `Step ${i + 1}`}</span>
@@ -604,21 +604,21 @@ export function CortexClient() {
                 value={thinkQuestion}
                 onChange={(e) => setThinkQuestion(e.target.value)}
                 placeholder={t('cortex.text22')}
-                className="w-full rounded-lg border border-border bg-background px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+                className="w-full rounded-md border border-border bg-background px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
                 rows={2}
               />
               <textarea
                 value={thinkContext}
                 onChange={(e) => setThinkContext(e.target.value)}
                 placeholder={t('cortex.text23')}
-                className="mt-2 w-full rounded-lg border border-border bg-background px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+                className="mt-2 w-full rounded-md border border-border bg-background px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
                 rows={2}
               />
               <div className="mt-3 flex gap-2">
                 <button
                   onClick={handleThink}
                   disabled={thinkLoading || !thinkQuestion.trim()}
-                  className="flex items-center gap-2 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-2 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                 >
                   {thinkLoading ? <Loader2 size={15} className="animate-spin" /> : <Lightbulb size={15} />}
                   {thinkLoading ? t('cortex.text24') : t('cortex.text25')}
@@ -626,7 +626,7 @@ export function CortexClient() {
                 {thinkResult && (
                   <button
                     onClick={() => { setThinkResult(null); setThinkQuestion(""); setThinkContext(""); }}
-                    className="flex items-center gap-2 rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    className="flex items-center gap-2 rounded-md border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm text-muted-foreground hover:text-foreground transition-colors"
                   >
                     <RotateCcw size={15} />
                     {t('cortex.plan.clear')}
@@ -646,7 +646,7 @@ export function CortexClient() {
                     {thinkResult.reasoning_steps?.map((step, i) => (
                       <div key={i} className="flex items-start gap-2 lg:gap-3">
                         <div className="flex flex-col items-center">
-                          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">
+                          <div className="flex h-6 w-6 items-center justify-center rounded-sm bg-primary/10 text-xs font-bold text-primary">
                             {i + 1}
                           </div>
                           {i < (thinkResult.reasoning_steps?.length || 0) - 1 && (
@@ -701,7 +701,7 @@ export function CortexClient() {
                 <button
                   onClick={handleGraphragBuild}
                   disabled={graphragLoading}
-                  className="flex items-center gap-2 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-2 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                 >
                   {graphragLoading ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />}
                   {graphragLoading ? t('cortex.text29') : t('cortex.text30')}
@@ -709,7 +709,7 @@ export function CortexClient() {
                 {graphragBuildResult && (
                   <button
                     onClick={() => setGraphragBuildResult(null)}
-                    className="flex items-center gap-2 rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    className="flex items-center gap-2 rounded-md border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm text-muted-foreground hover:text-foreground transition-colors"
                   >
                     <RotateCcw size={15} />
                     {t('cortex.plan.clear')}
@@ -756,12 +756,12 @@ export function CortexClient() {
                   value={graphQueryName}
                   onChange={(e) => setGraphQueryName(e.target.value)}
                   placeholder={t('cortex.name')}
-                  className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                 />
                 <select
                   value={graphQueryDepth}
                   onChange={(e) => setGraphQueryDepth(Number(e.target.value))}
-                  className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm"
+                  className="rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm"
                 >
                   <option value={1}>{t('cortex.text37')}</option>
                   <option value={2}>{t('cortex.text38')}</option>
@@ -770,7 +770,7 @@ export function CortexClient() {
                 <button
                   onClick={handleGraphQuery}
                   disabled={graphQueryLoading || !graphQueryName.trim()}
-                  className="flex items-center gap-2 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-2 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                 >
                   {graphQueryLoading ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
                   {t('cortex.graphrag.query')}
@@ -789,7 +789,7 @@ export function CortexClient() {
                       <p className="text-xs font-medium text-muted-foreground mb-2">{t('cortex.text45')}</p>
                       <div className="flex flex-wrap gap-2">
                         {graphQueryResult.entities.map((e, i) => (
-                          <span key={i} className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-xs text-primary">
+                          <span key={i} className="inline-flex items-center gap-1 rounded-sm bg-primary/10 px-2.5 py-1 text-xs text-primary">
                             <span className="font-medium">{e.name}</span>
                             <span className="text-primary/60">({e.type})</span>
                           </span>
@@ -828,13 +828,13 @@ export function CortexClient() {
                 value={extractText}
                 onChange={(e) => setExtractText(e.target.value)}
                 placeholder={t('cortex.text47')}
-                className="w-full rounded-lg border border-border bg-background px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none mb-3"
+                className="w-full rounded-md border border-border bg-background px-2 lg:px-4 py-2 lg:py-3 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none mb-3"
                 rows={4}
               />
               <button
                 onClick={handleExtract}
                 disabled={extractLoading || !extractText.trim()}
-                className="flex items-center gap-2 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                className="flex items-center gap-2 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
               >
                 {extractLoading ? <Loader2 size={15} className="animate-spin" /> : <Zap size={15} />}
                 {extractLoading ? t('cortex.text48') : t('cortex.text33')}
@@ -850,7 +850,7 @@ export function CortexClient() {
                       <p className="text-xs font-medium text-muted-foreground mb-2">{t('cortex.text45')}</p>
                       <div className="flex flex-wrap gap-2">
                         {extractResult.entities.map((e, i) => (
-                          <span key={i} className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-500">
+                          <span key={i} className="inline-flex items-center gap-1 rounded-sm bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-500">
                             {e.name} <span className="text-emerald-500/60">({e.type})</span>
                           </span>
                         ))}
@@ -895,7 +895,7 @@ export function CortexClient() {
                     if (st === "recent") fetchRecommend("recent");
                   }}
                   className={cn(
-                    "flex items-center gap-2 rounded-lg px-2 lg:px-4 py-2 text-xs lg:text-sm transition-colors",
+                    "flex items-center gap-2 rounded-md px-2 lg:px-4 py-2 text-xs lg:text-sm transition-colors",
                     recommendTab === st
                       ? "bg-primary/10 text-primary font-medium"
                       : "text-muted-foreground hover:bg-muted/50"
@@ -918,7 +918,7 @@ export function CortexClient() {
                   <button
                     onClick={() => fetchRecommend(recommendTab)}
                     disabled={recommendLoading}
-                    className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground border border-border transition-colors"
+                    className="flex items-center gap-1 rounded-md px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground border border-border transition-colors"
                   >
                     {recommendLoading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
                     {t('cortex.recommend.refresh')}
@@ -941,7 +941,7 @@ export function CortexClient() {
                         {entry.tags && entry.tags.length > 0 && (
                           <div className="flex flex-wrap gap-1 mt-1.5">
                             {entry.tags.map((tag, j) => (
-                              <span key={j} className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{tag}</span>
+                              <span key={j} className="rounded-sm bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{tag}</span>
                             ))}
                           </div>
                         )}
@@ -967,12 +967,12 @@ export function CortexClient() {
                     value={relatedId}
                     onChange={(e) => setRelatedId(e.target.value)}
                     placeholder={t('cortex.text58')}
-                    className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                   />
                   <button
                     onClick={handleRelatedRecommend}
                     disabled={recommendLoading || !relatedId.trim()}
-                    className="flex items-center gap-2 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                    className="flex items-center gap-2 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                   >
                     {recommendLoading ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
                     {t('cortex.recommend.recommendBtn')}
@@ -1014,7 +1014,7 @@ export function CortexClient() {
               <button
                 onClick={fetchQualityReport}
                 disabled={qualityLoading}
-                className="flex items-center gap-2 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                className="flex items-center gap-2 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
               >
                 {qualityLoading ? <Loader2 size={15} className="animate-spin" /> : <BarChart3 size={15} />}
                 {qualityLoading ? t('cortex.loading') : t('cortex.text59')}
@@ -1022,7 +1022,7 @@ export function CortexClient() {
               <button
                 onClick={fetchBatchScores}
                 disabled={batchLoading}
-                className="flex items-center gap-2 rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm text-muted-foreground hover:text-foreground transition-colors"
+                className="flex items-center gap-2 rounded-md border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
                 {batchLoading ? <Loader2 size={15} className="animate-spin" /> : <Award size={15} />}
                 {t('cortex.quality.batchScore')}
@@ -1040,12 +1040,12 @@ export function CortexClient() {
                   value={singleId}
                   onChange={(e) => setSingleId(e.target.value)}
                   placeholder={t('cortex.text58')}
-                  className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                 />
                 <button
                   onClick={handleSingleScore}
                   disabled={singleLoading || !singleId.trim()}
-                  className="flex items-center gap-2 rounded-lg bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-2 rounded-md bg-primary px-2 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                 >
                   {singleLoading ? <Loader2 size={15} className="animate-spin" /> : <Award size={15} />}
                   {t('cortex.quality.scoreBtn')}
@@ -1057,7 +1057,7 @@ export function CortexClient() {
                     <p className="text-xs lg:text-sm font-medium">{singleScore.title}</p>
                     <div className="flex items-center gap-2">
                       <span className="text-xl lg:text-2xl font-bold text-primary">{singleScore.total_score?.toFixed(1)}</span>
-                      <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold", GRADE_COLORS[singleScore.grade] || "bg-muted text-foreground")}>
+                      <span className={cn("rounded-sm px-2 py-0.5 text-xs font-bold", GRADE_COLORS[singleScore.grade] || "bg-muted text-foreground")}>
                         {singleScore.grade}
                       </span>
                     </div>
@@ -1115,8 +1115,8 @@ export function CortexClient() {
                     <p className="text-xs font-medium text-muted-foreground mb-2">{t('cortex.text63')}</p>
                     <div className="flex gap-2">
                       {Object.entries(qualityReport.distribution).sort().map(([grade, count]) => (
-                        <div key={grade} className="flex-1 text-center rounded-lg bg-background p-2">
-                          <span className={cn("inline-block rounded px-1.5 py-0.5 text-xs font-bold mb-1", GRADE_COLORS[grade] || "bg-muted text-foreground")}>
+                        <div key={grade} className="flex-1 text-center rounded-md bg-background p-2">
+                          <span className={cn("inline-block rounded-sm px-1.5 py-0.5 text-xs font-bold mb-1", GRADE_COLORS[grade] || "bg-muted text-foreground")}>
                             {grade}
                           </span>
                           <p className="text-xs lg:text-sm font-medium">{count}</p>
@@ -1152,7 +1152,7 @@ export function CortexClient() {
                       {qualityReport.top_5.map((item, i) => (
                         <div key={i} className="flex items-center gap-2 text-xs py-1.5">
                           <span className="font-medium flex-1">{item.title}</span>
-                          <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold", GRADE_COLORS[item.grade])}>{item.grade}</span>
+                          <span className={cn("rounded-sm px-1.5 py-0.5 text-[10px] font-bold", GRADE_COLORS[item.grade])}>{item.grade}</span>
                         </div>
                       ))}
                     </div>
@@ -1163,7 +1163,7 @@ export function CortexClient() {
                       {qualityReport.bottom_5.map((item, i) => (
                         <div key={i} className="flex items-center gap-2 text-xs py-1.5">
                           <span className="font-medium flex-1">{item.title}</span>
-                          <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold", GRADE_COLORS[item.grade])}>{item.grade}</span>
+                          <span className={cn("rounded-sm px-1.5 py-0.5 text-[10px] font-bold", GRADE_COLORS[item.grade])}>{item.grade}</span>
                         </div>
                       ))}
                     </div>
@@ -1199,7 +1199,7 @@ export function CortexClient() {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-xs lg:text-sm font-bold text-primary">{item.total_score?.toFixed(1)}</span>
-                        <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-bold", GRADE_COLORS[item.grade] || "bg-muted text-foreground")}>
+                        <span className={cn("rounded-sm px-2 py-0.5 text-[10px] font-bold", GRADE_COLORS[item.grade] || "bg-muted text-foreground")}>
                           {item.grade}
                         </span>
                       </div>

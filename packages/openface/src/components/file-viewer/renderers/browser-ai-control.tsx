@@ -294,23 +294,23 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
       {/* ── Navigation bar ── */}
       <div className="flex items-center gap-1.5 px-2 py-1.5 border-b border-border bg-muted/30">
         <button onClick={() => iframeRef.current?.contentWindow?.history.back()}
-          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="后退">
+          className="p-1.5 rounded-md hover:bg-muted/50 text-muted-foreground transition-colors" title="后退">
           <ChevronLeft className="w-3.5 h-3.5" />
         </button>
         <button onClick={() => iframeRef.current?.contentWindow?.history.forward()}
-          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="前进">
+          className="p-1.5 rounded-md hover:bg-muted/50 text-muted-foreground transition-colors" title="前进">
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
         <button onClick={() => { iframeRef.current?.contentWindow?.location.reload(); setLoading(true); }}
-          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="刷新">
+          className="p-1.5 rounded-md hover:bg-muted/50 text-muted-foreground transition-colors" title="刷新">
           <RotateCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>
         <button onClick={() => navigate(initialUrl || 'about:blank')}
-          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="首页">
+          className="p-1.5 rounded-md hover:bg-muted/50 text-muted-foreground transition-colors" title="首页">
           <Home className="w-3.5 h-3.5" />
         </button>
 
-        <div className="flex-1 flex items-center bg-[var(--color-background)] border border-border rounded px-2 py-1 gap-1.5">
+        <div className="flex-1 flex items-center bg-[var(--color-background)] border border-border rounded-md px-2 py-1 gap-1.5">
           <Globe className="w-3 h-3 text-muted-foreground shrink-0" />
           <input
             value={inputUrl}
@@ -322,7 +322,7 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
         </div>
 
         <button onClick={() => navigate(inputUrl)}
-          className="p-1.5 rounded bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+          className="p-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
 
@@ -338,7 +338,7 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
         <div className="border-b border-border bg-[var(--color-secondary)] max-h-[120px] overflow-auto">
           <div className="flex items-center justify-between px-2 py-1 border-b border-border/30">
             <span className="text-[10px] text-muted-foreground font-medium">AI操作日志</span>
-            <button onClick={() => setShowLog(false)} className="p-0.5 rounded hover:bg-muted/30">
+            <button onClick={() => setShowLog(false)} className="p-0.5 rounded-md hover:bg-muted/30">
               <X className="w-3 h-3 text-muted-foreground" />
             </button>
           </div>
@@ -366,24 +366,24 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
                 value={flowName}
                 onChange={(e) => setFlowName(e.target.value)}
                 placeholder={`流程名称（已录 ${recCount} 步，如：录入订单）`}
-                className="flex-1 rounded-md border border-border bg-transparent px-2 py-1 outline-none focus:border-primary"
+                className="flex-1 rounded-sm border border-border bg-transparent px-2 py-1 outline-none focus:border-primary"
               />
               <input
                 value={flowNotes}
                 onChange={(e) => setFlowNotes(e.target.value)}
                 placeholder="注意事项（可选）例：第3步要等页面加载完，密码框用{{password}}"
-                className="flex-1 rounded-md border border-border bg-transparent px-2 py-1 outline-none focus:border-primary"
+                className="flex-1 rounded-sm border border-border bg-transparent px-2 py-1 outline-none focus:border-primary"
               />
               <button
                 onClick={saveFlow}
                 disabled={!flowName.trim()}
-                className="rounded-md bg-primary/10 px-2.5 py-1 text-primary hover:bg-primary/20 transition-colors disabled:opacity-40"
+                className="rounded-sm bg-primary/10 px-2.5 py-1 text-primary hover:bg-primary/20 transition-colors disabled:opacity-40"
               >
                 保存流程
               </button>
               <button
                 onClick={() => { recStepsRef.current = []; setRecCount(0); setShowSaveBar(false); }}
-                className="rounded-md px-2 py-1 hover:bg-primary/10 transition-colors"
+                className="rounded-sm px-2 py-1 hover:bg-primary/10 transition-colors"
               >
                 丢弃
               </button>
@@ -398,7 +398,7 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
               <span>⏸ 已接管浏览器（SoulMate 已停手，随时说"继续"或点按钮）</span>
               <button
                 onClick={() => (window as any).__omBrowserRunnerResume?.()}
-                className="ml-auto rounded-md bg-amber-500/15 px-2.5 py-1 font-medium hover:bg-amber-500/25 transition-colors"
+                className="ml-auto rounded-sm bg-amber-500/15 px-2.5 py-1 font-medium hover:bg-amber-500/25 transition-colors"
               >
                 继续自动执行
               </button>

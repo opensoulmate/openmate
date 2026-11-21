@@ -135,7 +135,7 @@ export function WorkflowPanel({ steps, isRunning, onFileClick }: WorkflowPanelPr
                   }`}
                 >
                   {/* 序号 */}
-                  <span className="flex-shrink-0 w-5 h-5 rounded-md bg-muted/50 text-[10px] font-medium text-muted-foreground flex items-center justify-center">
+                  <span className="flex-shrink-0 w-5 h-5 rounded-sm bg-muted/50 text-[10px] font-medium text-muted-foreground flex items-center justify-center">
                     {idx + 1}
                   </span>
 
@@ -175,7 +175,7 @@ export function WorkflowPanel({ steps, isRunning, onFileClick }: WorkflowPanelPr
                           <button
                             key={fIdx}
                             onClick={() => onFileClick?.(file)}
-                            className="flex items-center gap-2 w-full px-2 py-1 rounded text-xs hover:bg-muted/50 transition-colors"
+                            className="flex items-center gap-2 w-full px-2 py-1 rounded-sm text-xs hover:bg-muted/50 transition-colors"
                           >
                             <FileText className="w-3 h-3 text-muted-foreground" />
                             <span className="truncate">{file}</span>

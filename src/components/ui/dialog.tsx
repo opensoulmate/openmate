@@ -69,7 +69,7 @@ export function Dialog({
         {/* Close button */}
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+          className="absolute right-4 top-4 flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <X size={14} />
         </button>

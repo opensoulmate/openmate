@@ -81,7 +81,7 @@ export function RightPanel({
                 {section.items.map((item, itemIdx) => (
                   <div
                     key={itemIdx}
-                    className="flex items-start gap-2 p-2 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
+                    className="flex items-start gap-2 p-2 rounded-md bg-muted/30 hover:bg-muted/50 transition-colors"
                   >
                     {item.icon && (
                       <span className="text-muted-foreground shrink-0 mt-0.5">

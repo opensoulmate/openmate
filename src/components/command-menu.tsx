@@ -311,7 +311,7 @@ export function CommandMenu() {
             placeholder={placeholderText}
             className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
-          <kbd className="shrink-0 select-none rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+          <kbd className="shrink-0 select-none rounded-sm border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
             ESC
           </kbd>
         </div>
@@ -338,7 +338,7 @@ export function CommandMenu() {
                       onClick={() => executeCommand(cmd)}
                       onMouseEnter={() => setSelectedIndex(idx)}
                       className={cn(
-                        "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+                        "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
                         isSelected
                           ? "bg-primary/12 text-primary"
                           : "text-muted-foreground hover:bg-accent/50",
@@ -349,7 +349,7 @@ export function CommandMenu() {
                       </span>
                       <span className="flex-1 text-left">{getLabel(cmd)}</span>
                       {isSelected && (
-                        <kbd className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        <kbd className="rounded-sm border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
                           Enter
                         </kbd>
                       )}
@@ -365,16 +365,16 @@ export function CommandMenu() {
         <div className="flex items-center justify-between border-t border-border px-4 py-2">
           <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
             <span className="flex items-center gap-1">
-              <kbd className="rounded border border-border px-1">↑</kbd>
-              <kbd className="rounded border border-border px-1">↓</kbd>
+              <kbd className="rounded-sm border border-border px-1">↑</kbd>
+              <kbd className="rounded-sm border border-border px-1">↓</kbd>
               {navText}
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="rounded border border-border px-1">↵</kbd>
+              <kbd className="rounded-sm border border-border px-1">↵</kbd>
               {execText}
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="rounded border border-border px-1">Esc</kbd>
+              <kbd className="rounded-sm border border-border px-1">Esc</kbd>
               {closeText}
             </span>
           </div>

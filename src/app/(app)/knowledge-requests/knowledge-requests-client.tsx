@@ -101,7 +101,7 @@ export function KnowledgeRequestsClient() {
           <button
             key={r.id}
             onClick={() => setSelectedRequest(r)}
-            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+            className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
               selectedRequest?.id === r.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
             }`}
           >
@@ -110,7 +110,7 @@ export function KnowledgeRequestsClient() {
               <span className="text-xs font-medium truncate flex-1">{r.kb_name}</span>
             </div>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-md border ${statusColor(r.status)}`}>{r.status}</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${statusColor(r.status)}`}>{r.status}</span>
               {r.requester_name && <span className="text-[10px] text-muted-foreground truncate">{r.requester_name}</span>}
             </div>
           </button>
@@ -132,7 +132,7 @@ export function KnowledgeRequestsClient() {
       <div className="space-y-3 p-3">
         <div className="flex items-center gap-2">
           {statusIcon(selectedRequest.status)}
-          <span className={`px-2 py-0.5 rounded-md text-xs border ${statusColor(selectedRequest.status)}`}>{selectedRequest.status}</span>
+          <span className={`px-2 py-0.5 rounded-sm text-xs border ${statusColor(selectedRequest.status)}`}>{selectedRequest.status}</span>
         </div>
         <div>
           <div className="text-[10px] text-muted-foreground mb-1">{t('knowledgeRequests.description', 'Description')}</div>
@@ -222,7 +222,7 @@ export function KnowledgeRequestsClient() {
                   <div className="flex items-center gap-2">
                     {statusIcon(req.status)}
                     <span className="font-medium">{req.kb_name}</span>
-                    <span className={`px-2 py-0.5 rounded-md text-xs border ${statusColor(req.status)}`}>{req.status}</span>
+                    <span className={`px-2 py-0.5 rounded-sm text-xs border ${statusColor(req.status)}`}>{req.status}</span>
                   </div>
                   <p className="text-xs lg:text-sm text-muted-foreground">{req.kb_description}</p>
                   {req.requester_name && <p className="text-xs text-muted-foreground">{t('knowledgeRequests.requester', 'Requester')}: {req.requester_name}</p>}
@@ -233,11 +233,11 @@ export function KnowledgeRequestsClient() {
                   <div className="flex gap-2 ml-4">
                     {reviewId === req.id ? (
                       <div className="space-y-2">
-                        <input value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} className="px-2 py-1 border rounded text-xs lg:text-sm bg-background w-48" placeholder={t('knowledgeRequests.reviewNote', 'Review note (optional)')} />
+                        <input value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} className="px-2 py-1 border rounded-sm text-xs lg:text-sm bg-background w-48" placeholder={t('knowledgeRequests.reviewNote', 'Review note (optional)')} />
                         <div className="flex gap-1">
-                          <button onClick={() => handleReview(req.id, 'approved')} className="px-2 py-1 bg-green-500 text-white rounded text-xs hover:bg-green-600">{t('common.approve', 'Approve')}</button>
-                          <button onClick={() => handleReview(req.id, 'rejected')} className="px-2 py-1 bg-red-500 text-white rounded text-xs hover:bg-red-600">{t('common.reject', 'Reject')}</button>
-                          <button onClick={() => setReviewId(null)} className="px-2 py-1 border rounded text-xs">{t('common.cancel', 'Cancel')}</button>
+                          <button onClick={() => handleReview(req.id, 'approved')} className="px-2 py-1 bg-green-500 text-white rounded-sm text-xs hover:bg-green-600">{t('common.approve', 'Approve')}</button>
+                          <button onClick={() => handleReview(req.id, 'rejected')} className="px-2 py-1 bg-red-500 text-white rounded-sm text-xs hover:bg-red-600">{t('common.reject', 'Reject')}</button>
+                          <button onClick={() => setReviewId(null)} className="px-2 py-1 border rounded-sm text-xs">{t('common.cancel', 'Cancel')}</button>
                         </div>
                       </div>
                     ) : (

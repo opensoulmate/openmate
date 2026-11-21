@@ -483,7 +483,7 @@ export function OfdRenderer({
     return (
       <div className={`flex flex-col h-full min-h-0 bg-background ${className ?? ''}`}>
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-500/20 text-purple-400">
+          <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-purple-500/20 text-purple-400">
             OFD
           </span>
           <div className="flex-1" />
@@ -514,7 +514,7 @@ export function OfdRenderer({
     return (
       <div className={`flex flex-col h-full min-h-0 bg-background ${className ?? ''}`}>
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-500/20 text-purple-400">
+          <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-purple-500/20 text-purple-400">
             OFD
           </span>
           <div className="flex-1" />
@@ -538,7 +538,7 @@ export function OfdRenderer({
       {/* ---- 工具栏 ---- */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
         {/* 格式徽章 */}
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-500/20 text-purple-400">
+        <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-purple-500/20 text-purple-400">
           OFD
         </span>
 
@@ -547,7 +547,7 @@ export function OfdRenderer({
         <button
           onClick={handlePrevPage}
           disabled={currentPage <= 0}
-          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           title="上一页"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
@@ -555,7 +555,7 @@ export function OfdRenderer({
         <select
           value={currentPage}
           onChange={(e) => setCurrentPage(Number(e.target.value))}
-          className="text-[11px] bg-transparent border border-border/30 rounded px-1 py-0.5 text-muted-foreground cursor-pointer max-w-[120px] truncate"
+          className="text-[11px] bg-transparent border border-border/30 rounded-sm px-1 py-0.5 text-muted-foreground cursor-pointer max-w-[120px] truncate"
           title="选择页面"
         >
           {pages.map((page, idx) => (
@@ -567,7 +567,7 @@ export function OfdRenderer({
         <button
           onClick={handleNextPage}
           disabled={currentPage >= pages.length - 1}
-          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           title="下一页"
         >
           <ChevronRight className="w-3.5 h-3.5" />
@@ -580,7 +580,7 @@ export function OfdRenderer({
         <div className="w-px h-4 bg-border/30 mx-0.5" />
         <button
           onClick={() => setViewMode('text')}
-          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
+          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${
             viewMode === 'text'
               ? 'bg-primary/20 text-primary'
               : 'hover:bg-muted/30 text-muted-foreground'
@@ -592,7 +592,7 @@ export function OfdRenderer({
         </button>
         <button
           onClick={() => setViewMode('tree')}
-          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
+          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${
             viewMode === 'tree'
               ? 'bg-primary/20 text-primary'
               : 'hover:bg-muted/30 text-muted-foreground'
@@ -610,7 +610,7 @@ export function OfdRenderer({
         </span>
         <button
           onClick={toggleFullscreen}
-          className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors ml-1"
+          className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors ml-1"
           title={isFullscreen ? '退出全屏' : '全屏'}
         >
           {isFullscreen ? (

@@ -72,7 +72,7 @@ function OriginBadge({ origin }: { origin: DownloadOrigin }) {
   const { t } = useTranslation();
   const isLocal = origin === 'local';
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md shrink-0 ${isLocal ? 'bg-sky-500/10 text-sky-500' : 'bg-violet-500/10 text-violet-500'}`}>
+    <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-sm shrink-0 ${isLocal ? 'bg-sky-500/10 text-sky-500' : 'bg-violet-500/10 text-violet-500'}`}>
       {isLocal ? <HardDrive className="w-2.5 h-2.5" /> : <Server className="w-2.5 h-2.5" />}
       {isLocal ? t('download.targetLocal', '本机') : t('download.targetRemote', '后端')}
     </span>
@@ -110,7 +110,7 @@ export function DownloadClient() {
         <div className="p-3">
           <button
             onClick={() => { setAdding(true); setView('tasks'); }}
-            className="w-full px-3 py-2 rounded-lg bg-primary text-primary-foreground flex items-center justify-center gap-2 text-xs lg:text-sm hover:bg-primary/90"
+            className="w-full px-3 py-2 rounded-md bg-primary text-primary-foreground flex items-center justify-center gap-2 text-xs lg:text-sm hover:bg-primary/90"
           >
             <Plus className="w-4 h-4" /> {t('download.newDownload', '新建下载')}
           </button>
@@ -124,14 +124,14 @@ export function DownloadClient() {
             <button
               key={item.key}
               onClick={item.onClick}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs lg:text-sm transition-colors ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs lg:text-sm transition-colors ${
                 item.selected ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
               <item.icon className="w-4 h-4 shrink-0" />
               <span className="flex-1 text-left truncate">{item.label}</span>
               {item.count > 0 && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${item.selected ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'}`}>{item.count}</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-sm ${item.selected ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'}`}>{item.count}</span>
               )}
             </button>
           ))}
@@ -261,7 +261,7 @@ export function DownloadClient() {
           <button
             onClick={() => retryTask(task)}
             title={t('download.retry', '重试')}
-            className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground"
+            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
@@ -270,7 +270,7 @@ export function DownloadClient() {
           <button
             onClick={() => navigator.clipboard?.writeText(task.dest || task.url)}
             title={t('download.copyPath', '复制文件路径')}
-            className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground"
+            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground"
           >
             <FolderOpen className="w-4 h-4" />
           </button>
@@ -279,7 +279,7 @@ export function DownloadClient() {
           <button
             onClick={() => pauseResume(task)}
             title={task.status === 'paused' ? t('download.resume', '继续') : t('download.pause', '暂停')}
-            className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground"
+            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground"
           >
             {task.status === 'paused' ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
           </button>
@@ -287,7 +287,7 @@ export function DownloadClient() {
         <button
           onClick={() => removeTask(task)}
           title={t('download.delete', '删除')}
-          className="p-1.5 rounded-lg hover:bg-red-500/10 text-muted-foreground hover:text-red-500"
+          className="p-1.5 rounded-md hover:bg-red-500/10 text-muted-foreground hover:text-red-500"
         >
           <X className="w-4 h-4" />
         </button>
@@ -304,12 +304,12 @@ export function DownloadClient() {
             <button
               key={key}
               onClick={() => setTab(key)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-sm lg:text-base font-medium rounded-lg transition-colors ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-sm lg:text-base font-medium rounded-md transition-colors ${
                 tab === key ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
               {label}
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${tab === key ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{count}</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-sm ${tab === key ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{count}</span>
             </button>
           ))}
           {view !== 'tasks' && (
@@ -320,21 +320,21 @@ export function DownloadClient() {
           <div className="ml-auto flex items-center gap-2 pb-1.5">
             <button
               onClick={() => setAdding(true)}
-              className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" /> {t('download.newDownload', '新建下载')}
             </button>
             <button
               onClick={() => setView(view === 'search' ? 'tasks' : 'search')}
               title={t('download.torrentSearch', '种子搜索')}
-              className={`p-1.5 rounded-lg border transition-colors ${view === 'search' ? 'bg-primary/10 text-primary border-primary/30' : 'text-muted-foreground hover:bg-muted'}`}
+              className={`p-1.5 rounded-md border transition-colors ${view === 'search' ? 'bg-primary/10 text-primary border-primary/30' : 'text-muted-foreground hover:bg-muted'}`}
             >
               <Search className="w-4 h-4" />
             </button>
             <button
               onClick={() => setView(view === 'settings' ? 'tasks' : 'settings')}
               title={t('download.settings', '设置')}
-              className={`p-1.5 rounded-lg border transition-colors ${view === 'settings' ? 'bg-primary/10 text-primary border-primary/30' : 'text-muted-foreground hover:bg-muted'}`}
+              className={`p-1.5 rounded-md border transition-colors ${view === 'settings' ? 'bg-primary/10 text-primary border-primary/30' : 'text-muted-foreground hover:bg-muted'}`}
             >
               <Settings className="w-4 h-4" />
             </button>
@@ -376,7 +376,7 @@ export function DownloadClient() {
                   type="number" min={0} value={config.speed_limit}
                   onChange={e => setConfig(c => ({ ...c, speed_limit: parseInt(e.target.value) || 0 }))}
                   onBlur={() => saveConfig('speed-limit', config.speed_limit.toString())}
-                  className="w-full px-3 py-2 rounded-lg bg-muted text-xs lg:text-sm outline-none border border-border focus:border-primary"
+                  className="w-full px-3 py-2 rounded-md bg-muted text-xs lg:text-sm outline-none border border-border focus:border-primary"
                 />
               </div>
               <div>
@@ -388,7 +388,7 @@ export function DownloadClient() {
                     onBlur={() => saveLocalDir(localDir)}
                     disabled={!isLocalEngineAvailable()}
                     placeholder="~/Downloads"
-                    className="flex-1 px-3 py-2 rounded-lg bg-muted text-xs lg:text-sm outline-none border border-border focus:border-primary disabled:opacity-50"
+                    className="flex-1 px-3 py-2 rounded-md bg-muted text-xs lg:text-sm outline-none border border-border focus:border-primary disabled:opacity-50"
                   />
                   <FolderOpen className="w-4 h-4 text-muted-foreground shrink-0" />
                 </div>
@@ -403,7 +403,7 @@ export function DownloadClient() {
                     value={config.download_dir}
                     onChange={e => setConfig(c => ({ ...c, download_dir: e.target.value }))}
                     onBlur={() => saveConfig('download-dir', config.download_dir)}
-                    className="flex-1 px-3 py-2 rounded-lg bg-muted text-xs lg:text-sm outline-none border border-border focus:border-primary"
+                    className="flex-1 px-3 py-2 rounded-md bg-muted text-xs lg:text-sm outline-none border border-border focus:border-primary"
                   />
                   <FolderOpen className="w-4 h-4 text-muted-foreground shrink-0" />
                 </div>
@@ -415,7 +415,7 @@ export function DownloadClient() {
                   placeholder="socks5://127.0.0.1:1080"
                   onChange={e => setConfig(c => ({ ...c, proxy: e.target.value || null }))}
                   onBlur={() => saveConfig('proxy', config.proxy || '')}
-                  className="w-full px-3 py-2 rounded-lg bg-muted text-xs lg:text-sm outline-none border border-border focus:border-primary"
+                  className="w-full px-3 py-2 rounded-md bg-muted text-xs lg:text-sm outline-none border border-border focus:border-primary"
                 />
               </div>
               {/* 自定义搜索源增删（RSS/JSON） */}

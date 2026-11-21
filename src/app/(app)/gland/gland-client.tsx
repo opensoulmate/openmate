@@ -250,7 +250,7 @@ export function GlandClient() {
                     </div>
                     <div className="flex gap-1 flex-wrap">
                       {Object.entries(p.models).map(([type, model]) => (
-                        <span key={type} className="px-2 py-0.5 rounded text-[11px] bg-muted text-muted-foreground">
+                        <span key={type} className="px-2 py-0.5 rounded-sm text-[11px] bg-muted text-muted-foreground">
                           {type}: {model}
                         </span>
                       ))}
@@ -297,9 +297,9 @@ export function GlandClient() {
                   value={budgetInput}
                   onChange={e => setBudgetInput(e.target.value)}
                   placeholder={t("gland.budgetPlaceholder")}
-                  className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm"
+                  className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm"
                 />
-                <button onClick={handleSetBudget} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:opacity-90">
+                <button onClick={handleSetBudget} className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:opacity-90">
                   {t("common.save")}
                 </button>
               </div>
@@ -314,7 +314,7 @@ export function GlandClient() {
               <h3 className="text-xs lg:text-sm font-semibold text-foreground">{t("gland.providerManagement")}</h3>
               <button
                 onClick={() => setShowAddProvider(!showAddProvider)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm hover:opacity-90"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm hover:opacity-90"
               >
                 <Plus className="w-3.5 h-3.5" /> {t("gland.addProvider")}
               </button>
@@ -327,38 +327,38 @@ export function GlandClient() {
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">{t("gland.form.nameLabel") || "Name"} *</label>
                     <input value={newProvider.name} onChange={e => setNewProvider({ ...newProvider, name: e.target.value })}
-                      placeholder="openai" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      placeholder="openai" className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">基础 URL *</label>
                     <input value={newProvider.base_url} onChange={e => setNewProvider({ ...newProvider, base_url: e.target.value })}
-                      placeholder="https://api.openai.com/v1" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      placeholder="https://api.openai.com/v1" className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">{t("gland.form.chatModel") || "Chat Model"}</label>
                     <input value={newProvider.chat_model} onChange={e => setNewProvider({ ...newProvider, chat_model: e.target.value })}
-                      placeholder="gpt-4o" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      placeholder="gpt-4o" className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">{t("gland.form.embedModel") || "Embedding Model"}</label>
                     <input value={newProvider.embed_model} onChange={e => setNewProvider({ ...newProvider, embed_model: e.target.value })}
-                      placeholder="text-embedding-3-small" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      placeholder="text-embedding-3-small" className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">API 密钥</label>
                     <input value={newProvider.api_key} onChange={e => setNewProvider({ ...newProvider, api_key: e.target.value })}
-                      type="password" placeholder="sk-..." className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      type="password" placeholder="sk-..." className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">{t("gland.form.priority") || "Priority (lower = higher priority)"}</label>
                     <input value={newProvider.priority} onChange={e => setNewProvider({ ...newProvider, priority: parseInt(e.target.value) || 0 })}
-                      type="number" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      type="number" className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   </div>
                 </div>
                 <div className="flex gap-2 justify-end">
-                  <button onClick={() => setShowAddProvider(false)} className="px-3 py-1.5 rounded-lg border border-border text-xs lg:text-sm text-muted-foreground hover:text-foreground">{t("common.cancel") || "Cancel"}</button>
+                  <button onClick={() => setShowAddProvider(false)} className="px-3 py-1.5 rounded-md border border-border text-xs lg:text-sm text-muted-foreground hover:text-foreground">{t("common.cancel") || "Cancel"}</button>
                   <button onClick={handleAddProvider} disabled={!newProvider.name || !newProvider.base_url}
-                    className="px-4 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:opacity-90 disabled:opacity-40">{t("gland.form.add") || "Add"}</button>
+                    className="px-4 py-1.5 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:opacity-90 disabled:opacity-40">{t("gland.form.add") || "Add"}</button>
                 </div>
               </div>
             )}
@@ -389,7 +389,7 @@ export function GlandClient() {
                   </div>
                   <div className="flex gap-2 mt-3 flex-wrap">
                     {Object.entries(p.models).map(([type, model]) => (
-                      <span key={type} className="px-2 py-1 rounded-md text-xs bg-muted text-muted-foreground">
+                      <span key={type} className="px-2 py-1 rounded-sm text-xs bg-muted text-muted-foreground">
                         <span className="text-foreground/60">{type}:</span> {model}
                       </span>
                     ))}
@@ -410,7 +410,7 @@ export function GlandClient() {
               <h3 className="text-xs lg:text-sm font-semibold text-foreground">{t("gland.form.apiKeyManagement") || "API Key Management"}</h3>
               <button
                 onClick={() => setShowAddKey(!showAddKey)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm hover:opacity-90"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm hover:opacity-90"
               >
                 <Plus className="w-3.5 h-3.5" /> {t("gland.form.addKey") || "Add Key"}
               </button>
@@ -423,7 +423,7 @@ export function GlandClient() {
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">服务商 *</label>
                     <select value={newKey.provider} onChange={e => setNewKey({ ...newKey, provider: e.target.value })}
-                      className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm">
                       <option value="">{t("gland.form.selectProvider") || "Select Provider"}</option>
                       {providers.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
                     </select>
@@ -431,13 +431,13 @@ export function GlandClient() {
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">API 密钥 *</label>
                     <input value={newKey.api_key} onChange={e => setNewKey({ ...newKey, api_key: e.target.value })}
-                      type="password" placeholder="sk-..." className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      type="password" placeholder="sk-..." className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
                   </div>
                 </div>
                 <div className="flex gap-2 justify-end">
-                  <button onClick={() => setShowAddKey(false)} className="px-3 py-1.5 rounded-lg border border-border text-xs lg:text-sm text-muted-foreground hover:text-foreground">{t("common.cancel") || "Cancel"}</button>
+                  <button onClick={() => setShowAddKey(false)} className="px-3 py-1.5 rounded-md border border-border text-xs lg:text-sm text-muted-foreground hover:text-foreground">{t("common.cancel") || "Cancel"}</button>
                   <button onClick={handleAddKey} disabled={!newKey.provider || !newKey.api_key}
-                    className="px-4 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:opacity-90 disabled:opacity-40">{t("gland.form.add") || "Add"}</button>
+                    className="px-4 py-1.5 rounded-md bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:opacity-90 disabled:opacity-40">{t("gland.form.add") || "Add"}</button>
                 </div>
               </div>
             )}

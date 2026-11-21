@@ -118,13 +118,13 @@ function AskQuestionCard({
                     onClick={() => toggle(q, opt.id)}
                     disabled={disabled || submitted}
                     title={opt.description}
-                    className={`flex w-full items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left text-sm transition-colors
+                    className={`flex w-full items-start gap-2.5 rounded-md border px-2.5 py-2 text-left text-sm transition-colors
                       ${on
                         ? "border-primary/70 bg-primary/15 text-foreground"
                         : "border-border/70 bg-background/40 text-foreground/90 hover:bg-muted/30"
                       } ${disabled || submitted ? "opacity-60 cursor-not-allowed" : ""}`}
                   >
-                    <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[0.6875rem] font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground"}`}>
+                    <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border text-[0.6875rem] font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground"}`}>
                       {letterFor(oi)}
                     </span>
                     <span className="flex-1 whitespace-pre-wrap wrap-anywhere leading-relaxed">
@@ -140,7 +140,7 @@ function AskQuestionCard({
               {/* 其他（输入你的答案）——Hermes 契约常驻行 */}
               {!submitted && (
                 <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-border/60 px-2.5 py-1.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border text-[0.6875rem] font-semibold text-muted-foreground/60">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border border-border text-[0.6875rem] font-semibold text-muted-foreground/60">
                     {letterFor(q.options.length)}
                   </span>
                   <input
@@ -164,7 +164,7 @@ function AskQuestionCard({
           <button
             onClick={handleSubmit}
             disabled={!allAnswered || disabled}
-            className="rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed transition-opacity"
+            className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed transition-opacity"
           >
             {t("askUser.submit", "确认并继续")}
           </button>
@@ -259,7 +259,7 @@ export function TaskChoiceMenu({
                     : "border-border/70 bg-background/40 text-foreground/90 hover:bg-muted/30 cursor-pointer"
                 }`}
             >
-              <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[0.6875rem] font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground"}`}>
+              <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border text-[0.6875rem] font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground"}`}>
                 {letterFor(gidx)}
               </span>
               <span className="flex-1 min-w-0 whitespace-pre-wrap wrap-anywhere leading-relaxed">
@@ -282,7 +282,7 @@ export function TaskChoiceMenu({
           <button
             onClick={() => setPage(p => Math.max(0, p - 1))}
             disabled={page === 0}
-            className="p-1 rounded hover:bg-muted/50 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="p-1 rounded-md hover:bg-muted/50 disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -292,7 +292,7 @@ export function TaskChoiceMenu({
           <button
             onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
             disabled={page >= totalPages - 1}
-            className="p-1 rounded hover:bg-muted/50 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="p-1 rounded-md hover:bg-muted/50 disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -302,7 +302,7 @@ export function TaskChoiceMenu({
       {/* 其他（输入你的答案）——Hermes 契约 */}
       {!selected && (
         <div className="flex items-center gap-2.5 mx-4 mb-3 rounded-lg border border-dashed border-border/60 px-2.5 py-1.5">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border text-[0.6875rem] font-semibold text-muted-foreground/60">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border border-border text-[0.6875rem] font-semibold text-muted-foreground/60">
             {letterFor(options.length)}
           </span>
           <input
@@ -317,7 +317,7 @@ export function TaskChoiceMenu({
           <button
             onClick={handleCustomSubmit}
             disabled={!customText.trim() || disabled}
-            className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            className="p-1.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
             <Send className="w-3.5 h-3.5" />
           </button>

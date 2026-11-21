@@ -137,7 +137,7 @@ export function SearchClient() {
             <button
               key={r.id}
               onClick={() => setSelectedResult(r)}
-              className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+              className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
                 selectedResult?.id === r.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
               }`}
             >
@@ -167,7 +167,7 @@ export function SearchClient() {
     >
       <div className="space-y-3 p-3">
         <div className="flex items-center gap-2">
-          <span className={`text-[10px] px-1.5 py-0.5 rounded-md border ${getSourceStyle(selectedResult.source || selectedResult.type || "default")}`}>
+          <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${getSourceStyle(selectedResult.source || selectedResult.type || "default")}`}>
             {selectedResult.source || selectedResult.type || "default"}
           </span>
           {(selectedResult.score ?? selectedResult.relevance) != null && (
@@ -218,13 +218,13 @@ export function SearchClient() {
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={t("search.placeholder") || "Search everything..."}
-            className="w-full bg-card border border-border rounded-xl pl-12 pr-28 py-4 text-base outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500/50 transition-all"
+            className="w-full bg-card border border-border rounded-md pl-12 pr-28 py-4 text-base outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500/50 transition-all"
           />
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
             {query && (
               <button
                 onClick={() => { setQuery(""); setResults([]); setSearched(false) }}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -232,7 +232,7 @@ export function SearchClient() {
             <button
               onClick={handleSearch}
               disabled={loading || !query.trim()}
-              className="px-4 py-2 rounded-lg bg-cyan-500 text-white text-xs lg:text-sm font-medium hover:bg-cyan-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-4 py-2 rounded-md bg-cyan-500 text-white text-xs lg:text-sm font-medium hover:bg-cyan-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -252,7 +252,7 @@ export function SearchClient() {
                 type="checkbox"
                 checked={useUnified}
                 onChange={(e) => setUseUnified(e.target.checked)}
-                className="rounded border-border"
+                className="rounded-md border-border"
               />
               <Globe className="w-3.5 h-3.5" />
               {t("search.unified") || "Unified search"}
@@ -321,7 +321,7 @@ export function SearchClient() {
                     <div className="flex items-center gap-2 mb-1">
                       <h4 className="font-semibold text-xs lg:text-sm">{result.title || result.id}</h4>
                       <span className={cn(
-                        "px-1.5 py-0.5 rounded text-[10px] font-medium border",
+                        "px-1.5 py-0.5 rounded-sm text-[10px] font-medium border",
                         getSourceStyle(source)
                       )}>
                         {source}

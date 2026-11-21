@@ -54,7 +54,7 @@ function SearchMenuLayer({ open, onClose, align, children }: {
   return (
     <>
       <div className="fixed inset-0 z-40" onClick={onClose} />
-      <div className={`absolute top-full mt-1.5 z-50 min-w-[184px] rounded-xl border border-border bg-popover p-1.5 shadow-lg ${align === 'left' ? 'left-0' : 'right-0'}`}>
+      <div className={`absolute top-full mt-1.5 z-50 min-w-[184px] rounded-md border border-border bg-popover p-1.5 shadow-lg ${align === 'left' ? 'left-0' : 'right-0'}`}>
         {children}
       </div>
     </>
@@ -65,7 +65,7 @@ function SearchMenuItemRow({ item }: { item: LeftPanelMenuItem }) {
   return (
     <button
       onClick={() => { item.onClick?.(); }}
-      className={`flex w-full items-center gap-3 rounded-lg px-3 min-h-[48px] text-sm transition-colors ${item.selected ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted'}`}
+      className={`flex w-full items-center gap-3 rounded-md px-3 min-h-[48px] text-sm transition-colors ${item.selected ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted'}`}
     >
       {item.icon ? <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center">{item.icon}</span> : null}
       <span className="flex-1 text-left">{item.label}</span>

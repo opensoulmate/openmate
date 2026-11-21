@@ -29,7 +29,7 @@ export function ImageRenderer({ fileUrl, fileName, onContentChange }: RendererPr
       <RendererToolbar fileName={fileName} fileUrl={fileUrl}>
         <button
           onClick={() => setAnnotating(true)}
-          className="flex items-center gap-1 px-2 py-1 rounded text-xs hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="flex items-center gap-1 px-2 py-1 rounded-sm text-xs hover:bg-muted/30 text-muted-foreground transition-colors"
           title="标注模式"
         >
           <PenTool className="w-3.5 h-3.5" />

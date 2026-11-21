@@ -309,7 +309,7 @@ export function EnterpriseTab() {
             <span className="capitalize">{health}</span>
           </div>
           <button onClick={() => { fetchHealth(); if (activeTab === "users") fetchUsers(); if (activeTab === "audit") fetchAudit() }}
-            className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+            className="p-2 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
             <RefreshCw className="w-4 h-4" />
           </button>
         </div>
@@ -320,7 +320,7 @@ export function EnterpriseTab() {
       <div className="flex gap-1 px-3 lg:px-6 pt-3 border-b border-border">
         {tabs.map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-2 lg:px-4 py-2.5 text-xs lg:text-sm font-medium rounded-lg transition-colors ${
+            className={`flex items-center gap-2 px-2 lg:px-4 py-2.5 text-xs lg:text-sm font-medium rounded-md transition-colors ${
               activeTab === tab.id
                 ? "bg-blue-500/10 text-blue-500"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
@@ -357,12 +357,12 @@ export function EnterpriseTab() {
                   <div className="flex flex-col sm:flex-row gap-2 lg:gap-3">
                     <input value={assignUserId} onChange={e => setAssignUserId(e.target.value)}
                       placeholder={t("enterprise.userIdPlaceholder", "User ID")}
-                      className="flex-1 px-3 py-2 bg-muted border border-border rounded-lg text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
+                      className="flex-1 px-3 py-2 bg-muted border border-border rounded-md text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
                     <input value={assignRole} onChange={e => setAssignRole(e.target.value)}
                       placeholder={t("enterprise.rolePlaceholder", "Role name")}
-                      className="flex-1 px-3 py-2 bg-muted border border-border rounded-lg text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
+                      className="flex-1 px-3 py-2 bg-muted border border-border rounded-md text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
                     <button onClick={assignRoleToUser} disabled={assignLoading || !assignUserId || !assignRole}
-                      className="px-2 lg:px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-muted disabled:text-muted-foreground rounded-lg text-xs lg:text-sm font-medium text-white transition-colors flex items-center gap-2">
+                      className="px-2 lg:px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-muted disabled:text-muted-foreground rounded-md text-xs lg:text-sm font-medium text-white transition-colors flex items-center gap-2">
                       {assignLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
                       {t("enterprise.assign", "Assign")}
                     </button>
@@ -377,19 +377,19 @@ export function EnterpriseTab() {
                   <div className="flex flex-col sm:flex-row gap-2 lg:gap-3">
                     <input value={permUserId} onChange={e => setPermUserId(e.target.value)}
                       placeholder={t("enterprise.userIdPlaceholder", "User ID")}
-                      className="flex-1 px-3 py-2 bg-muted border border-border rounded-lg text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
+                      className="flex-1 px-3 py-2 bg-muted border border-border rounded-md text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
                     <input value={permResource} onChange={e => setPermResource(e.target.value)}
                       placeholder={t("enterprise.resourcePlaceholder", "Resource (e.g. knowledge, workflow)")}
-                      className="flex-1 px-3 py-2 bg-muted border border-border rounded-lg text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
+                      className="flex-1 px-3 py-2 bg-muted border border-border rounded-md text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
                     <select value={permAction} onChange={e => setPermAction(e.target.value)}
-                      className="px-3 py-2 bg-muted border border-border rounded-lg text-xs lg:text-sm text-foreground focus:outline-none focus:border-blue-500">
+                      className="px-3 py-2 bg-muted border border-border rounded-md text-xs lg:text-sm text-foreground focus:outline-none focus:border-blue-500">
                       <option value="read">{t("enterprise.permRead", "Read")}</option>
                       <option value="write">{t("enterprise.permWrite", "Write")}</option>
                       <option value="delete">{t("enterprise.permDelete", "Delete")}</option>
                       <option value="admin">{t("enterprise.permAdmin", "Admin")}</option>
                     </select>
                     <button onClick={assignPermission} disabled={permLoading || !permUserId || !permResource}
-                      className="px-2 lg:px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-muted disabled:text-muted-foreground rounded-lg text-xs lg:text-sm font-medium text-white transition-colors flex items-center gap-2">
+                      className="px-2 lg:px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-muted disabled:text-muted-foreground rounded-md text-xs lg:text-sm font-medium text-white transition-colors flex items-center gap-2">
                       {permLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Key className="w-4 h-4" />}
                       {t("enterprise.grant", "Grant")}
                     </button>
@@ -402,7 +402,7 @@ export function EnterpriseTab() {
                     <h3 className="text-xs lg:text-sm font-medium text-foreground flex items-center gap-2">
                       <Users className="w-4 h-4" /> {t("enterprise.userList", "Users")} ({users.length})
                     </h3>
-                    <button onClick={fetchUsers} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground">
+                    <button onClick={fetchUsers} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground">
                       <RefreshCw className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -425,7 +425,7 @@ export function EnterpriseTab() {
                           </div>
                           <div className="flex items-center gap-2">
                             {user.roles?.map((role, j) => (
-                              <span key={j} className="px-2 py-0.5 bg-blue-900/30 text-blue-300 text-xs rounded-md border border-blue-800/50">
+                              <span key={j} className="px-2 py-0.5 bg-blue-900/30 text-blue-300 text-xs rounded-sm border border-blue-800/50">
                                 {role}
                               </span>
                             ))}
@@ -451,12 +451,12 @@ export function EnterpriseTab() {
                   <div className="flex flex-col sm:flex-row gap-2 lg:gap-3">
                     <input value={newRoleName} onChange={e => setNewRoleName(e.target.value)}
                       placeholder={t("enterprise.roleNamePlaceholder", "Role name (e.g. editor, viewer)")}
-                      className="flex-1 px-3 py-2 bg-muted border border-border rounded-lg text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
+                      className="flex-1 px-3 py-2 bg-muted border border-border rounded-md text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
                     <input value={newRolePerms} onChange={e => setNewRolePerms(e.target.value)}
                       placeholder={t("enterprise.permsPlaceholder", "Permissions (comma-separated)")}
-                      className="flex-1 px-3 py-2 bg-muted border border-border rounded-lg text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
+                      className="flex-1 px-3 py-2 bg-muted border border-border rounded-md text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
                     <button onClick={createRole} disabled={createRoleLoading || !newRoleName.trim()}
-                      className="px-2 lg:px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-muted disabled:text-muted-foreground rounded-lg text-xs lg:text-sm font-medium text-white transition-colors flex items-center gap-2">
+                      className="px-2 lg:px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-muted disabled:text-muted-foreground rounded-md text-xs lg:text-sm font-medium text-white transition-colors flex items-center gap-2">
                       {createRoleLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                       {t("enterprise.create", "Create")}
                     </button>
@@ -478,7 +478,7 @@ export function EnterpriseTab() {
                           <div className="text-xs lg:text-sm font-medium text-foreground">{role.role}</div>
                           <div className="flex flex-wrap gap-1.5 mt-1.5">
                             {role.permissions.map((perm, j) => (
-                              <span key={j} className="px-2 py-0.5 bg-muted text-muted-foreground text-xs rounded-md">{perm}</span>
+                              <span key={j} className="px-2 py-0.5 bg-muted text-muted-foreground text-xs rounded-sm">{perm}</span>
                             ))}
                           </div>
                         </div>
@@ -497,16 +497,16 @@ export function EnterpriseTab() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <input value={auditActionFilter} onChange={e => setAuditActionFilter(e.target.value)}
                       placeholder={t("enterprise.filterByAction", "Filter by action...")}
-                      className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
+                      className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-md text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
                   </div>
                   <select value={auditLimit} onChange={e => setAuditLimit(Number(e.target.value))}
-                    className="px-3 py-2 bg-muted border border-border rounded-lg text-xs lg:text-sm text-foreground focus:outline-none focus:border-blue-500">
+                    className="px-3 py-2 bg-muted border border-border rounded-md text-xs lg:text-sm text-foreground focus:outline-none focus:border-blue-500">
                     <option value={20}>20</option>
                     <option value={50}>50</option>
                     <option value={100}>100</option>
                     <option value={200}>200</option>
                   </select>
-                  <button onClick={fetchAudit} className="px-2 lg:px-4 py-2 bg-muted hover:bg-muted border border-border rounded-lg text-xs lg:text-sm text-foreground flex items-center gap-2">
+                  <button onClick={fetchAudit} className="px-2 lg:px-4 py-2 bg-muted hover:bg-muted border border-border rounded-md text-xs lg:text-sm text-foreground flex items-center gap-2">
                     <RefreshCw className="w-4 h-4" /> {t("enterprise.refresh", "Refresh")}
                   </button>
                 </div>
@@ -522,7 +522,7 @@ export function EnterpriseTab() {
                         <div key={entry.id || i} className="px-2 lg:px-4 py-2 lg:py-3 hover:bg-muted/20 transition-colors">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                              <span className={`px-2 py-0.5 text-xs rounded-md ${
+                              <span className={`px-2 py-0.5 text-xs rounded-sm ${
                                 entry.status === "success" ? "bg-green-900/30 text-green-300 border border-green-800/50" :
                                 entry.status === "failure" ? "bg-red-900/30 text-red-300 border border-red-800/50" :
                                 "bg-muted text-muted-foreground"

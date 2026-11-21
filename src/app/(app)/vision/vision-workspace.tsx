@@ -141,9 +141,9 @@ export function VisionWorkspace() {
                   key={k.value}
                   onClick={() => setKind(k.value)}
                   className={cn(
-                    'flex items-center gap-1.5 rounded px-2 py-2 text-xs transition-colors border',
+                    'flex items-center gap-1.5 rounded-md px-2 py-2 text-xs transition-colors border',
                     selected
-                      ? 'bg-primary/10 rounded border-primary/40 text-foreground font-medium'
+                      ? 'bg-primary/10 rounded-md border-primary/40 text-foreground font-medium'
                       : 'border-transparent text-muted-foreground hover:bg-muted',
                   )}
                 >
@@ -162,7 +162,7 @@ export function VisionWorkspace() {
             <select
               value={knowledgeId}
               onChange={(e) => setKnowledgeId(e.target.value)}
-              className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+              className="w-full rounded-md border border-border bg-background px-2 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
             >
               <option value="">{t('vision.generate.manualInput', '手动输入文本')}</option>
               {knowledgeList.map((k) => (
@@ -187,7 +187,7 @@ export function VisionWorkspace() {
                   ? t('vision.generate.usingKnowledge', '已选知识条目，将读取其正文')
                   : t('vision.generate.placeholder', '粘贴知识文本：标题/要点/步骤/数字序列均可被抽取')
               }
-              className="h-40 w-full resize-y rounded-lg border border-border bg-background px-2.5 py-2 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary/50 disabled:opacity-50"
+              className="h-40 w-full resize-y rounded-md border border-border bg-background px-2.5 py-2 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary/50 disabled:opacity-50"
             />
           </div>
 
@@ -202,7 +202,7 @@ export function VisionWorkspace() {
             onClick={handleGenerate}
             disabled={!canGenerate}
             className={cn(
-              'flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-medium transition-colors',
+              'flex w-full items-center justify-center gap-1.5 rounded-md px-3 py-2.5 text-xs font-medium transition-colors',
               canGenerate
                 ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                 : 'bg-muted text-muted-foreground opacity-60',
@@ -224,7 +224,7 @@ export function VisionWorkspace() {
             {current?.title || t('vision.canvas.title', '画布')}
           </h2>
           {current && (
-            <span className="shrink-0 rounded-md bg-indigo-500/10 px-2 py-0.5 text-[10px] font-medium text-indigo-500">
+            <span className="shrink-0 rounded-sm bg-indigo-500/10 px-2 py-0.5 text-[10px] font-medium text-indigo-500">
               {current.kind}
             </span>
           )}
@@ -239,7 +239,7 @@ export function VisionWorkspace() {
         <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
           <HistoryIcon size={14} className="text-indigo-500" />
           <h2 className="text-xs lg:text-sm font-semibold">{t('vision.history.title', '历史')}</h2>
-          <span className="rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium text-indigo-500">
+          <span className="rounded-sm bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium text-indigo-500">
             {history.length}
           </span>
         </div>
@@ -272,7 +272,7 @@ export function VisionWorkspace() {
                       e.stopPropagation();
                       handleDelete(rec.id);
                     }}
-                    className="shrink-0 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-red-500 group-hover:opacity-100"
+                    className="shrink-0 rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:text-red-500 group-hover:opacity-100"
                     title={t('vision.history.delete', '删除')}
                   >
                     <Trash2 size={12} />

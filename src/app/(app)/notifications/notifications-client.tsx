@@ -192,7 +192,7 @@ export function NotificationsClient() {
                 else setFilter('all')
               }}
               className={cn(
-                'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-colors text-left',
+                'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm transition-colors text-left',
                 isActive
                   ? 'bg-accent text-accent-foreground font-medium'
                   : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
@@ -202,7 +202,7 @@ export function NotificationsClient() {
               <span className="flex-1 truncate">{cat.label}</span>
               {cat.count > 0 && (
                 <span className={cn(
-                  'text-[11px] px-1.5 py-0.5 rounded-md shrink-0',
+                  'text-[11px] px-1.5 py-0.5 rounded-sm shrink-0',
                   isActive ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
                 )}>
                   {cat.count}
@@ -318,7 +318,7 @@ export function NotificationsClient() {
           <div className="relative shrink-0">
             <Bell className="w-5 h-5 lg:w-7 lg:h-7 text-foreground" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold rounded-md w-4 h-4 lg:w-5 lg:h-5 flex items-center justify-center">
+              <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold rounded-sm w-4 h-4 lg:w-5 lg:h-5 flex items-center justify-center">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
@@ -330,7 +330,7 @@ export function NotificationsClient() {
         <button
           onClick={fetchAll}
           className={cn(
-            'p-2 rounded-lg bg-card border border-border hover:bg-accent transition-colors shrink-0 touch-manipulation',
+            'p-2 rounded-md bg-card border border-border hover:bg-accent transition-colors shrink-0 touch-manipulation',
             loading && 'opacity-50 pointer-events-none'
           )}
           title={t('notifications.refresh', 'Refresh')}

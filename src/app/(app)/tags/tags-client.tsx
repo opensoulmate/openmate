@@ -134,7 +134,7 @@ export function TagsClient() {
             <button
               key={tag.id}
               onClick={() => setSelectedTag(tag)}
-              className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+              className={`w-full text-left px-3 py-2 rounded-md transition-colors ${
                 selectedTag?.id === tag.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
               }`}
             >
@@ -192,14 +192,14 @@ export function TagsClient() {
         <div className="flex items-center gap-2 pt-1">
           <button
             onClick={() => startEdit(selectedTag)}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border text-xs hover:bg-muted/50 transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-border text-xs hover:bg-muted/50 transition-colors"
           >
             <Edit3 className="w-3.5 h-3.5" /> {t("tags.editTag") || "Edit Tag"}
           </button>
           <button
             onClick={() => handleDelete(selectedTag.id)}
             disabled={deletingId === selectedTag.id}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-500/20 text-xs text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-red-500/20 text-xs text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-50"
           >
             <Trash2 className="w-3.5 h-3.5" /> {t("common.delete") || "Delete"}
           </button>
@@ -221,7 +221,7 @@ export function TagsClient() {
             </span>
             <button
               onClick={() => fetchTags()}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-card border border-border text-xs hover:bg-muted/50 transition-colors"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-card border border-border text-xs hover:bg-muted/50 transition-colors"
             >
               <RefreshCw className="w-4 h-4" />
               {t("common.refresh") || "Refresh"}
@@ -249,7 +249,7 @@ export function TagsClient() {
             </h3>
             <button
               onClick={resetForm}
-              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -268,7 +268,7 @@ export function TagsClient() {
                   onChange={(e) => setFormName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && (editingId ? handleUpdate() : handleCreate())}
                   placeholder={t("tags.namePlaceholder") || "Enter tag name..."}
-                  className="w-full bg-muted/30 border border-border rounded-lg pl-9 pr-4 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/50 transition-all"
+                  className="w-full bg-muted/30 border border-border rounded-md pl-9 pr-4 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/50 transition-all"
                   autoFocus
                 />
               </div>
@@ -289,7 +289,7 @@ export function TagsClient() {
                       key={c}
                       onClick={() => setFormColor(c)}
                       className={cn(
-                        "w-5 h-5 rounded-md border transition-all",
+                        "w-5 h-5 rounded-sm border transition-all",
                         formColor === c
                           ? "border-white scale-125"
                           : "border-transparent hover:scale-110"
@@ -305,14 +305,14 @@ export function TagsClient() {
           <div className="flex justify-end gap-2">
             <button
               onClick={resetForm}
-              className="px-3 py-2 rounded-lg text-xs lg:text-sm text-muted-foreground hover:bg-muted/50 border border-border transition-colors"
+              className="px-3 py-2 rounded-md text-xs lg:text-sm text-muted-foreground hover:bg-muted/50 border border-border transition-colors"
             >
               {t("common.cancel") || "Cancel"}
             </button>
             <button
               onClick={editingId ? handleUpdate : handleCreate}
               disabled={submitting || !formName.trim()}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-500 text-white text-xs lg:text-sm font-medium hover:bg-amber-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-4 py-2 rounded-md bg-amber-500 text-white text-xs lg:text-sm font-medium hover:bg-amber-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -374,7 +374,7 @@ export function TagsClient() {
                 <div className="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={() => startEdit(tag)}
-                    className="flex-1 flex items-center justify-center gap-1 p-1.5 rounded-lg bg-muted/30 text-muted-foreground hover:bg-amber-500/10 hover:text-amber-400 transition-colors"
+                    className="flex-1 flex items-center justify-center gap-1 p-1.5 rounded-md bg-muted/30 text-muted-foreground hover:bg-amber-500/10 hover:text-amber-400 transition-colors"
                     title={t("tags.edit") || "Edit"}
                   >
                     <Edit3 className="w-3 h-3" />
@@ -383,7 +383,7 @@ export function TagsClient() {
                   <button
                     onClick={() => handleDelete(tag.id)}
                     disabled={deletingId === tag.id}
-                    className="flex-1 flex items-center justify-center gap-1 p-1.5 rounded-lg bg-muted/30 text-muted-foreground hover:bg-red-500/10 hover:text-red-400 transition-colors disabled:opacity-50"
+                    className="flex-1 flex items-center justify-center gap-1 p-1.5 rounded-md bg-muted/30 text-muted-foreground hover:bg-red-500/10 hover:text-red-400 transition-colors disabled:opacity-50"
                     title={t("common.delete") || "Delete"}
                   >
                     {deletingId === tag.id ? (

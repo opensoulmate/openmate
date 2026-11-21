@@ -181,7 +181,7 @@ export function ParquetRenderer({ fileName, fileUrl, fileBuffer, onError, classN
           <button
             onClick={() => setPage(p => Math.max(0, p - 1))}
             disabled={page === 0}
-            className="flex items-center gap-1 px-2 py-1 text-xs rounded hover:bg-accent disabled:opacity-30"
+            className="flex items-center gap-1 px-2 py-1 text-xs rounded-sm hover:bg-accent disabled:opacity-30"
           >
             <ChevronLeft className="w-3 h-3" /> 上一页
           </button>
@@ -191,7 +191,7 @@ export function ParquetRenderer({ fileName, fileUrl, fileBuffer, onError, classN
           <button
             onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
             disabled={page >= totalPages - 1}
-            className="flex items-center gap-1 px-2 py-1 text-xs rounded hover:bg-accent disabled:opacity-30"
+            className="flex items-center gap-1 px-2 py-1 text-xs rounded-sm hover:bg-accent disabled:opacity-30"
           >
             下一页 <ChevronRight className="w-3 h-3" />
           </button>

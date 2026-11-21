@@ -208,7 +208,7 @@ export default function AIGroupsClient() {
           <span className="font-medium text-xs lg:text-sm">{selectedGroup?.name || t('aiGroups.selectGroup')}</span>
           {/* Agent 数量徽章 */}
           {selectedGroup && (
-            <span className="text-xs text-muted-foreground px-1.5 py-0.5 rounded bg-muted">
+            <span className="text-xs text-muted-foreground px-1.5 py-0.5 rounded-sm bg-muted">
               {selectedGroup.agents?.length || 0} Agent
             </span>
           )}
@@ -234,7 +234,7 @@ export default function AIGroupsClient() {
           {/* 任务看板开关（右列面板家族成员：与群组管理/工作区同簇互斥） */}
           {selectedGroup && (
             <button onClick={(e) => { e.stopPropagation(); setRightPanelView(tasksPanelOpen ? null : 'tasks'); }}
-              className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${tasksPanelOpen ? 'text-primary' : 'text-muted-foreground'}`}
+              className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-md hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${tasksPanelOpen ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="切换任务板"
               title="任务看板">
               <ListChecks className="w-4 h-4" />
@@ -244,7 +244,7 @@ export default function AIGroupsClient() {
           {/* 群组管理按钮（任务看板同款：图标+计数+高亮） */}
           {selectedGroup && (
             <button onClick={(e) => { e.stopPropagation(); setRightPanelView(showGroupPanel ? null : 'groupManage'); }}
-              className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${showGroupPanel ? 'text-primary' : 'text-muted-foreground'}`}
+              className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-md hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${showGroupPanel ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="群组设置"
               title="群组管理">
               <Settings className="w-4 h-4" />
@@ -377,7 +377,7 @@ export default function AIGroupsClient() {
               <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
               <span className="text-xs text-muted-foreground">Agent 正在思考讨论中...</span>
               <button onClick={handleCancelDiscussion}
-                className="ml-1 px-2 py-0.5 rounded text-[11px] text-red-400 hover:bg-red-500/10 transition-colors"
+                className="ml-1 px-2 py-0.5 rounded-sm text-[11px] text-red-400 hover:bg-red-500/10 transition-colors"
                 title="停止讨论">
                 停止讨论
               </button>

@@ -170,7 +170,7 @@ export function NetworkWaitBanner({
           ) : (
             <button
               onClick={handleReject}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border bg-card hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-border bg-card hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-all"
             >
               <XCircle className="w-3.5 h-3.5" />
               {t('networkWait.reject', '拒绝并停止')}

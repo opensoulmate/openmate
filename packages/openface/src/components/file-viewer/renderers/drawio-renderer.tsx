@@ -429,7 +429,7 @@ export function DrawioRenderer({
       {/* ---- 工具栏 ---- */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
         {/* 格式徽章 */}
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-500/20 text-green-400">
+        <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-green-500/20 text-green-400">
           DRAW.IO
         </span>
 
@@ -440,7 +440,7 @@ export function DrawioRenderer({
             <button
               onClick={handlePrevPage}
               disabled={currentPage <= 0}
-              className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+              className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
               title="上一页"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -448,7 +448,7 @@ export function DrawioRenderer({
             <select
               value={currentPage}
               onChange={(e) => setCurrentPage(Number(e.target.value))}
-              className="text-[11px] bg-transparent border border-border/30 rounded px-1 py-0.5 text-muted-foreground cursor-pointer max-w-[120px] truncate"
+              className="text-[11px] bg-transparent border border-border/30 rounded-sm px-1 py-0.5 text-muted-foreground cursor-pointer max-w-[120px] truncate"
               title="选择页面"
             >
               {pages.map((page, idx) => (
@@ -460,7 +460,7 @@ export function DrawioRenderer({
             <button
               onClick={handleNextPage}
               disabled={currentPage >= pages.length - 1}
-              className="p-1 rounded hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+              className="p-1 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
               title="下一页"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -476,7 +476,7 @@ export function DrawioRenderer({
         {/* 源码/预览切换 */}
         <button
           onClick={() => setShowSource(false)}
-          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
+          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${
             !showSource
               ? 'bg-primary/20 text-primary'
               : 'hover:bg-muted/30 text-muted-foreground'
@@ -488,7 +488,7 @@ export function DrawioRenderer({
         </button>
         <button
           onClick={() => setShowSource(true)}
-          className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
+          className={`flex items-center gap-1 px-2 py-1 rounded-sm text-xs transition-colors ${
             showSource
               ? 'bg-primary/20 text-primary'
               : 'hover:bg-muted/30 text-muted-foreground'
@@ -507,7 +507,7 @@ export function DrawioRenderer({
             {/* 缩放控制 */}
             <button
               onClick={handleZoomOut}
-              className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
+              className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
               title="缩小"
             >
               <ZoomOut className="w-3.5 h-3.5" />
@@ -517,7 +517,7 @@ export function DrawioRenderer({
             </span>
             <button
               onClick={handleZoomIn}
-              className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
+              className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
               title="放大"
             >
               <ZoomIn className="w-3.5 h-3.5" />
@@ -525,7 +525,7 @@ export function DrawioRenderer({
 
             <button
               onClick={handleReset}
-              className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
+              className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
               title="重置视图"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -544,7 +544,7 @@ export function DrawioRenderer({
         {/* 全屏 */}
         <button
           onClick={toggleFullscreen}
-          className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors"
+          className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors"
           title={isFullscreen ? '退出全屏' : '全屏'}
         >
           {isFullscreen ? (
@@ -557,7 +557,7 @@ export function DrawioRenderer({
         {/* 下载 SVG（仅当有 SVG 内容时可用） */}
         <button
           onClick={handleDownloadSVG}
-          className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30"
+          className="p-1.5 rounded-md hover:bg-muted/30 text-muted-foreground transition-colors disabled:opacity-30"
           title="下载 SVG"
           disabled={!currentPageData?.svg}
         >

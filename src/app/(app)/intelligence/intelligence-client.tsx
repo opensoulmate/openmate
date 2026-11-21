@@ -153,7 +153,7 @@ export function IntelligenceClient() {
             key={t_}
             onClick={() => setTab(t_)}
             className={cn(
-              "px-3 lg:px-4 py-2 text-xs lg:text-sm font-medium rounded-lg transition-colors whitespace-nowrap",
+              "px-3 lg:px-4 py-2 text-xs lg:text-sm font-medium rounded-md transition-colors whitespace-nowrap",
               tab === t_ ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
             )}
           >
@@ -239,7 +239,7 @@ export function IntelligenceClient() {
                         {healthIcon(c.health)}
                         <span className="font-medium text-xs lg:text-sm">{c.name}</span>
                         <span className={cn(
-                          "text-xs px-1.5 py-0.5 rounded",
+                          "text-xs px-1.5 py-0.5 rounded-sm",
                           c.health === "ok" ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"
                         )}>{c.health}</span>
                       </div>
@@ -308,7 +308,7 @@ export function IntelligenceClient() {
                 <div key={idx} className="bg-card border border-border rounded-lg p-3">
                   <div className="flex items-center justify-between mb-1">
                     <span className="font-medium text-xs lg:text-sm">{r.title}</span>
-                    <span className={cn("text-xs px-1.5 py-0.5 rounded", 
+                    <span className={cn("text-xs px-1.5 py-0.5 rounded-sm", 
                       r.priority === "high" ? "bg-red-500/10 text-red-500" :
                       r.priority === "medium" ? "bg-yellow-500/10 text-yellow-500" :
                       "bg-blue-500/10 text-blue-500"

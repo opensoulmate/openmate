@@ -171,7 +171,7 @@ export function SystemDoctorClient() {
           <h1 className="text-lg font-semibold">系统医生</h1>
           {report && (
             <span className={cn(
-              'rounded-md border px-2.5 py-0.5 text-xs lg:text-sm font-bold',
+              'rounded-sm border px-2.5 py-0.5 text-xs lg:text-sm font-bold',
               GRADE_COLORS[report.grade] || 'text-muted-foreground/60'
             )}>
               {report.grade}
@@ -186,7 +186,7 @@ export function SystemDoctorClient() {
         <button
           onClick={runFullReport}
           disabled={loading}
-          className="flex items-center gap-1.5 rounded-lg bg-rose-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-rose-600 disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-md bg-rose-500 px-3 py-1.5 text-xs lg:text-sm text-white hover:bg-rose-600 disabled:opacity-50"
         >
           {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
           {loading ? 'Scanning...' : 'Run Diagnostics'}
@@ -202,7 +202,7 @@ export function SystemDoctorClient() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-2.5 text-xs lg:text-sm transition-colors rounded-lg',
+                'flex items-center gap-1.5 px-3 py-2.5 text-xs lg:text-sm transition-colors rounded-md',
                 activeTab === tab.id
                   ? 'bg-rose-500/10 text-rose-500'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -280,7 +280,7 @@ export function SystemDoctorClient() {
                   {report.recommendations.map((rec, i) => (
                     <div key={i} className={cn('rounded-lg border p-3', PRIORITY_STYLES[rec.priority])}>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-current/10">
+                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-sm bg-current/10">
                           {rec.priority}
                         </span>
                         <span className="text-xs font-medium">{rec.category}</span>
@@ -339,7 +339,7 @@ export function SystemDoctorClient() {
                     <span className="text-xs lg:text-sm font-medium flex-1">{organ.label}</span>
                     <span className="text-xs text-muted-foreground font-mono">{organ.id}</span>
                     <span className={cn(
-                      'text-xs font-mono px-2 py-0.5 rounded',
+                      'text-xs font-mono px-2 py-0.5 rounded-sm',
                       organ.response_ms > 5000 ? 'bg-red-500/10 text-red-500' :
                       organ.response_ms > 2000 ? 'bg-amber-500/10 text-amber-500' :
                       'bg-emerald-500/10 text-emerald-500'
@@ -347,7 +347,7 @@ export function SystemDoctorClient() {
                       {organ.response_ms}ms
                     </span>
                     <span className={cn(
-                      'text-xs px-2 py-0.5 rounded',
+                      'text-xs px-2 py-0.5 rounded-sm',
                       organ.status === 'ok' ? 'bg-emerald-500/10 text-emerald-500' :
                       organ.status === 'warn' ? 'bg-amber-500/10 text-amber-500' :
                       'bg-red-500/10 text-red-500'
@@ -390,7 +390,7 @@ export function SystemDoctorClient() {
                       <p className="text-xs text-muted-foreground">{integration.description}</p>
                     </div>
                     <span className={cn(
-                      'text-xs px-2 py-0.5 rounded',
+                      'text-xs px-2 py-0.5 rounded-sm',
                       integration.status === 'ok' ? 'bg-emerald-500/10 text-emerald-500' :
                       'bg-red-500/10 text-red-500'
                     )}>
@@ -458,7 +458,7 @@ export function SystemDoctorClient() {
                     type="checkbox"
                     checked={dryRun}
                     onChange={(e) => setDryRun(e.target.checked)}
-                    className="rounded border-border"
+                    className="rounded-md border-border"
                   />
                   Dry run (preview only)
                 </label>
@@ -466,7 +466,7 @@ export function SystemDoctorClient() {
                   onClick={runCleanup}
                   disabled={cleanupLoading}
                   className={cn(
-                    'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs lg:text-sm text-white disabled:opacity-50',
+                    'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs lg:text-sm text-white disabled:opacity-50',
                     dryRun
                       ? 'bg-blue-500 hover:bg-blue-600'
                       : 'bg-orange-500 hover:bg-orange-600'

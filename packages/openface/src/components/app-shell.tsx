@@ -157,7 +157,7 @@ function BottomNavItems({ items, activePath, onNavigate }: { items: NavItem[]; a
             key={item.path}
             onClick={() => onNavigate?.(item.path)}
             className={cn(
-              'relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1.5 text-[9px] font-medium transition-colors min-w-[48px]',
+              'relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-md px-2.5 py-1.5 text-[9px] font-medium transition-colors min-w-[48px]',
               active ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-foreground hover:bg-accent'
             )}
           >
