@@ -64,7 +64,7 @@ function formatTime(iso: string, t: (k: string, o?: Record<string, unknown>) => 
   return d.toLocaleDateString(undefined, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
-export function SomaTab() {
+export function SomaTab({ onWorkspace }: { onWorkspace?: (node: React.ReactNode) => void }) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabId>("dashboard");
   const apiBase = getApiBaseUrl();
@@ -149,6 +149,81 @@ export function SomaTab() {
     { id: "collectors", label: t("somaAdmin.tabCollectors"), icon: <Database size={14} /> },
     { id: "config", label: t("somaAdmin.tabConfig"), icon: <Settings size={14} /> },
   ];
+
+  // ── 页内 detail 右列（PageLayout workspace prop）：连接器详情（原移动浮层 w-full + 桌面内联列）
+  // 归位统一固定右列（PanelShell 壳 slots，宽度=壳 16rem 与左栏等宽对称；移动端壳自带全宽浮层），
+  // 经 onWorkspace 通道上浮到 AdminClient 的 PageLayout；详情正文原样零删减。
+  useEffect(() => {
+    onWorkspace?.(
+      activeTab === "connectors" && selectedConnector ? (
+        <PanelShell
+          icon={<Plug className="text-cyan-500" />}
+          title={selectedConnector.name}
+          subtitle={<span className="font-mono">{selectedConnector.id}</span>}
+          onClose={() => setSelectedConnector(null)}
+          closeTitle="关闭"
+          titleDivider={false}
+          bodyClassName="p-3 lg:p-4 space-y-4"
+        >
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-4 text-xs lg:text-sm">
+              <div><span className="text-muted-foreground">{t("somaAdmin.connType")}:</span> {selectedConnector.type}</div>
+              <div><span className="text-muted-foreground">{t("somaAdmin.connStatus")}:</span>{" "}
+                <span className={cn("font-medium", STATUS_COLORS[selectedConnector.status])}>{selectedConnector.status}</span>
+              </div>
+              {selectedConnector.enabled !== undefined && (
+                <div><span className="text-muted-foreground">{t("somaAdmin.connEnabled")}:</span> {selectedConnector.enabled ? t("somaAdmin.yes") : t("somaAdmin.no")}</div>
+              )}
+              {selectedConnector.last_active && (
+                <div><span className="text-muted-foreground">{t("somaAdmin.connLastActive")}:</span> {formatTime(selectedConnector.last_active, t)}</div>
+              )}
+              {selectedConnector.error_count !== undefined && (
+                <div><span className="text-muted-foreground">{t("somaAdmin.connErrors")}:</span> {selectedConnector.error_count}</div>
+              )}
+            </div>
+
+            {/* Toggle Button */}
+            {selectedConnector.enabled !== undefined && (
+              <button
+                onClick={() => toggleConnector(selectedConnector.name || selectedConnector.id)}
+                className={cn(
+                  "flex items-center gap-2 rounded-lg px-4 py-2 text-xs lg:text-sm font-medium transition-colors",
+                  selectedConnector.enabled
+                    ? "bg-red-500/10 text-red-500 hover:bg-red-500/20"
+                    : "bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20"
+                )}
+              >
+                {selectedConnector.enabled ? <WifiOff size={14} /> : <Wifi size={14} />}
+                {selectedConnector.enabled ? t("somaAdmin.disableConnector") : t("somaAdmin.enableConnector")}
+              </button>
+            )}
+
+            {/* Config */}
+            {selectedConnector.config && (
+              <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
+                <h4 className="text-xs text-muted-foreground mb-2">{t("somaAdmin.connConfig")}</h4>
+                <pre className="text-xs font-mono bg-background rounded p-3 overflow-auto max-h-48">
+                  {JSON.stringify(selectedConnector.config, null, 2)}
+                </pre>
+              </div>
+            )}
+
+            {/* Error */}
+            {selectedConnector.last_error && (
+              <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3">
+                <div className="flex items-center gap-2 text-xs text-red-500">
+                  <AlertTriangle size={12} />
+                  <span className="font-medium">{t("somaAdmin.recentError")}</span>
+                </div>
+                <p className="text-xs text-red-400 mt-1">{selectedConnector.last_error}</p>
+              </div>
+            )}
+          </>
+        </PanelShell>
+      ) : null,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, selectedConnector, onWorkspace]);
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -277,8 +352,8 @@ export function SomaTab() {
               </div>
             ) : (
               <div className="flex gap-2 lg:gap-6 relative">
-                {/* Connector List */}
-                <div className={`${isMobile ? (selectedConnector ? "hidden" : "w-full") : "w-80"} space-y-3`}>
+                {/* Connector List — 全宽（桌面 w-80 索引列）；详情归位右列后不再需要选中即隐（右列移动端壳自带全宽） */}
+                <div className="w-full lg:w-80 space-y-3">
                   {isMobile && (
                     <div className="flex items-center justify-between pb-2 border-b border-border">
                       <h3 className="text-xs lg:text-sm font-medium">{t("somaAdmin.connectors") || "Connectors"}</h3>
@@ -314,137 +389,6 @@ export function SomaTab() {
                   ))}
                 </div>
 
-                {/* Connector Detail — sidebar on mobile, inline on desktop */}
-                {isMobile && !!selectedConnector && (
-                  <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setSelectedConnector(null)} aria-hidden="true" />
-                )}
-                {isMobile ? (
-                  !!selectedConnector && (
-                    <PanelShell
-                      className="absolute inset-y-0 right-0 z-10 w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear overflow-hidden"
-                      icon={<Plug className="text-cyan-500" />}
-                      title={selectedConnector.name}
-                      subtitle={<span className="font-mono">{selectedConnector.id}</span>}
-                      onClose={() => setSelectedConnector(null)}
-                      closeTitle="关闭"
-                      titleDivider={false}
-                      bodyClassName="p-3 lg:p-4 space-y-4"
-                    >
-                      {selectedConnector && (
-                        <>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-4 text-xs lg:text-sm">
-                              <div><span className="text-muted-foreground">{t("somaAdmin.connType")}:</span> {selectedConnector.type}</div>
-                              <div><span className="text-muted-foreground">{t("somaAdmin.connStatus")}:</span>{" "}
-                                <span className={cn("font-medium", STATUS_COLORS[selectedConnector.status])}>{selectedConnector.status}</span>
-                              </div>
-                              {selectedConnector.enabled !== undefined && (
-                                <div><span className="text-muted-foreground">{t("somaAdmin.connEnabled")}:</span> {selectedConnector.enabled ? t("somaAdmin.yes") : t("somaAdmin.no")}</div>
-                              )}
-                              {selectedConnector.last_active && (
-                                <div><span className="text-muted-foreground">{t("somaAdmin.connLastActive")}:</span> {formatTime(selectedConnector.last_active, t)}</div>
-                              )}
-                              {selectedConnector.error_count !== undefined && (
-                                <div><span className="text-muted-foreground">{t("somaAdmin.connErrors")}:</span> {selectedConnector.error_count}</div>
-                              )}
-                            </div>
-
-                            {selectedConnector.enabled !== undefined && (
-                              <button
-                                onClick={() => toggleConnector(selectedConnector.name || selectedConnector.id)}
-                                className={cn(
-                                  "flex items-center gap-2 rounded-lg px-4 py-2 text-xs lg:text-sm font-medium transition-colors",
-                                  selectedConnector.enabled
-                                    ? "bg-red-500/10 text-red-500 hover:bg-red-500/20"
-                                    : "bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20"
-                                )}
-                              >
-                                {selectedConnector.enabled ? <WifiOff size={14} /> : <Wifi size={14} />}
-                                {selectedConnector.enabled ? t("somaAdmin.disableConnector") : t("somaAdmin.enableConnector")}
-                              </button>
-                            )}
-
-                            {selectedConnector.config && (
-                              <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
-                                <h4 className="text-xs text-muted-foreground mb-2">{t("somaAdmin.connConfig")}</h4>
-                                <pre className="text-xs font-mono bg-background rounded p-3 overflow-auto max-h-48">
-                                  {JSON.stringify(selectedConnector.config, null, 2)}
-                                </pre>
-                              </div>
-                            )}
-
-                            {selectedConnector.last_error && (
-                              <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3">
-                                <div className="flex items-center gap-2 text-xs text-red-500">
-                                  <AlertTriangle size={12} />
-                                  <span className="font-medium">{t("somaAdmin.recentError")}</span>
-                                </div>
-                                <p className="text-xs text-red-400 mt-1">{selectedConnector.last_error}</p>
-                              </div>
-                            )}
-                          </>
-                        )}
-                    </PanelShell>
-                  )
-                ) : (
-                  selectedConnector && (
-                    <div className="flex-1 space-y-4">
-                      <div>
-                        <h3 className="font-semibold">{selectedConnector.name}</h3>
-                        <span className="text-xs text-muted-foreground font-mono">{selectedConnector.id}</span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-4 text-xs lg:text-sm">
-                        <div><span className="text-muted-foreground">{t("somaAdmin.connType")}:</span> {selectedConnector.type}</div>
-                        <div><span className="text-muted-foreground">{t("somaAdmin.connStatus")}:</span>{" "}
-                          <span className={cn("font-medium", STATUS_COLORS[selectedConnector.status])}>{selectedConnector.status}</span>
-                        </div>
-                        {selectedConnector.enabled !== undefined && (
-                          <div><span className="text-muted-foreground">{t("somaAdmin.connEnabled")}:</span> {selectedConnector.enabled ? t("somaAdmin.yes") : t("somaAdmin.no")}</div>
-                        )}
-                        {selectedConnector.last_active && (
-                          <div><span className="text-muted-foreground">{t("somaAdmin.connLastActive")}:</span> {formatTime(selectedConnector.last_active, t)}</div>
-                        )}
-                        {selectedConnector.error_count !== undefined && (
-                          <div><span className="text-muted-foreground">{t("somaAdmin.connErrors")}:</span> {selectedConnector.error_count}</div>
-                        )}
-                      </div>
-
-                      {selectedConnector.enabled !== undefined && (
-                        <button
-                          onClick={() => toggleConnector(selectedConnector.name || selectedConnector.id)}
-                          className={cn(
-                            "flex items-center gap-2 rounded-lg px-4 py-2 text-xs lg:text-sm font-medium transition-colors",
-                            selectedConnector.enabled
-                              ? "bg-red-500/10 text-red-500 hover:bg-red-500/20"
-                              : "bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20"
-                          )}
-                        >
-                          {selectedConnector.enabled ? <WifiOff size={14} /> : <Wifi size={14} />}
-                          {selectedConnector.enabled ? t("somaAdmin.disableConnector") : t("somaAdmin.enableConnector")}
-                        </button>
-                      )}
-
-                      {selectedConnector.config && (
-                        <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
-                          <h4 className="text-xs text-muted-foreground mb-2">{t("somaAdmin.connConfig")}</h4>
-                          <pre className="text-xs font-mono bg-background rounded p-3 overflow-auto max-h-48">
-                            {JSON.stringify(selectedConnector.config, null, 2)}
-                          </pre>
-                        </div>
-                      )}
-
-                      {selectedConnector.last_error && (
-                        <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3">
-                          <div className="flex items-center gap-2 text-xs text-red-500">
-                            <AlertTriangle size={12} />
-                            <span className="font-medium">{t("somaAdmin.recentError")}</span>
-                          </div>
-                          <p className="text-xs text-red-400 mt-1">{selectedConnector.last_error}</p>
-                        </div>
-                      )}
-                    </div>
-                  )
-                )}
               </div>
             )}
           </div>

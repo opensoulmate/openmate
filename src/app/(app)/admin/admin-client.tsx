@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { Settings, Shield, Building2, Bot } from "lucide-react";
@@ -22,9 +22,15 @@ const TABS: { id: AdminTabId; labelKey: string; fallback: string; icon: React.Re
 export function AdminClient() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<AdminTabId>("system");
+  // 页内 detail 右列（PageLayout workspace prop）：tab 内选中详情经 onWorkspace 通道上浮到统一右列（壳 16rem=左栏等宽对称）
+  const [tabDetail, setTabDetail] = useState<React.ReactNode>(null);
+
+  useEffect(() => {
+    setTabDetail(null);
+  }, [activeTab]);
 
   return (
-    <PageLayout title="管理">
+    <PageLayout title="管理" workspace={tabDetail}>
       <div className="flex h-full flex-col overflow-hidden">
         {/* Unified Tab Bar */}
         <div className="flex items-center gap-1 border-b border-border px-3 lg:px-6 py-2 overflow-x-auto">
@@ -50,7 +56,7 @@ export function AdminClient() {
           {activeTab === "system" && <SystemTab />}
           {activeTab === "permission" && <PermissionTab />}
           {activeTab === "enterprise" && <EnterpriseTab />}
-          {activeTab === "soma" && <SomaTab />}
+          {activeTab === "soma" && <SomaTab onWorkspace={setTabDetail} />}
         </div>
       </div>
     </PageLayout>
