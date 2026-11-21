@@ -9,6 +9,9 @@ import {
   Layers, Link2, Database,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { LeftPanel } from '@/components/left-panel';
+import { RightPanel } from '@opensoulmate/openface';
+import { useAppStore } from '@/stores/app-store';
 
 interface Component {
   component_id: string;
@@ -103,29 +106,101 @@ export function ChangelogClient() {
     { id: "dependencies" as const, label: t("heredity.dependencies", "Dependencies"), icon: Link2 },
   ];
 
-  return (
-      <PageLayout title="变更日志">
-        
-    <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-3">
-          <GitBranch size={20} className="text-emerald-500" />
-          <h1 className="text-lg font-semibold">{t("heredity.title", "System Changelog")}</h1>
-          {health && (
-            <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
-              v{health.registry.platform_version} · {health.registry.total_components} components
-            </span>
-          )}
-        </div>
-        <button
-          onClick={() => { fetchComponents(); fetchHealth(); if (tab === "changelog") fetchChangelog(); }}
-          className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted"
-        >
-          <RefreshCw size={14} /> {t("heredity.refresh", "Refresh")}
-        </button>
-      </div>
+  const [selectedComponent, setSelectedComponent] = useState<Component | null>(null);
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar);
 
+  /* ── 注册左侧sidebar（LeftPanel）：组件/版本清单（标准三区·左栏） ── */
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        items={components}
+        filter={(c: Component, q: string) => c.component_name.toLowerCase().includes(q) || c.component_id.toLowerCase().includes(q)}
+        placeholder={t("heredity.searchComponents", "Search components...")}
+        renderItem={(c: Component) => (
+          <button
+            key={c.component_id}
+            onClick={() => { setSelectedComponent(c); }}
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+              selectedComponent?.component_id === c.component_id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Package className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+              <span className="text-xs font-medium truncate flex-1">{c.component_name}</span>
+            </div>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="text-[10px] text-muted-foreground">v{c.current_version}</span>
+              <span className={`text-[10px] ${c.status === 'active' ? 'text-emerald-500' : 'text-muted-foreground'}`}>{c.status}</span>
+              <span className="text-[10px] text-muted-foreground">{c.total_versions} 版本</span>
+            </div>
+          </button>
+        )}
+        emptyState={<div className="flex flex-col items-center justify-center h-24 text-muted-foreground"><Package className="w-6 h-6 mb-2 opacity-40" /><p className="text-xs">暂无组件</p></div>}
+      />
+    );
+    return () => setPageSidebar(null);
+  }, [components, selectedComponent, t, setPageSidebar]);
+
+  /* ── 页内 detail 右列（workspace prop）：选中组件详情 ── */
+  const pageDetail = selectedComponent ? (
+    <RightPanel
+      title={selectedComponent.component_name}
+      subtitle={selectedComponent.component_id}
+      icon={<Package className="w-4 h-4 text-primary" />}
+      badge={`v${selectedComponent.current_version}`}
+      onClose={() => setSelectedComponent(null)}
+    >
+      <div className="space-y-3 p-3">
+        <div className="flex items-center gap-2">
+          <span className={`text-xs px-2 py-0.5 rounded-full ${
+            selectedComponent.status === "active" ? "bg-emerald-500/10 text-emerald-500" : "bg-muted text-muted-foreground"
+          }`}>{selectedComponent.status}</span>
+          <span className="text-[10px] text-muted-foreground">{t("heredity.versions", "Total Versions")}: {selectedComponent.total_versions}</span>
+        </div>
+        {Object.keys(selectedComponent.dependencies || {}).length > 0 && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">{t("heredity.dependencies", "Dependencies")}</div>
+            <div className="space-y-1">
+              {Object.entries(selectedComponent.dependencies).map(([dep, constraint]) => (
+                <div key={dep} className="flex items-center justify-between text-xs">
+                  <span>{dep}</span>
+                  <span className="text-muted-foreground">{constraint}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted-foreground">{t("heredity.created", "Created")}</span>
+          <span className="font-medium">{selectedComponent.created_at ? new Date(selectedComponent.created_at).toLocaleString('zh-CN') : '—'}</span>
+        </div>
+      </div>
+    </RightPanel>
+  ) : null;
+
+  return (
+      <PageLayout
+        title={t("heredity.title", "System Changelog")}
+        icon={<GitBranch size={16} className="text-emerald-500" />}
+        badge={health ? `v${health.registry.platform_version}` : undefined}
+        workspace={pageDetail}
+        headerActions={
+          <div className="flex items-center gap-2">
+            {health && (
+              <span className="text-xs text-muted-foreground">
+                {health.registry.total_components} components
+              </span>
+            )}
+            <button
+              onClick={() => { fetchComponents(); fetchHealth(); if (tab === "changelog") fetchChangelog(); }}
+              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted"
+            >
+              <RefreshCw size={14} /> {t("heredity.refresh", "Refresh")}
+            </button>
+          </div>
+        }
+      >
+      <div className="flex h-full flex-col overflow-hidden">
       <div className="flex-1 overflow-y-auto p-3 lg:p-6 space-y-3 lg:space-y-6">
         {/* Stats */}
         {health && (
@@ -194,7 +269,7 @@ export function ChangelogClient() {
         {tab === "components" && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-4">
             {filtered.map((c) => (
-              <div key={c.component_id} className="rounded-xl border border-border bg-card p-3 lg:p-4 space-y-3 hover:border-primary/20 transition-colors">
+              <div key={c.component_id} onClick={() => setSelectedComponent(c)} className={`rounded-xl border bg-card p-3 lg:p-4 space-y-3 transition-colors cursor-pointer ${selectedComponent?.component_id === c.component_id ? 'border-primary ring-1 ring-primary/30' : 'border-border hover:border-primary/20'}`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Package size={16} className="text-primary" />
