@@ -296,7 +296,7 @@ export function TagsClient() {
                       className={cn(
                         "w-5 h-5 rounded-md border transition-all",
                         formColor === c
-                          ? "border-white scale-125 shadow-lg"
+                          ? "border-white scale-125"
                           : "border-transparent hover:scale-110"
                       )}
                       style={{ backgroundColor: c }}
