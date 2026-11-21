@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PageLayout } from '@/components/page-layout';
+import { PanelTitleRow } from '@opensoulmate/openface';
 
 interface ComponentInfo {
   id: string;
@@ -171,22 +172,18 @@ export function RegistryClient() {
       <PageLayout title="注册表">
         
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="shrink-0 border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-lg lg:text-xl font-semibold text-foreground flex items-center gap-2">
-              <Package className="h-5 w-5 text-primary" />
-              {t("registry.title", "Component Registry")}
-            </h1>
-            <p className="mt-1 text-xs lg:text-sm text-muted-foreground">
-              {t("registry.subtitle", "System organ registry — {{total}} components across {{phases}} phases", {
-                total: stats?.total_components || components.length,
-                phases: phases.length,
-              })}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
+      {/* Header — 标题行同壳（PanelTitleRow h-12 统一标题行，只归位壳；统计/筛选/卡片内容零触碰） */}
+      <div className="shrink-0 border-b border-border">
+        <PanelTitleRow
+          icon={<Package />}
+          title={t("registry.title", "Component Registry")}
+          subtitle={t("registry.subtitle", "System organ registry — {{total}} components across {{phases}} phases", {
+            total: stats?.total_components || components.length,
+            phases: phases.length,
+          })}
+          divider={false}
+          actions={
+            <div className="flex items-center gap-2">
             <button
               onClick={() => setViewMode(viewMode === "grid" ? "list" : "grid")}
               className="rounded-lg border border-border p-2 hover:bg-accent transition-colors"
@@ -200,11 +197,12 @@ export function RegistryClient() {
             >
               <RefreshCw className="h-4 w-4" />
             </button>
-          </div>
-        </div>
-
+            </div>
+          }
+        />
+        <div className="px-3 lg:px-6 py-4">
         {/* Stats Summary（口径统一：全部数字=28 组件口径，健康数与组件数同框同口径） */}
-        <div className="mt-4 flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3">
           <div className="rounded-lg border border-border bg-card px-3 py-2">
             <div className="text-xs text-muted-foreground">{t("registry.totalComponents", "Components")}</div>
             <div className="text-lg font-semibold">{totalComponents}</div>
@@ -269,6 +267,7 @@ export function RegistryClient() {
           <span className="text-xs lg:text-sm text-muted-foreground">
             {filtered.length} {t("registry.results", "results")}
           </span>
+        </div>
         </div>
       </div>
 
