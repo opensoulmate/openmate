@@ -245,7 +245,7 @@ export function CaptureClient() {
         <div className="relative flex-1">
           <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={search} onChange={e => setSearch(e.target.value)}
-            placeholder={t("capture.searchPlaceholder", "搜索采集...")} className="w-full rounded-md border border-border bg-background py-1.5 pl-7 pr-3 text-xs" />
+            placeholder={t("capture.searchPlaceholder", "搜索采集...")} className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
         </div>
       </div>
 

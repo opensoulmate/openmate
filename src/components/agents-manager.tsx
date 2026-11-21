@@ -364,7 +364,7 @@ export function AgentsClient() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('agents.searchPlaceholder', '搜索 Agent...')}
-            className="w-40 lg:w-56 pl-8 pr-3 py-2 rounded-md border bg-background text-xs lg:text-sm focus:outline-none focus:ring-1 focus:ring-primary/40"
+            className="w-40 w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
           />
         </div>
         <button onClick={() => detect(true)} className="px-2 lg:px-4 py-2 rounded-md border hover:bg-muted flex items-center gap-2 text-xs lg:text-sm">

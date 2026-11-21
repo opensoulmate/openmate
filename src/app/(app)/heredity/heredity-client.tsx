@@ -307,7 +307,7 @@ export function HeredityClient() {
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t("heredity.searchComponents") || "Search components..."}
-                  className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-teal-500/20" />
+                  className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
               </div>
               <span className="text-xs text-muted-foreground">{filteredComponents.length} {t('heredity.componentsCount') || t('heredity.t55429')}</span>
             </div>

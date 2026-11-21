@@ -497,7 +497,7 @@ export function EnterpriseTab() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <input value={auditActionFilter} onChange={e => setAuditActionFilter(e.target.value)}
                       placeholder={t("enterprise.filterByAction", "Filter by action...")}
-                      className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-md text-xs lg:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-blue-500" />
+                      className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
                   </div>
                   <select value={auditLimit} onChange={e => setAuditLimit(Number(e.target.value))}
                     className="px-3 py-2 bg-muted border border-border rounded-md text-xs lg:text-sm text-foreground focus:outline-none focus:border-blue-500">

@@ -583,7 +583,7 @@ export function PluginsClient() {
                 placeholder={t("plugins.searchPlugins") || "Search plugins..."}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-md border border-border bg-muted/50 pl-9 pr-3 py-2 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
               />
             </div>
             {types.length > 2 && (

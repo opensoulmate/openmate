@@ -341,7 +341,7 @@ export function DocsClient() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="搜索文档..."
-              className="w-full pl-9 pr-8 py-2 rounded-md border border-border bg-muted text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30"
+              className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
             />
             {query && (
               <button

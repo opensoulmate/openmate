@@ -286,7 +286,7 @@ export function DiscoveryClient() {
                 <h3 className="font-semibold flex items-center gap-2"><Cpu className="w-4 h-4 text-cyan-400" /> 运行中的进程 ({filteredProcesses.length})</h3>
                 <div className="relative w-full sm:w-64">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                <input value={processFilter} onChange={e => setProcessFilter(e.target.value)} placeholder="过滤进程..." className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
+                <input value={processFilter} onChange={e => setProcessFilter(e.target.value)} placeholder="过滤进程..." className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
               </div>
               </div>
               <div className="max-h-80 overflow-y-auto overflow-x-auto">
@@ -324,7 +324,7 @@ export function DiscoveryClient() {
                 <h3 className="font-semibold flex items-center gap-2"><Terminal className="w-4 h-4 text-emerald-400" /> CLI 工具 ({filteredTools.length})</h3>
                 <div className="relative w-full sm:w-64">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                <input value={toolFilter} onChange={e => setToolFilter(e.target.value)} placeholder="过滤工具..." className="w-full w-full px-2.5 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
+                <input value={toolFilter} onChange={e => setToolFilter(e.target.value)} placeholder="过滤工具..." className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
               </div>
               </div>
               <div className="max-h-60 overflow-y-auto p-3 lg:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">

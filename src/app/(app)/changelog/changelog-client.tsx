@@ -251,7 +251,7 @@ export function ChangelogClient() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("heredity.searchComponents", "Search components...")}
-                className="w-full rounded-md border border-border bg-background pl-9 pr-3 py-2 text-xs lg:text-sm"
+                className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
               />
             </div>
           </div>

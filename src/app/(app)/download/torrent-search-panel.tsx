@@ -87,7 +87,7 @@ export function TorrentSearchPanel() {
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && runSearch()}
               placeholder={t('download.searchPlaceholder', '搜索种子 / 数据集（Internet Archive、Academic Torrents…）')}
-              className="w-full pl-9 pr-3 py-2 rounded-md bg-muted text-xs lg:text-sm outline-none border border-border focus:border-primary"
+              className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
               autoFocus
             />
           </div>

@@ -372,7 +372,7 @@ export function MarketplaceClient() {
             placeholder={t("marketplace.searchSources") || "Search..."}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-md border border-border bg-background py-1.5 pl-9 pr-3 text-xs lg:text-sm outline-none focus:border-primary"
+            className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
           />
         </div>
       </div>

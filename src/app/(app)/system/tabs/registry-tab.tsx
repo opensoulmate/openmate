@@ -202,7 +202,7 @@ export function RegistryTab() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t("registry.searchPlaceholder", "Search components...")}
-              className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-xs lg:text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
             />
           </div>
           <select

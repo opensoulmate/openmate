@@ -300,7 +300,7 @@ export function HippoClient() {
                 <input value={searchSession} onChange={(e) => setSearchSession(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && fetchMemories()}
                   placeholder={t("hippo.filterSession") || "Filter by Session"}
-                  className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                  className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
               </div>
               <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
                 <input type="checkbox" checked={includeArchived} onChange={(e) => { setIncludeArchived(e.target.checked); fetchMemories(); }} />

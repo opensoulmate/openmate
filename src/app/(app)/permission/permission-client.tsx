@@ -185,7 +185,7 @@ export function PermissionClient() {
           <div className="flex items-center gap-2 lg:gap-4">
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('permission.searchPolicies', '搜索策略...')} className="w-full pl-9 pr-3 py-2 border rounded-md bg-background" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('permission.searchPolicies', '搜索策略...')} className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors" />
             </div>
             <button onClick={() => setShowCreate(!showCreate)} className="px-2 lg:px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 flex items-center gap-2">
               <Plus className="w-4 h-4" /> {t('permission.newPolicy', '新建策略')}

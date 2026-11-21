@@ -211,14 +211,14 @@ export function SearchClient() {
       {/* Search Input */}
       <div className="max-w-3xl mx-auto space-y-3">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={t("search.placeholder") || "Search everything..."}
-            className="w-full bg-card border border-border rounded-md pl-12 pr-28 py-4 text-base outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500/50 transition-all"
+            className="w-full pl-8 pr-28 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
           />
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
             {query && (
@@ -232,7 +232,7 @@ export function SearchClient() {
             <button
               onClick={handleSearch}
               disabled={loading || !query.trim()}
-              className="px-4 py-2 rounded-md bg-cyan-500 text-white text-xs lg:text-sm font-medium hover:bg-cyan-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-3 py-1.5 rounded-md bg-cyan-500 text-white text-xs font-medium hover:bg-cyan-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

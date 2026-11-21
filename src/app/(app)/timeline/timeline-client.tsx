@@ -349,7 +349,7 @@ export function TimelineClient() {
                 onChange={e => setSearchQuery(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && fetchEvents()}
                 placeholder={t("timeline.searchPlaceholder")}
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-md border border-border bg-background outline-none focus:ring-1 focus:ring-primary"
+                className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
               />
             </div>
             <button
