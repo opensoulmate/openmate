@@ -230,40 +230,33 @@ export function VitalClient() {
   ];
 
   return (
-      <PageLayout title="体征">
-        
-    <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10">
-            <Activity size={18} className="text-emerald-500" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("vital.title") || "Vitals · System Monitor"}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.vital')}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 lg:gap-3">
-          {lastFetch && (
-            <span className="text-[10px] text-muted-foreground">
-              {lastFetch.toLocaleTimeString('zh-CN', { fractionalSecondDigits: 3 })}
-            </span>
-          )}
-          <button
-            onClick={fetchAll}
-            disabled={healthLoading || metricsLoading || alertsLoading}
-            className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors disabled:opacity-50"
-          >
-            {(healthLoading || metricsLoading || alertsLoading) ? (
-              <Loader2 size={12} className="animate-spin" />
-            ) : (
-              <RefreshCw size={12} />
+      <PageLayout
+        title={t("vital.title") || "Vitals · System Monitor"}
+        icon={<Activity size={18} className="text-emerald-500" />}
+        badge={t('organTag.vital')}
+        headerActions={
+          <div className="flex items-center gap-2 lg:gap-3">
+            {lastFetch && (
+              <span className="text-[10px] text-muted-foreground">
+                {lastFetch.toLocaleTimeString('zh-CN', { fractionalSecondDigits: 3 })}
+              </span>
             )}
-            {t("common.refresh") || t("vital.refreshAction")}
-          </button>
-        </div>
-      </div>
+            <button
+              onClick={fetchAll}
+              disabled={healthLoading || metricsLoading || alertsLoading}
+              className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors disabled:opacity-50"
+            >
+              {(healthLoading || metricsLoading || alertsLoading) ? (
+                <Loader2 size={12} className="animate-spin" />
+              ) : (
+                <RefreshCw size={12} />
+              )}
+              {t("common.refresh") || t("vital.refreshAction")}
+            </button>
+          </div>
+        }
+      >
+    <div className="flex h-full flex-col overflow-hidden">
 
       {/* Overview Cards */}
       {metrics && (
