@@ -257,21 +257,12 @@ export function ImmuneClient() {
   ]
 
   return (
-      <PageLayout title="免疫">
-        
+      <PageLayout
+        title={t('immune.t05460')}
+        icon={<Shield className="w-6 h-6 text-red-400" />}
+        badge={t('organTag.immune')}
+      >
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-red-500/20 to-pink-500/20">
-            <Shield className="w-6 h-6 text-red-400" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t('immune.t05460')}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.immune')}</p>
-          </div>
-        </div>
-      </div>
       <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
 
       {/* Tab Navigation */}
