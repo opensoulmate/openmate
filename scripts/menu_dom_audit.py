@@ -73,7 +73,6 @@ AUDIT_53 = [
     {"href": "/workflow", "label": "工作流", "home": "bottombar"},
     {"href": "/skills", "label": "技能市场", "home": "bottombar"},
     {"href": "/mcp", "label": "MCP客户端", "home": "bottombar"},
-    {"href": "/workspace", "label": "工作区", "home": "bottombar"},
     {"href": "/capture", "label": "采集", "home": "bottombar"},
     {"href": "/tags", "label": "标签管理", "home": "bottombar"},
     {"href": "/body-map", "label": "器官", "home": "bottombar"},
@@ -147,7 +146,6 @@ TOOLS_11 = [
     {"href": "/cron", "label": "定时任务", "home": "bottombar"},
     {"href": "/skills", "label": "技能市场", "home": "bottombar"},
     {"href": "/mcp", "label": "MCP客户端", "home": "bottombar"},
-    {"href": "/workspace", "label": "工作区", "home": "bottombar"},
     {"href": "/learn", "label": "学习", "home": "bottombar"},
 ]
 

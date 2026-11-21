@@ -72,8 +72,7 @@ export const baseNavItems: BottomNavItem[] = [
   // /pipeline 保留为加工详情视图（旧路由直达），不再占一级菜单
   { href: "/skills", label: "nav.skills", icon: Puzzle },
   { href: "/mcp", label: "nav.mcp", icon: Plug },
-  // /workspace 入口已恢复（2026-11-21 用户令：「我要的是裙摆按钮的那个workspace」——bb6af341 撤菜单系越权）
-  { href: "/workspace", label: "nav.workspace", icon: FolderKanban },
+  // /workspace 入口已删（2026-11-22 用户令：「把一级菜单（bottombar）中的工作区删了」——目录区已进合并列）
   { href: "/capture", label: "nav.capture", icon: Camera },
   { href: "/tags", label: "nav.tags", icon: Tag },
   { href: "/body-map", label: "nav.dom.organs", icon: User }, // 「器官」一级入口（25 器官二级见左栏）
