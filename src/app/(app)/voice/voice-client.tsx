@@ -223,30 +223,25 @@ export function VoiceClient() {
   const languages = stats?.profiles?.by_language || {};
 
   return (
-      <PageLayout title="声带">
-        
+      <PageLayout
+        title={t("voice.title") || "Voice Engine"}
+        icon={<Volume2 size={18} className="text-rose-500 shrink-0" />}
+        badge={t('organTag.voice')}
+        headerActions={
+          <div className="flex items-center gap-2 lg:gap-3">
+            {stats && <StatusBadge online={stats.status === "ok"} />}
+            <button
+              onClick={() => { fetchStats(); fetchProfiles(); }}
+              disabled={loading}
+              className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors disabled:opacity-50 shrink-0 touch-manipulation"
+            >
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+              <span className="hidden sm:inline">{t("common.refresh") || "Refresh"}</span>
+            </button>
+          </div>
+        }
+      >
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-500/10">
-            <Volume2 size={18} className="text-rose-500 shrink-0" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("voice.title") || "Voice Engine"}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.voice')}</p>
-          </div>
-          {stats && <StatusBadge online={stats.status === "ok"} />}
-        </div>
-        <button
-          onClick={() => { fetchStats(); fetchProfiles(); }}
-          disabled={loading}
-          className="flex items-center gap-1.5 rounded-lg border border-border px-2 lg:px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors disabled:opacity-50 shrink-0 touch-manipulation"
-        >
-          <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-          <span className="hidden sm:inline">{t("common.refresh") || "Refresh"}</span>
-        </button>
-      </div>
 
       <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
         {error && (
