@@ -241,21 +241,12 @@ export function SenseClient() {
   ]
 
   return (
-      <PageLayout title="感官">
-        
+      <PageLayout
+        title={`👁️ Sense — ${t("sense.text6")}`}
+        icon={<Eye className="w-6 h-6 text-amber-500" />}
+        badge={t('organTag.sense')}
+      >
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500/20 to-orange-500/20">
-            <Eye className="w-6 h-6 text-amber-500" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">👁️ Sense — {t("sense.text6")}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.sense')}</p>
-          </div>
-        </div>
-      </div>
       <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
 
       {/* Engine Status */}
