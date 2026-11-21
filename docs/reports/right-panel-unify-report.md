@@ -201,3 +201,79 @@
 R1 侧栏收起/展开（顶栏钮）PASS（x=-256↔0，pixel+hit-test 双证）；R2 左栏滚动 PASS（scrollTop 0→200）；
 R3 移动端 offcanvas 开→x=0、background 遮罩点击关→x=-256 PASS；R4 会话树展开/选中 PASS（含改名持久会话仍在）。
 证据：`docs/reports/right-panel-unify-shots/sidebar-flatten-1512.png`、`sidebar-colors-4sides.json`、`regression-results.json`。
+
+---
+
+## 2026-11-21 续①：Teamily 搜索行模式（AI 群组左栏）
+
+搜索行重排 = **[更多按钮] [搜索框] [加号]**（对图 Teamily 两张参考图：菜单浮层形态/行高/图标位/高亮态，配色走本主题）。
+组件命名跟视觉位置一致：`GroupMoreButton`（搜索框左）/`GroupAddButton`（搜索框右）/`GroupFilterMenu`/`GroupAddMenu`/`GroupCreateButton`/`GroupCancelButton`/`GroupMemberPicker`。
+LeftPanel（openface）只做壳：新增 `searchLeft`/`searchRight` 两个 slots，搜索行契约（h-12+分割线 y=96 同线）不动。
+
+### 更多菜单·筛选六项（诚实映射，禁发明；每项真点出对应列表）
+
+| 项 | 真实过滤器（实测） | 真点结果（1512） |
+|---|---|---|
+| 全部 | 不过滤 | 6 组全出 |
+| 智能体 | 含智能体成员（`agents[].role ≠ human`） | 6 组（测试数据全含 AI 成员） |
+| 未读 | 最近消息 `created_at` 晚于本机已读水位（`/messages?limit=5` 真数据 + localStorage last-seen，选中群组即记水位） | 6 组（首次运行=从未打开即未读，真实语义） |
+| 提及 | **无 @提及数据源**（消息接口无 target/mention 字段）——**如实报：不转假筛选** | 诚实空态："无 @提及数据源（消息接口无提及字段），未提供假筛选" |
+| 个人 | 单成员群组（`agents ≤ 1`，1对1 形态） | 0 组（测试数据无单成员组，诚实空列表） |
+| 群组 | 多成员群组（`agents > 1`） | 6 组 |
+
+映射说明：Teamily 六项本为会话列表分类；我们左栏列表=群组会话，按真实字段如上映射（个人/群组=按成员数分档）。
+若语义应改为其他口径（如 个人=含 human 成员），点名即改。
+
+### 加号菜单（只上有真功能的）
+
+| 菜单项 | 状态 | 接口/入口 |
+|---|---|---|
+| 新建群组 | ✅ 上 | 入口层→向下展开建组表单（群组成员名称/描述/参与成员列表 + 创建/取消钮=确认层） |
+| 创建智能体 | ✅ 上 | 现有 agent 管理/注册真入口 `/settings#agentManage`（AgentsManager，原 /agents 页） |
+| 添加联系人 | ❌ 不上 | 好友功能已立项未动工——**随好友项目上线**（禁哑按钮） |
+| 创建Artifacts / 创建自动化 / 创建第三方智能体 / 发起视频会议 / 加入视频会议 / 积分中心 | ❌ 一个不发明 | **待用户点名立项**清单（Teamily 有我们无的真功能） |
+
+**两层理解（报告注明）：** 加号菜单=入口层、展开表单创建/取消=确认层；常驻[创建][取消]按钮（搜索框下）与加号入口并存。
+**若本意"加号取代独立创建按钮"（默认态只留搜索行），请纠正——一行改动即换。**
+
+### 真点验收（双端，dev 3271，用完即杀）
+默认行（更多/搜索/加号）→ 更多菜单六项（当前项高亮+勾）→ 提及诚实空态 → 全部回列表 → 加号菜单（新建群组/创建智能体）→ 新建群组展开表单（名称/描述/参与成员+创建/取消）→ 取消收起：桌面 1512+移动 393 全链截图 PASS。
+（首跑发现 LeftPanel 空查询跳过 filter() 的壳契约→类目筛选移到 items 侧；按钮 aria-label=创建/取消 补齐；教训：dev 验收必须带登录注入。）
+证据：`teamily-default-1512/393.png`、`teamily-filter-menu-*.png`、`teamily-mention-empty-*.png`、`teamily-add-menu-*.png`、`teamily-form-expanded-*.png`、`teamily-collapsed-*.png`、`teamily-filter-未读-1512.png`（同目录）。
+
+## 2026-11-21 续②：工作区撤一级菜单，并入检查点/任务看板面板家族（功能零删减）
+
+**挂哪/怎么切：** 工作区=统一面板族一员（与检查点、任务看板同一面板位/互斥切换体系）：
+- **/chat 顶栏**：[检查点][切换工作区] 同簇（开检查点关工作区、反之亦然，互斥）——真点 `panel-chat-checkpoints-1512.png`→`panel-chat-workspace-1512.png`；
+- **/ai-groups 顶栏**：[任务看板][群组管理][切换工作区] 同簇（三者互斥，开一关二）——真点 `panel-aig-tasks-1512.png`→`panel-aig-workspace-1512.png`。
+
+**一级菜单撤下：** 底栏 /workspace 项、⌘K 工作区项均删（真点：底栏无 /workspace 链接，`b-menu-no-workspace-1512.png`）；
+菜单审计基线同步：AUDIT_53 53→52、TOOLS_11 11→10、menu-baseline.json（desktop/mobile bottombar 35→34、layout items 同步）。
+**功能零删减：** /workspace、/workspace/[id] 直达保留，真点回归 PASS（`workspace-page-1512.png`）。
+
+## 2026-11-21 续③：/discovery 归位 + 35 页清单二次扫漏
+
+**/discovery 归位（同文档中心款流程）：** 改前真点指认违例=自造双层头（bg-card/50 毛玻璃壳+渐变 icon 块+font-bold+渐变扫描钮）、全宽无栅格留白、
+方角 metric 卡（bg-card/50 半透明）、自造 tab 条（cyan 渐变高亮）、bg-card/30 面板、thead 毛玻璃、动态 `text-${color}` 类（Tailwind 不生成=真 bug）。
+归位=标准页头条（icon 块 h-8 w-8 rounded-lg+font-semibold+truncate）、扫描钮标准 border 钮、卡片 rounded-xl bg-card、面板 bg-card、
+色值字面量化（text-cyan-500/emerald/violet/amber）。改后真点：无渐变/无毛玻璃/无半透明壳残留，双端 1512+393 逐处过基准（`discovery-before-*.png`→`discovery-after-*.png`）。
+
+**二次扫描 N 页新发现违例（N=14，除 discovery）：** 自成一派 chrome 模式（bg-gradient-to-*/backdrop-blur/bg-card/50//30/shadow-lg）命中 15 文件，
+discovery 判违例已归位；其余 14 按车道交办（本轮 53 页大部队=器官×2/系统监控/工具知识四路，各自消费）：
+- 器官强调渐变（6）：gene(6 处)/sense(6)/gland(3)/immune(3)/nerve(2)/marrow(2)；
+- 插件页（3）：daily-digest(7)/bookmarks(2 backdrop)/plugins(1 backdrop)；
+- 功能页（4）：learn(2)/search(1)/tags(1)/settings(1 backdrop+bg-card/50)；
+- chat-client(2 backdrop)：既有 Doubao 内容设计风（消息气泡内容级），非布局违例，不动。
+以上为清单级如实登记；配色规范（低饱和/层级色 ±8~15 明度）裁决同步留给各车道。
+
+## 2026-11-21 续④：右列宽度=与左栏等宽对称（新标准，400px 作废）
+
+**钉值：右列宽 = `16rem`（256px）= 与左栏同度量（`--sidebar-width`/`SIDEBAR_WIDTH="16rem"` 同源），高度不动。**
+壳改：openface `main-panel.tsx` 固定布局 aside `lg:w-[400px]`→`lg:w-[16rem]`；workspace-detail 内列 2 处同步 16rem。
+真点实测（/docs 开详情，1512）：左栏 x=0 w=**256**，右列 x=1256 w=**256** right=1512 —— **256==256 对称**（`symmetry-docs-1512.png`）。
+待消费：body-map-client(1)/graph-client(1) 仍 `lg:w-[400px]`——器官车道按新值 16rem 消费。
+
+## 2026-11-21 续⑤：chat/AI 群组页归位验证
+
+/chat、/ai-groups 面板族同簇互斥（见续②截图）；输入条同款（此前轮次已对齐 px-3 lg:px-4 pt-3 pb-6）；
+检查点/任务看板/群组管理面板=BoardPanel（PanelShell 同壳）家族。真点全过，无自造右面板残留。
