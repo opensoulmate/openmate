@@ -217,6 +217,7 @@
   "chat": {
     "newChat": "New Chat",
     "inputPlaceholder": "Type a message... (Enter to send, Shift+Enter for new line)",
+    "historyReadonly": "History session · read-only (agent retired) — content preserved, viewable but not continuable",
     "send": "Send",
     "thinking": "Thinking...",
     "noMessages": "No messages yet",
@@ -6946,7 +6947,9 @@
   },
   "sidebar": {
     "newChat": "New Chat",
-    "searchPlaceholder": "Search sessions..."
+    "searchPlaceholder": "Search sessions...",
+    "historyGroup": "History",
+    "historyGroupHint": "Sessions of retired agents (read-only archive)"
   },
   "tags": {
     "addTag": "Add Tag",

@@ -260,7 +260,9 @@ export function CodeMirrorEditor({
       ]),
     ];
     if (readOnly) {
-      exts.push(EditorState.readOnly.of(true));
+      // 只读=双保险：readOnly 拒命令 + editable=false 拒 DOM 输入（contenteditable=false），
+      // 否则 keymap 的 replaceSelection 仍可写入（历史归档只读实测洞）
+      exts.push(EditorState.readOnly.of(true), EditorView.editable.of(false));
     }
     return exts;
   }, [placeholder, readOnly, theme]);

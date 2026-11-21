@@ -9,6 +9,9 @@ import { SuperAvatar } from "@/components/ui/super-ellipse";
 
 // ── Types ────────────────────────────────────────────────────────
 
+/** 历史会话归档分组（死 agent 孤儿会话）的伪 agent id——归组诚实：不挂任何活 agent */
+export const HISTORY_GROUP_ID = '__history__';
+
 interface Session {
   id: string;
   name?: string;
@@ -53,6 +56,7 @@ export interface AgentInfo {
    * 产品本体分类（概念归位 2026-11-20）：
    * agent=真 agent（会话树只留它）；model-direct/model-runner/…=非 agent——
    * 裸模型聊天入口不进会话树（撤入口不删路由）。与 support_tier（可对话实测）正交。缺省=agent。
+   * history=历史会话归档分组（死 agent 孤儿会话，只读可查，不冒名挂任何活 agent）。
    */
   kind?: string;
 }
@@ -144,6 +148,9 @@ export function ConversationTree({
   // 不进列表；acp 路由代码保留（路由在、入口无，不删能力）。Ollama 归位监控页
   // "模型运行器"状态块。会话树=真 agent（含 DeepSeek Harness），一个不少。
   const agentEntries = displayAgents.filter(a => (a.kind || 'agent') === 'agent');
+  // 历史会话归档分组（死 agent 孤儿会话）：独立沉底展示，样式与现有分组一致，
+  // 标题一条不改、内容一条不删不改，只读可查
+  const historyEntry = displayAgents.find(a => a.kind === 'history');
 
   const renderAgentBlock = (agent: AgentInfo) => (
           <div key={agent.id}>
@@ -173,8 +180,8 @@ export function ConversationTree({
                   <span className="text-[10px] text-muted-foreground shrink-0">{agent.sessions.length}</span>
                 );
               })()}
-              {/* 缺凭据=禁新建会话（不进新建）：不渲染 + 按钮 */}
-              {!agent.needsCredentials && (
+              {/* 缺凭据=禁新建会话（不进新建）：不渲染 + 按钮；历史归档分组同理（只读，零新建） */}
+              {!agent.needsCredentials && agent.kind !== 'history' && (
                 <button
                   onClick={(e) => { e.stopPropagation(); onNewSession?.(agent.id); }}
                   className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-all shrink-0"
@@ -314,6 +321,8 @@ export function ConversationTree({
         <>
           {/* 真 agent（会话树只有真 agent；裸模型入口已撤） */}
           {agentEntries.map(renderAgentBlock)}
+          {/* 历史会话归档区（沉底）：死 agent 孤儿会话独立成组，不冒名挂活 agent */}
+          {historyEntry && renderAgentBlock(historyEntry)}
         </>
       )}
     </div>

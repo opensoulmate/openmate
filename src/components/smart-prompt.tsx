@@ -34,6 +34,8 @@ interface SmartPromptFields {
 interface SmartPromptProps {
   /** Callback when user sends the assembled prompt */
   onSend: (assembled: string, fields: SmartPromptFields) => void;
+  /** 只读（历史会话归档）：输入禁用、Enter/发送不触发（零顶替零冒名） */
+  readOnly?: boolean;
   /** 是否有附件待发送 — 纯附件（无文字）时也允许发送 */
   hasAttachments?: boolean;
   isReadingFiles?: boolean;
@@ -127,6 +129,7 @@ function assemblePrompt(fields: SmartPromptFields): string {
 
 export function SmartPrompt({
   onSend,
+  readOnly = false,
   isLoading = false,
   placeholder = '输入任务直接发送，点 ✨ 自动生成扩展提示词（Enter 发送，Shift+Enter 换行）',
   context,
@@ -298,6 +301,8 @@ export function SmartPrompt({
   }, [showSendMenu]);
 
   const handleSend = () => {
+    // 历史会话归档只读：禁发送（不顶替死 agent）
+    if (readOnly) return;
     // 附件读取中：阻止发送（大文件base64读取需要时间，防止空附件发送）
     if (isReadingFiles) return;
     // 纯附件发送：文字为空但有待发附件时放行（拦截权交给onSend调用方按attachments判断）
@@ -337,7 +342,9 @@ export function SmartPrompt({
   };
 
   const sendKeyLabel = sendMode === 'enter' ? 'Enter 发送，Shift+Enter 换行' : 'Ctrl+Enter 发送，Enter 换行';
-  const placeholderText = `输入任务，点 ✨ 展开字段（${sendKeyLabel}）`;
+  const placeholderText = readOnly
+    ? '历史会话（只读）——原 Agent 已下架，内容可查不可续聊'
+    : `输入任务，点 ✨ 展开字段（${sendKeyLabel}）`;
 
   const handleKeyDown = (e: KeyboardEvent, view: any) => {
     if (mentionOpen) {
@@ -400,7 +407,7 @@ export function SmartPrompt({
             onChange={(val: string) => { setMentionDismissed(false); updateField('task', val); }}
             onKeyDown={handleKeyDown}
             placeholder={placeholderText}
-            readOnly={false /* P1插话：任务运行中输入框保持可编辑，消息作为插话排队注入 */}
+            readOnly={readOnly /* 历史归档只读；其余场景 P1插话：任务运行中输入框保持可编辑，消息作为插话排队注入 */}
           />
           {/* @提及补全（群组：@all 或 @指定agent） */}
           {mentionOpen && (

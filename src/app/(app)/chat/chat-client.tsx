@@ -20,6 +20,7 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { useTranslation } from 'react-i18next';
 import { MessageTimelineRail, deriveTimelineEntries, useTimelineActiveIndex, type TimelineMessage } from '@/components/message-timeline';
 import { SmartPrompt } from '@/components/smart-prompt';
+import { HISTORY_GROUP_ID } from '@/components/conversation-tree';
 import { AcpApprovalModal, type AcpApprovalRequest } from '@/components/acp-approval-modal';
 import { NetworkWaitBanner } from '@/components/network-wait-banner';
 import { buildUserMessage } from './user-message';
@@ -154,6 +155,8 @@ interface AgentInfo {
   sessions: Session[];
   expanded: boolean;
   sourceGroups?: SourceGroup[];
+  /** kind='history'：历史会话归档分组（死 agent 孤儿）——只读打开，禁建 agent 连接（零顶替零冒名） */
+  kind?: string;
 }
 
 // Source metadata for sub-group display (labels are i18n keys)
@@ -1340,6 +1343,8 @@ export function ChatClient() {
   const setSidebarAgents = useAppStore((s) => s.setSidebarAgents);
   const [selectedSession, setSelectedSession] = useState<Session | null>(null);
   const [selectedAgent, setSelectedAgent] = useState<AgentInfo | null>(null);
+  // 只读历史会话（kind='history'，死 agent 孤儿归档）：禁发送——不拿活 agent 顶替死 agent
+  const isReadOnlySession = selectedAgent?.kind === 'history';
   const [attachments, setAttachments] = useState<MessagePart[]>([]);
   const [readingCount, setReadingCount] = useState(0); // 附件读取中计数（大文件base64异步读取，防止读取完成前发送空附件）
   const [smartPromptTask, setSmartPromptTask] = useState<string>('');
@@ -1779,6 +1784,8 @@ export function ChatClient() {
         installed: true,
         sessions: [],
         expanded: false,
+        // 历史归档会话同样只读（不因 fallback 路径漏建连接冒名顶替）
+        kind: activeAgentIdFromStore === HISTORY_GROUP_ID ? 'history' : undefined,
       };
       selectSession(minimalSession, minimalAgent);
     }
@@ -1788,11 +1795,12 @@ export function ChatClient() {
   // Expose sendAcpPrompt to window for TaskChoiceMenu
   useEffect(() => {
     (window as any).__openmate_send__ = (text: string) => {
+      if (isReadOnlySession) return; // 历史归档只读：快捷操作一律不发送（零顶替）
       const sid = useAppStore.getState().activeSessionId;
       if (sid) sendAcpPrompt(sid, text);
     };
     return () => { delete (window as any).__openmate_send__; };
-  }, [sendAcpPrompt]);
+  }, [sendAcpPrompt, isReadOnlySession]);
 
   // 转发直达：?forward=TEXT → 预填输入框（回车即发）
   // 分流门一键直达：?auto_send=1（小任务轨）→ 会话连上后自动发出，直接办
@@ -1816,6 +1824,7 @@ export function ChatClient() {
   // 分流门 ?auto_send=1：等目标会话 WS 真正 OPEN（握手层由 sendAcpPrompt 续等）后发一次
   useEffect(() => {
     if (!autoSendPendingRef.current) return;
+    if (isReadOnlySession) return; // 历史归档只读：auto_send 不发（零顶替）
     const sid = activeSessionIdFromStore;
     if (!sid) return;
     const text = autoSendPendingRef.current;
@@ -1831,8 +1840,8 @@ export function ChatClient() {
         clearInterval(timer); // 连不上不无限等——输入框仍在，用户可手动发
       }
     }, 500);
-    return () => clearInterval(timer);
-  }, [activeSessionIdFromStore, sendAcpPrompt]);
+    return () => { clearInterval(timer); };
+  }, [activeSessionIdFromStore, sendAcpPrompt, isReadOnlySession]);
 
   useEffect(() => {
     const sid = new URLSearchParams(window.location.search).get('session');
@@ -1879,6 +1888,10 @@ export function ChatClient() {
         if (!agentId) agentId = 'soulmate';
         if (!title) title = sid;
         const known = agents.find(a => a.id === agentId);
+        // 死 agent 孤儿直载（身份键认不出注册表活 agent）：只读归档打开——历史照常可读，
+        // 绝不拿活 agent/乱 id 建连接顶替（消息行 source 是"agent-db/trajectory"落库标记，
+        // 不是 agent 身份，更不能拿去连）。
+        const orphan = !known && agentId !== 'soulmate';
         const agent: AgentInfo = known ?? {
           id: agentId,
           name: agentId,
@@ -1888,6 +1901,7 @@ export function ChatClient() {
           installed: true,
           sessions: [],
           expanded: false,
+          kind: orphan ? 'history' : undefined,
         };
         const session: Session = { id: sid, name: title, platform: 'hermes' } as Session;
         selectSession(session, agent);
@@ -2048,6 +2062,9 @@ export function ChatClient() {
   const selectSession = (session: Session, agent: AgentInfo) => {
     console.log(`[selectSession] session.id=${session.id}, agent.id=${agent.id}`);
     setUrlSessionError(null);
+    // 历史会话归档（kind='history'，死 agent 孤儿）：只读打开——历史经 loadHistory（DB
+    // 只读）照常可读，但绝不建 agent 连接（零顶替零冒名：不拿活 agent 顶替死 agent）。
+    const isHistory = agent.kind === 'history';
     // Update store (single source of truth for activeSessionId)
     useAppStore.getState().setActiveSession(session.id, agent.id === 'soulmate' ? null : agent.id, {
       agentName: agent.name,
@@ -2060,9 +2077,11 @@ export function ChatClient() {
     setEditingTitle(false);
     setShowCheckpoints(false); // close checkpoints when switching sessions
     loadHistory(session.id);
-    loadSessionDraft(session.id); // 草稿跨端同步：以服务端为真源
-    // Ensure ACP WebSocket is connected for this session
-    connectSession(session.id, agent.id);
+    if (!isHistory) {
+      loadSessionDraft(session.id); // 草稿跨端同步：以服务端为真源
+      // Ensure ACP WebSocket is connected for this session
+      connectSession(session.id, agent.id);
+    } // 历史归档：不 load 草稿、不建 WS（零顶替零冒名）
     // Update store with agent metadata for cross-component access
     setSessionDetails({
       agentIcon: agent.icon,
@@ -2427,6 +2446,11 @@ export function ChatClient() {
         <MessageTimelineRail entries={userEntries} activeIndex={userActive} onJump={timelineJump} side="right" className="absolute top-0 bottom-0 z-10 right-1.5" />
         </div>
         <div className="px-3 lg:px-4 pt-3 pb-6 shrink-0">
+          {isReadOnlySession && (
+            <div className="flex items-center gap-1.5 mb-2 px-2 py-1.5 bg-muted/60 text-muted-foreground rounded text-xs">
+              <span>📜 {t("chat.historyReadonly", "历史会话 · 只读（原 Agent 已下架）——内容一条不删不改，可查不可续聊")}</span>
+            </div>
+          )}
           {readingCount > 0 && (
             <div className="flex items-center gap-1.5 mb-2 px-2 py-1.5 bg-blue-500/10 text-blue-500 rounded text-xs">
               <Loader2 className="w-3 h-3 animate-spin" />
@@ -2449,6 +2473,7 @@ export function ChatClient() {
             <SmartPrompt
               hasAttachments={attachments.length > 0}
               isReadingFiles={readingCount > 0}
+              readOnly={isReadOnlySession}
               initialTask={smartPromptTask}
               sessionFields={effectiveSessionId ? sessionDataMap.get(effectiveSessionId)?.promptFields : undefined}
               sessionId={effectiveSessionId || undefined}
@@ -2468,6 +2493,7 @@ export function ChatClient() {
                 saveSessionDraft(sid, JSON.stringify(newFields));
               }}
               onSend={(assembled) => {
+                if (isReadOnlySession) return; // 历史归档只读：不发送、不连接、不顶替
                 // P1插话（Khoj interrupt_queue/goose Steer）：任务运行中发送=插话排队注入，不拒绝
                 const isSteer = loading;
                 if (readingCount > 0) return; // 附件读取中，阻止发送防止空附件

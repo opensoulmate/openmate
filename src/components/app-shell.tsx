@@ -1,6 +1,7 @@
 "use client";
 import { Plus, Trash2 } from "lucide-react";
 import { SOULMATE_LOGO, SOULMATE_ICON } from "@/lib/agent-brand";
+import { chatEntryAllowed } from "@/lib/chat-entry-filter";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -42,7 +43,7 @@ import {
   SidebarRail,
   SidebarInset,
 } from "@/components/ui/sidebar";
-import { ConversationTree, type AgentInfo } from "@/components/conversation-tree";
+import { ConversationTree, HISTORY_GROUP_ID, type AgentInfo } from "@/components/conversation-tree";
 import { LeftPanel } from "@/components/left-panel";
 import { SwipeablePanels, getPanelIndex } from "@/components/swipeable-panels";
 import { useIsMobile, useMediaQuery } from "@/hooks/use-mobile";
@@ -284,9 +285,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // 1b. Registry（探测即注册=已安装+连接成功+必能开会话）——列表的"谁出现"只认它，
     // detect 目录只提供图标/描述元数据。未注册不进列表（agent 铁律）。
     let registeredIds = new Set<string>();
+    let registryOk = false;
     try {
       const r = await fetch(`${apiBase}/api/agents/registry`, { headers });
-      if (r.ok) { const d = await r.json(); (d.agents || []).forEach((a: any) => { if (a.agent_id && a.registered) registeredIds.add(a.agent_id); }); }
+      if (r.ok) { const d = await r.json(); (d.agents || []).forEach((a: any) => { if (a.agent_id && a.registered) registeredIds.add(a.agent_id); }); registryOk = true; }
       else { console.error("agents/registry failed:", r.status); }
     } catch (e) { console.error("agents/registry error:", e); }
 
@@ -307,16 +309,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       useAppStore.getState().syncUnreadFromServer(serverUnread);
     } catch { /* 缓存归正失败不影响列表 */ }
 
-    // 2c. ID 归一（一条真源，2026-11-20）：会话/注册真源 id=ws_acp 路由 id（acp_id），
-    // detect 目录 id 历史上有 3 处不一致（claude/pi-agent/open-interpreter）。映射只认
-    // detect 行服务端下发的 acp_id，客户端禁自造（注册表键=acp_id=建会话 agent_id）。
+    // 2c. 会话身份归组（归组必须诚实，2026-11-21 冒名归组根修）：会话只认自己的 agent。
+    // 会话真源 id=ws_acp 路由 id（注册表键=acp_id=建会话 agent_id）；detect 目录 id→acp_id
+    // 的映射（服务端 ACP_ROUTE_ID）只解决"目录安装元数据"的历史 id 不一致，且服务端注释
+    // 明言"会话真源 id 独立不冒名"。目录 id 'deepseek' 现指 DeepSeek Harness 真货，但旧假
+    // deepseek（已下架改名 deepseek-ollama）的存量会话键 'deepseek' 是死 agent 身份——绝不
+    // 借目录映射/名字前缀冒名挂到 DeepSeek Harness 名下（用户判死）。故目录映射仅限 3 个
+    // 历史目录 id（claude/pi-agent/open-interpreter），其余未注册键=死 agent=孤儿会话，
+    // 独立"历史会话"归档区（标题不改、内容不删不改，只读可查）。
+    const LEGACY_DIR_IDS = new Set(['claude', 'pi-agent', 'open-interpreter']);
     const canon = (k: string): string => {
+      if (registeredIds.has(k) || !LEGACY_DIR_IDS.has(k)) return k;
       const hit = detectedAgents.find((a) => a.id === k);
       return (hit?.acp_id || hit?.id || k) as string;
     };
 
     // 3. Group sessions by agent (check session tags first, then fallback to platform)
     const agentSessionMap: Record<string, Session[]> = {};
+    const historySessions: Session[] = []; // 孤儿（死 agent）→ 历史会话归档区
     for (const s of sessions) {
       if (!s.platform && s.source) s.platform = s.source;
       const src = s.platform || s.source || '';
@@ -326,11 +336,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const agentTag = (s.tags || []).find((t: string) => t.startsWith('agent:'));
       const rawKey = agentTag ? agentTag.replace('agent:', '') : (HERMES_SOURCES.has(src) ? 'hermes' : (s.platform || src || 'unknown'));
       const agentKey = canon(rawKey);
+      // 孤儿判定（零默认零顶替）：会话自己的身份键认不出注册表里的活 agent=死 agent 孤儿，
+      // 不挂任何活 agent 名下（目录映射/名字前缀=冒名，一律禁止）。SKIP 类（tool/subagent/
+      // unknown）保持原行为不进树；注册表拉取失败时不误判（孤儿判定以注册表为准为前提）。
+      if (registryOk && !SKIP_AGENT_IDS.has(agentKey) && !registeredIds.has(agentKey)) {
+        historySessions.push(s);
+        continue;
+      }
       if (!agentSessionMap[agentKey]) agentSessionMap[agentKey] = [];
       agentSessionMap[agentKey].push(s);
     }
 
-    console.log('[app-shell-debug] agentSessionMap keys:', Object.keys(agentSessionMap), 'cron sessions filtered:', sessions.filter(s => (s.platform || s.source) === 'cron').length);
+    console.log('[app-shell-debug] agentSessionMap keys:', Object.keys(agentSessionMap), 'history (orphan) sessions:', historySessions.length, 'cron sessions filtered:', sessions.filter(s => (s.platform || s.source) === 'cron').length);
 
     // 4. Build source groups
     const buildSourceGroups = (agentSessions: Session[], agentId: string): SourceGroup[] | undefined => {
@@ -370,7 +387,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (SKIP_AGENT_IDS.has(key) || agentMap.has(key)) continue;
       if (!registeredIds.has(key)) continue;
       const detected = detectedAgents.find(a => (a.acp_id || a.id) === key);
-      if ((detected?.kind || 'agent') !== 'agent') continue;
+      if (!chatEntryAllowed(key, detected)) continue; // 对话入口准入：真能收发消息（装+凭据+可用）才进
       agentMap.set(key, {
         id: key, name: detected?.name || key,
         icon: detected?.icon || AGENT_ICONS[key] || '🤖',
@@ -387,7 +404,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const did = detected.acp_id || detected.id; // 会话真源 id（一条真源）
       if (SKIP_AGENT_IDS.has(did) || agentMap.has(did)) continue;
       if (!registeredIds.has(did)) continue; // 未注册不进列表
-      if ((detected.kind || 'agent') !== 'agent') continue; // 非 agent 不进会话树
+      if (!chatEntryAllowed(did, detected)) continue; // 对话入口准入：真能收发消息才进
       agentMap.set(did, {
         id: did, name: detected.name || did,
         icon: detected.icon || AGENT_ICONS[did] || AGENT_ICONS[detected.id] || '🤖',
@@ -398,30 +415,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       });
     }
 
-    // 缺凭据 agent（detect 真源 support_tier=needs-credentials）：标灰+「需凭据」角标
-    // 可见但禁新建会话（不进新建）。44 项 catalog-only 不进（一条真源：能开会话的
-    // 全进列表，接不了的如实标灰，不可装的不出现）。
-    for (const detected of detectedAgents) {
-      const did = detected.acp_id || detected.id;
-      if (SKIP_AGENT_IDS.has(did) || agentMap.has(did)) continue;
-      if (detected.support_tier !== 'needs-credentials') continue;
-      if ((detected.kind || 'agent') !== 'agent') continue; // 非 agent 不进会话树
-      agentMap.set(did, {
-        id: did, name: detected.name || did,
-        icon: detected.icon || AGENT_ICONS[did] || AGENT_ICONS[detected.id] || '🤖',
-        logo: detected.logo, description: detected.description || did,
-        installed: detected.available || false, available: false,
-        sessions: [], expanded: false, sourceGroups: undefined,
-        needsCredentials: true,
-        kind: detected.kind || 'agent',
-      });
-    }
-
     // 兜底：已注册但不在检测目录/无会话的 agent 也必须出现（连接成功即可发起会话）
     for (const rid of registeredIds) {
       if (SKIP_AGENT_IDS.has(rid) || agentMap.has(rid)) continue;
       const ridDet = detectedAgents.find(a => (a.acp_id || a.id) === rid);
-      if (ridDet && (ridDet.kind || 'agent') !== 'agent') continue; // 非 agent 不进会话树
+      if (!chatEntryAllowed(rid, ridDet)) continue; // 对话入口准入：真能收发消息才进
       const sessions = agentSessionMap[rid] || [];
       agentMap.set(rid, {
         id: rid, name: rid, icon: AGENT_ICONS[rid] || '🤖', description: rid,
@@ -431,10 +429,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       });
     }
 
+    // 历史会话归档分组（2026-11-21 归组必须诚实）：死 agent 孤儿会话独立成组沉底——
+    // 恢复令=标题不改、内容一条不删不改；只读可查（点开走只读通道，不建 agent 连接）。
+    if (historySessions.length > 0) {
+      agentMap.set(HISTORY_GROUP_ID, {
+        id: HISTORY_GROUP_ID, name: t('sidebar.historyGroup', '历史会话'), icon: '📜',
+        description: t('sidebar.historyGroupHint', '已下架 Agent 的历史会话（只读归档）'),
+        installed: true, available: true,
+        sessions: historySessions, expanded: false, sourceGroups: undefined,
+        kind: 'history',
+      });
+    }
+
     const agentList = Array.from(agentMap.values());
     agentList.sort((a, b) => {
       if (a.id === 'soulmate') return -1;
       if (b.id === 'soulmate') return 1;
+      if (a.id === HISTORY_GROUP_ID) return 1; // 历史会话归档区固定沉底
+      if (b.id === HISTORY_GROUP_ID) return -1;
       return b.sessions.length - a.sessions.length;
     });
 

@@ -217,6 +217,7 @@
   "chat": {
     "newChat": "新建对话",
     "inputPlaceholder": "输入任务，点 ✨ 展开字段（Enter 发送，Shift+Enter 换行）",
+    "historyReadonly": "历史会话 · 只读（原 Agent 已下架）——内容一条不删不改，可查不可续聊",
     "send": "发送",
     "thinking": "思考中...",
     "noMessages": "暂无消息",
@@ -6955,7 +6956,9 @@
   },
   "sidebar": {
     "newChat": "新建会话",
-    "searchPlaceholder": "搜索会话..."
+    "searchPlaceholder": "搜索会话...",
+    "historyGroup": "历史会话",
+    "historyGroupHint": "已下架 Agent 的历史会话（只读归档）"
   },
   "tags": {
     "addTag": "添加标签",
