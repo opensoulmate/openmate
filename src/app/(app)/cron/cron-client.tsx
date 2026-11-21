@@ -216,16 +216,8 @@ export function CronClient() {
             </div>
           );
         }}
-        header={
-          <div className="px-2 pb-2">
-            <button onClick={() => setShowCreate(true)}
-              className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
-              <Plus className="w-3.5 h-3.5" />
-              {t('cron.newJob', '新建任务')}
-            </button>
-          </div>
-        }
-        placeholder={t('cron.searchPlaceholder', 'Search jobs...')}
+        addItems={[{ key: 'new-job', label: t('cron.newJob', '新建任务'), icon: <Plus className="w-3.5 h-3.5" />, onClick: () => setShowCreate(true) }]}
+        placeholder={t('cron.searchPlaceholder', '搜索任务...')}
         emptyState={
           <div className="px-2 py-8 text-center text-muted-foreground/50">
             <Clock className="w-8 h-8 mx-auto mb-1.5" />
