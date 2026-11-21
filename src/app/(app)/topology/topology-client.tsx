@@ -9,6 +9,7 @@ import {
   Box, Server, Cpu, Globe,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { PanelTitleRow } from '@opensoulmate/openface';
 
 interface TopologyStats {
   status: string;
@@ -140,15 +141,16 @@ export function TopologyClient() {
       <PageLayout title="系统拓扑">
         
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-3">
-          <Network size={20} className="text-violet-500" />
-          <h1 className="text-lg font-semibold">{t("topology.title") || "System Topology"}</h1>
+      {/* 标题行同壳（PanelTitleRow h-12，只归位壳；拓扑内容照旧） */}
+      <PanelTitleRow
+        icon={<Network className="text-violet-500" />}
+        title={t("topology.title") || "System Topology"}
+        count={
           <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-xs font-medium text-violet-500">
             {t("topology.badge") || "Graph"}
           </span>
-        </div>
+        }
+        actions={
         <button
           onClick={fetchStats}
           disabled={loading}
@@ -157,7 +159,8 @@ export function TopologyClient() {
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
           {t("common.refresh") || "Refresh"}
         </button>
-      </div>
+        }
+      />
 
       <div className="flex-1 overflow-y-auto p-3 lg:p-6 space-y-3 lg:space-y-6">
         {error && (
