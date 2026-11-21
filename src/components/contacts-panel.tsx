@@ -24,14 +24,14 @@ export function ContactsTabs({ active, onChange }: { active: ContactsTab; onChan
   ];
   return (
     <div className="flex shrink-0 gap-1 px-2 py-2">
-      <div className="flex w-full gap-1 rounded-lg bg-muted p-1">
+      <div className="flex w-full gap-2 px-1">
         {tabs.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             onClick={() => onChange(key)}
             aria-label={`${label}列`}
-            className={`flex flex-1 items-center justify-center gap-1 rounded-md py-1.5 text-xs transition-colors ${
-              active === key ? 'bg-card text-primary shadow-sm font-medium' : 'text-muted-foreground hover:text-foreground'
+            className={`flex flex-1 items-center justify-center gap-1 py-1.5 text-xs transition-colors ${
+              active === key ? 'text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <Icon className="h-3.5 w-3.5" />
