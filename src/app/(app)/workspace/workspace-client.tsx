@@ -50,7 +50,7 @@ function formatTime(modified: string | number, t: (key: string, opts?: Record<st
   return d.toLocaleDateString();
 }
 
-export function WorkspaceClient() {
+export function WorkspaceClient({ hideCreate, title = "工作区" }: { hideCreate?: boolean; title?: string } = {}) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const [currentPath, setCurrentPath] = useState("~");
@@ -58,6 +58,12 @@ export function WorkspaceClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showMkdir, setShowMkdir] = useState(false);
+  // 目录区列的「创建目录」钮在 BoardPanel 标题行（用户令 2026-11-22），经事件唤起本对话框
+  useEffect(() => {
+    const h = () => setShowMkdir(true);
+    window.addEventListener("om-workspace-create", h);
+    return () => window.removeEventListener("om-workspace-create", h);
+  }, []);
   const [mkdirName, setMkdirName] = useState("");
   const [mkdirLoading, setMkdirLoading] = useState(false);
 
@@ -155,9 +161,10 @@ export function WorkspaceClient() {
 
   return (
       <PageLayout
-        title="工作区"
+        title={title}
         headerActions={
           <div className="flex items-center gap-2 flex-wrap">
+            {!hideCreate && (
             <button
               onClick={() => setShowMkdir(true)}
               className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors"
@@ -165,6 +172,7 @@ export function WorkspaceClient() {
               <FolderPlus size={14} />
               {t("workspace.create", "Create Directory")}
             </button>
+            )}
             <button
               onClick={() => fetchDir(currentPath)}
               disabled={loading}
@@ -178,11 +186,7 @@ export function WorkspaceClient() {
       >
         
     <div className="flex h-full flex-col">
-      {/* 标题/动作归位 MainHeader banner（禁双层头）；副题保留为内容行 */}
-      <div className="shrink-0 border-b border-border px-2 lg:px-4 md:px-3 lg:px-6 py-3">
-        <p className="text-xs text-muted-foreground">
-          {t("workspace.listDescription", "Browse and manage server file system")}
-        </p>
+      {/* 标题/动作归位 MainHeader banner（禁双层头）；描述行已删（用户令 2026-11-22） */}
 
         {/* Breadcrumb */}
         <div className="mt-3 flex items-center gap-1 text-sm overflow-x-auto">
@@ -205,7 +209,6 @@ export function WorkspaceClient() {
             </span>
           ))}
         </div>
-      </div>
 
       {/* Content */}
       <div className="flex-1 overflow-auto px-2 lg:px-4 md:px-3 lg:px-6 py-4 md:py-3 lg:py-6">

@@ -2381,12 +2381,12 @@ export function ChatClient() {
               title="群组设置">
               <Settings className="w-4 h-4" />
             </button>
-            {/* 第四项=一级菜单工作区的文件目录列表（WorkspaceClient 本尊，用户令 2026-11-22；rightpanel 不动） */}
+            {/* 第四项=目录区（一级菜单工作区的文件目录列表 WorkspaceClient 本尊；命名=目录区，勿叫工作区防与 rightpanel 混淆） */}
             <button
               onClick={(e) => { e.stopPropagation(); const next = boardView !== 'files'; setBoardView(next ? 'files' : null); if (next) { setRightPanelView(null); if (isMobile && sidebarOpen) toggleSidebar(); } }}
               className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${boardView === 'files' ? 'text-primary' : 'text-muted-foreground'}`}
-              aria-label="切换文件目录"
-              title="文件目录">
+              aria-label="切换目录区"
+              title="目录区">
               <FolderOpen className="w-4 h-4" />
             </button>
             {/* 工作区=当前工作目录查看器（右列面板家族成员，用户拍板定义） */}
@@ -2784,10 +2784,19 @@ export function ChatClient() {
           width={256}
           fullWidth={isMobile}
           icon={boardView === 'tasks' ? <ListChecks className="w-3.5 h-3.5 text-primary" /> : boardView === 'groupManage' ? <Settings className="w-3.5 h-3.5 text-primary" /> : boardView === 'files' ? <FolderOpen className="w-3.5 h-3.5 text-primary" /> : <Bookmark className="w-3.5 h-3.5 text-primary" />}
-          title={boardView === 'tasks' ? "任务看板" : boardView === 'groupManage' ? "群组设置" : boardView === 'files' ? "文件目录" : t("chat.checkpoints", "检查点")}
+          title={boardView === 'tasks' ? "任务看板" : boardView === 'groupManage' ? "群组设置" : boardView === 'files' ? "目录区" : t("chat.checkpoints", "检查点")}
           count={boardView === 'checkpoints' ? `${checkpoints.length} 个检查点` : undefined}
+          extra={boardView === 'files' ? (
+            <button
+              onClick={() => window.dispatchEvent(new CustomEvent("om-workspace-create"))}
+              className="flex items-center gap-1 px-2 py-1 rounded-md border border-border text-xs text-foreground hover:bg-muted/50 transition-colors"
+              aria-label="创建目录"
+              title="创建目录">
+              <Plus className="w-3.5 h-3.5" /> 创建目录
+            </button>
+          ) : undefined}
         >
-          {boardView === 'tasks' ? <AIGroupsTaskBoard /> : boardView === 'groupManage' ? <GroupManagePanel /> : boardView === 'files' ? <SidebarProvider><WorkspaceClient /></SidebarProvider> : renderCheckpointList()}
+          {boardView === 'tasks' ? <AIGroupsTaskBoard /> : boardView === 'groupManage' ? <GroupManagePanel /> : boardView === 'files' ? <SidebarProvider><WorkspaceClient hideCreate title="目录区" /></SidebarProvider> : renderCheckpointList()}
         </BoardPanel>
       {/* Delete Confirmation Dialog */}
       <Dialog
