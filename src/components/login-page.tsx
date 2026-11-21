@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { LogIn, UserPlus, Loader2, Settings, Check, Wifi, Eye, EyeOff, QrCode, Keyboard } from 'lucide-react';
+import { LogIn, UserPlus, Loader2, Settings, Check, Wifi, Eye, EyeOff, QrCode, Keyboard, CircleCheck } from 'lucide-react';
 import { setApiBaseUrl, getApiBaseUrl, setUserId, setToken, setUserName } from '@/lib/api-client';
 import { consumeLoginNext, ensureAuthFullPage } from '@/lib/auth-errors';
 import {
@@ -20,6 +20,12 @@ import { LoginAccountField } from '@/components/login-account-field';
 import { LoginQrPanel } from '@/components/login-qr-panel';
 import { useTranslation } from 'react-i18next';
 import { SuperEllipse } from '@/components/ui/super-ellipse';
+
+// 验证码发码时间戳（sessionStorage）：过期判定 + 重发倒计时的唯一时间源（可注入便于验收各态）
+const VERIFY_ISSUED_KEY = 'openmate.verify.issuedAt';
+// 后端 VERIFY_CODE_TTL_MINUTES=10 的前端镜像（opensoul src/services/auth.py）——所想即所见，两处必须一致
+const VERIFY_TTL_MS = 10 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 60 * 1000;
 
 function api() {
   const base = getApiBaseUrl();
@@ -49,7 +55,10 @@ export function LoginPage() {
   const [showSettings, setShowSettings] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [verifyCode, setVerifyCode] = useState('');
-  const [resendIn, setResendIn] = useState(0);
+  const [codeIssuedAt, setCodeIssuedAt] = useState(0); // 发码时刻（驱动过期态/重发倒计时）
+  const [nowMs, setNowMs] = useState(0);               // verify 态 1s 心跳
+  const [verifySuccess, setVerifySuccess] = useState(false);
+  const [verifyHint, setVerifyHint] = useState(''); // 进入验证步的原因提示（信息性，非错误红）
   const [oauthProviders, setOauthProviders] = useState<string[]>([]);
   const [connStatus, setConnStatus] = useState<'idle' | 'ok' | 'fail'>('idle');
   // QQ 登录框三件套 + 扫码
@@ -138,11 +147,16 @@ export function LoginPage() {
     return () => { cancelled = true; };
   }, []);
 
+  // verify 态 1s 心跳：重发倒计时与验证码过期统一从发码时间戳推导（不各存一套倒计时）
   useEffect(() => {
-    if (resendIn <= 0) return;
-    const tick = setTimeout(() => setResendIn(v => v - 1), 1000);
-    return () => clearTimeout(tick);
-  }, [resendIn]);
+    if (mode !== 'verify') return;
+    const tick = setInterval(() => {
+      const stored = Number(sessionStorage.getItem(VERIFY_ISSUED_KEY) || 0);
+      if (stored) setCodeIssuedAt(stored);
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [mode]);
 
   const testConnection = async (url: string) => {
     try {
@@ -169,6 +183,14 @@ export function LoginPage() {
     setAccounts(listAccounts());
   };
 
+  // 发码时刻落盘（进 verify 态/重发成功时调用）：过期态与重发倒计时的唯一时间源
+  const markCodeIssued = () => {
+    const t = Date.now();
+    sessionStorage.setItem(VERIFY_ISSUED_KEY, String(t));
+    setCodeIssuedAt(t);
+    setNowMs(t);
+  };
+
   const handleSubmit = async () => {
     // 错误提示语义精确：用户名空≠密码空≠「密码存了解不开」——绝不拿「不能为空」误导
     if (!username.trim()) { setError(t('login.usernameRequired', '请输入用户名')); return; }
@@ -183,8 +205,9 @@ export function LoginPage() {
       const a = api();
       if (mode === 'register') {
         const reg = await a.register(username, password, email || `${username}@openmate.local`);
-        setUserName(username); setMode('verify'); setResendIn(60);
-        setError(reg?.pending_verification ? t('login.pendingResent', '该账号已注册但未验证，验证码已重新发送') : '');
+        setUserName(username); setMode('verify'); markCodeIssued();
+        setVerifyHint(reg?.pending_verification ? t('login.pendingResent', '该账号已注册但未验证，验证码已重新发送') : '');
+        setError('');
         setLoading(false);
         return;
       } else {
@@ -199,7 +222,7 @@ export function LoginPage() {
     } catch (e) {
       const msg = (e as Error).message;
       if (mode === 'login' && msg.includes('401')) setError(t('login.invalidCredentials'));
-      else if (mode === 'login' && msg.includes('403')) { setMode('verify'); setResendIn(60); setError(t('login.verifyFirst', '邮箱未验证，请输入邮箱收到的验证码')); }
+      else if (mode === 'login' && msg.includes('403')) { setMode('verify'); markCodeIssued(); setVerifyHint(t('login.verifyFirst', '邮箱未验证，请输入邮箱收到的验证码')); setError(''); }
       else if (mode === 'register' && msg.includes('400')) setError(t('login.usernameExists'));
       else if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) setError(t('login.connectionError'));
       else setError(msg);
@@ -216,7 +239,9 @@ export function LoginPage() {
       const res = await a.login(username, password, autoLogin);
       if (res.user_id) { setUserId(res.user_id); setToken(res.access_token); setUserName(res.username || username); }
       await persistLoginPrefs(username, password, res.remember_token);
-      window.location.href = consumeLoginNext();
+      // 成功态先落屏（验证成功→正在进入），再跳转——不闪没
+      setVerifySuccess(true);
+      setTimeout(() => { window.location.href = consumeLoginNext(); }, 900);
     } catch {
       setError(t('login.codeInvalid', '验证码错误或已过期'));
     }
@@ -224,8 +249,9 @@ export function LoginPage() {
   };
 
   const handleResend = async () => {
-    if (resendIn > 0) return;
-    try { await api().resendCode(username); setResendIn(60); setError(''); }
+    const issued = Number(sessionStorage.getItem(VERIFY_ISSUED_KEY) || 0);
+    if (issued && Date.now() - issued < RESEND_COOLDOWN_MS) return;
+    try { await api().resendCode(username); markCodeIssued(); setError(''); }
     catch { setError(t('login.resendFailed', '重发失败，请稍后再试')); }
   };
 
@@ -264,6 +290,83 @@ export function LoginPage() {
     if (!getAutoLoginUser()) setAutoLoginOn(false);
   }, []);
 
+  // verify 态推导值：时间源=发码时间戳（TTL 与后端 VERIFY_CODE_TTL_MINUTES=10 镜像）
+  const codeIssued = codeIssuedAt > 0;
+  const now = nowMs || Date.now();
+  const resendRemaining = codeIssued ? Math.max(0, Math.ceil((codeIssuedAt + RESEND_COOLDOWN_MS - now) / 1000)) : 0;
+  const codeExpired = codeIssued && now >= codeIssuedAt + VERIFY_TTL_MS;
+
+  // ── 验证码步：独立整页（品牌区→白卡→页脚），Teamily 设计语言 + 主题规范配色 ──
+  if (mode === 'verify') {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[var(--app-height,100dvh)] bg-background px-4 py-8">
+        <VerifyBrandArea />
+        <div className="relative w-full max-w-[420px] rounded-[24px] bg-card border border-border/50 shadow-[0_8px_32px_rgba(0,0,0,0.12)] p-8">
+          {verifySuccess ? (
+            <div className="flex flex-col items-center text-center py-8">
+              <CircleCheck className="w-14 h-14 text-primary mb-4" strokeWidth={1.5} />
+              <h1 className="text-h1 font-bold mb-2">{t('login.verifySuccessTitle', '验证成功')}</h1>
+              <p className="text-sm text-muted-foreground">{t('login.verifySuccessBody', '正在进入 OpenMate…')}</p>
+            </div>
+          ) : (
+            <div>
+              <h1 className="text-h1 font-bold text-center">{t('login.verifyTitle', '输入验证码')}</h1>
+              <p className="text-sm text-muted-foreground text-center mt-4">{verifyHint || t('login.verifyMailSent', '验证码已发送至你的邮箱')}</p>
+              {/* 验证码大字形态：bold 30 + 宽字距 0.35em，一屏可读可拷 */}
+              <div className={`mt-5 rounded-2xl border px-4 py-3 bg-muted/30 ${codeExpired ? 'border-warning/50' : error ? 'border-destructive/60' : 'border-border/60'}`}>
+                <input
+                  value={verifyCode}
+                  onChange={e => { setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6)); if (error) setError(''); }}
+                  onKeyDown={e => e.key === 'Enter' && !codeExpired && handleVerify()}
+                  inputMode="numeric"
+                  maxLength={6}
+                  autoFocus
+                  placeholder="000000"
+                  aria-label={t('login.verifyCode', '6 位验证码')}
+                  className="w-full bg-transparent text-center text-[30px] font-bold tracking-[0.35em] text-foreground placeholder:text-muted-foreground/30 outline-none py-1 pl-[0.35em]"
+                />
+              </div>
+              {error && !codeExpired && <p className="text-[13px] text-destructive text-center mt-3">{error}</p>}
+              <button onClick={handleVerify} disabled={loading || codeExpired} className="w-full min-h-[52px] mt-5 rounded-xl bg-primary text-primary-foreground text-base font-semibold hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2">
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {loading ? t('login.pleaseWait') : t('login.verifyAndLogin', '验证并登录')}
+              </button>
+              {/* 过期/重发克制行：有效期浅灰 · 倒计时灰 · 重发链接 */}
+              <div className="mt-4 flex items-center justify-center gap-3 text-[13px]">
+                {codeExpired
+                  ? <span className="text-warning">{t('login.codeExpired', '验证码已过期，请重新发送')}</span>
+                  : <span className="text-muted-foreground">{t('login.codeExpiresIn', '10 分钟内有效')}</span>}
+                {resendRemaining > 0
+                  ? <span className="text-muted-foreground/70">{t('login.resendCountdown', { n: resendRemaining, defaultValue: '{{n}} 秒后可重新发送' })}</span>
+                  : <button onClick={handleResend} className="text-primary hover:underline underline-offset-4">{t('login.resendCode', '重新发送验证码')}</button>}
+              </div>
+              <div className="my-6 h-px bg-border/60" />
+              <p className="text-[13px] text-muted-foreground text-center leading-5">{t('login.verifySecurityNote', '若非本人操作，请忽略此提示，不要将验证码告知他人。')}</p>
+              <p className="text-[13px] text-muted-foreground text-center leading-5 mt-2">
+                {t('login.verifySupport', '如需帮助，请联系')}{' '}
+                <a href="mailto:climbingtop@agent.qq.com" className="text-primary hover:underline underline-offset-4">climbingtop@agent.qq.com</a>
+              </p>
+              <button onClick={() => { setMode('login'); setError(''); setVerifyCode(''); setVerifyHint(''); }} className="w-full min-h-[44px] mt-6 rounded-xl border text-sm text-muted-foreground hover:bg-muted">
+                {t('login.backToLogin', '返回登录')}
+              </button>
+            </div>
+          )}
+        </div>
+        <VerifyPageFooter />
+        <div className="w-full max-w-[420px] mt-6">
+          <ServerAddressBar
+            serverAddr={serverAddr}
+            onServerAddrChange={setServerAddr}
+            showSettings={showSettings}
+            onToggleSettings={() => setShowSettings(!showSettings)}
+            onSave={handleSaveServer}
+            connStatus={connStatus}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     // min-h-[var(--app-height,...)]：键盘弹出时登录表单整卡在可视区内重新居中（iOS 不认 resizes-content meta 的兜底）
     <div className="flex items-center justify-center min-h-[var(--app-height,100dvh)] bg-background px-4 py-8">
@@ -291,26 +394,6 @@ export function LoginPage() {
 
         {qrMode ? (
           <LoginQrPanel />
-        ) : mode === 'verify' ? (
-          <div>
-            <div className="text-sm text-muted-foreground mb-1">{t('login.verifyTip', '验证码已发送至你的邮箱（10 分钟内有效）')}</div>
-            <div className="text-xs text-muted-foreground mb-3">
-              {resendIn > 0 ? (
-                <span>{t('login.resendCountdown', { n: resendIn, defaultValue: '{{n}} 秒后可重新发送' })}</span>
-              ) : (
-                <button onClick={handleResend} className="inline-flex items-center min-h-[44px] px-3 rounded-md text-primary hover:bg-primary/10 transition-colors">
-                  {t('login.resendCode', '重新发送验证码')}
-                </button>
-              )}
-            </div>
-            <input value={verifyCode} onChange={e => setVerifyCode(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleVerify()} placeholder={t('login.verifyCode', '6 位验证码')} className="w-full mb-3 px-4 py-3 rounded-lg border bg-background text-sm tracking-widest" autoFocus />
-            <button onClick={handleVerify} disabled={loading} className="w-full min-h-[44px] px-4 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50 mb-3">
-              {loading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : t('login.verifyAndLogin', '验证并登录')}
-            </button>
-            <button onClick={() => { setMode('login'); setError(''); }} className="w-full min-h-[44px] px-4 py-3 rounded-lg border text-sm text-muted-foreground hover:bg-muted">
-              {t('login.backToLogin', '返回登录')}
-            </button>
-          </div>
         ) : autoChecking ? (
           <div className="flex flex-col items-center gap-3 py-8">
             <Loader2 className="w-6 h-6 animate-spin text-primary" />
@@ -411,25 +494,65 @@ export function LoginPage() {
         )}
 
         {/* 服务器地址（非登录主流程，归位到卡片底部） */}
-        <div className="mt-4 pt-4 border-t border-border/50">
-          <button onClick={() => setShowSettings(!showSettings)} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full min-h-[44px] px-3 rounded-[24px] bg-muted/50 hover:bg-muted border border-border/50">
-            <Wifi className={`w-3 h-3 shrink-0 ${connStatus === 'ok' ? 'text-green-500' : connStatus === 'fail' ? 'text-red-500' : ''}`} />
-            <span suppressHydrationWarning className="truncate flex-1 text-left">{serverAddr}</span>
-            <Settings className="w-3 h-3 shrink-0" />
-          </button>
-          {showSettings && (
-            <div className="mt-2 flex gap-2">
-              <input value={serverAddr} onChange={e => setServerAddr(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSaveServer()}
-                placeholder="http://127.0.0.1:8090" className="flex-1 min-w-0 px-3 py-2 rounded-lg border bg-background text-xs" />
-              <button onClick={handleSaveServer} className="shrink-0 text-primary-foreground hover:opacity-90 transition-opacity">
-                <SuperEllipse size={36} fill="var(--color-primary)">
-                  <Check size={16} className="text-primary-foreground" />
-                </SuperEllipse>
-              </button>
-            </div>
-          )}
-        </div>
+        <ServerAddressBar
+          serverAddr={serverAddr}
+          onServerAddrChange={setServerAddr}
+          showSettings={showSettings}
+          onToggleSettings={() => setShowSettings(!showSettings)}
+          onSave={handleSaveServer}
+          connStatus={connStatus}
+        />
       </div>
+    </div>
+  );
+}
+
+// ── 页面零件（命名=视觉位置） ─────────────────────────────────────
+
+/** 品牌区：卡片上方居中的 logo 方块 + 品牌字（距卡 36px） */
+function VerifyBrandArea() {
+  return (
+    <div className="flex items-center gap-3.5 mb-9">
+      <div className="w-12 h-12 rounded-[14px] bg-primary flex items-center justify-center">
+        <span className="text-primary-foreground text-2xl font-bold leading-none">O</span>
+      </div>
+      <span className="text-xl font-bold text-foreground tracking-wide">OpenMate</span>
+    </div>
+  );
+}
+
+/** 页脚：卡片下方版权（12px 浅灰，距卡 32px） */
+function VerifyPageFooter() {
+  return <div className="mt-8 text-xs text-muted-foreground">© 2026 OpenMate</div>;
+}
+
+/** 底部服务器地址条（非登录主流程） */
+function ServerAddressBar({ serverAddr, onServerAddrChange, showSettings, onToggleSettings, onSave, connStatus }: {
+  serverAddr: string;
+  onServerAddrChange: (v: string) => void;
+  showSettings: boolean;
+  onToggleSettings: () => void;
+  onSave: () => void;
+  connStatus: 'idle' | 'ok' | 'fail';
+}) {
+  return (
+    <div className="mt-4 pt-4 border-t border-border/50">
+      <button onClick={onToggleSettings} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full min-h-[44px] px-3 rounded-[24px] bg-muted/50 hover:bg-muted border border-border/50">
+        <Wifi className={`w-3 h-3 shrink-0 ${connStatus === 'ok' ? 'text-green-500' : connStatus === 'fail' ? 'text-red-500' : ''}`} />
+        <span suppressHydrationWarning className="truncate flex-1 text-left">{serverAddr}</span>
+        <Settings className="w-3 h-3 shrink-0" />
+      </button>
+      {showSettings && (
+        <div className="mt-2 flex gap-2">
+          <input value={serverAddr} onChange={e => onServerAddrChange(e.target.value)} onKeyDown={e => e.key === 'Enter' && onSave()}
+            placeholder="http://127.0.0.1:8090" className="flex-1 min-w-0 px-3 py-2 rounded-lg border bg-background text-xs" />
+          <button onClick={onSave} className="shrink-0 text-primary-foreground hover:opacity-90 transition-opacity">
+            <SuperEllipse size={36} fill="var(--color-primary)">
+              <Check size={16} className="text-primary-foreground" />
+            </SuperEllipse>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
