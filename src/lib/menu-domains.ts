@@ -45,14 +45,9 @@ export const BUILTIN_DOMAINS: DomainDef[] = [
     home: "/chat", bar: "bottom",
     items: [
       { href: "/chat", labelKey: "nav.sub.session", fallback: "会话", icon: MessageSquare },
+      // 群组并入「对话」（2026-11-21 二页合一）：二级=对话内群组视图（同一页面同一左栏，非第二张脸）
+      { href: "/chat?view=groups", labelKey: "nav.sub.groupChat", fallback: "群组", icon: Users },
       { href: "/mate", labelKey: "nav.mate", fallback: "伙伴", icon: Users },
-    ],
-  },
-  {
-    id: "ai-groups", labelKey: "nav.dom.aiGroups", fallback: "AI 群组", icon: Users,
-    home: "/ai-groups", bar: "bottom",
-    items: [
-      { href: "/ai-groups", labelKey: "nav.sub.groupChat", fallback: "群聊", icon: Users },
     ],
   },
   {

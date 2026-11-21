@@ -58,7 +58,8 @@ const DEFAULT_ICON = FileText;
 // ② 「监控」/monitoring 补一级直挂（用户点名：原来就该一眼可见，缺哪个立补哪个）。
 export const baseNavItems: BottomNavItem[] = [
   { href: "/chat", label: "nav.chat", icon: MessageSquare },
-  { href: "/ai-groups", label: "nav.aiGroups", icon: Users },
+  // /ai-groups 一级入口撤下（2026-11-21 对话/群组二页合一用户令）：群组并入「对话」
+  // 一级菜单（好友|AI|群组三切换列）；/ai-groups 路由重定向 /chat?view=groups 防死链
   { href: "/knowledge", label: "nav.knowledge", icon: BookOpen },
   { href: "/learn", label: "nav.learn", icon: GraduationCap },
   { href: "/graph", label: "nav.graph", icon: Network },
