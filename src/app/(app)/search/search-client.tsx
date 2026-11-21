@@ -9,6 +9,9 @@ import {
   Globe, FileText, Database, Layers, ChevronDown,
 } from "lucide-react"
 import { PageLayout } from '@/components/page-layout';
+import { LeftPanel } from '@/components/left-panel';
+import { RightPanel } from '@opensoulmate/openface';
+import { useAppStore } from '@/stores/app-store';
 
 interface SearchResult {
   id: string
@@ -117,23 +120,93 @@ export function SearchClient() {
     return sourceIcons[key] || sourceIcons.default
   }
 
-  return (
-      <PageLayout title="搜索">
-        
-    <div className="px-3 lg:px-6 py-4 lg:py-6 max-w-6xl mx-auto space-y-4 lg:space-y-6 h-full overflow-y-auto">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-lg bg-gradient-to-br from-cyan-500/20 to-blue-500/20">
-          <Search className="w-6 h-6 text-cyan-400" />
-        </div>
-        <div>
-          <h1 className="text-xl lg:text-2xl font-bold">{t("search.title") || "Search"}</h1>
-          <p className="text-xs lg:text-sm text-muted-foreground">
-            {t("search.subtitle") || "Search across all your data sources"}
-          </p>
-        </div>
-      </div>
+  const [selectedResult, setSelectedResult] = useState<SearchResult | null>(null)
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar)
 
+  /* ── 注册左侧sidebar（LeftPanel）：搜索结果清单（标准三区·左栏） ── */
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        items={filtered}
+        filter={(r: SearchResult, q: string) => (r.title || '').toLowerCase().includes(q) || (r.snippet || '').toLowerCase().includes(q)}
+        placeholder={t("search.placeholder") || "Search everything..."}
+        renderItem={(r: SearchResult) => {
+          const Icon = getSourceIcon(r.source || r.type || "default")
+          return (
+            <button
+              key={r.id}
+              onClick={() => setSelectedResult(r)}
+              className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+                selectedResult?.id === r.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Icon className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+                <span className="text-xs font-medium truncate flex-1">{r.title || t("search.untitled") || "Untitled"}</span>
+              </div>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-[10px] text-muted-foreground truncate">{r.source || r.type || "default"}</span>
+              </div>
+            </button>
+          )
+        }}
+        emptyState={<div className="flex flex-col items-center justify-center h-24 text-muted-foreground"><Search className="w-6 h-6 mb-2 opacity-40" /><p className="text-xs">{t("search.noResults") || "No results"}</p></div>}
+      />
+    );
+    return () => setPageSidebar(null);
+  }, [filtered, selectedResult, t, setPageSidebar]);
+
+  /* ── 页内 detail 右列（workspace prop）：选中结果详情预览 ── */
+  const pageDetail = selectedResult ? (
+    <RightPanel
+      title={selectedResult.title || t("search.untitled") || "Untitled"}
+      subtitle={selectedResult.source || selectedResult.type || "default"}
+      icon={<FileText className="w-4 h-4 text-primary" />}
+      onClose={() => setSelectedResult(null)}
+    >
+      <div className="space-y-3 p-3">
+        <div className="flex items-center gap-2">
+          <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${getSourceStyle(selectedResult.source || selectedResult.type || "default")}`}>
+            {selectedResult.source || selectedResult.type || "default"}
+          </span>
+          {(selectedResult.score ?? selectedResult.relevance) != null && (
+            <span className="text-[10px] text-muted-foreground">score: {(selectedResult.score ?? selectedResult.relevance)}</span>
+          )}
+        </div>
+        {(selectedResult.created_at || selectedResult.timestamp) && (
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">时间</span>
+            <span className="font-medium">{selectedResult.created_at || selectedResult.timestamp}</span>
+          </div>
+        )}
+        {selectedResult.snippet && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">摘要</div>
+            <p className="text-xs">{selectedResult.snippet}</p>
+          </div>
+        )}
+        {selectedResult.content && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">内容</div>
+            <p className="text-xs whitespace-pre-wrap">{selectedResult.content}</p>
+          </div>
+        )}
+      </div>
+    </RightPanel>
+  ) : null;
+
+  return (
+      <PageLayout
+        title={t("search.title") || "Search"}
+        icon={<Search className="w-5 h-5 text-cyan-400" />}
+        workspace={pageDetail}
+        headerActions={
+          <span className="text-xs text-muted-foreground truncate hidden lg:inline">
+            {t("search.subtitle") || "Search across all your data sources"}
+          </span>
+        }
+      >
+    <div className="px-3 lg:px-6 py-4 lg:py-6 max-w-6xl mx-auto space-y-4 lg:space-y-6 h-full overflow-y-auto">
       {/* Search Input */}
       <div className="max-w-3xl mx-auto space-y-3">
         <div className="relative">
@@ -281,7 +354,8 @@ export function SearchClient() {
             return (
               <div
                 key={result.id || idx}
-                className="bg-card border border-border rounded-xl p-3 lg:p-4 hover:border-border/80 transition-all group"
+                onClick={() => setSelectedResult(result)}
+                className={`bg-card border rounded-xl p-3 lg:p-4 transition-all group cursor-pointer ${selectedResult?.id === result.id ? 'border-primary ring-1 ring-primary/30' : 'border-border hover:border-border/80'}`}
               >
                 <div className="flex items-start gap-3">
                   <div className={cn(
