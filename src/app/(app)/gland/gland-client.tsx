@@ -222,12 +222,12 @@ export function GlandClient() {
             {/* Stats Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-4">
               {[
-                { label: "服务商", value: health?.providers.total ?? 0, icon: Server, color: "text-blue-400", bg: "from-blue-500/20 to-blue-600/10" },
-                { label: t("gland.enabled") || "Enabled", value: health?.providers.enabled ?? 0, icon: CheckCircle, color: "text-green-400", bg: "from-green-500/20 to-green-600/10" },
-                { label: "API Keys", value: health?.keys.total ?? 0, icon: Key, color: "text-purple-400", bg: "from-purple-500/20 to-purple-600/10" },
-                { label: t("gland.totalCalls") || "Total Calls", value: health?.token_meter.call_count ?? 0, icon: Activity, color: "text-amber-400", bg: "from-amber-500/20 to-amber-600/10" },
+                { label: "服务商", value: health?.providers.total ?? 0, icon: Server, color: "text-blue-400", bg: "bg-blue-500/10" },
+                { label: t("gland.enabled") || "Enabled", value: health?.providers.enabled ?? 0, icon: CheckCircle, color: "text-green-400", bg: "bg-green-500/10" },
+                { label: "API Keys", value: health?.keys.total ?? 0, icon: Key, color: "text-purple-400", bg: "bg-purple-500/10" },
+                { label: t("gland.totalCalls") || "Total Calls", value: health?.token_meter.call_count ?? 0, icon: Activity, color: "text-amber-400", bg: "bg-amber-500/10" },
               ].map(s => (
-                <div key={s.label} className={cn("rounded-xl border border-border bg-gradient-to-br p-3 lg:p-4", s.bg)}>
+                <div key={s.label} className={cn("rounded-xl border border-border p-3 lg:p-4", s.bg)}>
                   <div className="flex items-center justify-between mb-2">
                     <s.icon className={cn("w-4 h-4", s.color)} />
                   </div>
@@ -480,7 +480,7 @@ export function GlandClient() {
                             <span className="text-xs text-muted-foreground">{formatNumber(tokens)} tokens</span>
                           </div>
                           <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
-                            <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-purple-400 transition-all" style={{ width: `${pct}%` }} />
+                            <div className="h-full rounded-full bg-violet-500 transition-all" style={{ width: `${pct}%` }} />
                           </div>
                         </div>
                       )
