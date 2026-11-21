@@ -22,6 +22,9 @@ export function DmWebSocket() {
   const unmountedRef = useRef(false);
 
   useEffect(() => {
+    // StrictMode 双调用防护：ref 跨调用共享——必须在每次 effect 运行时复位，
+    // 否则第一次 cleanup 置 true 后重挂载的 connect() 直接吞掉（僵尸无连接，2026-11-21 根修）
+    unmountedRef.current = false;
     const connect = () => {
       if (unmountedRef.current) return;
       const token = getToken();
@@ -29,7 +32,8 @@ export function DmWebSocket() {
       let ws: WebSocket;
       try {
         ws = new WebSocket(getDmWsUrl());
-      } catch {
+      } catch (err) {
+        console.warn('[dm-ws] create failed', err);
         setTimeout(connect, retryRef.current);
         retryRef.current = Math.min(retryRef.current * 1.5, 30000);
         return;
@@ -64,10 +68,13 @@ export function DmWebSocket() {
           } else if (data.type === 'dm_read') {
             window.dispatchEvent(new CustomEvent(DM_EVENT_READ, { detail: data as DmReadEvent }));
           }
-        } catch { /* 非 JSON 帧忽略 */ }
+        } catch (err) {
+          // 非 JSON 帧忽略；处理链异常必须可见（静默吞=最难查）
+          console.warn('[dm-ws] frame handling failed', err, e.data);
+        }
       };
 
-      ws.onclose = () => {
+      ws.onclose = (ev) => {
         wsRef.current = null;
         if (!unmountedRef.current) {
           setTimeout(connect, retryRef.current);

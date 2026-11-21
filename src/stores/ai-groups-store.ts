@@ -632,9 +632,9 @@ export const useAIGroupsStore = create<AIGroupsState>((set, get) => ({
         const updated = data.find((g: AIGroup) => g.id === selectedGroup.id);
         if (updated) set({ selectedGroup: updated });
       }
-      if (!selectedGroup && data.length > 0) {
-        get().selectGroup(data[0]);
-      }
+      // 二页合一（2026-11-21）：fetchGroups 不再自动选中第一组——群组列只是"列表"，
+      // 选中=用户点击行（否则浏览群组列会劫持主窗进群组会话）；/ai-groups 独立页时代
+      // 的自动选中由 AIGroupsClient 挂载效应承接（群组上下文内才选）。
     } catch (e) { console.error(e); }
   },
 
