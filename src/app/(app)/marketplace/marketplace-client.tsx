@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 import { getApiBaseUrl, getToken } from "@/lib/api-client";
 import { useTranslation } from "react-i18next";
 import { PageLayout } from '@/components/page-layout';
+import { LeftPanel } from '@/components/left-panel';
+import { RightPanel } from '@opensoulmate/openface';
+import { useAppStore } from '@/stores/app-store';
 
 // ─── Types ──────────────────────────────────────────────────────────
 
@@ -235,34 +238,106 @@ export function MarketplaceClient() {
   const filteredSkills = filterSources(skillSources);
   const filteredAgents = filterSources(agentSources);
 
-  return (
-      <PageLayout title="市场">
-        
-    <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="shrink-0 border-b border-border px-3 lg:px-6 py-2 lg:py-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-            <Store className="h-5 w-5 lg:h-6 lg:w-6 text-primary shrink-0" />
-            <div className="min-w-0">
-              <h1 className="text-base lg:text-xl font-semibold truncate">{t("marketplace.title") || "Marketplace"}</h1>
-              <p className="text-[10px] lg:text-sm text-muted-foreground">{t("marketplace.subtitleDesc") || "Discover, install and manage skills & Agents"}</p>
-            </div>
+  const [selectedSource, setSelectedSource] = useState<SourceItem | null>(null);
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar);
+
+  /* ── 注册左侧sidebar（LeftPanel）：来源清单（标准三区·左栏） ── */
+  const leftItems: SourceItem[] = activeTab === "skills" ? filteredSkills : filteredAgents;
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        items={leftItems}
+        filter={(s: SourceItem, q: string) => s.name.toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q)}
+        placeholder={t("marketplace.searchSources") || "Search..."}
+        renderItem={(s: SourceItem) => {
+          const Icon = sourceIcon(s.type);
+          const count = (s.skill_count ?? s.agent_count ?? 0) as number;
+          return (
+            <button
+              key={s.id}
+              onClick={() => setSelectedSource(s)}
+              className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+                selectedSource?.id === s.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Icon className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+                <span className="text-xs font-medium truncate flex-1">{s.name}</span>
+              </div>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-[10px] uppercase text-muted-foreground">{s.type}</span>
+                <span className="text-[10px] text-muted-foreground">{count}</span>
+              </div>
+            </button>
+          );
+        }}
+        emptyState={<div className="flex flex-col items-center justify-center h-24 text-muted-foreground"><Store className="w-6 h-6 mb-2 opacity-40" /><p className="text-xs">{t("marketplace.noSources", { type: activeTab === "skills" ? (t("marketplace.skills") || "Skills") : (t("marketplace.agents") || "Agent") }) || "No sources"}</p></div>}
+      />
+    );
+    return () => setPageSidebar(null);
+  }, [leftItems, selectedSource, activeTab, t, setPageSidebar]);
+
+  /* ── 页内 detail 右列（workspace prop）：选中来源详情 ── */
+  const pageDetail = selectedSource ? (
+    <RightPanel
+      title={selectedSource.name}
+      subtitle={selectedSource.type}
+      icon={<Store className="w-4 h-4 text-primary" />}
+      badge={`${(selectedSource.skill_count ?? selectedSource.agent_count ?? 0) as number}`}
+      onClose={() => setSelectedSource(null)}
+    >
+      <div className="space-y-3 p-3">
+        <p className="text-xs text-muted-foreground">{selectedSource.description}</p>
+        <a href={selectedSource.url} target="_blank" rel="noopener noreferrer"
+          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary break-all">
+          {selectedSource.url}
+        </a>
+        {[
+          { label: t("marketplace.enabled") || "启用", value: selectedSource.enabled ? (t("marketplace.on") || "是") : (t("marketplace.off") || "否") },
+          { label: t("marketplace.builtin") || "内置", value: selectedSource.builtin ? (t("marketplace.on") || "是") : (t("marketplace.off") || "否") },
+          ...(selectedSource.auto_sync != null ? [{ label: t("marketplace.autoSync") || "自动同步", value: selectedSource.auto_sync ? (t("marketplace.on") || "是") : (t("marketplace.off") || "否") }] : []),
+          ...(selectedSource.auto_update != null ? [{ label: t("marketplace.autoUpdate") || "自动更新", value: selectedSource.auto_update ? (t("marketplace.on") || "是") : (t("marketplace.off") || "否") }] : []),
+          { label: t("marketplace.lastSync") || "最后同步", value: selectedSource.last_sync || "—" },
+        ].map((item, i) => (
+          <div key={i} className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">{item.label}</span>
+            <span className="font-medium">{item.value}</span>
           </div>
-          <button
-            onClick={handleSyncAll}
-            disabled={syncing.has(`all-${activeTab}`)}
-            className="flex items-center gap-1.5 lg:gap-2 rounded-lg bg-primary px-2.5 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 shrink-0 touch-manipulation"
-          >
-            {syncing.has(`all-${activeTab}`) ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4" />
-            )}
-            <span className="hidden sm:inline">{t("marketplace.syncAll", { type: activeTab === "skills" ? (t("marketplace.skills") || "Skills") : (t("marketplace.agents") || "Agent") }) || `同步全部${activeTab === "skills" ? "技能" : "Agent"}`}</span>
-          </button>
-        </div>
+        ))}
+        {selectedSource.last_sync_error && (
+          <div>
+            <div className="text-[10px] text-muted-foreground mb-1">{t("marketplace.syncError") || "同步错误"}</div>
+            <p className="text-xs text-destructive">{selectedSource.last_sync_error}</p>
+          </div>
+        )}
       </div>
+    </RightPanel>
+  ) : null;
+
+  return (
+      <PageLayout
+        title={t("marketplace.title") || "Marketplace"}
+        icon={<Store className="h-5 w-5 text-primary shrink-0" />}
+        workspace={pageDetail}
+        headerActions={
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-[10px] lg:text-xs text-muted-foreground truncate hidden lg:inline">{t("marketplace.subtitleDesc") || "Discover, install and manage skills & Agents"}</span>
+            <button
+              onClick={handleSyncAll}
+              disabled={syncing.has(`all-${activeTab}`)}
+              className="flex items-center gap-1.5 lg:gap-2 rounded-lg bg-primary px-2.5 lg:px-4 py-2 text-xs lg:text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 shrink-0 touch-manipulation"
+            >
+              {syncing.has(`all-${activeTab}`) ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+              <span className="hidden sm:inline">{t("marketplace.syncAll", { type: activeTab === "skills" ? (t("marketplace.skills") || "Skills") : (t("marketplace.agents") || "Agent") }) || `同步全部${activeTab === "skills" ? "技能" : "Agent"}`}</span>
+            </button>
+          </div>
+        }
+      >
+    <div className="flex h-full flex-col overflow-hidden">
 
       {/* Stats */}
       {stats && (
@@ -309,6 +384,8 @@ export function MarketplaceClient() {
             syncing={syncing}
             onSync={handleSyncSource}
             type="skills"
+            onSelect={setSelectedSource}
+            selectedId={selectedSource?.id}
           />
         ) : (
           <SourceGrid
@@ -316,6 +393,8 @@ export function MarketplaceClient() {
             syncing={syncing}
             onSync={handleSyncSource}
             type="agents"
+            onSelect={setSelectedSource}
+            selectedId={selectedSource?.id}
           />
         )}
       </div>
@@ -372,7 +451,7 @@ interface SourceItem {
   sync_interval?: number;
 }
 
-function SourceGrid({ sources, syncing, onSync, type }: { sources: SourceItem[]; syncing: Set<string>; onSync: (id: string) => void; type: string }) {
+function SourceGrid({ sources, syncing, onSync, type, onSelect, selectedId }: { sources: SourceItem[]; syncing: Set<string>; onSync: (id: string) => void; type: string; onSelect?: (s: SourceItem) => void; selectedId?: string }) {
   const { t } = useTranslation();
 
   if (sources.length === 0) {
@@ -388,22 +467,24 @@ function SourceGrid({ sources, syncing, onSync, type }: { sources: SourceItem[];
   return (
     <div className="grid gap-2 lg:gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {sources.map((source) => (
-        <SourceCard key={source.id} source={source} syncing={syncing} onSync={onSync} />
+        <SourceCard key={source.id} source={source} syncing={syncing} onSync={onSync} onSelect={onSelect} selected={selectedId === source.id} />
       ))}
     </div>
   );
 }
 
-function SourceCard({ source, syncing, onSync }: { source: SourceItem; syncing: Set<string>; onSync: (id: string) => void }) {
+function SourceCard({ source, syncing, onSync, onSelect, selected }: { source: SourceItem; syncing: Set<string>; onSync: (id: string) => void; onSelect?: (s: SourceItem) => void; selected?: boolean }) {
   const { t } = useTranslation();
   const Icon = sourceIcon(source.type);
   const isSyncing = syncing.has(source.id);
   const count = (source.skill_count ?? source.agent_count ?? 0) as number;
 
   return (
-    <div className={cn(
-      "flex flex-col rounded-lg border bg-card p-3 lg:p-4 transition-colors hover:border-primary/30",
-      source.enabled ? "border-border" : "border-border/50 opacity-60"
+    <div onClick={() => onSelect?.(source)} className={cn(
+      "flex flex-col rounded-lg border bg-card p-3 lg:p-4 transition-colors",
+      onSelect && "cursor-pointer",
+      selected ? "border-primary ring-1 ring-primary/30" : "hover:border-primary/30",
+      source.enabled ? "" : "border-border/50 opacity-60"
     )}>
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2">
