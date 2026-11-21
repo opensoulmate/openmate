@@ -14,6 +14,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { PanelShell } from '@opensoulmate/openface';
 
 interface FileItem {
   file_id: string;
@@ -664,21 +665,12 @@ export function VeinClient() {
   ];
 
   return (
-      <PageLayout title="血管">
-        
-    <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-500/10">
-            <Folder size={20} className="text-red-500" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("vein.title") || "Vein · File Management"}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.vein')}</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
+      <PageLayout
+        title={t("vein.title") || "Vein · File Management"}
+        icon={<Folder size={20} className="text-red-500" />}
+        badge={t('organTag.vein')}
+        headerActions={
+          <div className="flex gap-2">
           {tab === "files" && (
             <>
               <button
@@ -698,8 +690,271 @@ export function VeinClient() {
           >
             <RefreshCw size={14} /> {t("common.refresh") || "Refresh"}
           </button>
-        </div>
-      </div>
+          </div>
+        }
+        workspace={selectedFile ? (
+          // 统一固定布局面板（PanelShell 壳 slots）：自造移动浮层+桌面内联卡归位标准右列（宽度=壳 16rem 与左栏对称）；移动/桌面正文各自原样保留零删减
+          <PanelShell
+            icon={(() => { const Icon = getFileIcon(selectedFile.mime_type); return <Icon size={16} className="shrink-0 text-primary" />; })()}
+            title={selectedFile.name}
+            subtitle={isMobile ? undefined : (
+              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                {getFileTypeLabel(selectedFile.mime_type)}
+              </span>
+            )}
+            onClose={() => { setSelectedFile(null); setPreviewContent(null); }}
+          >
+            {isMobile ? (
+              <div className="flex-1 overflow-y-auto p-3 space-y-3">
+                                    {/* Preview Area */}
+                                    {loadingPreview ? (
+                                      <div className="flex items-center justify-center py-8 text-muted-foreground">
+                                        <RefreshCw size={16} className="animate-spin mr-2" />
+                                        <span className="text-xs">{t("vein.loadingPreviewText")}</span>
+                                      </div>
+                                    ) : previewType === "image" && previewContent ? (
+                                      <div className="rounded-lg border border-border bg-muted/20 p-2 flex items-center justify-center">
+                                        <img src={previewContent} alt={selectedFile.name} className="max-h-48 max-w-full object-contain rounded" />
+                                      </div>
+                                    ) : previewType === "text" && previewContent ? (
+                                      <div className="rounded-lg border border-border bg-muted/20 p-2">
+                                        <pre className="text-[11px] font-mono whitespace-pre-wrap break-words max-h-36 overflow-y-auto text-foreground/80">{previewContent}</pre>
+                                      </div>
+                                    ) : null}
+
+                                    {/* Metadata */}
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <div className="space-y-0.5">
+                                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><HardDrive size={10} /> {t("vein.fileSizeLabel")}</div>
+                                        <p className="text-xs font-medium">{formatBytes(selectedFile.size)}</p>
+                                      </div>
+                                      <div className="space-y-0.5">
+                                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><FileType size={10} /> {t("vein.mimeTypeLabel")}</div>
+                                        <p className="text-xs font-medium">{selectedFile.mime_type}</p>
+                                      </div>
+                                      <div className="space-y-0.5">
+                                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><Clock size={10} /> {t("vein.uploadTimeLabel")}</div>
+                                        <p className="text-xs font-medium">{formatTime(selectedFile.created_at)}</p>
+                                      </div>
+                                      <div className="space-y-0.5">
+                                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><Tag size={10} /> {t("vein.tagsLabel")}</div>
+                                        <p className="text-xs font-medium">{selectedFile.tags.length > 0 ? selectedFile.tags.join(", ") : "—"}</p>
+                                      </div>
+                                    </div>
+
+                                    {/* Actions */}
+                                    <div className="flex gap-2 pt-2 border-t border-border">
+                                      <button onClick={() => handleDownload(selectedFile.file_id, selectedFile.name)}
+                                        className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs text-white hover:bg-primary/90 transition-colors">
+                                        <Download size={14} /> {t("vein.downloadFileAction")}
+                                      </button>
+                                      <button onClick={() => { if (confirm(t("vein.confirmDeleteFile", { name: selectedFile.name }))) handleDelete(selectedFile.file_id); }}
+                                        className="flex items-center justify-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-500 hover:bg-red-500/10 transition-colors">
+                                        <Trash2 size={14} />
+                                      </button>
+                                      <button onClick={() => handleAutoProcess(selectedFile.file_id)} disabled={autoProcessing}
+                                        className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/30 px-3 py-2 text-xs text-amber-500 hover:bg-amber-500/10 transition-colors disabled:opacity-50">
+                                        {autoProcessing ? <RefreshCw size={14} className="animate-spin" /> : <Zap size={14} />}
+                                      </button>
+                                    </div>
+                    
+              </div>
+            ) : (
+              <div className="p-4 space-y-4">
+                                  {/* Preview Area */}
+                                  {loadingPreview ? (
+                                    <div className="flex items-center justify-center py-12 text-muted-foreground">
+                                      <RefreshCw size={16} className="animate-spin mr-2" />
+                                      <span className="text-xs lg:text-sm">{t("vein.loadingPreviewText")}</span>
+                                    </div>
+                                  ) : previewType === "image" && previewContent ? (
+                                    <div className="rounded-lg border border-border bg-muted/20 p-3 flex items-center justify-center">
+                                      <img
+                                        src={previewContent}
+                                        alt={selectedFile.name}
+                                        className="max-h-64 max-w-full object-contain rounded"
+                                      />
+                                    </div>
+                                  ) : previewType === "text" && previewContent ? (
+                                    <div className="rounded-lg border border-border bg-muted/20 p-3">
+                                      <pre className="text-xs font-mono whitespace-pre-wrap break-words max-h-48 overflow-y-auto text-foreground/80">
+                                        {previewContent}
+                                      </pre>
+                                    </div>
+                                  ) : null}
+
+                                  {/* Metadata Grid */}
+                                  <div className="grid grid-cols-2 gap-2 lg:gap-3">
+                                    <div className="space-y-1">
+                                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                        <HardDrive size={12} /> {t("vein.fileSizeLabel")}
+                                      </div>
+                                      <p className="text-xs lg:text-sm font-medium">{formatBytes(selectedFile.size)}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                        <FileType size={12} /> {t("vein.mimeTypeLabel")}
+                                      </div>
+                                      <p className="text-xs lg:text-sm font-medium">{selectedFile.mime_type}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                        <Clock size={12} /> {t("vein.uploadTimeLabel")}
+                                      </div>
+                                      <p className="text-xs lg:text-sm font-medium">{formatTime(selectedFile.created_at)}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                        <Tag size={12} /> {t("vein.tagsLabel")}
+                                      </div>
+                                      <p className="text-xs lg:text-sm font-medium">
+                                        {selectedFile.tags.length > 0 ? selectedFile.tags.join(", ") : "—"}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  {/* Hash with copy */}
+                                  <div className="space-y-1">
+                                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                      <Hash size={12} /> {t("vein.contentHashLabel")}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <code className="text-xs font-mono text-foreground/70 truncate flex-1">
+                                        {selectedFile.content_hash}
+                                      </code>
+                                      <button
+                                        onClick={() => copyToClipboard(selectedFile.content_hash, "hash")}
+                                        className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted transition-colors"
+                                        title={t("vein.copyHashTitle")}
+                                      >
+                                        {copiedField === "hash" ? (
+                                          <span className="text-xs text-emerald-500">✓</span>
+                                        ) : (
+                                          <Copy size={12} />
+                                        )}
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  {/* File ID with copy */}
+                                  <div className="space-y-1">
+                                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                      <Database size={12} /> {t("vein.fileIdLabel")}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <code className="text-xs font-mono text-foreground/70">{selectedFile.file_id}</code>
+                                      <button
+                                        onClick={() => copyToClipboard(selectedFile.file_id, "id")}
+                                        className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted transition-colors"
+                                        title={t("vein.copyIdTitle")}
+                                      >
+                                        {copiedField === "id" ? (
+                                          <span className="text-xs text-emerald-500">✓</span>
+                                        ) : (
+                                          <Copy size={12} />
+                                        )}
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  {/* Version History */}
+                                  <VersionHistoryPanel
+                                    fileId={selectedFile.file_id}
+                                    apiBase={getApiBaseUrl()}
+                                    onRollback={() => { fetchFiles(); fetchStats(); }}
+                                  />
+
+                                  {/* Actions */}
+                                  <div className="flex gap-2 pt-2 border-t border-border">
+                                    <button
+                                      onClick={() => handleDownload(selectedFile.file_id, selectedFile.name)}
+                                      className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs lg:text-sm text-white hover:bg-primary/90 transition-colors"
+                                    >
+                                      <Download size={14} /> {t("vein.downloadFileAction")}
+                                    </button>
+                                    <label className="flex items-center justify-center gap-1.5 rounded-lg border border-blue-500/30 px-3 py-2 text-xs lg:text-sm text-blue-500 hover:bg-blue-500/10 transition-colors cursor-pointer">
+                                      <Upload size={14} /> {t("vein.updateVersionAction")}
+                                      <input
+                                        type="file"
+                                        className="hidden"
+                                        onChange={async (e) => {
+                                          const file = e.target.files?.[0];
+                                          if (!file) return;
+                                          const form = new FormData();
+                                          form.append("file", file);
+                                          form.append("change_summary", `Updated to ${file.name}`);
+                                          try {
+                                            const res = await fetch(`${apiBase}/api/vein/files/${selectedFile.file_id}/content`, { method: "PUT", body: form });
+                                            if (res.ok) {
+                                              fetchFiles();
+                                              fetchStats();
+                                              setSelectedFile(null);
+                                            }
+                                          } catch {}
+                                          e.target.value = "";
+                                        }}
+                                      />
+                                    </label>
+                                    <button
+                                      onClick={() => { if (confirm(t("vein.confirmDeleteFile", { name: selectedFile.name }))) handleDelete(selectedFile.file_id); }}
+                                      className="flex items-center justify-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs lg:text-sm text-red-500 hover:bg-red-500/10 transition-colors"
+                                    >
+                                      <Trash2 size={14} /> {t("vein.deleteAction")}
+                                    </button>
+                                    <button
+                                      onClick={() => { if (confirm(t("vein.confirmPromoteFile", { name: selectedFile.name }))) handlePromote(selectedFile.file_id); }}
+                                      className="flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/30 px-3 py-2 text-xs lg:text-sm text-emerald-500 hover:bg-emerald-500/10 transition-colors"
+                                    >
+                                      <BookOpen size={14} /> {t("vein.promoteToKnowledgeAction")}
+                                    </button>
+                                    <button
+                                      onClick={() => handleAutoProcess(selectedFile.file_id)}
+                                      disabled={autoProcessing}
+                                      className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/30 px-3 py-2 text-xs lg:text-sm text-amber-500 hover:bg-amber-500/10 transition-colors disabled:opacity-50"
+                                    >
+                                      {autoProcessing ? <RefreshCw size={14} className="animate-spin" /> : <Zap size={14} />}
+                                      {autoProcessing ? t("vein.processingBtn") : t("vein.smartRecognizeAction")}
+                                    </button>
+                                  </div>
+                                  {/* Auto-Process Result */}
+                                  {autoProcessResult && (
+                                    <div className={cn(
+                                      "mt-3 rounded-lg border p-3 text-xs",
+                                      autoProcessResult.status === "ok" ? "border-emerald-500/30 bg-emerald-500/5" :
+                                      autoProcessResult.status === "no_text_extracted" ? "border-amber-500/30 bg-amber-500/5" :
+                                      "border-red-500/30 bg-red-500/5"
+                                    )}>
+                                      {autoProcessResult.status === "ok" ? (
+                                        <div className="space-y-1.5">
+                                          <div className="flex items-center gap-2 font-medium text-emerald-600">
+                                            <Zap size={12} /> {t("vein.smartRecognizeDoneTitle")}
+                                          </div>
+                                          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-muted-foreground">
+                                            <span>{t("vein.processingTypeLabel")}: <b className="text-foreground">{autoProcessResult.processing_type}</b></span>
+                                            <span>{t("vein.engineLabel")}: <b className="text-foreground">{autoProcessResult.engine}</b></span>
+                                            <span>{t("vein.extractedTextLabel")}: <b className="text-foreground">{t("vein.charsUnit", { count: autoProcessResult.text_length })}</b></span>
+                                            <span>{t("vein.promotedLabel")}: <b className={autoProcessResult.promoted_to_knowledge ? "text-emerald-500" : "text-muted-foreground"}>{autoProcessResult.promoted_to_knowledge ? `✅ ${t("vein.yesLabel")}` : t("vein.no")}</b></span>
+                                          </div>
+                                          {autoProcessResult.text_preview && (
+                                            <div className="mt-2 rounded bg-muted/50 p-2 max-h-24 overflow-y-auto">
+                                              <p className="text-[11px] text-muted-foreground whitespace-pre-wrap">{autoProcessResult.text_preview}</p>
+                                            </div>
+                                          )}
+                                        </div>
+                                      ) : autoProcessResult.status === "no_text_extracted" ? (
+                                        <span className="text-amber-600">{t("vein.noTextLabel")}</span>
+                                      ) : (
+                                        <span className="text-red-500">❌ {autoProcessResult.error || t("vein.processingFailedLabel")}</span>
+                                      )}
+                                    </div>
+                                  )}
+                  
+              </div>
+            )}
+          </PanelShell>
+        ) : null}
+      >
+    <div className="flex h-full flex-col overflow-hidden">
 
       {/* Tabs */}
       <div className="flex border-b border-border px-3 lg:px-6">
@@ -1047,283 +1302,9 @@ export function VeinClient() {
                 </div>
               )}
 
-              {/* File Detail Panel — sidebar-style sliding on mobile, inline on desktop */}
+              {/* 移动端遮罩（详情列已归位 PanelShell 右列，点外关闭保留） */}
               {selectedFile && isMobile && (
                 <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => { setSelectedFile(null); setPreviewContent(null); }} aria-hidden="true" />
-              )}
-              {selectedFile && isMobile ? (
-                <div
-                  className="absolute inset-y-0 right-0 z-10 h-full w-full min-w-0 border-l border-border transition-[right] duration-200 ease-linear flex flex-col overflow-y-auto bg-card"
-                  style={{ right: 0 }}
-                >
-                  <div className="h-12 shrink-0 flex items-center px-3 border-b border-border">
-                    <span className="text-sm font-medium flex items-center gap-2">
-                      {(() => { const Icon = getFileIcon(selectedFile.mime_type); return <Icon size={16} className="shrink-0 text-primary" />; })()}
-                      <span className="truncate">{selectedFile.name}</span>
-                    </span>
-                  </div>
-                    <div className="flex-1 overflow-y-auto p-3 space-y-3">
-                      {/* Preview Area */}
-                      {loadingPreview ? (
-                        <div className="flex items-center justify-center py-8 text-muted-foreground">
-                          <RefreshCw size={16} className="animate-spin mr-2" />
-                          <span className="text-xs">{t("vein.loadingPreviewText")}</span>
-                        </div>
-                      ) : previewType === "image" && previewContent ? (
-                        <div className="rounded-lg border border-border bg-muted/20 p-2 flex items-center justify-center">
-                          <img src={previewContent} alt={selectedFile.name} className="max-h-48 max-w-full object-contain rounded" />
-                        </div>
-                      ) : previewType === "text" && previewContent ? (
-                        <div className="rounded-lg border border-border bg-muted/20 p-2">
-                          <pre className="text-[11px] font-mono whitespace-pre-wrap break-words max-h-36 overflow-y-auto text-foreground/80">{previewContent}</pre>
-                        </div>
-                      ) : null}
-
-                      {/* Metadata */}
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><HardDrive size={10} /> {t("vein.fileSizeLabel")}</div>
-                          <p className="text-xs font-medium">{formatBytes(selectedFile.size)}</p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><FileType size={10} /> {t("vein.mimeTypeLabel")}</div>
-                          <p className="text-xs font-medium">{selectedFile.mime_type}</p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><Clock size={10} /> {t("vein.uploadTimeLabel")}</div>
-                          <p className="text-xs font-medium">{formatTime(selectedFile.created_at)}</p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><Tag size={10} /> {t("vein.tagsLabel")}</div>
-                          <p className="text-xs font-medium">{selectedFile.tags.length > 0 ? selectedFile.tags.join(", ") : "—"}</p>
-                        </div>
-                      </div>
-
-                      {/* Actions */}
-                      <div className="flex gap-2 pt-2 border-t border-border">
-                        <button onClick={() => handleDownload(selectedFile.file_id, selectedFile.name)}
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs text-white hover:bg-primary/90 transition-colors">
-                          <Download size={14} /> {t("vein.downloadFileAction")}
-                        </button>
-                        <button onClick={() => { if (confirm(t("vein.confirmDeleteFile", { name: selectedFile.name }))) handleDelete(selectedFile.file_id); }}
-                          className="flex items-center justify-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-500 hover:bg-red-500/10 transition-colors">
-                          <Trash2 size={14} />
-                        </button>
-                        <button onClick={() => handleAutoProcess(selectedFile.file_id)} disabled={autoProcessing}
-                          className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/30 px-3 py-2 text-xs text-amber-500 hover:bg-amber-500/10 transition-colors disabled:opacity-50">
-                          {autoProcessing ? <RefreshCw size={14} className="animate-spin" /> : <Zap size={14} />}
-                        </button>
-                      </div>
-                    </div>
-                </div>
-              ) : selectedFile && (
-                <div className="rounded-xl border border-border bg-card overflow-hidden">
-                  <div className="flex items-center justify-between px-2 lg:px-4 py-3 border-b border-border bg-muted/20">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {(() => { const Icon = getFileIcon(selectedFile.mime_type); return <Icon size={16} className="shrink-0 text-primary" />; })()}
-                      <h3 className="text-xs lg:text-sm font-medium truncate">{selectedFile.name}</h3>
-                      <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-                        {getFileTypeLabel(selectedFile.mime_type)}
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => { setSelectedFile(null); setPreviewContent(null); }}
-                      className="rounded-md p-1 text-muted-foreground hover:bg-muted transition-colors"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-
-                  <div className="p-4 space-y-4">
-                    {/* Preview Area */}
-                    {loadingPreview ? (
-                      <div className="flex items-center justify-center py-12 text-muted-foreground">
-                        <RefreshCw size={16} className="animate-spin mr-2" />
-                        <span className="text-xs lg:text-sm">{t("vein.loadingPreviewText")}</span>
-                      </div>
-                    ) : previewType === "image" && previewContent ? (
-                      <div className="rounded-lg border border-border bg-muted/20 p-3 flex items-center justify-center">
-                        <img
-                          src={previewContent}
-                          alt={selectedFile.name}
-                          className="max-h-64 max-w-full object-contain rounded"
-                        />
-                      </div>
-                    ) : previewType === "text" && previewContent ? (
-                      <div className="rounded-lg border border-border bg-muted/20 p-3">
-                        <pre className="text-xs font-mono whitespace-pre-wrap break-words max-h-48 overflow-y-auto text-foreground/80">
-                          {previewContent}
-                        </pre>
-                      </div>
-                    ) : null}
-
-                    {/* Metadata Grid */}
-                    <div className="grid grid-cols-2 gap-2 lg:gap-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <HardDrive size={12} /> {t("vein.fileSizeLabel")}
-                        </div>
-                        <p className="text-xs lg:text-sm font-medium">{formatBytes(selectedFile.size)}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <FileType size={12} /> {t("vein.mimeTypeLabel")}
-                        </div>
-                        <p className="text-xs lg:text-sm font-medium">{selectedFile.mime_type}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Clock size={12} /> {t("vein.uploadTimeLabel")}
-                        </div>
-                        <p className="text-xs lg:text-sm font-medium">{formatTime(selectedFile.created_at)}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Tag size={12} /> {t("vein.tagsLabel")}
-                        </div>
-                        <p className="text-xs lg:text-sm font-medium">
-                          {selectedFile.tags.length > 0 ? selectedFile.tags.join(", ") : "—"}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Hash with copy */}
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Hash size={12} /> {t("vein.contentHashLabel")}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <code className="text-xs font-mono text-foreground/70 truncate flex-1">
-                          {selectedFile.content_hash}
-                        </code>
-                        <button
-                          onClick={() => copyToClipboard(selectedFile.content_hash, "hash")}
-                          className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted transition-colors"
-                          title={t("vein.copyHashTitle")}
-                        >
-                          {copiedField === "hash" ? (
-                            <span className="text-xs text-emerald-500">✓</span>
-                          ) : (
-                            <Copy size={12} />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* File ID with copy */}
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Database size={12} /> {t("vein.fileIdLabel")}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <code className="text-xs font-mono text-foreground/70">{selectedFile.file_id}</code>
-                        <button
-                          onClick={() => copyToClipboard(selectedFile.file_id, "id")}
-                          className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted transition-colors"
-                          title={t("vein.copyIdTitle")}
-                        >
-                          {copiedField === "id" ? (
-                            <span className="text-xs text-emerald-500">✓</span>
-                          ) : (
-                            <Copy size={12} />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Version History */}
-                    <VersionHistoryPanel
-                      fileId={selectedFile.file_id}
-                      apiBase={getApiBaseUrl()}
-                      onRollback={() => { fetchFiles(); fetchStats(); }}
-                    />
-
-                    {/* Actions */}
-                    <div className="flex gap-2 pt-2 border-t border-border">
-                      <button
-                        onClick={() => handleDownload(selectedFile.file_id, selectedFile.name)}
-                        className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs lg:text-sm text-white hover:bg-primary/90 transition-colors"
-                      >
-                        <Download size={14} /> {t("vein.downloadFileAction")}
-                      </button>
-                      <label className="flex items-center justify-center gap-1.5 rounded-lg border border-blue-500/30 px-3 py-2 text-xs lg:text-sm text-blue-500 hover:bg-blue-500/10 transition-colors cursor-pointer">
-                        <Upload size={14} /> {t("vein.updateVersionAction")}
-                        <input
-                          type="file"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const file = e.target.files?.[0];
-                            if (!file) return;
-                            const form = new FormData();
-                            form.append("file", file);
-                            form.append("change_summary", `Updated to ${file.name}`);
-                            try {
-                              const res = await fetch(`${apiBase}/api/vein/files/${selectedFile.file_id}/content`, { method: "PUT", body: form });
-                              if (res.ok) {
-                                fetchFiles();
-                                fetchStats();
-                                setSelectedFile(null);
-                              }
-                            } catch {}
-                            e.target.value = "";
-                          }}
-                        />
-                      </label>
-                      <button
-                        onClick={() => { if (confirm(t("vein.confirmDeleteFile", { name: selectedFile.name }))) handleDelete(selectedFile.file_id); }}
-                        className="flex items-center justify-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs lg:text-sm text-red-500 hover:bg-red-500/10 transition-colors"
-                      >
-                        <Trash2 size={14} /> {t("vein.deleteAction")}
-                      </button>
-                      <button
-                        onClick={() => { if (confirm(t("vein.confirmPromoteFile", { name: selectedFile.name }))) handlePromote(selectedFile.file_id); }}
-                        className="flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/30 px-3 py-2 text-xs lg:text-sm text-emerald-500 hover:bg-emerald-500/10 transition-colors"
-                      >
-                        <BookOpen size={14} /> {t("vein.promoteToKnowledgeAction")}
-                      </button>
-                      <button
-                        onClick={() => handleAutoProcess(selectedFile.file_id)}
-                        disabled={autoProcessing}
-                        className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/30 px-3 py-2 text-xs lg:text-sm text-amber-500 hover:bg-amber-500/10 transition-colors disabled:opacity-50"
-                      >
-                        {autoProcessing ? <RefreshCw size={14} className="animate-spin" /> : <Zap size={14} />}
-                        {autoProcessing ? t("vein.processingBtn") : t("vein.smartRecognizeAction")}
-                      </button>
-                    </div>
-                    {/* Auto-Process Result */}
-                    {autoProcessResult && (
-                      <div className={cn(
-                        "mt-3 rounded-lg border p-3 text-xs",
-                        autoProcessResult.status === "ok" ? "border-emerald-500/30 bg-emerald-500/5" :
-                        autoProcessResult.status === "no_text_extracted" ? "border-amber-500/30 bg-amber-500/5" :
-                        "border-red-500/30 bg-red-500/5"
-                      )}>
-                        {autoProcessResult.status === "ok" ? (
-                          <div className="space-y-1.5">
-                            <div className="flex items-center gap-2 font-medium text-emerald-600">
-                              <Zap size={12} /> {t("vein.smartRecognizeDoneTitle")}
-                            </div>
-                            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-muted-foreground">
-                              <span>{t("vein.processingTypeLabel")}: <b className="text-foreground">{autoProcessResult.processing_type}</b></span>
-                              <span>{t("vein.engineLabel")}: <b className="text-foreground">{autoProcessResult.engine}</b></span>
-                              <span>{t("vein.extractedTextLabel")}: <b className="text-foreground">{t("vein.charsUnit", { count: autoProcessResult.text_length })}</b></span>
-                              <span>{t("vein.promotedLabel")}: <b className={autoProcessResult.promoted_to_knowledge ? "text-emerald-500" : "text-muted-foreground"}>{autoProcessResult.promoted_to_knowledge ? `✅ ${t("vein.yesLabel")}` : t("vein.no")}</b></span>
-                            </div>
-                            {autoProcessResult.text_preview && (
-                              <div className="mt-2 rounded bg-muted/50 p-2 max-h-24 overflow-y-auto">
-                                <p className="text-[11px] text-muted-foreground whitespace-pre-wrap">{autoProcessResult.text_preview}</p>
-                              </div>
-                            )}
-                          </div>
-                        ) : autoProcessResult.status === "no_text_extracted" ? (
-                          <span className="text-amber-600">{t("vein.noTextLabel")}</span>
-                        ) : (
-                          <span className="text-red-500">❌ {autoProcessResult.error || t("vein.processingFailedLabel")}</span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
               )}
             </div>
           </>
