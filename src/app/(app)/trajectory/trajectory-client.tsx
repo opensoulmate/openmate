@@ -11,6 +11,9 @@ import {
   BarChart3, Layers, Bot, Wrench, ArrowLeft,
 } from "lucide-react"
 import { PageLayout } from '@/components/page-layout';
+import { LeftPanel } from '@/components/left-panel';
+import { RightPanel } from '@opensoulmate/openface';
+import { useAppStore } from '@/stores/app-store';
 import { SpanTreeView } from "./span-tree-view"
 import { formatDuration, formatTokens, type SpanNode, type TreeFilter } from "./span-tree"
 import {
@@ -278,45 +281,115 @@ export function TrajectoryClient() {
 
   // ── Render ─────────────────────────────────────────────────
 
+  /* ── 注册左侧sidebar（LeftPanel）：会话清单（标准三区·左栏） ── */
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar)
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        items={sessions}
+        filter={(s: TrajectorySession, q: string) =>
+          (s.task_description || '').toLowerCase().includes(q) || s.agent_id.toLowerCase().includes(q)
+        }
+        placeholder={t("trajectory.searchPlaceholder") || "搜索会话..."}
+        renderItem={(s: TrajectorySession) => (
+          <button
+            key={s.id}
+            onClick={() => selectSession(s.id)}
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+              selectedSession === s.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Activity className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+              <span className="text-xs font-medium truncate flex-1">{s.task_description || s.id}</span>
+            </div>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="text-[10px] text-muted-foreground">{s.status}</span>
+              <span className="text-[10px] text-muted-foreground">{s.total_events} 事件</span>
+            </div>
+          </button>
+        )}
+        emptyState={<div className="flex flex-col items-center justify-center h-24 text-muted-foreground"><Activity className="w-6 h-6 mb-2 opacity-40" /><p className="text-xs">{t("trajectory.noTrajectorySessions") || "暂无会话"}</p></div>}
+      />
+    )
+    return () => setPageSidebar(null)
+  }, [sessions, selectedSession, t, setPageSidebar])
+
+  /* ── 页内 detail 右列（workspace prop）：选中会话摘要 ── */
+  const selectedSessionObj = sessions.find(s => s.id === selectedSession) || null
+  const pageDetail = selectedSessionObj ? (
+    <RightPanel
+      title={selectedSessionObj.task_description || selectedSessionObj.id}
+      subtitle={selectedSessionObj.agent_id}
+      icon={<Activity className="w-4 h-4 text-primary" />}
+      badge={selectedSessionObj.status}
+      onClose={() => setSelectedSession(null)}
+    >
+      <div className="space-y-3 p-3">
+        {[
+          { label: t("trajectory.events") || "事件数", value: selectedSessionObj.total_events },
+          { label: t("trajectory.tokens") || "Tokens", value: formatTokens(selectedSessionObj.total_tokens) },
+          { label: t("trajectory.createdAt") || "开始", value: selectedSessionObj.created_at },
+          { label: t("trajectory.endedAt") || "结束", value: selectedSessionObj.ended_at || "—" },
+        ].map((item, i) => (
+          <div key={i} className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">{item.label}</span>
+            <span className="font-medium text-right">{item.value}</span>
+          </div>
+        ))}
+        <button
+          onClick={() => selectSession(selectedSessionObj.id)}
+          className="w-full flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted transition-colors"
+        >
+          <GitBranch className="w-3.5 h-3.5" /> {t("trajectory.viewDetail") || "查看轨迹详情"}
+        </button>
+      </div>
+    </RightPanel>
+  ) : null
+
   return (
-      <PageLayout title="轨迹">
+      <PageLayout
+        title={t("trajectory.title")}
+        icon={<BarChart3 size={16} className="text-primary" />}
+        workspace={pageDetail}
+        headerActions={
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => { fetchStats(); fetchSessions() }}
+              className="px-2.5 py-1.5 rounded-md border border-border text-xs text-muted-foreground hover:bg-muted flex items-center gap-1 transition-colors"
+            >
+              <RefreshCw size={12} /> {t("trajectory.refresh")}
+            </button>
+            <button
+              onClick={() => {
+                if (view === "analytics") { setView("list") }
+                else { setView("analytics"); fetchAnalytics() }
+              }}
+              className={cn(
+                "px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1 transition-colors",
+                view === "analytics"
+                  ? "border bg-primary/10 text-primary bg-primary/10"
+                  : "border border-border text-muted-foreground hover:bg-muted"
+              )}
+            >
+              <BarChart3 size={12} /> {t("trajectory.analytics")}
+            </button>
+          </div>
+        }
+      >
         
     <div className="px-3 lg:px-5 py-4 lg:py-5 h-full overflow-auto">
-      {/* Title bar */}
-      <div className="flex items-center gap-2 lg:gap-3 mb-4 lg:mb-5">
-        {view !== "list" && (
+      {/* Title bar — 标准 banner 归位后仅保留视图返回钮（功能性，内容照旧） */}
+      {view !== "list" && (
+        <div className="flex items-center gap-2 lg:gap-3 mb-4 lg:mb-5">
           <button
             onClick={() => { setView("list"); setSearchResults(null) }}
             className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
           >
             <ArrowLeft size={16} />
           </button>
-        )}
-        <BarChart3 size={20} className="text-primary" />
-        <h2 className="text-lg lg:text-xl font-bold">
-        {t("trajectory.title")}
-        </h2>
-        <button
-          onClick={() => { fetchStats(); fetchSessions() }}
-          className="ml-auto px-2.5 py-1.5 rounded-md border border-border text-xs text-muted-foreground hover:bg-muted flex items-center gap-1 transition-colors"
-        >
-          <RefreshCw size={12} /> {t("trajectory.refresh")}
-        </button>
-        <button
-          onClick={() => {
-            if (view === "analytics") { setView("list") }
-            else { setView("analytics"); fetchAnalytics() }
-          }}
-          className={cn(
-            "px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1 transition-colors",
-            view === "analytics"
-              ? "border bg-primary/10 text-primary bg-primary/10"
-              : "border border-border text-muted-foreground hover:bg-muted"
-          )}
-        >
-          <BarChart3 size={12} /> {t("trajectory.analytics")}
-        </button>
-      </div>
+        </div>
+      )}
 
       {/* Stats */}
       <StatsBar stats={stats} loading={loading} />
@@ -547,7 +620,7 @@ export function TrajectoryClient() {
         )}
         {view === "detail" && isMobile && sessionListOpen && (
           <div
-            className="absolute inset-y-0 left-0 z-10 h-full w-80 min-w-0 border-r border-border transition-[left] duration-200 ease-linear flex flex-col overflow-hidden bg-card"
+            className="absolute inset-y-0 left-0 z-10 h-full w-72 min-w-0 border-r border-border transition-[left] duration-200 ease-linear flex flex-col overflow-hidden bg-background"
             style={{ left: 0 }}
           >
             <div className="h-12 shrink-0 flex items-center px-3 border-b border-border">
