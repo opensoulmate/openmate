@@ -226,42 +226,33 @@ export function WorkspaceClient({ hideCreate, title = "工作区", bare }: { hid
             </h3>
           </div>
         ) : (
-          <div className="rounded-lg border border-border overflow-hidden [container-type:inline-size]">
-            {/* Table header — 面板宽度自适应（容器查询：≤420 单列 Name，宽则 Name/Size/Modified；用户令「按面板宽度自适应」） */}
-            <div className="grid bg-muted/50 px-2 lg:px-4 py-2 text-xs font-medium text-muted-foreground border-b border-border [@container(max-width:420px)]:grid-cols-1 [@container(min-width:421px)]:grid-cols-[1fr_100px_140px]">
-              <span>{t("workspace.name", "Name")}</span>
-              <span className="text-right [@container(max-width:420px)]:hidden">{t("workspace.size", "Size")}</span>
-              <span className="text-right [@container(max-width:420px)]:hidden">{t("workspace.modified", "Modified")}</span>
-            </div>
-            {/* Rows */}
+          <div className="py-1">
+            {/* 文件列表=资源管理器平铺列表（用户令「为什么非要用表格」：去表格化——图标+名+大小一行式，无框无表头） */}
             {entries.map((entry) => (
               <button
                 key={entry.path}
                 onClick={() => handleNavigate(entry)}
                 disabled={!entry.is_dir}
                 className={cn(
-                  `grid w-full items-center px-2 lg:px-4 py-2.5 text-sm border-b border-border last:border-b-0 transition-colors [@container(max-width:420px)]:grid-cols-1 [@container(min-width:421px)]:grid-cols-[1fr_100px_140px]`,
+                  "flex w-full items-center gap-2.5 px-2 py-1.5 rounded-md text-sm transition-colors",
                   entry.is_dir
                     ? "hover:bg-accent cursor-pointer"
                     : "cursor-default"
                 )}
               >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  {entry.is_dir ? (
-                    <FolderOpen size={16} className="shrink-0 text-primary" />
-                  ) : (
-                    <FileText size={16} className="shrink-0 text-muted-foreground" />
-                  )}
-                  <span className="truncate text-left text-foreground">
-                    {entry.name}
+                {entry.is_dir ? (
+                  <FolderOpen size={16} className="shrink-0 text-primary" />
+                ) : (
+                  <FileText size={16} className="shrink-0 text-muted-foreground" />
+                )}
+                <span className="truncate flex-1 min-w-0 text-left text-foreground">
+                  {entry.name}
+                </span>
+                {!entry.is_dir && (
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {formatBytes(entry.size)}
                   </span>
-                </span>
-                <span className="text-right text-xs text-muted-foreground [@container(max-width:420px)]:hidden">
-                  {entry.is_dir ? "-" : formatBytes(entry.size)}
-                </span>
-                <span className="text-right text-xs text-muted-foreground [@container(max-width:420px)]:hidden">
-                  {formatTime(entry.modified, t)}
-                </span>
+                )}
               </button>
             ))}
           </div>
