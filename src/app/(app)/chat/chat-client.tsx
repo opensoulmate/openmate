@@ -2796,7 +2796,7 @@ export function ChatClient() {
             </button>
           ) : undefined}
         >
-          {boardView === 'tasks' ? <AIGroupsTaskBoard /> : boardView === 'groupManage' ? <GroupManagePanel /> : boardView === 'files' ? <SidebarProvider><WorkspaceClient hideCreate title="目录区" /></SidebarProvider> : renderCheckpointList()}
+          {boardView === 'tasks' ? <AIGroupsTaskBoard /> : boardView === 'groupManage' ? <GroupManagePanel /> : boardView === 'files' ? <SidebarProvider><WorkspaceClient bare /></SidebarProvider> : renderCheckpointList()}
         </BoardPanel>
       {/* Delete Confirmation Dialog */}
       <Dialog

@@ -50,7 +50,7 @@ function formatTime(modified: string | number, t: (key: string, opts?: Record<st
   return d.toLocaleDateString();
 }
 
-export function WorkspaceClient({ hideCreate, title = "工作区" }: { hideCreate?: boolean; title?: string } = {}) {
+export function WorkspaceClient({ hideCreate, title = "工作区", bare }: { hideCreate?: boolean; title?: string; bare?: boolean } = {}) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const [currentPath, setCurrentPath] = useState("~");
@@ -159,32 +159,9 @@ export function WorkspaceClient({ hideCreate, title = "工作区" }: { hideCreat
     return result;
   };
 
-  return (
-      <PageLayout
-        title={title}
-        headerActions={
-          <div className="flex items-center gap-2 flex-wrap">
-            {!hideCreate && (
-            <button
-              onClick={() => setShowMkdir(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors"
-            >
-              <FolderPlus size={14} />
-              {t("workspace.create", "Create Directory")}
-            </button>
-            )}
-            <button
-              onClick={() => fetchDir(currentPath)}
-              disabled={loading}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors disabled:opacity-50"
-            >
-              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-              {t("workspace.refresh", "Refresh")}
-            </button>
-          </div>
-        }
-      >
-        
+  // bare=目录区列（用户令 2026-11-22）：不要 PageLayout 容器/标题行/刷新行，内容直接进 BoardPanel；
+  // /workspace 整页走非 bare 保持原样
+  const inner = (
     <div className="flex h-full flex-col">
       {/* 标题/动作归位 MainHeader banner（禁双层头）；描述行已删（用户令 2026-11-22） */}
 
@@ -211,7 +188,7 @@ export function WorkspaceClient({ hideCreate, title = "工作区" }: { hideCreat
         </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-auto px-2 lg:px-4 md:px-3 lg:px-6 py-4 md:py-3 lg:py-6">
+      <div className={`flex-1 overflow-auto ${bare ? "px-2 py-2" : "px-2 lg:px-4 md:px-3 lg:px-6 py-4 md:py-3 lg:py-6"}`}>
         {/* Back button */}
         {currentPath !== "~" && (
           <button
@@ -335,7 +312,27 @@ export function WorkspaceClient({ hideCreate, title = "工作区" }: { hideCreat
         </div>
       </Dialog>
     </div>
-  
-      </PageLayout>
-    );
+  );
+  if (bare) return inner;
+  return (
+    <PageLayout
+      title={title}
+      headerActions={
+        <div className="flex items-center gap-2 flex-wrap">
+          {!hideCreate && (
+          <button onClick={() => setShowMkdir(true)} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors">
+            <FolderPlus size={14} />
+            {t("workspace.create", "Create Directory")}
+          </button>
+          )}
+          <button onClick={() => fetchDir(currentPath)} disabled={loading} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors disabled:opacity-50">
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            {t("workspace.refresh", "Refresh")}
+          </button>
+        </div>
+      }
+    >
+      {inner}
+    </PageLayout>
+  );
 }
