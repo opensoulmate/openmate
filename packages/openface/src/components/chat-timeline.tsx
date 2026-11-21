@@ -1,8 +1,10 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { cn } from '../lib/utils';
 
 /**
- * MessageTimeline —— 消息历史刻度轨（移植自 hermes desktop timeline）
+ * ChatTimeline —— 消息历史刻度轨（移植自 hermes desktop timeline；2026-11-21 从
+ * src/components/message-timeline.tsx 迁入 openface：会话/群组/私聊共用一张竖轨脸）
  *
  * 视觉：轨道一列小横线（每条消息一根），鼠标放到哪根横条上就显示对应消息预览，
  * 点击跳转到该消息。左侧轨预览 agent 回复，右侧轨预览用户消息。
@@ -96,7 +98,7 @@ export function useTimelineActiveIndex(
   return entries.length === 0 ? 0 : Math.min(active, entries.length - 1);
 }
 
-interface MessageTimelineRailProps {
+export interface MessageTimelineRailProps {
   entries: readonly TimelineEntry[];
   activeIndex: number;
   onJump: (id: string) => void;
@@ -161,7 +163,7 @@ export function MessageTimelineRail({ entries, activeIndex, onJump, side, classN
   return (
     <div
       ref={shellRef}
-      className={`w-5 lg:w-9 shrink-0 ${className}`}
+      className={cn('relative w-5 lg:w-9 shrink-0', className)}
       style={style}
       onPointerMove={e => moveFromY(e.clientY, e.pointerType)}
       onPointerLeave={e => { if (e.pointerType === 'mouse') clearHover(); }}

@@ -19,6 +19,14 @@ export { LeftPanel } from './components/left-panel';
 export { RightPanel, useRightPanel } from './components/right-panel';
 export type { RightPanelProps, RightPanelSection, RightPanelItem } from './components/right-panel';
 export { PanelShell, PanelTitleRow } from './components/panel-shell';
+
+// 聊天共用脸（2026-11-21 抽入：输入框/竖轨/消息流，会话·群组·私聊一处实现）
+export { ChatComposer, ChatToolButton } from './components/chat-composer';
+export type { ChatComposerProps } from './components/chat-composer';
+export { MessageTimelineRail, deriveTimelineEntries, useTimelineActiveIndex, timelinePreview } from './components/chat-timeline';
+export type { TimelineEntry, TimelineMessage, MessageTimelineRailProps } from './components/chat-timeline';
+export { ChatStream, ChatEmptyState } from './components/chat-stream';
+export type { ChatStreamProps } from './components/chat-stream';
 export type { PanelShellProps } from './components/panel-shell';
 
 export { TopBar } from './components/top-bar';

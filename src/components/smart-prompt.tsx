@@ -31,6 +31,8 @@ interface SmartPromptFields {
   format: string;
 }
 
+import { ChatComposer, ChatToolButton } from '@opensoulmate/openface';
+
 interface SmartPromptProps {
   /** Callback when user sends the assembled prompt */
   onSend: (assembled: string, fields: SmartPromptFields) => void;
@@ -384,16 +386,10 @@ export function SmartPrompt({
   const voice = useVoiceInput({ onTranscript: insertTranscript });
 
   return (
-    <div
-      className={cn(
-        'border border-border rounded-xl bg-background transition-all h-full flex flex-col',
-        className,
-      )}
+    <ChatComposer
+      className={className}
       onPaste={onPaste}
-    >
-      {/* Task input — always visible */}
-      <div className="p-3 flex-1 min-h-0">
-        <div ref={inputAreaRef} className="relative h-full" onClick={(e) => {
+      editor={<div ref={inputAreaRef} className="relative h-full" onClick={(e) => {
           // 点击空白区域时聚焦 CodeMirror
           const target = e.target as HTMLElement;
           if (!target.closest('.cm-editor')) {
@@ -441,11 +437,8 @@ export function SmartPrompt({
               <span>正在读取文件，请稍候...</span>
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Fields — expandable */}
-      {expanded && (
+        </div>}
+      extra={expanded && (
         <div className="px-3 pb-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border pt-2">
           {FIELD_DEFS.map((def, idx) => (
             <div key={def.key} className="flex items-center gap-1.5">
@@ -470,30 +463,30 @@ export function SmartPrompt({
         </div>
       )}
 
-      {/* Footer — single row, left: media buttons, right: action buttons */}
-      <div className="flex items-center gap-0.5 px-2 py-1.5">
-        {/* Left — media & input buttons */}
-        <button className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground/40 hover:text-muted-foreground transition-colors" title="表情">
+      footerLeft={<>
+        {/* Left — media & input buttons（ChatToolButton=工具条统一按钮，openface 一处实现） */}
+        <ChatToolButton title="表情">
           <Smile className="w-4 h-4" />
-        </button>
-        <button className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground/40 hover:text-muted-foreground transition-colors" title="收藏">
+        </ChatToolButton>
+        <ChatToolButton title="收藏">
           <Star className="w-4 h-4" />
-        </button>
-        <button onClick={onFileClick} className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground/40 hover:text-muted-foreground transition-colors" title="文件">
-          <Paperclip className="w-4 h-4" />
-        </button>
+        </ChatToolButton>
+        {onFileClick && (
+          <ChatToolButton onClick={onFileClick} title="文件">
+            <Paperclip className="w-4 h-4" />
+          </ChatToolButton>
+        )}
         {/* ✨ Generate button */}
         {!expanded && (
-          <button
+          <ChatToolButton
             onClick={() => {
               setExpanded(true);
               if (fields.task.trim().length >= 5) autoGenerate(fields.task);
             }}
-            className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground/40 hover:text-muted-foreground transition-colors"
             title="展开AI字段"
           >
             <Sparkles className="w-4 h-4" />
-          </button>
+          </ChatToolButton>
         )}
         {genError && (
           <span className="text-[10px] text-red-500 max-w-[200px] truncate" title={genError}>{genError}</span>
@@ -522,18 +515,17 @@ export function SmartPrompt({
           </button>
         )}
 
-        {/* Spacer */}
-        <div className="flex-1" />
-
+      </>}
+      footerRight={<>
         {/* Send key mode dropdown */}
         <div className="relative">
-          <button
+          <ChatToolButton
             onClick={(e) => { e.stopPropagation(); setShowSendMenu(!showSendMenu); }}
-            className="p-1 rounded hover:bg-muted/30 text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+            className="p-1"
             title="发送键设置"
           >
             <Settings2 className="w-4 h-4" />
-          </button>
+          </ChatToolButton>
           {showSendMenu && (
             <div className="absolute bottom-full right-0 mb-1 bg-popover border border-border rounded-lg shadow-lg py-1 min-w-[180px] z-50">
               <button
@@ -576,9 +568,9 @@ export function SmartPrompt({
             <Brain className="w-4 h-4" />
           </button>
         )}
-        <button onClick={() => handleClear()} className="p-1.5 rounded hover:bg-muted/30 text-muted-foreground/40 hover:text-muted-foreground transition-colors" title="清空输入">
+        <ChatToolButton onClick={() => handleClear()} title="清空输入">
           <RotateCcw className="w-4 h-4" />
-        </button>
+        </ChatToolButton>
         <ContextRing />
         {statsText && (
           <span className="text-[9px] text-muted-foreground/30 whitespace-nowrap">{statsText}</span>
@@ -589,8 +581,7 @@ export function SmartPrompt({
           <span className="text-[10px] text-red-500 max-w-[320px] truncate" title={voice.error}>{voice.error}</span>
         )}
         <MicWaveButton status={voice.status} onClick={voice.dictate} />
-      </div>
-
-    </div>
+      </>}
+    />
   );
 }
