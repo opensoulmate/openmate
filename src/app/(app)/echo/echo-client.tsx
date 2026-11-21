@@ -475,6 +475,44 @@ export function EchoClient() {
               {isMobile && !!selectedTemplate && (
                 <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setSelectedTemplate(null)} aria-hidden="true" />
               )}
+            </div>
+
+            {/* Create Template Modal */}
+            {showCreateTemplate && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+                <div className="w-full max-w-lg rounded-xl border border-border bg-card p-3 lg:p-4 lg:p-4 space-y-4">
+                  <h3 className="font-semibold">{t("echo.createNewTemplate") || "New Message Template"}</h3>
+                  <div className="grid grid-cols-2 gap-2 lg:gap-3">
+                    <input value={newTplName} onChange={(e) => setNewTplName(e.target.value)}
+                      placeholder={t("echo.templateName") || "Template Name"} className="rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                    <div className="flex gap-2">
+                      <input value={newTplIcon} onChange={(e) => setNewTplIcon(e.target.value)}
+                        placeholder={t("echo.icon") || "Icon"} className="w-16 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                      <select value={newTplCategory} onChange={(e) => setNewTplCategory(e.target.value)}
+                        className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm">
+                        <option value="custom">{t("echo.custom") || "Custom"}</option>
+                        <option value="task">{t("echo.task") || "Task"}</option>
+                        <option value="alert">{t("echo.alert") || "Alert"}</option>
+                        <option value="system">{t("echo.system") || "System"}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <input value={newTplDesc} onChange={(e) => setNewTplDesc(e.target.value)}
+                    placeholder={t("echo.descriptionOptional") || "Description (optional)"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                  <input value={newTplTitle} onChange={(e) => setNewTplTitle(e.target.value)}
+                    placeholder={t("echo.titleTemplatePlaceholder") || "Title template, e.g.: ✅ Task complete: {{task_name}}"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm" />
+                  <textarea value={newTplContent} onChange={(e) => setNewTplContent(e.target.value)}
+                    placeholder={t("echo.contentTemplatePlaceholder") || "Content template, supports {{variable}} variables"} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm min-h-[120px] resize-none" />
+                  <p className="text-xs text-muted-foreground">{t("echo.variableHelp") || "Use {{variable_name}} syntax to define variables, e.g. {{task_name}}, {{duration}}"}</p>
+                  <div className="flex justify-end gap-2">
+                    <button onClick={() => setShowCreateTemplate(false)}
+                      className="rounded-lg border border-border px-2 lg:px-4 py-2 text-xs lg:text-sm hover:bg-muted">{t("echo.cancel") || "Cancel"}</button>
+                    <button onClick={handleCreateTemplate}
+                      className="rounded-lg bg-pink-500 px-2 lg:px-4 py-2 text-xs lg:text-sm text-white hover:bg-pink-600">{t("echo.create") || "Create"}</button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
