@@ -5256,7 +5256,9 @@
     "totalDiagnoses": "总诊断次数",
     "totalDiagnosesLabel": "总诊断",
     "totalDiagnosesShort": "总诊断",
-    "unhealthy": "异常"
+    "unhealthy": "异常",
+    "noRemedy": "无自动修复手段",
+    "healRequestFailed": "请求失败"
   },
   "login": {
     "createAccount": "创建账号以开始使用",

@@ -5031,7 +5031,9 @@
     "totalDiagnoses": "総診断回数",
     "totalDiagnosesLabel": "総診断",
     "totalDiagnosesShort": "総診断",
-    "unhealthy": "異常"
+    "unhealthy": "異常",
+    "noRemedy": "自動修復手段なし",
+    "healRequestFailed": "リクエスト失敗"
   },
   "plugins": {
     "justNow": "たった今",

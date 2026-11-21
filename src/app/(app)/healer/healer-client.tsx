@@ -21,6 +21,8 @@ interface OrganResult {
   action_success: boolean;
   response_time_ms: number;
   timestamp: number;
+  // no_remedy（监控诚实性根修②）：不健康且无自动修复手段，前端如实显示禁哑反馈
+  no_remedy?: boolean;
 }
 
 interface CycleResult {
@@ -44,6 +46,8 @@ export function HealerClient() {
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [healingOrg, setHealingOrg] = useState<string | null>(null);
+  const [healFeedback, setHealFeedback] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const apiBase = getApiBaseUrl();
 
@@ -80,26 +84,35 @@ export function HealerClient() {
 
   const handleDiagnoseAll = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch(`${apiBase}/api/healer/diagnose-all`, { method: "POST" });
       const data = await res.json();
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setResults(data.organs || []);
       fetchHealth();
-    } catch {} finally { setLoading(false); }
+    } catch (e) {
+      setError(`${t("healer.healRequestFailed", "请求失败")}: ${e instanceof Error ? e.message : String(e)}`);
+    } finally { setLoading(false); }
   };
 
   const handleHealAll = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch(`${apiBase}/api/healer/heal-all`, { method: "POST" });
       const data = await res.json();
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setResults(data.organs || []);
       fetchHealth();
-    } catch {} finally { setLoading(false); }
+    } catch (e) {
+      setError(`${t("healer.healRequestFailed", "请求失败")}: ${e instanceof Error ? e.message : String(e)}`);
+    } finally { setLoading(false); }
   };
 
   const handleFullCycle = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch(`${apiBase}/api/healer/cycle`, {
         method: "POST",
@@ -107,21 +120,48 @@ export function HealerClient() {
         body: JSON.stringify({ auto_heal: true, notify: true, audit: true }),
       });
       const data = await res.json();
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setCycleResult(data);
       setResults(data.organs || []);
       fetchHealth();
-    } catch {} finally { setLoading(false); }
+    } catch (e) {
+      setError(`${t("healer.healRequestFailed", "请求失败")}: ${e instanceof Error ? e.message : String(e)}`);
+    } finally { setLoading(false); }
   };
 
   const handleHealSingle = async (organ: string) => {
     setHealingOrg(organ);
+    setHealFeedback(prev => ({ ...prev, [organ]: "" }));
     try {
       const res = await fetch(`${apiBase}/api/healer/heal/${organ}`, { method: "POST" });
       const data = await res.json();
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       // Update the organ in results
       setResults(prev => prev.map(r => r.organ === organ ? { ...r, ...data } : r));
+      // 禁哑反馈（监控诚实性根修②）：修复成功/失败/无修复手段/请求失败都必须可见
+      if (data.no_remedy || data.action_taken === "none") {
+        setHealFeedback(prev => ({
+          ...prev,
+          [organ]: `⚠️ ${t("healer.noRemedy", "无自动修复手段")}${data.root_cause ? `：${data.root_cause}` : ""}`,
+        }));
+      } else if (!data.action_success) {
+        setHealFeedback(prev => ({
+          ...prev,
+          [organ]: `❌ ${t("healer.actionFailed", "修复失败")}${data.root_cause ? `：${data.root_cause}` : ""}`,
+        }));
+      } else {
+        setHealFeedback(prev => ({
+          ...prev,
+          [organ]: `✅ ${t("healer.actionSuccess", "修复成功")} (${data.action_taken})`,
+        }));
+      }
       fetchHealth();
-    } catch {} finally { setHealingOrg(null); }
+    } catch (e) {
+      setHealFeedback(prev => ({
+        ...prev,
+        [organ]: `❌ ${t("healer.healRequestFailed", "请求失败")}: ${e instanceof Error ? e.message : String(e)}`,
+      }));
+    } finally { setHealingOrg(null); }
   };
 
   const toggleExpand = (organ: string) => {
@@ -217,6 +257,14 @@ export function HealerClient() {
           </div>
         )}
 
+        {/* Error Banner（禁哑反馈） */}
+        {error && (
+          <div className="rounded-xl border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs text-red-500">
+            <AlertTriangle size={12} className="mr-1 inline-block align-[-2px]" />
+            {error}
+          </div>
+        )}
+
         {/* Tabs */}
         <div className="flex gap-2">
           {tabs.map((tabItem) => (
@@ -281,15 +329,31 @@ export function HealerClient() {
                   <div className="flex items-center gap-2 lg:gap-3">
                     <span className="text-xs text-muted-foreground">{r.response_time_ms}ms</span>
                     {!r.healthy && r.severity !== "recovered" && (
-                      <button onClick={(e) => { e.stopPropagation(); handleHealSingle(r.organ); }}
-                        disabled={healingOrg === r.organ}
-                        className="flex items-center gap-1 rounded-lg bg-teal-500 px-2.5 py-1 text-xs text-white hover:bg-teal-600 disabled:opacity-50">
-                        {healingOrg === r.organ ? <Loader2 size={12} className="animate-spin" /> : <Wrench size={12} />}
-                        {t("healer.healAction")}
-                      </button>
+                      r.no_remedy || r.recommended_action === "none" ? (
+                        // 无自动修复手段如实显示（监控诚实性根修②）：禁摆一个点了没反应的修复按钮
+                        <span
+                          title={r.root_cause}
+                          className="flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-500">
+                          <AlertTriangle size={12} />
+                          {t("healer.noRemedy", "无自动修复手段")}
+                        </span>
+                      ) : (
+                        <button onClick={(e) => { e.stopPropagation(); handleHealSingle(r.organ); }}
+                          disabled={healingOrg === r.organ}
+                          className="flex items-center gap-1 rounded-lg bg-teal-500 px-2.5 py-1 text-xs text-white hover:bg-teal-600 disabled:opacity-50">
+                          {healingOrg === r.organ ? <Loader2 size={12} className="animate-spin" /> : <Wrench size={12} />}
+                          {t("healer.healAction")}
+                        </button>
+                      )
                     )}
                   </div>
                 </div>
+
+                {healFeedback[r.organ] && (
+                  <div className="border-t border-border px-4 py-2 text-xs text-amber-500">
+                    {healFeedback[r.organ]}
+                  </div>
+                )}
 
                 {expanded.has(r.organ) && (
                   <div className="border-t border-border px-4 pb-4 pt-2 space-y-2">

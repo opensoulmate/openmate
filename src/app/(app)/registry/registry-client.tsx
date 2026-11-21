@@ -36,6 +36,20 @@ interface HealthStatus {
   healthy: number;
   total: number;
   organs: Record<string, string>;
+  /** path→判定词（/api/health/all 修好后的真实状态字段，组件按 health_endpoint 精确对账） */
+  endpoints?: Record<string, string>;
+}
+
+// 健康词表与 src/healer/diagnose.py 同语义（ok/healthy/up=健康，down/degraded/error
+// 等=不健康如实报）。只用于「不在探针清单的健康口自取」的兜底分支；探针内组件
+// 的判定由 /api/health/all（单一源）给出，禁前端二次判罪。
+const HEALTHY_WORDS = new Set(["ok", "healthy", "up"]);
+
+function classifyStatus(httpOk: boolean, status: unknown): string {
+  if (!httpOk) return "error";
+  const w = typeof status === "string" ? status.trim().toLowerCase() : "";
+  if (!w) return "ok"; // 缺失 status 键=既有契约缺省 ok（与后端一致）
+  return HEALTHY_WORDS.has(w) ? "ok" : w;
 }
 
 const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string }> = {
@@ -56,7 +70,7 @@ export function RegistryClient() {
   const { t } = useTranslation();
   const [components, setComponents] = useState<ComponentInfo[]>([]);
   const [stats, setStats] = useState<RegistryStats | null>(null);
-  const [health, setHealth] = useState<HealthStatus | null>(null);
+  const [statusMap, setStatusMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("");
@@ -74,9 +88,28 @@ export function RegistryClient() {
         fetch(`${apiBase}/api/registry/stats`).then(r => r.json()).catch(() => null),
         fetch(`${apiBase}/api/health/all`).then(r => r.json()).catch(() => null),
       ]);
-      setComponents(compRes.components || []);
+      const comps: ComponentInfo[] = compRes.components || [];
+      setComponents(comps);
       setStats(statsRes);
-      setHealth(healthRes);
+      // 逐组件真实状态（监控诚实性根修④）：优先 /api/health/all endpoints 判定词
+      // （单一源、按 health_endpoint 精确对账，禁按名字模糊猜）；不在探针清单的
+      // 健康口（各自健康字段）自取兜底；拿不到=unknown 如实 N/A。
+      const healthTyped = healthRes as HealthStatus | null;
+      const endpoints: Record<string, string> = healthTyped?.endpoints || {};
+      const map: Record<string, string> = {};
+      await Promise.all(comps.map(async (c) => {
+        const ep = c.health_endpoint;
+        if (!ep) { map[c.id] = "unknown"; return; }
+        if (endpoints[ep]) { map[c.id] = endpoints[ep]; return; }
+        try {
+          const r = await fetch(`${apiBase}${ep}`);
+          const body = await r.json().catch(() => null);
+          map[c.id] = classifyStatus(r.ok, body && typeof body === "object" ? (body as any).status : undefined);
+        } catch {
+          map[c.id] = "unknown";
+        }
+      }));
+      setStatusMap(map);
     } catch {
       // ignore
     } finally {
@@ -108,14 +141,15 @@ export function RegistryClient() {
   });
 
   function getHealthStatus(id: string): string {
-    if (!health?.organs) return "unknown";
-    // Try exact match first, then partial
-    if (health.organs[id]) return health.organs[id];
-    // Some organs have compound keys
-    for (const [key, val] of Object.entries(health.organs)) {
-      if (key.startsWith(id)) return val;
-    }
-    return "unknown";
+    // 逐组件真实状态（修前按名字模糊猜 74 探针键，猜中率与口径皆不可靠）
+    return statusMap[id] ?? "unknown";
+  }
+
+  function statusBadge(hs: string) {
+    if (hs === "ok") return { cls: "bg-emerald-500/10 text-emerald-400", icon: <CheckCircle2 className="h-3 w-3" />, label: "UP" };
+    if (hs === "unknown") return { cls: "bg-muted text-muted-foreground", icon: <AlertCircle className="h-3 w-3" />, label: "N/A" };
+    if (hs === "degraded") return { cls: "bg-amber-500/10 text-amber-400", icon: <AlertCircle className="h-3 w-3" />, label: "DEGRADED" };
+    return { cls: "bg-red-500/10 text-red-400", icon: <XCircle className="h-3 w-3" />, label: hs.toUpperCase() };
   }
 
   if (loading) {
@@ -128,6 +162,10 @@ export function RegistryClient() {
 
   const categories = Object.keys(stats?.by_category || {});
   const phases = Object.keys(stats?.by_phase || {});
+  // 口径统一（监控诚实性根修④）：健康数=组件口径（分母=注册表组件数），禁与
+  // 74 项细粒度探针同框打架。
+  const totalComponents = stats?.total_components || components.length;
+  const healthyComponents = components.filter((c) => getHealthStatus(c.id) === "ok").length;
 
   return (
       <PageLayout title="注册表">
@@ -165,18 +203,16 @@ export function RegistryClient() {
           </div>
         </div>
 
-        {/* Stats Summary */}
+        {/* Stats Summary（口径统一：全部数字=28 组件口径，健康数与组件数同框同口径） */}
         <div className="mt-4 flex flex-wrap gap-3">
           <div className="rounded-lg border border-border bg-card px-3 py-2">
             <div className="text-xs text-muted-foreground">{t("registry.totalComponents", "Components")}</div>
-            <div className="text-lg font-semibold">{stats?.total_components || components.length}</div>
+            <div className="text-lg font-semibold">{totalComponents}</div>
           </div>
-          {health && (
-            <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2">
-              <div className="text-xs text-emerald-400">{t("registry.healthy", "Healthy")}</div>
-              <div className="text-lg font-semibold text-emerald-400">{health.healthy}/{health.total}</div>
-            </div>
-          )}
+          <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2">
+            <div className="text-xs text-emerald-400">{t("registry.healthy", "Healthy")}</div>
+            <div className="text-lg font-semibold text-emerald-400">{healthyComponents}/{totalComponents}</div>
+          </div>
           {categories.map((cat) => (
             <div
               key={cat}
@@ -242,6 +278,7 @@ export function RegistryClient() {
           <div className="grid gap-2 lg:gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((comp) => {
               const hs = getHealthStatus(comp.id);
+              const badge = statusBadge(hs);
               const isExpanded = expandedId === comp.id;
               return (
                 <div
@@ -262,14 +299,10 @@ export function RegistryClient() {
                     </div>
                     <div className={cn(
                       "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
-                      hs === "ok" ? "bg-emerald-500/10 text-emerald-400" :
-                      hs === "unknown" ? "bg-muted text-muted-foreground" :
-                      "bg-red-500/10 text-red-400"
+                      badge.cls
                     )}>
-                      {hs === "ok" ? <CheckCircle2 className="h-3 w-3" /> :
-                       hs === "unknown" ? <AlertCircle className="h-3 w-3" /> :
-                       <XCircle className="h-3 w-3" />}
-                      {hs === "ok" ? "UP" : hs === "unknown" ? "N/A" : hs.toUpperCase()}
+                      {badge.icon}
+                      {badge.label}
                     </div>
                   </div>
 
@@ -329,6 +362,7 @@ export function RegistryClient() {
           <div className="space-y-2">
             {filtered.map((comp) => {
               const hs = getHealthStatus(comp.id);
+              const badge = statusBadge(hs);
               const isExpanded = expandedId === comp.id;
               return (
                 <div
@@ -346,11 +380,9 @@ export function RegistryClient() {
                         <span className="font-medium text-xs lg:text-sm">{comp.name}</span>
                         <span className={cn(
                           "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
-                          hs === "ok" ? "bg-emerald-500/10 text-emerald-400" :
-                          hs === "unknown" ? "bg-muted text-muted-foreground" :
-                          "bg-red-500/10 text-red-400"
+                          badge.cls
                         )}>
-                          {hs === "ok" ? "UP" : hs === "unknown" ? "N/A" : hs.toUpperCase()}
+                          {badge.label}
                         </span>
                         <span className={cn("rounded-full border px-2 py-0.5 text-[10px]", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
                           {comp.category}
