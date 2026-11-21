@@ -776,7 +776,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Middle: sidebar + content + right panel */}
-      <div className="relative flex flex-1 min-h-0 overflow-hidden transition-[padding] duration-200 ease-linear" style={{ paddingRight: rightPanelOpen ? rightPanelWidth : 0 }}>
+      <div className="relative flex flex-1 min-h-0 overflow-hidden">
         <SidebarProvider open={!effectiveCollapsed} onOpenChange={(open) => {
           // 互斥：全屏中手动展开左侧 = 退出全屏
           if (open && fsActive) window.dispatchEvent(new CustomEvent('om-fullscreen-exit'));
