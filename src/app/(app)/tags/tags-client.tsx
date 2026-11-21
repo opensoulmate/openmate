@@ -125,7 +125,8 @@ export function TagsClient() {
       <LeftPanel
         items={tags}
         filter={(tag: TagItem, q: string) => tag.name.toLowerCase().includes(q)}
-        placeholder={t("tags.searchPlaceholder") || "搜索标签..."}
+        addItems={[{ key: 'add-tag', label: t("tags.addTag") || "添加标签", icon: <Plus className="w-4 h-4" />, onClick: () => { resetForm(); setShowForm(true); } }]}
+        placeholder={t("tags.searchPlaceholder", "搜索标签...")}
         renderItem={(tag: TagItem) => {
           const tagColor = tag.color || "#6366f1"
           const usageCount = tag.count ?? tag.usage_count
@@ -224,13 +225,6 @@ export function TagsClient() {
             >
               <RefreshCw className="w-4 h-4" />
               {t("common.refresh") || "Refresh"}
-            </button>
-            <button
-              onClick={() => { resetForm(); setShowForm(!showForm) }}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-medium hover:bg-amber-600 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              {t("tags.addTag") || "Add Tag"}
             </button>
           </div>
         }
