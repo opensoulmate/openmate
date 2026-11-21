@@ -11,6 +11,7 @@ import {
   Gauge, Target, Users, ListTodo,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
+import { PanelTitleRow } from '@opensoulmate/openface';
 
 interface LayerStatus {
   status: string;
@@ -211,16 +212,13 @@ export function AiEngineClient() {
   return (
       <PageLayout title="AI 引擎">
         
-    <div className="h-full overflow-y-auto p-3 lg:p-6 space-y-3 lg:space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Brain size={24} className="text-primary" />
-          <div>
-            <h1 className="text-lg lg:text-xl font-semibold">{t("aiEngine.title", "AI Engine")}</h1>
-            <p className="text-xs text-muted-foreground">{t("aiEngine.subtitle", "Prompt · Context · Harness · Loop · Graph")}</p>
-          </div>
-        </div>
+    {/* 标题行同壳（PanelTitleRow h-12，只归位壳；模型内容照旧）——原内嵌大头提出到内容区顶部统一行位 */}
+    <PanelTitleRow
+      icon={<Brain />}
+      title={t("aiEngine.title", "AI Engine")}
+      subtitle={t("aiEngine.subtitle", "Prompt · Context · Harness · Loop · Graph")}
+      divider={false}
+      actions={
         <div className="flex items-center gap-2">
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
@@ -232,8 +230,10 @@ export function AiEngineClient() {
             <RefreshCw size={12} />
           </button>
         </div>
-      </div>
+      }
+    />
 
+    <div className="flex-1 min-h-0 overflow-y-auto p-3 lg:p-6 space-y-3 lg:space-y-6">
       {error && (
         <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-500 flex items-center gap-2">
           <AlertTriangle size={14} />{error}
