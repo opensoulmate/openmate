@@ -277,3 +277,40 @@ discovery 判违例已归位；其余 14 按车道交办（本轮 53 页大部�
 
 /chat、/ai-groups 面板族同簇互斥（见续②截图）；输入条同款（此前轮次已对齐 px-3 lg:px-4 pt-3 pb-6）；
 检查点/任务看板/群组管理面板=BoardPanel（PanelShell 同壳）家族。真点全过，无自造右面板残留。
+
+## 2026-11-21 续⑥：openface 全站左栏统一标准搜索行
+
+**壳层一次传导：** LeftPanel（openface）搜索行统一为参考图同款形态 **[更多⋯圆钮 h-7 w-7 rounded-full][胶囊搜索框 h-7 rounded-full][加号+圆钮 h-7 w-7]**（gap-1.5、行 h-12+border-b 分割线契约不动）；
+圆钮/浮层几何与 chat-search-row 基准逐像素一致（浮层 min-w-[184px] rounded-xl bg-popover 行 min-h-[48px] 图标 22px 高亮 bg-primary/10+勾）。壳新增 `moreItems`/`addItems`（菜单内容=页面真实功能归位，空=不摆按钮禁哑按钮）、`searchLeft`/`searchRight` 插槽保留（对话页自定义钮零改动）。
+占位文案随页（搜索任务/技能/知识库/文档/事件/实体/课程/标签/服务器/组件/分类/器官/插件/源/请求/设置/全部）。
+
+### 逐页表格（页 / 更多菜单内容 / 加号菜单内容）
+
+| 页 | 更多菜单 | 加号菜单 | 说明 |
+|---|---|---|---|
+| cron 定时任务 | 无 | **新建任务**（挪移原 header 全宽钮） | 原钮删除，触发同一 setShowCreate |
+| tags 标签 | 无 | **添加标签**（挪移原 headerActions 钮） | 同上 |
+| knowledge-requests 知识请求 | 无 | **新建请求**（挪移原 headerActions 钮） | 表单原样 |
+| mcp MCP 客户端 | 无 | **添加服务器**（挪移原 Add Server 钮） | 注册表单原样 |
+| learn 学习 | 无 | **新建课程**（挪移工具栏触发钮） | 空态 CTA 保留（内容级引导） |
+| graph 知识图谱 | 无 | **新建实体**（挪移原新建钮） | 建实体表单原样 |
+| skills 技能 | **全部/已安装/可安装**（挪移筛选 chips，选中打勾） | 无 | chips 行删除 |
+| notifications 通知 | **全部/未读/已读**（挪移筛选 chips） | 无 | 全部已读/清空动作钮保留 |
+| capture 采集 | **全部/页面/选区**（挪移筛选 chips） | 无 | 刷新/搜索保留 |
+| changelog 遗传 | **全部状态/激活/弃用**（挪移状态下拉） | 无 | 下拉删除 |
+| search 全局搜索 | **全部来源+各来源动态项**（挪移来源筛选面板） | 无 | 面板/筛选钮删除；统一搜索开关为内容区模式开关保留 |
+| settings 设置 | 无 | 无 | 仅表单页 |
+| trajectory 轨迹 | 无 | 无 | 筛选内建 Span 树视图（视图内部状态，无独立可挪选项） |
+| marketplace 市场源 | 无 | 无 | 同步为动作非筛选/新建 |
+| spending 花费 | 无 | 无 | 列表只读 |
+| dashboard 仪表盘 | 无 | 无 | 仅刷新 |
+| monitoring 系统监控 | 无 | 无 | 筛选内建内容视图（诊断/指标/基准子视图） |
+| timeline 时间线 | 无 | 无 | 器官/类型为内容区动态下拉 |
+| knowledge 知识库 | 无 | 无 | 新建在 knowledge-requests 页，本页仅刷新 |
+| plugins 插件 | 无 | 无 | 类型筛选/安装为注册式侧栏+列表内动作+模态（壳通道未接，见"待接"） |
+| download 下载 | 无 | 无 | 左列为注册式自定义侧栏（迅雷列）：新建下载/任务视图项内建侧栏内容，搜索行属壳通道（见"待接"） |
+
+**待接（如实报）：** plugins/download 为 setPageSidebar 注册式自定义侧栏——其新建/视图钮在侧栏内容块内，
+需壳侧 pageSidebar 通道补 moreItems/addItems 注册口后再归位（本轮不碰 app-shell（对话车道文件））。
+**零删减核对：** 所有挪移项=同一 state/setter 复用（setShowCreate/setFilter/setFilterStatus/setSourceFilter/setAdding/setView），
+旧控件仅从原位删除、功能入口进菜单；learn 空态 CTA、notifications 动作钮、search 统一搜索开关=内容级保留项（非筛选/新建，不挪）。
