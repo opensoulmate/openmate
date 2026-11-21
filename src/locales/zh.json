@@ -286,6 +286,7 @@
     "images": "图片",
     "files": "文件",
     "checkpoints": "检查点",
+    "checkpointHint": "点击任意 agent 消息上的书签图标保存检查点",
     "hide": "隐藏",
     "view": "查看",
     "noCheckpoints": "暂无检查点",
