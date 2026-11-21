@@ -277,6 +277,7 @@ export function McpClient() {
       <LeftPanel
         items={servers}
         filter={(item, q) => item.name.toLowerCase().includes(q) || item.tools.some(t => (typeof t === "string" ? t : t.name).toLowerCase().includes(q))}
+        addItems={[{ key: 'add-server', label: t("mcp.addServer") || "添加服务器", icon: <Plus size={14} />, onClick: () => setShowAdd(true) }]}
         placeholder={t("mcp.searchPlaceholder") || "搜索服务器..."}
         header={
           <div className="flex items-center gap-2 px-2 pb-2 shrink-0">
@@ -467,11 +468,7 @@ export function McpClient() {
             className="rounded-lg border border-border px-3 py-2 text-xs lg:text-sm hover:bg-accent transition-colors">
             <RefreshCw size={14} />
           </button>
-          <button onClick={() => setShowAdd(!showAdd)}
-            className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs lg:text-sm text-primary-foreground hover:bg-primary/90 transition-colors">
-            <Plus size={14} /> {t("mcp.addServer") || "Add Server"}
-          </button>
-        </div>
+                  </div>
       }
     >
       <div className="flex flex-col h-full overflow-hidden">
