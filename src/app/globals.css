@@ -1293,3 +1293,8 @@ html.light,
     scroll-behavior: auto !important;
   }
 }
+
+/* ─── M3 阴影工具类：浮层/弹窗/抽屉统一走令牌（2026-11-22 夜间完善②） ─── */
+.elev-1 { box-shadow: var(--elevation-1); }
+.elev-2 { box-shadow: var(--elevation-2); }
+.elev-3 { box-shadow: var(--elevation-3); }
