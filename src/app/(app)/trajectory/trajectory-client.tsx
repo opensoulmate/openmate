@@ -30,7 +30,7 @@ import {
 
 // ── Main Component ─────────────────────────────────────────────
 
-export function TrajectoryClient() {
+export function TrajectoryClient({ tabSlot }: { tabSlot?: React.ReactNode }) {
   const apiBase = getApiBaseUrl()
   const { t } = useTranslation()
 
@@ -377,7 +377,7 @@ export function TrajectoryClient() {
           </div>
         }
       >
-        
+        {tabSlot}
     <div className="px-3 lg:px-5 py-4 lg:py-5 h-full overflow-auto">
       {/* Title bar — 标准 banner 归位后仅保留视图返回钮（功能性，内容照旧） */}
       {view !== "list" && (

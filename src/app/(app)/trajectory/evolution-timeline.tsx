@@ -499,7 +499,7 @@ function TaskDetailBody({ task, onClose }: { task: EvolutionTask | null; onClose
 
 // ── Main Component ─────────────────────────────────────────────
 
-export function EvolutionTimeline() {
+export function EvolutionTimeline({ tabSlot }: { tabSlot?: React.ReactNode }) {
   const { t } = useTranslation()
   const [data, setData] = useState<TimelineData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -562,6 +562,7 @@ export function EvolutionTimeline() {
         </button>
       }
     >
+      {tabSlot}
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {/* Stats */}
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
