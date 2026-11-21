@@ -1,5 +1,5 @@
 
-import { useState, useRef, useCallback, useEffect, type FormEvent, type ChangeEvent } from 'react';
+import { useState, useRef, useCallback, useEffect, type FormEvent, type ReactNode, type ChangeEvent } from 'react';
 import {
   X,
   Globe,
@@ -180,6 +180,8 @@ function TerminalPlaceholder() {
 
 export interface WorkspacePanelProps {
   sessionId?: string;
+  /** 页面内容渲染槽（功能恢复：外部可把页面渲染进工作区标签——2026-11-21 用户令「先把功能恢复了」） */
+  pageWorkspace?: ReactNode;
   workspaceTitle?: string;
   sessionDetails?: {
     agentIcon?: string;
@@ -208,6 +210,7 @@ export function WorkspacePanel({
   sessionDetails,
   onBrowserAIAction,
   onSelectionAIEdit,
+  pageWorkspace,
   className,
   pendingFilePreview,
   pendingWebUrl = null,
@@ -594,9 +597,9 @@ export function WorkspacePanel({
       </div>
 
       {/* Content area — 工作区自身内容（文件/浏览器/终端/会话详情）。
-          页面 detail 绝不进此面板（pageWorkspace 通道已拆除）。 */}
+          pageWorkspace 渲染槽已恢复（2026-11-21 功能恢复令）；入口点击仍走整页路由。 */}
       <div className="flex-1 overflow-hidden min-h-0">
-        {renderContent()}
+        {pageWorkspace || renderContent()}
       </div>
     </div>
   );

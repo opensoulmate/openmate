@@ -5,7 +5,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import type { FileNode } from "@/stores/app-store";
-import { listDir, readFile } from "@/lib/tauri-bridge";
+import { listDir, readFile, executeCommand } from "@/lib/tauri-bridge";
 import { FolderOpen, File, ChevronRight, ChevronDown, RefreshCw, Loader2 } from "lucide-react";
 
 /** 文件树节点（/workspace/[id] 详情页与右列工作目录查看器共用本体） */
@@ -69,27 +69,29 @@ export function FileTreeNode({
   );
 }
 
-/** 由目录项清单构建两层文件树（workspace-detail 同法） */
+/** 由目录项清单构建两层文件树（workspace-detail 同法；并发拉取+单目录 4s 超时，防单项拖死整树） */
 export async function buildFileTree(root: string): Promise<FileNode[]> {
-  const entries = await listDir(root);
-  const nodes: FileNode[] = [];
-  for (const entry of entries) {
-    if (entry.startsWith(".")) continue;
-    const fullPath = `${root}/${entry}`;
-    try {
-      const children = await listDir(fullPath);
-      nodes.push({
-        name: entry,
-        path: fullPath,
-        type: "directory",
-        children: children
-          .filter((c) => !c.startsWith("."))
-          .map((c) => ({ name: c, path: `${fullPath}/${c}`, type: "file" as const })),
-      });
-    } catch {
-      nodes.push({ name: entry, path: fullPath, type: "file" });
-    }
-  }
+  const withTimeout = (p: Promise<string[]>) =>
+    Promise.race([p, new Promise<string[]>((_, rej) => setTimeout(() => rej(new Error("timeout")), 4000))]);
+  const entries = (await withTimeout(listDir(root))).filter((e) => !e.startsWith("."));
+  const nodes = await Promise.all(
+    entries.map(async (entry): Promise<FileNode> => {
+      const fullPath = `${root}/${entry}`;
+      try {
+        const children = await withTimeout(listDir(fullPath));
+        return {
+          name: entry,
+          path: fullPath,
+          type: "directory",
+          children: children
+            .filter((c) => !c.startsWith("."))
+            .map((c) => ({ name: c, path: `${fullPath}/${c}`, type: "file" as const })),
+        };
+      } catch {
+        return { name: entry, path: fullPath, type: "file" };
+      }
+    }),
+  );
   return nodes;
 }
 
@@ -99,6 +101,7 @@ export async function buildFileTree(root: string): Promise<FileNode[]> {
  */
 export function WorkingDirViewer({ cwd = "~" }: { cwd?: string }) {
   const [tree, setTree] = useState<FileNode[]>([]);
+  const [root, setRoot] = useState(cwd);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [fileContent, setFileContent] = useState<string>("");
   const [loading, setLoading] = useState(false);
@@ -106,7 +109,15 @@ export function WorkingDirViewer({ cwd = "~" }: { cwd?: string }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setTree(await buildFileTree(cwd));
+      // 当前工作目录=服务端真实 pwd（~ 只作兜底显示，杜绝字面量）
+      let dir = cwd;
+      if (dir === "~") {
+        try {
+          dir = (await executeCommand("pwd")).trim() || dir;
+        } catch { /* 解析失败保留 ~ */ }
+      }
+      setRoot(dir);
+      setTree(await buildFileTree(dir));
     } catch {
       setTree([]);
     } finally {
@@ -129,7 +140,7 @@ export function WorkingDirViewer({ cwd = "~" }: { cwd?: string }) {
       {/* cwd 行：当前工作目录 */}
       <div className="flex shrink-0 items-center gap-1.5 border-b border-border px-3 py-1.5">
         <FolderOpen size={12} className="shrink-0 text-amber-400" />
-        <span className="truncate font-mono text-[10px] text-muted-foreground">{cwd}</span>
+        <span className="truncate font-mono text-[10px] text-muted-foreground">{root}</span>
         <button
           onClick={load}
           aria-label="刷新目录"
