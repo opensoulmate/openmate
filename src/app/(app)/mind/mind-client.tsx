@@ -136,24 +136,18 @@ export function MindClient() {
   };
 
   return (
-      <PageLayout title="心智">
-        
+      <PageLayout
+        title={t("mind.title")}
+        icon={<Brain size={20} className="text-violet-500" />}
+        badge={t('organTag.mind')}
+        headerActions={
+          <button onClick={() => { fetchPersonalities(); }}
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
+            <RefreshCw size={14} />
+          </button>
+        }
+      >
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10">
-            <Brain size={20} className="text-violet-500" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("mind.title")}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.mind')}</p>
-          </div>
-        </div>
-        <button onClick={() => { fetchPersonalities(); }}
-          className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs lg:text-sm hover:bg-muted transition-colors">
-          <RefreshCw size={14} />
-        </button>
-      </div>
 
       <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
         <div className="flex gap-2">
