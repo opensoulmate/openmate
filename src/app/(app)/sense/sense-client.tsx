@@ -377,7 +377,7 @@ export function SenseClient() {
               <button
                 onClick={handleOCR}
                 disabled={!ocrFile || ocrLoading}
-                className="w-full py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:from-amber-600 hover:to-orange-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-amber-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
               >
                 {ocrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
                 {ocrLoading ? t("sense.t15992") : t("sense.t60548")}
@@ -490,7 +490,7 @@ export function SenseClient() {
               <button
                 onClick={handleASR}
                 disabled={!asrFile || asrLoading}
-                className="w-full py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:from-amber-600 hover:to-orange-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-amber-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
               >
                 {asrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Volume2 className="w-4 h-4" />}
                 {asrLoading ? t("sense.text32") : t("sense.text33")}
@@ -593,7 +593,7 @@ export function SenseClient() {
               <button
                 onClick={handleAnalyze}
                 disabled={!analyzeFile || analyzeLoading}
-                className="w-full py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:from-amber-600 hover:to-orange-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-amber-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
               >
                 {analyzeLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />}
                 {analyzeLoading ? t("sense.text39") : t("sense.text40")}
@@ -718,7 +718,7 @@ export function SenseClient() {
               <button
                 onClick={handleVideoAnalyze}
                 disabled={!videoFile || videoLoading}
-                className="w-full py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:from-amber-600 hover:to-orange-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-amber-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
               >
                 {videoLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Film className="w-4 h-4" />}
                 {videoLoading ? t("sense.text39") : t("sense.text50")}
@@ -754,7 +754,7 @@ export function SenseClient() {
                 <button
                   onClick={handleExtractFrames}
                   disabled={!videoFile || frameExtracting}
-                  className="w-full py-2.5 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:from-orange-600 hover:to-red-600 transition-all flex items-center justify-center gap-2"
+                  className="w-full py-2.5 bg-orange-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-orange-600 transition-all flex items-center justify-center gap-2"
                 >
                   {frameExtracting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-4 h-4" />}
                   {frameExtracting ? t("sense.text54") : t("sense.text55")}
