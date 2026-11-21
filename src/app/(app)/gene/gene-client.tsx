@@ -390,21 +390,12 @@ export function GeneClient() {
   ]
 
   return (
-      <PageLayout title="基因">
-        
+      <PageLayout
+        title={`🧬 Gene — ${t("gene.text7")}`}
+        icon={<Dna className="w-6 h-6 text-emerald-400" />}
+        badge={t('organTag.gene')}
+      >
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20">
-            <Dna className="w-6 h-6 text-emerald-400" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">🧬 Gene — {t("gene.text7")}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.gene')}</p>
-          </div>
-        </div>
-      </div>
       <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-4 lg:py-6 space-y-3 lg:space-y-6">
 
       {/* Stats */}
