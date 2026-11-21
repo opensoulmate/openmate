@@ -532,7 +532,7 @@ export function GeneClient() {
               <button
                 onClick={handleRevert}
                 disabled={reverting}
-                className="w-full py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:from-amber-600 hover:to-orange-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2 bg-amber-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-amber-600 transition-all flex items-center justify-center gap-2"
               >
                 {reverting ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
                 {t("gene.revertConfirm")}
@@ -874,7 +874,7 @@ export function GeneClient() {
             <button
               onClick={handleCreate}
               disabled={!newName || createLoading}
-              className="w-full py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:from-emerald-600 hover:to-teal-600 transition-all flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-emerald-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
             >
               {createLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               {createLoading ? t("gene.text25") : t("gene.create")}
@@ -963,7 +963,7 @@ export function GeneClient() {
             <button
               onClick={handleInstantiate}
               disabled={!instTemplateId || instLoading}
-              className="w-full py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:from-emerald-600 hover:to-teal-600 transition-all flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-emerald-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
             >
               {instLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
               {instLoading ? t("gene.text33") : t("gene.start")}
@@ -1033,7 +1033,7 @@ export function GeneClient() {
             <button
               onClick={handleImport}
               disabled={!importJson.trim() || importLoading}
-              className="w-full py-2.5 bg-gradient-to-r from-blue-500 to-indigo-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:from-blue-600 hover:to-indigo-600 transition-all flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-blue-500 text-white rounded-lg font-medium text-xs lg:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-blue-600 transition-all flex items-center justify-center gap-2"
             >
               {importLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
               {importLoading ? t("gene.text39") : t("gene.import")}
@@ -1077,7 +1077,7 @@ export function GeneClient() {
               </div>
               <button
                 onClick={handleExportAll}
-                className="w-full py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-lg font-medium text-xs lg:text-sm hover:from-emerald-600 hover:to-teal-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-emerald-500 text-white rounded-lg font-medium text-xs lg:text-sm hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
               >
                 <Download className="w-4 h-4" /> {t("gene.all")}
               </button>
