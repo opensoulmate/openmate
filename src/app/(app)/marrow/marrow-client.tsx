@@ -303,21 +303,12 @@ export function MarrowClient() {
   ]
 
   return (
-      <PageLayout title="骨髓">
-        
+      <PageLayout
+        title={t("marrow.title") || "Marrow — Backup System"}
+        icon={<Bone className="w-5 h-5 text-amber-400" />}
+        badge={t('organTag.marrow')}
+      >
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 lg:px-6 py-4">
-        <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500/20 to-orange-500/20">
-            <Bone className="w-5 h-5 text-amber-400" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-semibold truncate">{t("marrow.title") || "Marrow — Backup System"}</h1>
-            <p className="text-xs lg:text-sm text-muted-foreground truncate">{t('organTag.marrow')}</p>
-          </div>
-        </div>
-      </div>
       <div className="shrink-0">
 
         {/* Tab Navigation */}
