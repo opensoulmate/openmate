@@ -21,19 +21,18 @@
   --text-caption: 0.75rem;   /* 12px — 辅助说明 */
   --text-overline: 0.6875rem; /* 11px — 标签/徽章（v3 label-small，批次②） */
 
-  /* ─── 圆角 ─── */
+  /* ─── 圆角（批次④ 2026-11-22：v3 阶梯 4/8/12/16/28/full） ─── */
   --radius-xs: 4px;      /* 徽章/标签 */
-  --radius-sm: 6px;      /* 小元素/头像 */
-  --radius-md: 10px;     /* 中卡片/按钮 */
-  --radius-lg: 16px;     /* 大卡片/弹窗 */
-  --radius-full: 50%;    /* 圆形头像 */
-  --radius-nav: 8px;     /* 侧边栏/导航项 */
-  --radius-bubble: 12px; /* 消息气泡 */
-  --radius-sheet: 20px;  /* 移动端底部 Sheet */
-  --radius: 0.625rem;    /* 全局默认圆角（兼容旧代码） */
-  /* v3 迁移（批次④按角色动值）：xs4/sm8/md12/lg16/xl28/full9999 —— nav→sm、bubble→md、sheet→xl、禁再写 10px */
+  --radius-sm: 8px;      /* 按钮/输入框/列表行 */
+  --radius-md: 12px;     /* 卡片/气泡/下拉 */
+  --radius-lg: 16px;     /* 大卡片/FAB */
+  --radius-full: 9999px; /* 胶囊/圆形 */
   --radius-xl: 28px;     /* 弹窗/Sheet（M3 extra-large） */
-  --radius-squircle: var(--radius-lg, 16px); /* 超椭圆（openface 封装中，不支持时回退 16px）白名单：头像/logo/主CTA/大卡外框 */
+  --radius-squircle: var(--radius-lg, 16px); /* 超椭圆（openface 封装中，不支持回退 16px）白名单：头像/logo/主CTA/大卡外框 */
+  --radius-nav: var(--radius-sm);   /* 侧边栏/导航项（→sm 8） */
+  --radius-bubble: var(--radius-md); /* 消息气泡（→md 12） */
+  --radius-sheet: var(--radius-xl);  /* 底部 Sheet（→xl 28） */
+  --radius: var(--radius-md);        /* 全局默认圆角（→12，禁再写 10px） */
 
   /* ─── 间距（8px 网格） ─── */
   --space-1: 4px;
@@ -100,15 +99,15 @@
   /* ─── Dracula 主题配色（默认暗色主题） ─── */
   --color-background: #282a36;
   --color-foreground: #f8f8f2;
-  --color-card: #2d2f3d;
+  --color-card: #2f3140;
   --color-card-foreground: #f8f8f2;
-  --color-popover: #2d2f3d;
+  --color-popover: #44475a;
   --color-popover-foreground: #f8f8f2;
   --color-primary: #bd93f9;
   --color-primary-foreground: #f8f8f2;
   --color-secondary: #44475a;
   --color-secondary-foreground: #6272a4;
-  --color-muted: #343746;
+  --color-muted: #373a49;
   --color-muted-foreground: #6272a4;
   --color-accent: #44475a;
   --color-accent-foreground: #f8f8f2;
@@ -117,7 +116,7 @@
   --color-border: #44475a;
   --color-input: #44475a;
   --color-ring: #bd93f9;
-  --color-sidebar: #21222c;
+  --color-sidebar: #2f3140;
   --color-sidebar-foreground: #6272a4;
   --color-sidebar-accent: #2d2f3d;
 

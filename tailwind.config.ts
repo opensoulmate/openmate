@@ -47,11 +47,24 @@ const config: Config = {
           foreground: "var(--sidebar-foreground)",
           accent: "var(--sidebar-accent)",
         },
+        /* surface 五层（批次③ surface 色栈换装） */
+        surface: {
+          low: "var(--surface-container-low)",
+          DEFAULT: "var(--surface-container)",
+          high: "var(--surface-container-high)",
+          highest: "var(--surface-container-highest)",
+        },
       },
+      /* 批次④形状迁移（2026-11-22）：类名语义→阶梯值
+         rounded-sm=xs4(徽章) / md=sm8(按钮·输入·列表行) / lg=md12(卡片) / xl=lg16(大卡·菜单) / 2xl·3xl=xl28(弹窗·Sheet) */
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        sm: "var(--radius-xs, 4px)",
+        md: "var(--radius-sm, 8px)",
+        lg: "var(--radius-md, 12px)",
+        xl: "var(--radius-lg, 16px)",
+        "2xl": "var(--radius-xl, 28px)",
+        "3xl": "var(--radius-xl, 28px)",
+        full: "var(--radius-full, 9999px)",
       },
       /* M3 五级字级 15 样式（design-spec.md §二，批次② 2026-11-22）：
          xs/sm/base = body/label 级不动；lg 以上=标题层拉入 display/headline/title 阶梯 */
