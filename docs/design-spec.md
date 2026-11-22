@@ -1,4 +1,6 @@
-# OpenMate 设计规范 v3.0（唯一规范）
+# OpenMate 设计规范 v3.1（唯一规范）
+
+> v3.1（2026-11-22）：按豆包审阅增补 9 项——亮色派生规则/Squircle 回退/状态层叠加判定/elevation 约束/emphasized 白名单/玻璃饱和度备注/气泡对比/命中区扩展/迁移口径。
 
 > **本文件是 OpenMate/OpenFace 唯一设计标准**。v2、HyperOS4 tokens、多主题旧口径、M3 适配备忘与本文件冲突的，一律以本文件为准。
 > 配方：**Apple 的骨 + Google M3 的神经 + Dracula 的皮 + 小米的点缀**。
@@ -44,7 +46,17 @@
 
 ### 1.3 状态层（叠加于任何表面）
 
-hover 8% / pressed 12% / focus 12%（白或黑依底色），focus 环=primary 2px offset 2。
+hover 8% / pressed 12% / focus 12%（alpha 值指叠加色透明度），focus 环=primary 2px offset 2。
+
+**叠加色判定（硬规则）**：surface 底色亮度 <50%（暗色）→ 叠加**白色**；≥50%（亮色）→ 叠加**黑色**。
+
+### 1.4 Light 模式派生规则
+
+不维护独立新色板，亮色由 Dracula 色相整体明度偏移派生，**禁引入 M3 tonal、系统动态色、第三方色板**：
+- surface 五层保持相同明度差（±8~15），方向反转
+- 语义色保持原色相，调明度适配亮底
+- muted-foreground 仍算派生实色，**禁透明度当次级文字**
+- glass blur 不变；alpha、saturate 可小幅下调
 
 ## 二、字体与字级（唯一字阶 = M3 五级 15 样式）
 
@@ -64,7 +76,8 @@ hover 8% / pressed 12% / focus 12%（白或黑依底色），focus 环=primary 2
 | body-large/medium/small | 16/24 · 14/20 · 12/16 | 400 | 0.5/0.25/0.4 | 正文/次级正文/辅助文字 |
 | label-large/medium/small | 14/20 · 12/16 · 11/16 | 500 | 0.1/0.5/0.5 | 按钮/导航项、标签、极小标签 |
 
-排版节奏（Apple）：段落宽≤72ch、留白宁大勿挤、**emphasized 变体只许用于主标题与核心 CTA 文案**，禁满屏滥用。
+排版节奏（Apple）：段落宽≤72ch、留白宁大勿挤。
+**emphasized 变体白名单仅两处**：✅页面 headline 主标题、主 CTA 按钮文案；❌卡片标题/列表标题/tab/标签/次级按钮全部禁用 emphasized。
 
 ## 三、形状（唯一阶梯 + 一个特殊 token + 一条比例规则）
 
@@ -83,7 +96,7 @@ hover 8% / pressed 12% / focus 12%（白或黑依底色），focus 环=primary 2
 
 ### 3.2 特殊 token：Squircle 超椭圆（Apple）
 
-`--radius-squircle`（SVG mask / corner-shape 实现，**openface 一份封装，全站引用**）。
+`--radius-squircle`（实现：优先 CSS `corner-shape`→降级 SVG mask→**环境不支持自动回退 `var(--radius-lg, 16px)`**；openface 一份封装，全站引用）。
 白名单：头像、logo、主 CTA 大按钮、大卡外框。**禁**：chips/输入框/下拉/普通按钮。
 
 ### 3.3 比例规则（小米）
@@ -102,6 +115,8 @@ hover 8% / pressed 12% / focus 12%（白或黑依底色），focus 环=primary 2
 | --radius-lg 16 | 16（卡片）/ 28（弹窗） | 弹窗升 xl |
 | --radius-sheet 20 | 28 | 并入 xl |
 
+**迁移口径**：新组件禁止再写 10px 等旧值；存量组件按上表按角色二选一迁移（按钮→8 / 卡片→12）。
+
 ## 四、材质（镶边磨砂 = 装饰层，不参与分层）
 
 ### 4.1 玻璃三级（Apple 哲学 + 小米随底色呼吸）
@@ -111,6 +126,8 @@ hover 8% / pressed 12% / focus 12%（白或黑依底色），focus 环=primary 2
 | glass-low | blur 16 · 白 10% · 描边白 25% · saturate 150 | 顶栏/工具条 |
 | glass-mid | blur 24 · 白 20% · 描边白 35% | 侧栏/命令面板/浮层 |
 | glass-high | blur 40 · 白 30% · 描边白 45% | 弹窗外框/Sheet/Toast/Tooltip |
+
+> 备注：底层存在高饱和彩色内容时，saturate 可下调至 120，避免镶边染色失真。
 
 ### 4.2 铁律
 
@@ -133,7 +150,7 @@ hover 8% / pressed 12% / focus 12%（白或黑依底色），focus 环=primary 2
 ## 六、布局与间距
 
 - 网格 4/8；页边距 16（桌面）；卡片内距 16-24
-- 点击目标：鼠标 32px / 触屏 44pt（视觉可小、命中区必大）
+- 点击目标：鼠标 32px / 触屏 44pt（视觉可小、命中区必大）；命中区用透明 padding 扩展，**禁放大视觉图形尺寸**
 - 安全区：面板边缘 ≥12px，禁内容贴边
 - 阅读路径 F/Z 型；信息密度分层：密度服从效率，渐进式表达
 - 大屏：Navigation rail/drawer 取代底部条；组件禁拉伸满宽（按钮/输入/弹窗均设最大宽）
@@ -154,7 +171,7 @@ hover 8% / pressed 12% / focus 12%（白或黑依底色），focus 环=primary 2
 | 列表行 | sm 8 | container | hover 8/press 12 | standard | — |
 | 导航项 | sm 8 | container | hover 8 | standard | — |
 | 顶栏/侧栏 | — | container | — | — | glass-low/mid |
-| 消息气泡 | md 12 | 用户=accent 系/AI=container 系（完全不同色系） | — | standard | — |
+| 消息气泡 | md 12 | 用户=accent 系/AI=container 系（完全不同色系；accent 做背景时内文必须 ≥4.5:1） | — | standard | — |
 | 代码/日志块 | md 12 | container-low | — | — | 禁磨砂 |
 | Toast/Tooltip | sm 8 | highest | — | standard | glass-high |
 
@@ -189,7 +206,7 @@ hover 8% / pressed 12% / focus 12%（白或黑依底色），focus 环=primary 2
 - 形状：`--radius-xs/sm/md/lg/xl/full` + `--radius-squircle`
 - 状态：`--state-hover .08 / --state-press .12 / --state-focus .12`
 - 缓动：`--ease-emphasized / --ease-standard / --ease-accelerate` + `--duration-short 200 / medium 300 / long 500`
-- 阴影：`--elevation-1/2/3`
+- 阴影：`--elevation-1/2/3`——仅作浮层视觉补强；**层级判断唯一依据=surface 色栈，禁止靠阴影拉开层级**
 - 表面：`--surface-container-low/-/-high/-highest`
 - 材质：`--glass-low/-mid/-high`（blur/alpha/border/saturate 四值组）
 
