@@ -1343,6 +1343,16 @@ select:focus,
   outline: 2px solid var(--color-ring, #bd93f9) !important;
   outline-offset: -2px;
 }
+/* openface 最外层输入壳焦点框（用户令：整框矩形焦点环，2026-11-22） */
+.om-composer:focus-within {
+  border-color: rgba(189, 147, 249, 0.6) !important;
+  box-shadow: 0 0 0 2px var(--color-ring, #bd93f9) !important;
+}
+/* openface 最外层输入壳（ChatComposer）已带 focus-within 整框——CM 内部不再叠内框 */
+.cm-content:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
 
 /* ─── 镶边磨砂（design-spec §四：仅顶栏/侧栏/浮层/弹窗外框，内容区禁用；分层仍靠 surface 色栈） ─── */
 .glass-low {

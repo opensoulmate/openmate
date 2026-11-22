@@ -50,7 +50,7 @@ export interface ChatComposerProps {
 export function ChatComposer({ className, onPaste, editor, extra, footerLeft, footerRight }: ChatComposerProps) {
   return (
     <div
-      className={cn('border border-border rounded-xl bg-background transition-all h-full flex flex-col', className)}
+      className={cn('om-composer border border-border rounded-xl bg-background transition-all h-full flex flex-col', className)}
       onPaste={onPaste}
     >
       {/* 编辑区 */}
