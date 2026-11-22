@@ -135,7 +135,7 @@ export function WorkspaceClient({ hideCreate, title = "工作区", bare }: { hid
       const res = await fetch(`${apiBase}/api/execute`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ command: `mkdir -p ${fullPath}`, cwd: "~" }),
+        body: JSON.stringify({ cmd: `mkdir -p ${fullPath}`, cwd: "~" }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setShowMkdir(false);
