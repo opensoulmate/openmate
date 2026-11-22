@@ -15,7 +15,7 @@ import { initTauriDesktopBridge } from "@/lib/tauri-desktop-bridge";
 import { startBrowserTaskRunner } from "@/lib/browser-task-runner";
 import { installBehaviorSensor } from "@/lib/behavior-sensor";
 import { RightPanelFamily } from "@/components/right-panel-family";
-import { ContactsTabs, ContactListFriends, ContactListGroups, type ContactsTab } from "@/components/contacts-panel";
+import { ContactsTabs, ContactListFriends, ContactListGroups, useGroupsUnreadIds, type ContactsTab } from "@/components/contacts-panel";
 import { OrganNavSidebar, isOrganRoute } from "@/components/organ-nav-sidebar";
 
 import { useAIGroupsStore } from "@/stores/ai-groups-store";
@@ -312,6 +312,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [agents, chatFilter, getUnread]);
   // 好友列=DM 会话行（peer 昵称+头像+未读；你正接的 DM 线）
   const dmSessions = useMemo(() => (agents.find(a => a.kind === 'dm')?.sessions || []) as unknown as Array<{ id: string; name?: string; title?: string; avatar?: string; peer_id?: string; last_message?: string; updated_at?: string; last_active?: string }>, [agents]);
+  // 三列未读汇总（2026-11-22 用户令「QQ 消息那种闪动」）：好友=DM 会话未读合计、AI=agent 会话树
+  //（含 sourceGroups）未读合计、群组=未读群数（useGroupsUnreadIds 与列表过滤同一真源）
+  const groupsList = useAIGroupsStore((s) => s.groups);
+  const groupsUnreadIds = useGroupsUnreadIds(groupsList || []);
+  const tabUnread = useMemo(() => {
+    const countSessions = (node: { sessions?: Session[]; sourceGroups?: { sessions?: Session[] }[] }): number =>
+      (node.sessions || []).reduce((b, s) => b + getUnread(s), 0) +
+      (node.sourceGroups || []).reduce((b, g) => b + (g.sessions || []).reduce((c, s) => c + getUnread(s), 0), 0);
+    return {
+      friends: dmSessions.reduce((a, s) => a + getUnread(s as unknown as Session), 0),
+      ai: aiAgents.reduce((a, ag) => a + countSessions(ag), 0),
+      groups: groupsUnreadIds.size,
+    };
+  }, [dmSessions, aiAgents, getUnread, groupsUnreadIds]);
   const dmAgent = useMemo(() => agents.find(a => a.kind === 'dm'), [agents]);
   const selectedGroupId = useAIGroupsStore((s) => s.selectedGroup?.id || null);
 
@@ -831,7 +845,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       renderContent={(query) => (
                         <div className="flex flex-col flex-1 min-h-0">
                           {/* QQ 通讯录三切换列：好友 | AI | 群组 */}
-                          <ContactsTabs active={contactsTab} onChange={onContactsTabChange} />
+                          <ContactsTabs active={contactsTab} onChange={onContactsTabChange} unread={tabUnread} />
                           {chatFilter === 'mention' ? mentionEmptyState : (
                             <>
                           {contactsTab === 'friends' && (

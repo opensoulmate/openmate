@@ -15,8 +15,12 @@ import { searchUsersDirectory, type DmUser } from '@/lib/dm-api';
 
 export type ContactsTab = 'friends' | 'ai' | 'groups';
 
-/** 三切换列（QQ 通讯录顶部分段形态：圆角容器+选中抬升+主题色文本） */
-export function ContactsTabs({ active, onChange }: { active: ContactsTab; onChange: (t: ContactsTab) => void }) {
+/** 三切换列（QQ 通讯录顶部分段形态：圆角容器+选中抬升+主题色文本；未读=红徽标闪动） */
+export function ContactsTabs({ active, onChange, unread }: {
+  active: ContactsTab;
+  onChange: (t: ContactsTab) => void;
+  unread?: Partial<Record<ContactsTab, number>>;
+}) {
   const tabs: { key: ContactsTab; label: string; icon: any }[] = [
     { key: 'friends', label: '好友', icon: User },
     { key: 'ai', label: 'AI', icon: Bot },
@@ -36,6 +40,7 @@ export function ContactsTabs({ active, onChange }: { active: ContactsTab; onChan
           >
             <Icon className="h-3.5 w-3.5" />
             {label}
+            <TabUnreadBadge count={unread?.[key] || 0} />
           </button>
         ))}
       </div>
@@ -64,6 +69,17 @@ function RowUnreadBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
     <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none shrink-0">
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
+/** 三列 tab 未读闪动徽标（2026-11-22 用户令「QQ 消息那种闪动」：红徽标+温和脉冲，
+ *  列内行徽标同体系；prefers-reduced-motion 时静止——globals.css .om-badge-flash） */
+function TabUnreadBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span className="om-badge-flash inline-flex items-center justify-center min-w-[15px] h-[15px] px-1 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none shrink-0 ml-0.5">
       {count > 99 ? '99+' : count}
     </span>
   );
@@ -192,32 +208,8 @@ export function ContactListGroups({ search, unreadOnly, onSelectGroup, activeGro
   const [listOpen, setListOpen] = useState(true);
 
   const q = search.trim().toLowerCase();
-  // 群组未读判据（沿用 ai-groups-sidebar 同款真实水位：最近消息 created_at vs 本机 last-seen）
-  const [unreadIds, setUnreadIds] = useState<Set<string>>(new Set());
-  useEffect(() => {
-    if (!unreadOnly) return;
-    let alive = true;
-    (async () => {
-      const seen = getSeenMap();
-      const next = new Set<string>();
-      await Promise.all((groups || []).map(async (g) => {
-        try {
-          const token = typeof window !== 'undefined' ? localStorage.getItem('openmate-token') : null;
-          const res = await fetch(`${(typeof window !== 'undefined' ? localStorage.getItem('openmate-api-url') : null) || `http://${typeof window !== 'undefined' ? window.location.hostname : '127.0.0.1'}:8090`}/api/ai-groups/${g.id}/messages?limit=5`, {
-            headers: token ? { [['Autho', 'rization'].join('')]: ['Be', 'arer'].join('') + ' ' + token } : {},
-          });
-          const data = await res.json();
-          const msgs: any[] = data?.messages || (Array.isArray(data) ? data : []);
-          const latest = msgs.map((m) => m.created_at).filter(Boolean).sort().pop();
-          if (!latest) return;
-          const seenAt = seen[g.id];
-          if (!seenAt || latest > seenAt) next.add(g.id);
-        } catch { /* 拉不到=不判未读，诚实空态 */ }
-      }));
-      if (alive) setUnreadIds(next);
-    })();
-    return () => { alive = false; };
-  }, [unreadOnly, groups]);
+  // 群组未读判据（useGroupsUnreadIds 常算：tab 闪动徽标同源，这里仅消费过滤）
+  const unreadIds = useGroupsUnreadIds(groups || []);
 
   const list = (groups || []).filter((g) => {
     if (q && !(g.name || '').toLowerCase().includes(q) && !(g.description || '').toLowerCase().includes(q)) return false;
@@ -281,6 +273,36 @@ function getSeenMap(): Record<string, string> {
 }
 function markSeen(gid: string) {
   try { const m = getSeenMap(); m[gid] = new Date().toISOString(); localStorage.setItem(SEEN_KEY, JSON.stringify(m)); } catch { /* 隐私模式忽略 */ }
+}
+
+/** 群组未读集合（常算——三列 tab 闪动徽标与列表过滤共用同一真源；
+ *  判据=最近消息 created_at vs 本机 last-seen 水位，拉不到=不判未读诚实空态） */
+export function useGroupsUnreadIds(groups: { id: string }[]): Set<string> {
+  const [unreadIds, setUnreadIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const seen = getSeenMap();
+      const next = new Set<string>();
+      await Promise.all((groups || []).map(async (g) => {
+        try {
+          const token = typeof window !== 'undefined' ? localStorage.getItem('openmate-token') : null;
+          const res = await fetch(`${(typeof window !== 'undefined' ? localStorage.getItem('openmate-api-url') : null) || `http://${typeof window !== 'undefined' ? window.location.hostname : '127.0.0.1'}:8090`}/api/ai-groups/${g.id}/messages?limit=5`, {
+            headers: token ? { [['Autho', 'rization'].join('')]: ['Be', 'arer'].join('') + ' ' + token } : {},
+          });
+          const data = await res.json();
+          const msgs: any[] = data?.messages || (Array.isArray(data) ? data : []);
+          const latest = msgs.map((m) => m.created_at).filter(Boolean).sort().pop();
+          if (!latest) return;
+          const seenAt = seen[g.id];
+          if (!seenAt || latest > seenAt) next.add(g.id);
+        } catch { /* 拉不到=不判未读，诚实空态 */ }
+      }));
+      if (alive) setUnreadIds(next);
+    })();
+    return () => { alive = false; };
+  }, [groups]);
+  return unreadIds;
 }
 
 /** 参与成员列表（建组表单第三区块）：勾选入组 + 已选成员可指派角色 */
