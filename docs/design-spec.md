@@ -1,5 +1,6 @@
-# OpenMate 设计规范 v3.2（唯一规范）
+# OpenMate 设计规范 v3.3（唯一规范）
 
+> v3.3（2026-11-22）：①一级标题裁决 20px（title 带 18/20/22，28+ 仅留 display/数据大字）②实现真源更正：Tailwind v4 不读 tailwind.config.ts，令牌唯一入口=globals.css @theme（类名直连 --radius-slot/--text-slot），附录 B 增补此坑。
 > v3.2（2026-11-22）：增补图标系统（Lucide 实况）+ 治理条款（破例流程/版本纪律）+ 亮色与 Squircle 实现钩子。
 > v3.1（2026-11-22）：按豆包审阅增补 9 项——亮色派生规则/Squircle 回退/状态层叠加判定/elevation 约束/emphasized 白名单/玻璃饱和度备注/气泡对比/命中区扩展/迁移口径。
 
@@ -228,6 +229,7 @@ hover 8% / pressed 12% / focus 12%（alpha 值指叠加色透明度），focus �
 
 ## 附录 B：踩坑（历史账）
 
+- **Tailwind v4 不读 tailwind.config.ts 的 theme.extend**：fontSize/borderRadius 映射写进 config=空炮（build 不报错、样式照旧）。令牌唯一入口=globals.css 的 @theme（v4 类名直连 `--radius-<slot>`/`--text-<slot>`）；改令牌后必须 getComputedStyle 断言实值
 - 宽度链：flex 内容层必须 `flex-1 min-w-0`（SidebarProvider 是 row flex，缺则内容缩成细条）
 - 判 patch 写坏：ast.parse + chr(124) 探针
 - 下载路径 `downloadsDir` 只存 `~/Downloads/`，无深子目录
