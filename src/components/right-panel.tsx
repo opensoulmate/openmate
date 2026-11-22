@@ -94,7 +94,7 @@ function NewTabView({ onOpenBrowser, onOpenFile, onOpenTerminal, onOpenDetails }
 
   return (
     <div className="flex flex-col items-center justify-center h-full gap-4 lg:gap-6 p-3 lg:p-6 text-center">
-      <div className="text-lg lg:text-2xl font-bold text-foreground/80">OpenMate 工作区</div>
+      <div className="text-lg lg:text-xl font-bold text-foreground/80">OpenMate 工作区</div>
       <p className="text-xs lg:text-sm text-muted-foreground max-w-xs">
         打开网页、预览文件或启动终端。
       </p>

@@ -1,5 +1,8 @@
 import type { Config } from "tailwindcss";
 
+/* ⚠️ Tailwind v4 不读本文件 theme.extend（真源=src/app/globals.css @theme）。
+   2026-11-22 教训：在此加 fontSize/borderRadius 映射=空炮。令牌只进 @theme。 */
+
 const config: Config = {
   darkMode: "class",
   content: [

@@ -21,18 +21,21 @@
   --text-caption: 0.75rem;   /* 12px — 辅助说明 */
   --text-overline: 0.6875rem; /* 11px — 标签/徽章（v3 label-small，批次②） */
 
-  /* ─── 圆角（批次④ 2026-11-22：v3 阶梯 4/8/12/16/28/full） ─── */
-  --radius-xs: 4px;      /* 徽章/标签 */
-  --radius-sm: 8px;      /* 按钮/输入框/列表行 */
-  --radius-md: 12px;     /* 卡片/气泡/下拉 */
-  --radius-lg: 16px;     /* 大卡片/FAB */
+  /* ─── 圆角（批次④ 2026-11-22 v2：Tailwind v4 语义=类名直连 --radius-<slot>）──
+     rounded-sm=4 徽章 / md=8 按钮·输入 / lg=12 卡片 / xl=16 大卡·菜单 / 2xl·3xl=28 弹窗·Sheet */
+  --radius-xs: 4px;
+  --radius-sm: 4px;      /* 徽章/标签 */
+  --radius-md: 8px;      /* 按钮/输入框/列表行 */
+  --radius-lg: 12px;     /* 卡片/气泡/下拉 */
+  --radius-xl: 16px;     /* 大卡片/FAB/菜单 */
+  --radius-2xl: 28px;    /* 弹窗/Sheet（M3 extra-large） */
+  --radius-3xl: 28px;
   --radius-full: 9999px; /* 胶囊/圆形 */
-  --radius-xl: 28px;     /* 弹窗/Sheet（M3 extra-large） */
-  --radius-squircle: var(--radius-lg, 16px); /* 超椭圆（openface 封装中，不支持回退 16px）白名单：头像/logo/主CTA/大卡外框 */
-  --radius-nav: var(--radius-sm);   /* 侧边栏/导航项（→sm 8） */
-  --radius-bubble: var(--radius-md); /* 消息气泡（→md 12） */
-  --radius-sheet: var(--radius-xl);  /* 底部 Sheet（→xl 28） */
-  --radius: var(--radius-md);        /* 全局默认圆角（→12，禁再写 10px） */
+  --radius-squircle: var(--radius-xl, 16px); /* 超椭圆（openface 封装中，不支持回退 16px）白名单：头像/logo/主CTA/大卡外框 */
+  --radius-nav: var(--radius-md);    /* 侧边栏/导航项（8） */
+  --radius-bubble: var(--radius-lg); /* 消息气泡（12） */
+  --radius-sheet: var(--radius-2xl); /* 底部 Sheet（28） */
+  --radius: var(--radius-lg);        /* 全局默认圆角（12，禁再写 10px） */
 
   /* ─── 间距（8px 网格） ─── */
   --space-1: 4px;
