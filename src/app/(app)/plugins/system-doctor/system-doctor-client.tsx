@@ -274,7 +274,7 @@ export function SystemDoctorClient() {
                   {report.recommendations.map((rec, i) => (
                     <div key={i} className={cn('rounded-lg border p-3', PRIORITY_STYLES[rec.priority])}>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-11px font-bold uppercase px-1.5 py-0.5 rounded bg-current/10">
+                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-current/10">
                           {rec.priority}
                         </span>
                         <span className="text-xs font-medium">{rec.category}</span>

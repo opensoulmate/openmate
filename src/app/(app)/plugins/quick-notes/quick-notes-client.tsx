@@ -493,7 +493,7 @@ function NoteListContent({
         {/* 搜索已归位 openface 标准搜索行（LeftPanel），此处不再自造搜索框 */}
 
         {/* Stats */}
-        <div className="flex gap-3 text-11px text-muted-foreground">
+        <div className="flex gap-3 text-[10px] text-muted-foreground">
           <span>{t('plugins.notesCount', { count: stats.total })}</span>
           <span>{t('plugins.pinnedCount', { count: stats.pinned })}</span>
           <span>{t('plugins.todayCount', { count: stats.created_today })}</span>
@@ -505,7 +505,7 @@ function NoteListContent({
         <div className="px-4 py-2 border-b border-border flex flex-wrap gap-1">
           <button
             onClick={() => setFilterTag(null)}
-            className={`px-2 py-0.5 rounded-md text-11px transition-colors ${
+            className={`px-2 py-0.5 rounded-md text-[10px] transition-colors ${
               !filterTag ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -515,7 +515,7 @@ function NoteListContent({
             <button
               key={tag}
               onClick={() => setFilterTag(filterTag === tag ? null : tag)}
-              className={`px-2 py-0.5 rounded-md text-11px transition-colors flex items-center gap-1 ${
+              className={`px-2 py-0.5 rounded-md text-[10px] transition-colors flex items-center gap-1 ${
                 filterTag === tag
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-muted text-muted-foreground hover:text-foreground'
@@ -532,7 +532,7 @@ function NoteListContent({
       <div className="flex-1 overflow-y-auto">
         {pinnedNotes.length > 0 && (
           <div className="px-3 pt-2">
-            <p className="text-11px text-muted-foreground uppercase tracking-wider mb-1 px-1 flex items-center gap-1">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1 px-1 flex items-center gap-1">
               <Pin size={8} /> {t('plugins.pinnedSection')}
             </p>
             {pinnedNotes.map(note => (
@@ -551,7 +551,7 @@ function NoteListContent({
 
         <div className="px-3 pt-2 pb-4">
           {pinnedNotes.length > 0 && regularNotes.length > 0 && (
-            <p className="text-11px text-muted-foreground uppercase tracking-wider mb-1 px-1">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1 px-1">
               {t('plugins.recentSection')}
             </p>
           )}
@@ -611,16 +611,16 @@ function NoteCard({
               {note.title || t('plugins.untitled')}
             </p>
           </div>
-          <p className="text-11px text-muted-foreground truncate mt-0.5">
+          <p className="text-[10px] text-muted-foreground truncate mt-0.5">
             {note.content.slice(0, 60) || t('plugins.emptyNote')}
           </p>
           <div className="flex items-center gap-2 mt-1">
-            <span className="text-11px text-muted-foreground/60">{timeAgo(note.updated_at, t)}</span>
+            <span className="text-[9px] text-muted-foreground/60">{timeAgo(note.updated_at, t)}</span>
             {note.tags.slice(0, 2).map(tag => (
-              <span key={tag} className="text-11px text-primary/60">#{tag}</span>
+              <span key={tag} className="text-[9px] text-primary/60">#{tag}</span>
             ))}
             {note.tags.length > 2 && (
-              <span className="text-11px text-muted-foreground/40">+{note.tags.length - 2}</span>
+              <span className="text-[9px] text-muted-foreground/40">+{note.tags.length - 2}</span>
             )}
           </div>
         </div>

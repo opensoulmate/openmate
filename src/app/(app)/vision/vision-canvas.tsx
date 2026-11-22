@@ -251,7 +251,7 @@ export function VisionCanvas({ spec, kind, title }: VisionCanvasProps) {
           >
             <ZoomOut size={14} />
           </button>
-          <span className="w-11 text-center text-11px tabular-nums text-muted-foreground">{Math.round(zoom * 100)}%</span>
+          <span className="w-11 text-center text-[10px] tabular-nums text-muted-foreground">{Math.round(zoom * 100)}%</span>
           <button
             onClick={() => setZoom((z) => Math.min(z + 0.25, 3))}
             className={btnClass}
@@ -296,7 +296,7 @@ export function VisionCanvas({ spec, kind, title }: VisionCanvasProps) {
               <pre className="m-0 whitespace-pre-wrap break-all">{error}</pre>
             </div>
             <div>
-              <div className="mb-1 text-11px uppercase tracking-wide text-muted-foreground">
+              <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">
                 {t('vision.canvas.specRaw', 'spec 原文')}
               </div>
               <pre className="m-0 overflow-x-auto rounded-lg border border-border/50 p-3 text-xs leading-relaxed text-[#cdd6f4]">

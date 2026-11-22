@@ -400,13 +400,13 @@ export function KnowledgeClient() {
                   {item.tags.slice(0, 3).map(tag => (
                     <span
                       key={tag}
-                      className="text-11px px-1.5 py-0.5 rounded bg-violet-500/10 text-violet-400 border border-violet-500/20"
+                      className="text-[10px] px-1.5 py-0.5 rounded bg-violet-500/10 text-violet-400 border border-violet-500/20"
                     >
                       {tag}
                     </span>
                   ))}
                   {item.tags.length > 3 && (
-                    <span className="text-11px text-muted-foreground">+{item.tags.length - 3}</span>
+                    <span className="text-[10px] text-muted-foreground">+{item.tags.length - 3}</span>
                   )}
                 </div>
               )}
@@ -460,10 +460,10 @@ export function KnowledgeClient() {
                   <span className="text-xs font-medium truncate flex-1">{req.kb_name}</span>
                 </div>
                 <div className="ml-3.5 mt-1">
-                  <p className="text-11px text-muted-foreground truncate">{req.kb_description}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{req.kb_description}</p>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-11px text-muted-foreground">{req.requester_name || '未知'}</span>
-                    <span className="text-11px text-muted-foreground">{timeAgo(req.created_at)}</span>
+                    <span className="text-[10px] text-muted-foreground">{req.requester_name || '未知'}</span>
+                    <span className="text-[10px] text-muted-foreground">{timeAgo(req.created_at)}</span>
                   </div>
                 </div>
               </button>
@@ -684,7 +684,7 @@ export function KnowledgeClient() {
               <FileText className="w-3.5 h-3.5 inline mr-1.5" />
               {t('knowledge.tabRequests', '共享请求')}
               {pendingRequests > 0 && (
-                <span className="ml-1.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-yellow-500/15 text-yellow-600 text-11px font-semibold">
+                <span className="ml-1.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-yellow-500/15 text-yellow-600 text-[10px] font-semibold">
                   {pendingRequests}
                 </span>
               )}
@@ -722,19 +722,19 @@ export function KnowledgeClient() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 lg:gap-3">
                   <div className="rounded-lg border border-border bg-card p-3">
                     <p className="text-xl lg:text-2xl font-bold">{stats?.total ?? items.length}</p>
-                    <p className="text-11px text-muted-foreground mt-0.5">{t('knowledge.totalItems') || '全部条目'}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{t('knowledge.totalItems') || '全部条目'}</p>
                   </div>
                   <div className="rounded-lg border border-border bg-card p-3">
                     <p className="text-xl lg:text-2xl font-bold text-amber-500">{stats?.pinned ?? pinnedCount}</p>
-                    <p className="text-11px text-muted-foreground mt-0.5">{t('knowledge.pinned') || '已置顶'}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{t('knowledge.pinned') || '已置顶'}</p>
                   </div>
                   <div className="rounded-lg border border-border bg-card p-3">
                     <p className="text-xl lg:text-2xl font-bold text-yellow-500">{stats?.starred ?? starredCount}</p>
-                    <p className="text-11px text-muted-foreground mt-0.5">{t('knowledge.starred') || '已收藏'}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{t('knowledge.starred') || '已收藏'}</p>
                   </div>
                   <div className="rounded-lg border border-border bg-card p-3">
                     <p className="text-xl lg:text-2xl font-bold text-blue-500">{pendingRequests}</p>
-                    <p className="text-11px text-muted-foreground mt-0.5">{t('knowledge.pendingRequests', '待审请求')}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{t('knowledge.pendingRequests', '待审请求')}</p>
                   </div>
                 </div>
 
@@ -894,19 +894,19 @@ export function KnowledgeClient() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 lg:gap-3">
                   <div className="rounded-lg border border-border bg-card p-3">
                     <p className="text-xl lg:text-2xl font-bold">{requests.length}</p>
-                    <p className="text-11px text-muted-foreground mt-0.5">{t('knowledgeRequests.total', '全部请求')}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{t('knowledgeRequests.total', '全部请求')}</p>
                   </div>
                   <div className="rounded-lg border border-border bg-card p-3">
                     <p className="text-xl lg:text-2xl font-bold text-yellow-500">{requests.filter(r => r.status === 'pending').length}</p>
-                    <p className="text-11px text-muted-foreground mt-0.5">{t('knowledgeRequests.pending', '待审核')}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{t('knowledgeRequests.pending', '待审核')}</p>
                   </div>
                   <div className="rounded-lg border border-border bg-card p-3">
                     <p className="text-xl lg:text-2xl font-bold text-green-500">{requests.filter(r => r.status === 'approved').length}</p>
-                    <p className="text-11px text-muted-foreground mt-0.5">{t('knowledgeRequests.approved', '已通过')}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{t('knowledgeRequests.approved', '已通过')}</p>
                   </div>
                   <div className="rounded-lg border border-border bg-card p-3">
                     <p className="text-xl lg:text-2xl font-bold text-red-500">{requests.filter(r => r.status === 'rejected').length}</p>
-                    <p className="text-11px text-muted-foreground mt-0.5">{t('knowledgeRequests.rejected', '已拒绝')}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{t('knowledgeRequests.rejected', '已拒绝')}</p>
                   </div>
                 </div>
 

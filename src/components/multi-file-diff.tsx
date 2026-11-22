@@ -107,7 +107,7 @@ export function MultiFileDiff({ files, onAccept, onReject, onAcceptAll, onReject
               {t('diff.filesModified', { count: files.length })}
             </span>
           </button>
-          <span className="text-11px text-muted-foreground/60">
+          <span className="text-[10px] text-muted-foreground/60">
             {t('diff.fileStatus', { accepted: acceptedFiles.size, rejected: rejectedFiles.size })}
           </span>
         </div>
@@ -164,7 +164,7 @@ export function MultiFileDiff({ files, onAccept, onReject, onAcceptAll, onReject
                   <span className={getFileStatusColor(currentFile.status)}>
                     {statusLabel(currentFile.status)}
                   </span>
-                  <span className="text-11px px-1.5 py-0.5 rounded bg-muted/50">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted/50">
                     {currentFile.path}
                   </span>
                 </div>

@@ -195,7 +195,7 @@ export function PipelineClient() {
           <button
             onClick={() => setShowSettings(!showSettings)}
             className={cn(
-              "flex items-center gap-2 rounded-2xl border px-3 py-1.5 text-xs transition-colors",
+              "flex items-center gap-2 rounded-[24px] border px-3 py-1.5 text-xs transition-colors",
               showSettings ? "bg-primary/10 border-primary/20 text-primary" : "border-border hover:bg-muted"
             )}
           >
@@ -234,7 +234,7 @@ export function PipelineClient() {
                     <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted/50 text-lg">
                       {stage.emoji}
                     </div>
-                    <span className="text-11px font-medium text-muted-foreground">{stage.label}</span>
+                    <span className="text-[10px] font-medium text-muted-foreground">{stage.label}</span>
                   </div>
                   {i < stages.length - 1 && (
                     <ArrowRight size={14} className="text-muted-foreground/40 shrink-0" />
@@ -377,11 +377,11 @@ export function PipelineClient() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-medium">{h.pipeline_type}</span>
-                          <span className={cn("text-11px px-1.5 py-0.5 rounded-full", cfg.color, cfg.bg)}>
+                          <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", cfg.color, cfg.bg)}>
                             {h.status}
                           </span>
                         </div>
-                        <span className="text-11px text-muted-foreground">
+                        <span className="text-[10px] text-muted-foreground">
                           {h.pipeline_id} · {h.elapsed_ms}ms · {h.steps.length} {t('pipeline.steps')}
                         </span>
                       </div>
@@ -459,7 +459,7 @@ function PipelineResultCard({ result, stages }: { result: PipelineResult; stages
                     {stageInfo?.label || step.step}
                   </span>
                   <StepStatusIcon size={12} className={stepCfg.color} />
-                  <span className={cn("text-11px px-1.5 py-0.5 rounded-full", stepCfg.color, stepCfg.bg)}>
+                  <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", stepCfg.color, stepCfg.bg)}>
                     {step.status}
                   </span>
                 </div>

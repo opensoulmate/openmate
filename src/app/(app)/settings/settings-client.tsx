@@ -990,7 +990,7 @@ export function SettingsClient() {
                               />
                             </div>
                           </div>
-                          <span className="text-11px text-muted-foreground text-center leading-tight">
+                          <span className="text-[10px] text-muted-foreground text-center leading-tight">
                             {t(labelKey)}
                           </span>
                         </label>
@@ -1081,7 +1081,7 @@ export function SettingsClient() {
                           return (
                             <div key={variant.id} className="flex items-center gap-1" title={`${vLabel}: ${t(stMap[st]) || STATUS_TEXT[st] || st}`}>
                               <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${STATUS_DOT[st] || "bg-gray-300"}`} />
-                              <span className="text-11px text-muted-foreground">
+                              <span className="text-[9px] text-muted-foreground">
                                 {vLabel}
                               </span>
                             </div>
@@ -1177,7 +1177,7 @@ export function SettingsClient() {
                         {settings.llmProvider !== "custom" && modelOptions.length > 0 && (
                           <button
                             onClick={() => update("model", modelOptions[0].value)}
-                            className="px-2 py-1.5 rounded-lg border border-border text-11px text-muted-foreground hover:bg-muted shrink-0"
+                            className="px-2 py-1.5 rounded-lg border border-border text-[10px] text-muted-foreground hover:bg-muted shrink-0"
                           >
                             {t("settings.backToList") || "列表"}
                           </button>
@@ -1251,12 +1251,12 @@ export function SettingsClient() {
 
                   {customProviders.length > 0 && (
                     <div className="space-y-1.5">
-                      <p className="text-11px text-muted-foreground">{t("settings.savedCustomModels") || "已保存的自定义模型"}</p>
+                      <p className="text-[10px] text-muted-foreground">{t("settings.savedCustomModels") || "已保存的自定义模型"}</p>
                       {customProviders.map(cp => (
                         <div key={cp.id} className="flex items-center justify-between p-2 rounded-lg border border-border bg-muted/20">
                           <div className="min-w-0 flex-1">
                             <div className="text-xs font-medium truncate">{cp.name}</div>
-                            <div className="text-11px text-muted-foreground truncate">{cp.model} @ {cp.url}</div>
+                            <div className="text-[10px] text-muted-foreground truncate">{cp.model} @ {cp.url}</div>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             <button
@@ -1326,12 +1326,12 @@ export function SettingsClient() {
                 </p>
                 {/* 当前模式的模型列表 — 小标签展示 */}
                 <div className="mt-3" style={{ minHeight: '52px' }}>
-                  <p className="text-11px text-muted-foreground mb-1.5">{t("settings.routerModels")}</p>
+                  <p className="text-[10px] text-muted-foreground mb-1.5">{t("settings.routerModels")}</p>
                   <div className="flex flex-wrap gap-1.5 transition-all duration-200">
                     {routerModels.map((model) => (
                       <span
                         key={model}
-                        className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-11px font-mono text-primary"
+                        className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-mono text-primary"
                       >
                         {model}
                       </span>
@@ -1416,7 +1416,7 @@ export function SettingsClient() {
                             max={200}
                             step={10}
                           />
-                          <p className="text-11px text-muted-foreground mt-1">
+                          <p className="text-[10px] text-muted-foreground mt-1">
                             {t("settings.shortTextDesc") || "低于此长度的消息优先使用本地模型"}
                           </p>
                         </div>
@@ -1468,10 +1468,10 @@ export function SettingsClient() {
                             <p className="font-medium">{rule.name}</p>
                             <p className="text-muted-foreground mb-1">{rule.description}</p>
                             <div className="flex gap-2">
-                              <span className="text-11px px-1.5 py-0.5 bg-blue-500/10 text-blue-500 rounded">
+                              <span className="text-[10px] px-1.5 py-0.5 bg-blue-500/10 text-blue-500 rounded">
                                 本地: {rule.localModel}
                               </span>
-                              <span className="text-11px px-1.5 py-0.5 bg-purple-500/10 text-purple-500 rounded">
+                              <span className="text-[10px] px-1.5 py-0.5 bg-purple-500/10 text-purple-500 rounded">
                                 在线: {rule.onlineModel}
                               </span>
                             </div>
@@ -1748,7 +1748,7 @@ function OrgansSection({ apiBase }: { apiBase: string }) {
                   <span className="text-lg">{info.emoji}</span>
                   <div>
                     <div className="text-xs lg:text-sm font-medium">{info.label}</div>
-                    <div className="text-11px text-muted-foreground font-mono">{organ.key}</div>
+                    <div className="text-[10px] text-muted-foreground font-mono">{organ.key}</div>
                   </div>
                 </div>
                 <button

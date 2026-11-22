@@ -44,7 +44,7 @@ export function InlineEditor({ code, language, fileName, readOnly = false, onApp
         <div className="flex items-center gap-2">
           <span>{language || 'text'}</span>
           {fileName && (
-            <span className="text-11px px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground/80">
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground/80">
               {fileName}
             </span>
           )}

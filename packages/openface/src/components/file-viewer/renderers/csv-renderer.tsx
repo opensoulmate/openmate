@@ -130,7 +130,7 @@ export function CsvRenderer({ fileUrl, fileBuffer, fileName, onSave, onSendToAge
         {/* Encoding */}
         <div className="relative">
           <button onClick={() => setShowEncodingMenu(!showEncodingMenu)}
-            className="px-1.5 py-0.5 text-11px rounded border border-border/30 text-muted-foreground hover:bg-muted/30">
+            className="px-1.5 py-0.5 text-[10px] rounded border border-border/30 text-muted-foreground hover:bg-muted/30">
             {encoding}
           </button>
           {showEncodingMenu && (
@@ -151,14 +151,14 @@ export function CsvRenderer({ fileUrl, fileBuffer, fileName, onSave, onSendToAge
             className="p-0.5 rounded hover:bg-muted/30 disabled:opacity-30 text-muted-foreground">
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
-          <span className="text-11px text-muted-foreground">{page}/{totalPages}</span>
+          <span className="text-[10px] text-muted-foreground">{page}/{totalPages}</span>
           <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}
             className="p-0.5 rounded hover:bg-muted/30 disabled:opacity-30 text-muted-foreground">
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <span className="text-11px text-muted-foreground/40 ml-1">{rows.length}行</span>
+        <span className="text-[10px] text-muted-foreground/40 ml-1">{rows.length}行</span>
       </RendererToolbar>
 
       <div className="flex-1 overflow-auto">

@@ -72,7 +72,7 @@ function OriginBadge({ origin }: { origin: DownloadOrigin }) {
   const { t } = useTranslation();
   const isLocal = origin === 'local';
   return (
-    <span className={`inline-flex items-center gap-1 text-11px px-1.5 py-0.5 rounded-full shrink-0 ${isLocal ? 'bg-sky-500/10 text-sky-500' : 'bg-violet-500/10 text-violet-500'}`}>
+    <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full shrink-0 ${isLocal ? 'bg-sky-500/10 text-sky-500' : 'bg-violet-500/10 text-violet-500'}`}>
       {isLocal ? <HardDrive className="w-2.5 h-2.5" /> : <Server className="w-2.5 h-2.5" />}
       {isLocal ? t('download.targetLocal', '本机') : t('download.targetRemote', '后端')}
     </span>
@@ -131,7 +131,7 @@ export function DownloadClient() {
               <item.icon className="w-4 h-4 shrink-0" />
               <span className="flex-1 text-left truncate">{item.label}</span>
               {item.count > 0 && (
-                <span className={`text-11px px-1.5 py-0.5 rounded-full ${item.selected ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'}`}>{item.count}</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${item.selected ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'}`}>{item.count}</span>
               )}
             </button>
           ))}
@@ -236,7 +236,7 @@ export function DownloadClient() {
                   style={{ width: `${task.progress || 0}%` }}
                 />
               </div>
-              <span className="text-11px text-muted-foreground shrink-0">{task.progress || 0}%</span>
+              <span className="text-[10px] text-muted-foreground shrink-0">{task.progress || 0}%</span>
             </div>
             <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-1">
               <span className={`flex items-center gap-1 ${task.status === 'paused' ? 'text-yellow-500' : ''}`}>
@@ -309,7 +309,7 @@ export function DownloadClient() {
               }`}
             >
               {label}
-              <span className={`text-11px px-1.5 py-0.5 rounded-full ${tab === key ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{count}</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${tab === key ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{count}</span>
             </button>
           ))}
           {view !== 'tasks' && (
@@ -393,7 +393,7 @@ export function DownloadClient() {
                   <FolderOpen className="w-4 h-4 text-muted-foreground shrink-0" />
                 </div>
                 {!isLocalEngineAvailable() && (
-                  <p className="text-11px text-muted-foreground mt-1">{t('download.localDirHint', '本机目录仅桌面端（Electron）可设置，浏览器/移动端只走后端')}</p>
+                  <p className="text-[10px] text-muted-foreground mt-1">{t('download.localDirHint', '本机目录仅桌面端（Electron）可设置，浏览器/移动端只走后端')}</p>
                 )}
               </div>
               <div>

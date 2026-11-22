@@ -135,7 +135,7 @@ export function WorkflowPanel({ steps, isRunning, onFileClick }: WorkflowPanelPr
                   }`}
                 >
                   {/* 序号 */}
-                  <span className="flex-shrink-0 w-5 h-5 rounded-full bg-muted/50 text-11px font-medium text-muted-foreground flex items-center justify-center">
+                  <span className="flex-shrink-0 w-5 h-5 rounded-full bg-muted/50 text-[10px] font-medium text-muted-foreground flex items-center justify-center">
                     {idx + 1}
                   </span>
 

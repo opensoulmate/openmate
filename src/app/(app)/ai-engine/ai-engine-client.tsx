@@ -56,11 +56,11 @@ interface GraphStatus {
 
 function StatusBadge({ online }: { online: boolean }) {
   return online ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-11px font-medium text-emerald-500">
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
       <CheckCircle size={10} /> Active
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-11px font-medium text-red-500">
+    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
       <XCircle size={10} /> Inactive
     </span>
   );
@@ -255,7 +255,7 @@ export function AiEngineClient() {
         <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
           <div className="text-xs text-muted-foreground mb-1">{t("aiEngine.agents", "Agents")}</div>
           <div className="text-xl lg:text-2xl font-bold">{graphStatus?.total_agents ?? 0}</div>
-          <div className="text-11px text-muted-foreground">{graphStatus?.running_tasks ?? 0} 运行中</div>
+          <div className="text-[10px] text-muted-foreground">{graphStatus?.running_tasks ?? 0} 运行中</div>
         </div>
       </div>
 
@@ -280,7 +280,7 @@ export function AiEngineClient() {
             <h2 className="text-xs lg:text-sm font-semibold flex items-center gap-2">
               <Gauge size={14} />{t("aiEngine.contextUsage", "Context Token Usage")}
               {contextState.compression_needed && (
-                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-yellow-500/10 px-2 py-0.5 text-11px font-medium text-yellow-500">
+                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-yellow-500/10 px-2 py-0.5 text-[10px] font-medium text-yellow-500">
                   <AlertTriangle size={10} /> Compression Needed
                 </span>
               )}
@@ -306,7 +306,7 @@ export function AiEngineClient() {
             {Object.entries(contextState.layers).map(([name, data]) => (
               <div key={name} className="rounded-lg border border-border/50 bg-muted/30 p-3">
                 <div className="text-xs font-medium capitalize mb-1">{name.replace(/_/g, " ")}</div>
-                <div className="flex justify-between text-11px text-muted-foreground">
+                <div className="flex justify-between text-[10px] text-muted-foreground">
                   <span>{data.tokens.toLocaleString()} tokens</span>
                   <span>{data.percent}%</span>
                 </div>
@@ -326,23 +326,23 @@ export function AiEngineClient() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 mb-4">
             <div className="text-center">
               <div className="text-lg font-bold">{graphStatus.active_groups}</div>
-              <div className="text-11px text-muted-foreground">群组</div>
+              <div className="text-[10px] text-muted-foreground">群组</div>
             </div>
             <div className="text-center">
               <div className="text-lg font-bold">{graphStatus.total_agents}</div>
-              <div className="text-11px text-muted-foreground">Agent</div>
+              <div className="text-[10px] text-muted-foreground">Agent</div>
             </div>
             <div className="text-center">
               <div className="text-lg font-bold text-blue-500">{graphStatus.running_tasks}</div>
-              <div className="text-11px text-muted-foreground">运行中</div>
+              <div className="text-[10px] text-muted-foreground">运行中</div>
             </div>
             <div className="text-center">
               <div className="text-lg font-bold text-emerald-500">{graphStatus.completed_tasks}</div>
-              <div className="text-11px text-muted-foreground">已完成</div>
+              <div className="text-[10px] text-muted-foreground">已完成</div>
             </div>
             <div className="text-center">
               <div className="text-lg font-bold text-red-500">{graphStatus.failed_tasks}</div>
-              <div className="text-11px text-muted-foreground">失败</div>
+              <div className="text-[10px] text-muted-foreground">失败</div>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -386,7 +386,7 @@ export function AiEngineClient() {
                   <tr key={i} className="border-b border-border/50">
                     <td className="py-2 font-mono">{route.tool}</td>
                     <td className="py-2">
-                      <span className={cn("rounded px-1.5 py-0.5 text-11px",
+                      <span className={cn("rounded px-1.5 py-0.5 text-[10px]",
                         route.mode === "RAP" ? "bg-emerald-500/10 text-emerald-500" :
                         route.mode === "RGW" ? "bg-blue-500/10 text-blue-500" :
                         "bg-orange-500/10 text-orange-500"
@@ -396,7 +396,7 @@ export function AiEngineClient() {
                     <td className="py-2">
                       <div className="flex flex-wrap gap-1">
                         {route.guardrails.map((g, j) => (
-                          <span key={j} className="rounded bg-muted px-1.5 py-0.5 text-11px">{g}</span>
+                          <span key={j} className="rounded bg-muted px-1.5 py-0.5 text-[10px]">{g}</span>
                         ))}
                       </div>
                     </td>

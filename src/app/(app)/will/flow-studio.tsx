@@ -46,7 +46,7 @@ function Field({ label, value, onChange, placeholder, mono, rows }: {
 }) {
   return (
     <label className="block space-y-1">
-      <span className="text-11px text-muted-foreground">{label}</span>
+      <span className="text-[10px] text-muted-foreground">{label}</span>
       {rows ? (
         <textarea
           value={value} onChange={(e) => onChange(e.target.value)}
@@ -69,7 +69,7 @@ function NumField({ label, value, onChange, placeholder }: {
 }) {
   return (
     <label className="block space-y-1">
-      <span className="text-11px text-muted-foreground">{label}</span>
+      <span className="text-[10px] text-muted-foreground">{label}</span>
       <input
         type="number" value={Number.isFinite(value) ? value : 0}
         onChange={(e) => onChange(Number(e.target.value))} placeholder={placeholder}
@@ -85,7 +85,7 @@ function SelectField({ label, value, onChange, options }: {
 }) {
   return (
     <label className="block space-y-1">
-      <span className="text-11px text-muted-foreground">{label}</span>
+      <span className="text-[10px] text-muted-foreground">{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className={INPUT_CLS}>
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -107,7 +107,7 @@ function JsonArea({ label, value, onChange }: {
   }, [JSON.stringify(value ?? {})]);
   return (
     <label className="block space-y-1">
-      <span className="text-11px text-muted-foreground">{label}</span>
+      <span className="text-[10px] text-muted-foreground">{label}</span>
       <textarea
         value={text} rows={3}
         onChange={(e) => {
@@ -149,7 +149,7 @@ function YamlPanel({ yaml, title }: { yaml: string; title: string }) {
   return (
     <div className="rounded-lg border border-border bg-muted/40">
       <div className="flex items-center justify-between gap-2 px-3 py-2">
-        <span className="text-11px font-semibold text-muted-foreground">{title}</span>
+        <span className="text-[10px] font-semibold text-muted-foreground">{title}</span>
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => {
@@ -171,7 +171,7 @@ function YamlPanel({ yaml, title }: { yaml: string; title: string }) {
           </a>
         </div>
       </div>
-      <pre className="max-h-64 overflow-auto px-3 pb-3 text-11px font-mono text-foreground/80 whitespace-pre-wrap">
+      <pre className="max-h-64 overflow-auto px-3 pb-3 text-[10px] font-mono text-foreground/80 whitespace-pre-wrap">
         {yaml}
       </pre>
     </div>
@@ -270,7 +270,7 @@ function PreviewCard({ definition: initial, onSaved, onRegenerate }: {
         </div>
       </div>
 
-      <div className="px-3 lg:px-4 pt-3 flex items-center gap-2 flex-wrap text-11px text-muted-foreground">
+      <div className="px-3 lg:px-4 pt-3 flex items-center gap-2 flex-wrap text-[10px] text-muted-foreground">
         {defn.triggers.map((tr, i) => (
           <span key={i} className="rounded bg-muted px-1.5 py-0.5">{triggerText(tr)}</span>
         ))}
@@ -331,7 +331,7 @@ function NlPane({ onSaved }: { onSaved: () => void }) {
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Sparkles size={16} className="text-primary" />
           {t("will.studioNlTitle", "一句话建流")}
-          <span className="text-11px font-normal text-muted-foreground">
+          <span className="text-[10px] font-normal text-muted-foreground">
             {t("will.studioNlHint", "用自然语言描述需求，AI 生成流程定义，节点图上屏确认后存为常驻流程")}
           </span>
         </div>
@@ -347,7 +347,7 @@ function NlPane({ onSaved }: { onSaved: () => void }) {
             <button
               key={key}
               onClick={() => setPrompt(t(`will.studio${key}`, ""))}
-              className="rounded-lg bg-muted px-2.5 py-1 text-11px text-muted-foreground hover:bg-muted/70 hover:text-foreground transition-colors max-w-[280px] truncate"
+              className="rounded-lg bg-muted px-2.5 py-1 text-[10px] text-muted-foreground hover:bg-muted/70 hover:text-foreground transition-colors max-w-[280px] truncate"
             >
               {t(`will.studio${key}`, "")}
             </button>
@@ -359,7 +359,7 @@ function NlPane({ onSaved }: { onSaved: () => void }) {
             {busy ? t("will.studioNlGenerating", "生成中…（LLM 生成 + 引擎校验）") : t("will.studioNlGenerate", "生成流程")}
           </button>
           {attempts > 1 && !busy && (
-            <span className="text-11px text-muted-foreground">
+            <span className="text-[10px] text-muted-foreground">
               {t("will.studioNlAttempts", { n: attempts, defaultValue: "第 {{n}} 次生成通过校验" })}
             </span>
           )}
@@ -433,7 +433,7 @@ function TemplatesPane({ onSaved }: { onSaved: () => void }) {
         <div className="flex items-center gap-2 text-sm font-semibold">
           <LayoutTemplate size={16} className="text-primary" />
           {t("will.studioTplTitle", "流程模板库")}
-          <span className="text-11px font-normal text-muted-foreground">
+          <span className="text-[10px] font-normal text-muted-foreground">
             {t("will.studioTplHint", "常用场景一键套用，改参数即用（定时对账/文件监听/人工审批链/多 Agent 协作）")}
           </span>
         </div>
@@ -455,18 +455,18 @@ function TemplatesPane({ onSaved }: { onSaved: () => void }) {
                 )}
               >
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5 text-11px">
+                  <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5 text-[10px]">
                     {tpl.scene[lang]}
                   </span>
                   {tpl.preferred ? (
-                    <span className="rounded bg-emerald-500/15 text-emerald-500 px-1.5 py-0.5 text-11px">
+                    <span className="rounded bg-emerald-500/15 text-emerald-500 px-1.5 py-0.5 text-[10px]">
                       {t("triage.preferred", "推荐")}
                     </span>
                   ) : null}
                   <span className="text-xs font-medium">{tpl.name[lang]}</span>
-                  <code className="text-11px text-muted-foreground bg-muted rounded px-1.5 py-0.5">{tpl.id}</code>
+                  <code className="text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5">{tpl.id}</code>
                 </div>
-                <p className="mt-1 text-11px text-muted-foreground">{tpl.description[lang]}</p>
+                <p className="mt-1 text-[10px] text-muted-foreground">{tpl.description[lang]}</p>
               </button>
             ))}
           </div>
@@ -526,11 +526,11 @@ function NodeEditor({ node, index, onChange }: {
   return (
     <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-2">
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5 text-11px font-medium">
+        <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-medium">
           #{index + 1}
         </span>
         <code className="text-xs font-semibold">{node.id}</code>
-        <span className="rounded bg-muted px-1.5 py-0.5 text-11px text-muted-foreground">{node.type}</span>
+        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{node.type}</span>
       </div>
 
       {/* 通用参数 */}
@@ -608,7 +608,7 @@ function NodeEditor({ node, index, onChange }: {
             <Field label={t("will.studioEdTarget", "目标 Agent")} value={node.target_agent || "soulmate"}
               onChange={(v) => onChange({ target_agent: v })} />
           )}
-          <label className="flex items-center gap-2 text-11px text-muted-foreground pt-4">
+          <label className="flex items-center gap-2 text-[10px] text-muted-foreground pt-4">
             <input
               type="checkbox" checked={!!node.review}
               onChange={(e) => onChange({ review: e.target.checked })}
@@ -873,7 +873,7 @@ export function FlowEditDialog({ flow, onClose, onSaved, showMsg }: {
               onClick={toForm}
               disabled={!advanced}
               className={cn(
-                "flex items-center gap-1 rounded-md px-3 py-1 text-11px font-medium transition-colors disabled:opacity-60",
+                "flex items-center gap-1 rounded-md px-3 py-1 text-[10px] font-medium transition-colors disabled:opacity-60",
                 !advanced ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -883,7 +883,7 @@ export function FlowEditDialog({ flow, onClose, onSaved, showMsg }: {
               onClick={toAdvanced}
               disabled={advanced}
               className={cn(
-                "flex items-center gap-1 rounded-md px-3 py-1 text-11px font-medium transition-colors disabled:opacity-60",
+                "flex items-center gap-1 rounded-md px-3 py-1 text-[10px] font-medium transition-colors disabled:opacity-60",
                 advanced ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -902,14 +902,14 @@ export function FlowEditDialog({ flow, onClose, onSaved, showMsg }: {
               <Field label={t("will.studioName", "流程名称")} value={defn.name}
                 onChange={(v) => setDefn({ ...defn, name: v })} />
               <label className="block space-y-1">
-                <span className="text-11px text-muted-foreground">{t("will.studioFlowId", "流程 id")}</span>
+                <span className="text-[10px] text-muted-foreground">{t("will.studioFlowId", "流程 id")}</span>
                 <input value={defn.id} readOnly
                   className={cn(INPUT_CLS, "opacity-60 cursor-not-allowed")} />
               </label>
               <NumField label={t("will.studioEdRetain", "保留实例数 retain_runs")}
                 value={defn.observability?.retain_runs ?? 50}
                 onChange={(v) => setDefn({ ...defn, observability: { retain_runs: v } })} />
-              <div className="text-11px text-muted-foreground self-end pb-1.5">
+              <div className="text-[10px] text-muted-foreground self-end pb-1.5">
                 {advanced
                   ? t("will.studioEdAdvancedHint", "高级模式：触发器/节点全量 JSON 直改（表单未覆盖的字段从这里改），仍走同一校验与保存")
                   : t("will.studioEdHint", "改触发器/节点参数/审批人，不用碰 YAML；YAML 仍可导出")}
@@ -1006,7 +1006,7 @@ function EditorPane({ flows, onSaved }: {
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Pencil size={16} className="text-primary" />
           {t("will.studioEdTitle", "可视化编辑")}
-          <span className="text-11px font-normal text-muted-foreground">
+          <span className="text-[10px] font-normal text-muted-foreground">
             {t("will.studioEdHint", "改触发器/节点参数/审批人，不用碰 YAML；YAML 仍可导出")}
           </span>
         </div>
@@ -1015,19 +1015,19 @@ function EditorPane({ flows, onSaved }: {
             <button
               key={flow.id}
               onClick={() => setPicked(flow)}
-              className="rounded-lg border border-border px-2.5 py-1.5 text-11px text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="rounded-lg border border-border px-2.5 py-1.5 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             >
               {flow.name}
               <code className="ml-1 opacity-60">{flow.id}</code>
             </button>
           ))}
           {flows.length === 0 && (
-            <span className="text-11px text-muted-foreground">
+            <span className="text-[10px] text-muted-foreground">
               {t("will.studioEdEmpty", "暂无流程——先用一句话建流或模板库创建")}
             </span>
           )}
         </div>
-        <div className="text-11px text-muted-foreground">
+        <div className="text-[10px] text-muted-foreground">
           {t("will.studioEdEntryHint", "点流程打开统一编辑器：表单改参为主，右上角可切「高级模式（JSON）」直改全量配置")}
         </div>
       </div>

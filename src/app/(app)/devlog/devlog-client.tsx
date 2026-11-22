@@ -109,7 +109,7 @@ export function DevlogClient() {
               <span className="text-sm font-semibold">开发记录</span>
             </div>
             <div className="flex gap-1 px-2">
-              <span className="text-11px px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{logs.length} 条记录</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{logs.length} 条记录</span>
             </div>
           </div>
         }
@@ -129,10 +129,10 @@ export function DevlogClient() {
                 <Icon size={14} className="shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium truncate">{log.name}</p>
-                  <p className="text-11px text-muted-foreground truncate">{log.desc}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{log.desc}</p>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-11px text-muted-foreground">v{log.version}</span>
-                    {log.date && <span className="text-11px text-muted-foreground">{log.date}</span>}
+                    <span className="text-[9px] text-muted-foreground">v{log.version}</span>
+                    {log.date && <span className="text-[9px] text-muted-foreground">{log.date}</span>}
                   </div>
                 </div>
               </div>
@@ -258,7 +258,7 @@ export function DevlogClient() {
                         </div>
                         <div>
                           <h3 className="text-xs lg:text-sm font-medium">{log.name}</h3>
-                          <span className="text-11px text-muted-foreground">v{log.version}</span>
+                          <span className="text-[10px] text-muted-foreground">v{log.version}</span>
                         </div>
                       </div>
                     </div>
@@ -266,7 +266,7 @@ export function DevlogClient() {
                     {log.date && (
                       <div className="flex items-center gap-1">
                         <Calendar size={10} className="text-muted-foreground" />
-                        <span className="text-11px px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{log.date}</span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{log.date}</span>
                       </div>
                     )}
                   </div>

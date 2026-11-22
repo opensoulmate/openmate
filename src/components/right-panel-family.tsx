@@ -24,14 +24,14 @@ function CheckpointList() {
         <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
           <Bookmark className="w-8 h-8 mb-2 opacity-40" />
           <p className="text-xs">{t("chat.noCheckpoints", "No checkpoints saved")}</p>
-          <p className="text-11px text-muted-foreground mt-1">{t("chat.checkpointHint", "Click the bookmark icon on any agent message to save a checkpoint")}</p>
+          <p className="text-[10px] text-muted-foreground mt-1">{t("chat.checkpointHint", "Click the bookmark icon on any agent message to save a checkpoint")}</p>
         </div>
       ) : (
         checkpoints.map((cp: ChatCheckpoint) => (
           <div key={cp.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors">
             <div className="min-w-0 flex-1">
               <p className="text-xs font-medium truncate">{cp.label}</p>
-              <p className="text-11px text-muted-foreground">{new Date(cp.timestamp).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 })} · {cp.messages.length} msgs</p>
+              <p className="text-[10px] text-muted-foreground">{new Date(cp.timestamp).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 })} · {cp.messages.length} msgs</p>
             </div>
             <button
               onClick={() => rollbackChatCheckpoint(cp.id)}

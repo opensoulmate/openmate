@@ -348,11 +348,11 @@ export function SqliteRenderer({
       >
         {/* 工具栏 */}
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-amber-500/20 text-amber-400">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/20 text-amber-400">
             SQLITE
           </span>
           <div className="flex-1" />
-          <span className="text-11px text-muted-foreground/50 truncate max-w-[200px]">
+          <span className="text-[10px] text-muted-foreground/50 truncate max-w-[200px]">
             {fileName}
           </span>
         </div>
@@ -376,11 +376,11 @@ export function SqliteRenderer({
       >
         {/* 工具栏 */}
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-amber-500/20 text-amber-400">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/20 text-amber-400">
             SQLITE
           </span>
           <div className="flex-1" />
-          <span className="text-11px text-muted-foreground/50 truncate max-w-[200px]">
+          <span className="text-[10px] text-muted-foreground/50 truncate max-w-[200px]">
             {fileName}
           </span>
         </div>
@@ -408,12 +408,12 @@ export function SqliteRenderer({
     <div className={`flex flex-col h-full min-h-0 ${className ?? ''}`}>
       {/* 顶部工具栏 */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-        <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-amber-500/20 text-amber-400">
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/20 text-amber-400">
           SQLITE
         </span>
         <button
           onClick={() => setShowSqlInput(!showSqlInput)}
-          className={`ml-1 px-1.5 py-0.5 rounded text-11px font-medium transition-colors ${
+          className={`ml-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
             showSqlInput
               ? 'bg-green-500/20 text-green-400'
               : 'bg-muted/30 text-muted-foreground hover:bg-muted/50'
@@ -424,7 +424,7 @@ export function SqliteRenderer({
           SQL
         </button>
         <div className="flex-1" />
-        <span className="text-11px text-muted-foreground/50 truncate max-w-[200px]">
+        <span className="text-[10px] text-muted-foreground/50 truncate max-w-[200px]">
           {fileName}
         </span>
       </div>
@@ -474,7 +474,7 @@ export function SqliteRenderer({
       <div className="flex-1 flex min-h-0">
         {/* 左侧：表列表 */}
         <div className="w-48 shrink-0 border-r border-border/30 overflow-y-auto bg-[var(--color-secondary)]/30">
-          <div className="px-2 py-1.5 text-11px font-medium text-muted-foreground uppercase tracking-wider border-b border-border/20">
+          <div className="px-2 py-1.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wider border-b border-border/20">
             <DatabaseIcon className="w-3 h-3 inline mr-1" />
             表 ({tables.length})
           </div>
@@ -513,7 +513,7 @@ export function SqliteRenderer({
                   <span className="text-xs font-medium text-foreground">
                     {selectedTable}
                   </span>
-                  <span className="text-11px text-muted-foreground/50">
+                  <span className="text-[10px] text-muted-foreground/50">
                     {totalRows} 行 · {columns.length} 列
                   </span>
                 </div>
@@ -522,7 +522,7 @@ export function SqliteRenderer({
                   {columns.map((col) => (
                     <span
                       key={col.name}
-                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-11px bg-muted/30 text-muted-foreground"
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] bg-muted/30 text-muted-foreground"
                     >
                       {col.isPrimaryKey && (
                         <span className="text-amber-400 font-bold">
@@ -571,7 +571,7 @@ export function SqliteRenderer({
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
-                  <span className="text-11px text-muted-foreground/50 ml-2">
+                  <span className="text-[10px] text-muted-foreground/50 ml-2">
                     {page * PAGE_SIZE + 1}-
                     {Math.min((page + 1) * PAGE_SIZE, totalRows)} /{' '}
                     {totalRows}

@@ -220,12 +220,12 @@ export default function AIGroupsClient() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
                 </span>
-                <span className="text-11px text-green-500 hidden lg:inline">已连接</span>
+                <span className="text-[10px] text-green-500 hidden lg:inline">已连接</span>
               </>
             ) : (
               <>
                 <span className="flex h-2.5 w-2.5 rounded-full bg-red-500"></span>
-                <span className="text-11px text-red-500 hidden lg:inline">未连接</span>
+                <span className="text-[10px] text-red-500 hidden lg:inline">未连接</span>
               </>
             )}
           </div>
@@ -238,7 +238,7 @@ export default function AIGroupsClient() {
               aria-label="切换任务板"
               title="任务看板">
               <ListChecks className="w-4 h-4" />
-              <span className="text-11px font-medium">{tasks.length}</span>
+              <span className="text-[10px] font-medium">{tasks.length}</span>
             </button>
           )}
           {/* 群组管理按钮（任务看板同款：图标+计数+高亮） */}
@@ -248,7 +248,7 @@ export default function AIGroupsClient() {
               aria-label="群组设置"
               title="群组管理">
               <Settings className="w-4 h-4" />
-              <span className="text-11px font-medium">{selectedGroup.agents?.length || 0}</span>
+              <span className="text-[10px] font-medium">{selectedGroup.agents?.length || 0}</span>
             </button>
           )}
           {/* 工作区=当前工作目录查看器（右列面板家族成员，用户拍板定义） */}
@@ -347,7 +347,7 @@ export default function AIGroupsClient() {
                 navigator.clipboard?.writeText(code).catch(() => {});
               }} />
               {showThinking && msg.metadata && Object.keys(msg.metadata).length > 0 && (
-                <div className="mt-1.5 text-11px text-muted-foreground/50 font-mono border-t border-border/40 pt-1 space-y-0.5">
+                <div className="mt-1.5 text-[10px] text-muted-foreground/50 font-mono border-t border-border/40 pt-1 space-y-0.5">
                   {msg.metadata.trigger_msg_id && <div>溯源 trigger: {String(msg.metadata.trigger_msg_id)}</div>}
                   {msg.metadata.trace_id && <div>trace: {String(msg.metadata.trace_id)}</div>}
                   {msg.metadata.action_report && <div>过程: {typeof msg.metadata.action_report === 'string' ? msg.metadata.action_report : JSON.stringify(msg.metadata.action_report)}</div>}

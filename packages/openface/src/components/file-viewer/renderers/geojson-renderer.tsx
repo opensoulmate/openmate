@@ -381,13 +381,13 @@ export function GeojsonRenderer({
       {/* 工具栏 */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
         {/* 格式标签 */}
-        <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-green-500/20 text-green-400">
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-500/20 text-green-400">
           GEOJSON
         </span>
 
         {/* 要素数量 */}
         {!loading && !error && featureCount > 0 && (
-          <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-blue-500/20 text-blue-400">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-500/20 text-blue-400">
             {featureCount} 个要素
           </span>
         )}
@@ -395,7 +395,7 @@ export function GeojsonRenderer({
         <div className="flex-1" />
 
         {/* 文件名 */}
-        <span className="text-11px text-muted-foreground/50 truncate max-w-[200px]">
+        <span className="text-[10px] text-muted-foreground/50 truncate max-w-[200px]">
           {fileName}
         </span>
 

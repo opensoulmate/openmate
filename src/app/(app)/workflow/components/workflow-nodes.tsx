@@ -211,7 +211,7 @@ function BaseNodeInner({
         <div className="flex-1 min-w-0">
           <p className="truncate text-xs font-medium leading-4 text-foreground">{data.label}</p>
           {showSubtitle && (
-            <p className="mt-px truncate text-11px leading-3 text-foreground/70">{subtitle}</p>
+            <p className="mt-px truncate text-[10px] leading-3 text-foreground/70">{subtitle}</p>
           )}
         </div>
         {/* 分支输出标签：卡内右缘、一行一输出、小号弱化字色（对齐右缘出点内侧），卡外零文字零徽章 */}
@@ -223,7 +223,7 @@ function BaseNodeInner({
         )}
         {debug && (
           <span
-            className="wf-chip flex shrink-0 items-center gap-1 px-1.5 py-0.5 text-11px font-medium text-foreground"
+            className="wf-chip flex shrink-0 items-center gap-1 px-1.5 py-0.5 text-[9px] font-medium text-foreground"
             style={{
               background: `color-mix(in srgb, var(--color-warning) 16%, transparent)`,
               boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--color-warning) 35%, transparent)",

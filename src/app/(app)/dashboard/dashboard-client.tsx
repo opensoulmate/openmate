@@ -242,7 +242,7 @@ export function DashboardClient() {
           );
         }}
         header={
-          <div className="px-3 pb-2 flex items-center gap-3 text-11px text-muted-foreground">
+          <div className="px-3 pb-2 flex items-center gap-3 text-[10px] text-muted-foreground">
             <span className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
               {Object.values(organHealth).filter((s) => s === "ok").length}
@@ -511,7 +511,7 @@ export function DashboardClient() {
             <div className="rounded-lg border border-border bg-card p-3">
               <div className="flex items-center gap-2 mb-1">
                 <Cpu className="w-3.5 h-3.5 text-blue-500" />
-                <span className="text-11px text-muted-foreground">CPU</span>
+                <span className="text-[10px] text-muted-foreground">CPU</span>
               </div>
               <p className={cn("text-lg font-bold", (sysMetrics?.system.cpu_percent ?? 0) > 80 ? "text-red-500" : (sysMetrics?.system.cpu_percent ?? 0) > 50 ? "text-amber-500" : "text-emerald-500")}>
                 {sysMetrics ? `${sysMetrics.system.cpu_percent.toFixed(1)}%` : "—"}
@@ -521,37 +521,37 @@ export function DashboardClient() {
             <div className="rounded-lg border border-border bg-card p-3">
               <div className="flex items-center gap-2 mb-1">
                 <HardDrive className="w-3.5 h-3.5 text-violet-500" />
-                <span className="text-11px text-muted-foreground">{t("dashboard.memory", "Memory")}</span>
+                <span className="text-[10px] text-muted-foreground">{t("dashboard.memory", "Memory")}</span>
               </div>
               <p className={cn("text-lg font-bold", (sysMetrics?.system.memory_percent ?? 0) > 85 ? "text-red-500" : (sysMetrics?.system.memory_percent ?? 0) > 60 ? "text-amber-500" : "text-emerald-500")}>
                 {sysMetrics ? `${sysMetrics.system.memory_percent.toFixed(1)}%` : "—"}
               </p>
               {sysMetrics && (
-                <p className="text-11px text-muted-foreground">{(sysMetrics.system.memory_used_mb / 1024).toFixed(1)}/{(sysMetrics.system.memory_total_mb / 1024).toFixed(1)} GB</p>
+                <p className="text-[10px] text-muted-foreground">{(sysMetrics.system.memory_used_mb / 1024).toFixed(1)}/{(sysMetrics.system.memory_total_mb / 1024).toFixed(1)} GB</p>
               )}
             </div>
             {/* Disk */}
             <div className="rounded-lg border border-border bg-card p-3">
               <div className="flex items-center gap-2 mb-1">
                 <HardDrive className="w-3.5 h-3.5 text-amber-500" />
-                <span className="text-11px text-muted-foreground">{t("dashboard.disk", "Disk")}</span>
+                <span className="text-[10px] text-muted-foreground">{t("dashboard.disk", "Disk")}</span>
               </div>
               <p className={cn("text-lg font-bold", (sysMetrics?.system.disk_percent ?? 0) > 90 ? "text-red-500" : (sysMetrics?.system.disk_percent ?? 0) > 75 ? "text-amber-500" : "text-emerald-500")}>
                 {sysMetrics ? `${sysMetrics.system.disk_percent.toFixed(1)}%` : "—"}
               </p>
               {sysMetrics && (
-                <p className="text-11px text-muted-foreground">{sysMetrics.system.disk_used_gb.toFixed(0)}/{sysMetrics.system.disk_total_gb.toFixed(0)} GB</p>
+                <p className="text-[10px] text-muted-foreground">{sysMetrics.system.disk_used_gb.toFixed(0)}/{sysMetrics.system.disk_total_gb.toFixed(0)} GB</p>
               )}
             </div>
             {/* QPS */}
             <div className="rounded-lg border border-border bg-card p-3">
               <div className="flex items-center gap-2 mb-1">
                 <Zap className="w-3.5 h-3.5 text-blue-500" />
-                <span className="text-11px text-muted-foreground">QPS</span>
+                <span className="text-[10px] text-muted-foreground">QPS</span>
               </div>
               <p className="text-lg font-bold">{sysMetrics ? sysMetrics.app.request_qps.toFixed(1) : "—"}</p>
               {sysMetrics && (
-                <p className="text-11px text-muted-foreground">P99 {sysMetrics.app.latency_p99_ms.toFixed(0)}ms</p>
+                <p className="text-[10px] text-muted-foreground">P99 {sysMetrics.app.latency_p99_ms.toFixed(0)}ms</p>
               )}
             </div>
           </div>
@@ -576,7 +576,7 @@ export function DashboardClient() {
           <div className="rounded-lg border border-border bg-card overflow-hidden">
             <div className="flex items-center justify-between px-3 py-2 border-b border-border">
               <h4 className="text-xs font-medium text-muted-foreground">{t("dashboard.recentActivity", "Recent Usage")}</h4>
-              <button onClick={() => { fetchRecentUsage(); fetchCronJobs(); }} className="text-11px text-muted-foreground hover:text-foreground transition-colors">
+              <button onClick={() => { fetchRecentUsage(); fetchCronJobs(); }} className="text-[10px] text-muted-foreground hover:text-foreground transition-colors">
                 ↻ {t("common.refresh", "Refresh")}
               </button>
             </div>
@@ -586,21 +586,21 @@ export function DashboardClient() {
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="border-b border-border bg-muted/30">
-                        <th className="px-3 py-1.5 text-left font-medium text-muted-foreground text-11px">{t("dashboard.time", "Time")}</th>
-                        <th className="px-3 py-1.5 text-left font-medium text-muted-foreground text-11px">{t("dashboard.model", "Model")}</th>
-                        <th className="px-3 py-1.5 text-left font-medium text-muted-foreground text-11px">{t("dashboard.provider", "Provider")}</th>
-                        <th className="px-3 py-1.5 text-right font-medium text-muted-foreground text-11px">{t("dashboard.tokens", "Tokens")}</th>
+                        <th className="px-3 py-1.5 text-left font-medium text-muted-foreground text-[10px]">{t("dashboard.time", "Time")}</th>
+                        <th className="px-3 py-1.5 text-left font-medium text-muted-foreground text-[10px]">{t("dashboard.model", "Model")}</th>
+                        <th className="px-3 py-1.5 text-left font-medium text-muted-foreground text-[10px]">{t("dashboard.provider", "Provider")}</th>
+                        <th className="px-3 py-1.5 text-right font-medium text-muted-foreground text-[10px]">{t("dashboard.tokens", "Tokens")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {recentRecords.slice(0, 10).map((r, i) => (
                         <tr key={i} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                          <td className="px-3 py-1.5 text-11px text-muted-foreground">
+                          <td className="px-3 py-1.5 text-[10px] text-muted-foreground">
                             {new Date(r.timestamp * 1000).toLocaleString('zh-CN', { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
                           </td>
-                          <td className="px-3 py-1.5 text-11px font-medium">{r.model}</td>
-                          <td className="px-3 py-1.5 text-11px text-muted-foreground">{r.provider}</td>
-                          <td className="px-3 py-1.5 text-11px text-right">
+                          <td className="px-3 py-1.5 text-[10px] font-medium">{r.model}</td>
+                          <td className="px-3 py-1.5 text-[10px] text-muted-foreground">{r.provider}</td>
+                          <td className="px-3 py-1.5 text-[10px] text-right">
                             <span className="text-blue-500">{r.prompt_tokens.toLocaleString()}</span>
                             <span className="text-muted-foreground mx-1">→</span>
                             <span className="text-emerald-500">{r.completion_tokens.toLocaleString()}</span>
@@ -610,7 +610,7 @@ export function DashboardClient() {
                     </tbody>
                   </table>
                 </div>
-                <div className="px-3 py-1.5 text-11px text-muted-foreground bg-muted/20 border-t border-border">
+                <div className="px-3 py-1.5 text-[10px] text-muted-foreground bg-muted/20 border-t border-border">
                   {recentRecords.length} {t("dashboard.records", "records")} · {callCount} {t("dashboard.totalCalls", "total calls")}
                 </div>
               </>

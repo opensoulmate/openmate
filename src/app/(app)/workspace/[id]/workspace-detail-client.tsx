@@ -185,10 +185,10 @@ function TerminalPanel({
     <div className="flex h-full flex-col bg-background">
       <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-1.5">
         <Terminal size={12} className="text-muted-foreground" />
-        <span className="text-11px font-medium text-muted-foreground">
+        <span className="text-[10px] font-medium text-muted-foreground">
           Terminal
         </span>
-        <span className="text-11px text-muted-foreground truncate">
+        <span className="text-[10px] text-muted-foreground truncate">
           {cwd}
         </span>
       </div>
@@ -386,7 +386,7 @@ export function WorkspaceDetailClient() {
           {fileTree.length === 0 ? (
             <div className="flex flex-col items-center py-8 text-center">
               <FolderOpen size={24} className="mb-2 text-muted-foreground" />
-              <p className="text-11px text-muted-foreground">未加载文件</p>
+              <p className="text-[10px] text-muted-foreground">未加载文件</p>
             </div>
           ) : (
             fileTree.map((node) => (

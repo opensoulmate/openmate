@@ -209,7 +209,7 @@ export default function SoulClient() {
                       {check.status}
                     </p>
                     {check.latency_ms !== undefined && (
-                      <span className="text-11px text-muted-foreground">{check.latency_ms}ms</span>
+                      <span className="text-[10px] text-muted-foreground">{check.latency_ms}ms</span>
                     )}
                   </div>
                 ))}
@@ -266,7 +266,7 @@ export default function SoulClient() {
                           {check.status}
                         </span>
                         {check.latency_ms !== undefined && (
-                          <p className="text-11px text-muted-foreground">{check.latency_ms}ms</p>
+                          <p className="text-[10px] text-muted-foreground">{check.latency_ms}ms</p>
                         )}
                       </div>
                     </div>
@@ -348,7 +348,7 @@ export default function SoulClient() {
                         <td className="px-2 lg:px-4 py-2">
                           <div className="flex flex-wrap gap-1">
                             {(item.tags || []).map((tag: string) => (
-                              <span key={tag} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-11px text-violet-600">{tag}</span>
+                              <span key={tag} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{tag}</span>
                             ))}
                           </div>
                         </td>
@@ -474,7 +474,7 @@ export default function SoulClient() {
                     {agent.capabilities && (
                       <div className="flex flex-wrap gap-1 mt-2">
                         {(Array.isArray(agent.capabilities) ? agent.capabilities : []).map((cap: string) => (
-                          <span key={cap} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-11px text-violet-600">{cap}</span>
+                          <span key={cap} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{cap}</span>
                         ))}
                       </div>
                     )}

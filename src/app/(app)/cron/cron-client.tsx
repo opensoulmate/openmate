@@ -234,7 +234,7 @@ export function CronClient() {
                 </button>
               </div>
               <div className="ml-3.5 mt-0.5">
-                <span className="text-11px text-muted-foreground font-mono">{job.schedule}</span>
+                <span className="text-[10px] text-muted-foreground font-mono">{job.schedule}</span>
               </div>
             </div>
           );
@@ -280,7 +280,7 @@ export function CronClient() {
         ))}
         {selectedJob.prompt && (
           <div>
-            <div className="text-11px text-muted-foreground mb-1">提示词</div>
+            <div className="text-[10px] text-muted-foreground mb-1">提示词</div>
             <p className="text-xs whitespace-pre-wrap">{selectedJob.prompt}</p>
           </div>
         )}
@@ -327,11 +327,11 @@ export function CronClient() {
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-green-500" />
-            <span className="text-11px text-muted-foreground">启用</span>
+            <span className="text-[10px] text-muted-foreground">启用</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-amber-500" />
-            <span className="text-11px text-muted-foreground">已暂停</span>
+            <span className="text-[10px] text-muted-foreground">已暂停</span>
           </div>
         </div>
       </div>

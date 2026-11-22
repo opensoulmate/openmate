@@ -104,15 +104,15 @@ function MiniMonth({ year, month, jobs }: { year: number; month: number; jobs: C
     <div className="rounded-lg border border-border bg-card p-2.5">
       <div className="text-xs font-medium mb-2 flex items-center justify-between">
         <span>{month + 1}月</span>
-        <span className="text-11px text-muted-foreground">{jobDaysCount}天有任务</span>
+        <span className="text-[9px] text-muted-foreground">{jobDaysCount}天有任务</span>
       </div>
       <div className="grid grid-cols-7 gap-0.5">
         {['一', '二', '三', '四', '五', '六', '日'].map(d => (
-          <div key={d} className="text-center text-11px text-muted-foreground">{d}</div>
+          <div key={d} className="text-center text-[7px] text-muted-foreground">{d}</div>
         ))}
         {cells.map((c, i) => (
           <div key={i} className={cn(
-            'text-center text-11px py-0.5 rounded-sm',
+            'text-center text-[9px] py-0.5 rounded-sm',
             c.isToday ? 'bg-primary text-primary-foreground font-bold' : '',
             c.hasJobs && !c.isToday ? 'text-foreground font-medium' : '',
             !c.hasJobs && !c.isToday && c.day > 0 ? 'text-muted-foreground/40' : '',
@@ -190,7 +190,7 @@ export function MonthView({ jobs, selectedJobId, onSelectJob }: MonthViewProps) 
                     key={`${job.id}-${j}`}
                     onClick={() => onSelectJob(job.job_id || job.id)}
                     className={cn(
-                      'w-full text-left px-1 py-0.5 rounded text-11px truncate mb-0.5 transition-colors',
+                      'w-full text-left px-1 py-0.5 rounded text-[9px] truncate mb-0.5 transition-colors',
                       isActive ? 'bg-green-500/15 text-green-400' : 'bg-amber-500/15 text-amber-400',
                       isSelected && 'ring-1 ring-primary',
                     )}
@@ -200,7 +200,7 @@ export function MonthView({ jobs, selectedJobId, onSelectJob }: MonthViewProps) 
                 );
               })}
               {dayJobs.length > 3 && (
-                <span className="text-11px text-muted-foreground">+{dayJobs.length - 3}</span>
+                <span className="text-[8px] text-muted-foreground">+{dayJobs.length - 3}</span>
               )}
             </div>
           );
@@ -278,7 +278,7 @@ export function DayView({ jobs, selectedJobId, onSelectJob }: DayViewProps) {
                     <div className="absolute left-0 right-0 z-10 flex items-center" style={{ top: `${(currentMinute / 60) * 100}%` }}>
                       <div className="w-2.5 h-2.5 rounded-full bg-red-500 -ml-1" />
                       <div className="flex-1 h-[2px] bg-red-500" />
-                      <span className="text-11px text-red-500 ml-1 font-mono">
+                      <span className="text-[9px] text-red-500 ml-1 font-mono">
                         {String(currentHour).padStart(2, '0')}:{String(currentMinute).padStart(2, '0')}
                       </span>
                     </div>
@@ -303,7 +303,7 @@ export function DayView({ jobs, selectedJobId, onSelectJob }: DayViewProps) {
                             )}
                           >
                             <span className="font-medium">{job.name || job.job_id?.slice(0, 8)}</span>
-                            <span className="ml-2 text-11px opacity-60">{job.schedule}</span>
+                            <span className="ml-2 text-[10px] opacity-60">{job.schedule}</span>
                           </button>
                         );
                       })}

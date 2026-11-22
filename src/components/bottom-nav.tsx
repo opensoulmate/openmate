@@ -192,7 +192,7 @@ export function BottomNav({ totalUnread = 0, onOpenConversations }: BottomNavPro
                   </div>
                   <div className="min-w-0">
                     <div className="text-sm font-medium truncate">{userId}</div>
-                    <div className="text-11px text-muted-foreground">v0.1.0</div>
+                    <div className="text-[10px] text-muted-foreground">v0.1.0</div>
                   </div>
                 </div>
               </div>
@@ -231,19 +231,19 @@ export function BottomNav({ totalUnread = 0, onOpenConversations }: BottomNavPro
                 key={item.href}
                 onClick={() => onOpenConversations?.()}
                 className={cn(
-                  "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1.5 text-11px font-medium transition-colors min-w-[48px]",
+                  "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1.5 text-[9px] font-medium transition-colors min-w-[48px]",
                   "text-primary bg-primary/10"
                 )}
               >
                 <div className="relative">
                   <Icon size={16} strokeWidth={2.2} />
                   {totalUnread > 0 && (
-                    <span className="absolute -top-1.5 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-red-500 text-white text-11px font-bold leading-none">
+                    <span className="absolute -top-1.5 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-red-500 text-white text-[7px] font-bold leading-none">
                       {totalUnread > 99 ? '99+' : totalUnread}
                     </span>
                   )}
                 </div>
-                <span className="truncate max-w-[56px] leading-tight text-xs">{t(item.label, item.label)}</span>
+                <span className="truncate max-w-[56px] leading-tight">{t(item.label, item.label)}</span>
               </button>
             ) : (
               <Link
@@ -251,7 +251,7 @@ export function BottomNav({ totalUnread = 0, onOpenConversations }: BottomNavPro
                 href={item.href}
                 ref={active ? activeRef : undefined}
                 className={cn(
-                  "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1.5 text-11px font-medium transition-colors min-w-[48px]",
+                  "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1.5 text-[9px] font-medium transition-colors min-w-[48px]",
                   active
                     ? "text-primary bg-primary/10"
                     : "text-muted-foreground hover:text-foreground hover:bg-accent"
@@ -260,12 +260,12 @@ export function BottomNav({ totalUnread = 0, onOpenConversations }: BottomNavPro
                 <div className="relative">
                   <Icon size={16} strokeWidth={active ? 2.2 : 1.5} />
                   {isChat && totalUnread > 0 && (
-                    <span className="absolute -top-1.5 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-red-500 text-white text-11px font-bold leading-none">
+                    <span className="absolute -top-1.5 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-red-500 text-white text-[7px] font-bold leading-none">
                       {totalUnread > 99 ? '99+' : totalUnread}
                     </span>
                   )}
                 </div>
-                <span className="truncate max-w-[56px] leading-tight text-xs">{t(item.label, item.label)}</span>
+                <span className="truncate max-w-[56px] leading-tight">{t(item.label, item.label)}</span>
               </Link>
             );
           })}

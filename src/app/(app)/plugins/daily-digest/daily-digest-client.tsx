@@ -319,7 +319,7 @@ export function DailyDigestClient() {
                     {statusIcon(info.status)}
                   </div>
                   <div className="text-xs font-medium capitalize truncate">{name}</div>
-                  <div className="text-11px text-muted-foreground tabular-nums">{info.response_time_ms.toFixed(0)}ms</div>
+                  <div className="text-[10px] text-muted-foreground tabular-nums">{info.response_time_ms.toFixed(0)}ms</div>
                 </div>
               ))}
             </div>
@@ -521,7 +521,7 @@ export function DailyDigestClient() {
                   );
                 })}
               </div>
-              <div className="flex justify-between mt-2 text-11px text-muted-foreground">
+              <div className="flex justify-between mt-2 text-[10px] text-muted-foreground">
                 <span>{trends[0]?.date}</span>
                 <span>{trends[trends.length - 1]?.date}</span>
               </div>

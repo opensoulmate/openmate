@@ -9,7 +9,7 @@ export default function NotFound() {
       <div className="w-full max-w-md text-center">
         {/* Large 404 */}
         <div className="relative mb-8">
-          <span className="text-6xl font-bold text-muted-foreground/10 leading-none select-none">
+          <span className="text-[120px] font-bold text-muted-foreground/10 leading-none select-none">
             404
           </span>
           <div className="absolute inset-0 flex items-center justify-center">
@@ -34,7 +34,7 @@ export default function NotFound() {
             <Home size={16} className="text-muted-foreground" />
             <div className="text-left">
               <p className="font-medium">仪表盘</p>
-              <p className="text-11px text-muted-foreground">系统总览</p>
+              <p className="text-[10px] text-muted-foreground">系统总览</p>
             </div>
           </Link>
           <Link
@@ -44,7 +44,7 @@ export default function NotFound() {
             <Search size={16} className="text-muted-foreground" />
             <div className="text-left">
               <p className="font-medium">对话</p>
-              <p className="text-11px text-muted-foreground">开始对话</p>
+              <p className="text-[10px] text-muted-foreground">开始对话</p>
             </div>
           </Link>
           <Link
@@ -54,7 +54,7 @@ export default function NotFound() {
             <Map size={16} className="text-muted-foreground" />
             <div className="text-left">
               <p className="font-medium">知识库</p>
-              <p className="text-11px text-muted-foreground">浏览知识库</p>
+              <p className="text-[10px] text-muted-foreground">浏览知识库</p>
             </div>
           </Link>
           <Link
@@ -64,7 +64,7 @@ export default function NotFound() {
             <Map size={16} className="text-muted-foreground" />
             <div className="text-left">
               <p className="font-medium">系统拓扑</p>
-              <p className="text-11px text-muted-foreground">系统拓扑</p>
+              <p className="text-[10px] text-muted-foreground">系统拓扑</p>
             </div>
           </Link>
         </div>

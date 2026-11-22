@@ -89,7 +89,7 @@ export function RightPanel({
                       </span>
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="text-11px text-muted-foreground">{item.label}</div>
+                      <div className="text-[10px] text-muted-foreground">{item.label}</div>
                       <div className="text-sm truncate">{item.value}</div>
                     </div>
                   </div>

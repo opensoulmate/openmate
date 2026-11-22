@@ -46,7 +46,7 @@ export function AIGroupsTaskBoard() {
     <div className="flex-1 overflow-y-auto">
       {/* 刷新行 */}
       <div className="flex items-center justify-between px-3 py-1.5">
-        <span className="text-11px text-muted-foreground">任务卡 · 子任务可单独重跑</span>
+        <span className="text-[10px] text-muted-foreground">任务卡 · 子任务可单独重跑</span>
         <button
           onClick={() => fetchTasks()}
           title="刷新任务列表"
@@ -63,7 +63,7 @@ export function AIGroupsTaskBoard() {
         <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
           <ListChecks className="w-8 h-8 mb-2 opacity-40" />
           <p className="text-xs">暂无任务</p>
-          <p className="text-11px mt-1">发起讨论后任务卡将显示在这里</p>
+          <p className="text-[10px] mt-1">发起讨论后任务卡将显示在这里</p>
         </div>
       ) : (
         <div className="space-y-0.5">
@@ -104,7 +104,7 @@ function TaskCard({ task }: { task: AITask }) {
     <div className="border-b border-border/30">
       {/* 卡死黄条：执行中但 >10 分钟无事件，仅提醒不杀任务 */}
       {task.stalled && (
-        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/15 text-amber-500 text-11px border-b border-amber-500/20">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/15 text-amber-500 text-[10px] border-b border-amber-500/20">
           <AlertTriangle className="w-3 h-3 shrink-0" />
           疑似卡死（10分钟无事件）
         </div>
@@ -120,26 +120,26 @@ function TaskCard({ task }: { task: AITask }) {
         <div className="flex-1 min-w-0">
           <p className="text-xs font-medium break-words">{task.goal}</p>
           <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-            <span className={`text-11px px-1.5 py-0.5 rounded ${statusCfg.bg} ${statusCfg.color}`}>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded ${statusCfg.bg} ${statusCfg.color}`}>
               {statusCfg.label}
             </span>
-            <span className={`text-11px px-1.5 py-0.5 rounded ${phase.cls}`}>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded ${phase.cls}`}>
               {phase.label}
             </span>
             {typeof task.quality_score === 'number' && task.quality_score > 0 && (
-              <span className="text-11px text-muted-foreground">质量 {task.quality_score.toFixed(1)}</span>
+              <span className="text-[10px] text-muted-foreground">质量 {task.quality_score.toFixed(1)}</span>
             )}
-            <span className="text-11px text-muted-foreground">
+            <span className="text-[10px] text-muted-foreground">
               {(task.subtasks || []).length} 个子任务
             </span>
             {(typeof task.estimated_low_s === 'number' || typeof task.estimated_high_s === 'number') && (
-              <span className="text-11px text-muted-foreground flex items-center gap-0.5">
+              <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
                 <Clock className="w-2.5 h-2.5" />
                 预估 {Math.round(task.estimated_low_s ?? 0)}~{Math.round(task.estimated_high_s ?? 0)}秒
               </span>
             )}
             {task.created_at && (
-              <span className="text-11px text-muted-foreground">
+              <span className="text-[10px] text-muted-foreground">
                 {new Date(task.created_at).toLocaleString('zh-CN', { hour12: false })}
               </span>
             )}
@@ -149,7 +149,7 @@ function TaskCard({ task }: { task: AITask }) {
         <button
           onClick={(e) => { e.stopPropagation(); toggleTimeline(); }}
           title="执行过程"
-          className={`flex items-center gap-1 px-2 py-1 rounded text-11px transition-colors shrink-0 ${
+          className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] transition-colors shrink-0 ${
             isTimelineOpen
               ? 'bg-primary/20 text-primary'
               : 'bg-muted hover:bg-muted/80 text-muted-foreground'
@@ -169,7 +169,7 @@ function TaskCard({ task }: { task: AITask }) {
       {expanded && (
         <div className="px-3 pb-3 space-y-1">
           {(task.subtasks || []).length === 0 ? (
-            <p className="text-11px text-muted-foreground px-1">暂无子任务</p>
+            <p className="text-[10px] text-muted-foreground px-1">暂无子任务</p>
           ) : (
             (task.subtasks || []).map((st) => <SubtaskRow key={st.id} subtask={st} />)
           )}
@@ -349,20 +349,20 @@ function SubtaskRow({ subtask }: { subtask: AISubTask }) {
     }`}>
       <div className="flex items-center gap-2 px-2.5 py-2">
         {/* 阶段标签（规划/执行/验证/审查） */}
-        <span className="text-11px px-1.5 py-0.5 rounded bg-primary/10 text-primary shrink-0">
+        <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary shrink-0">
           {stage}
         </span>
         <div className="flex-1 min-w-0">
           <p className="text-[11px] text-muted-foreground truncate">{subtask.goal}</p>
           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-            <span className={`text-11px px-1.5 py-0.5 rounded ${statusCfg.bg} ${statusCfg.color}`}>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded ${statusCfg.bg} ${statusCfg.color}`}>
               {statusCfg.label}
             </span>
             {subtask.assigned_agent_id && (
-              <span className="text-11px text-muted-foreground">{subtask.assigned_agent_id}</span>
+              <span className="text-[10px] text-muted-foreground">{subtask.assigned_agent_id}</span>
             )}
             {typeof subtask.quality_score === 'number' && subtask.quality_score > 0 && (
-              <span className="text-11px text-muted-foreground">质量 {subtask.quality_score.toFixed(1)}</span>
+              <span className="text-[10px] text-muted-foreground">质量 {subtask.quality_score.toFixed(1)}</span>
             )}
           </div>
         </div>
@@ -381,7 +381,7 @@ function SubtaskRow({ subtask }: { subtask: AISubTask }) {
           onClick={() => retryTask(subtask.id, subtask.assigned_agent_id || 'soulmate')}
           disabled={retrying}
           title={isFailed ? '一键重试该失败子任务' : '重试该任务行'}
-          className={`flex items-center gap-1 px-2 py-1 rounded text-11px disabled:opacity-50 transition-colors shrink-0 ${
+          className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] disabled:opacity-50 transition-colors shrink-0 ${
             isFailed
               ? 'bg-red-500 text-white hover:bg-red-600 font-medium shadow-sm'
               : 'text-amber-400 bg-amber-500/10 hover:bg-amber-500/20'
@@ -427,10 +427,10 @@ function TaskExecutionTimeline({ targetLabel }: { targetLabel: string }) {
       <div className="flex items-center gap-1.5 px-2.5 py-2 border-b border-border/50">
         <Activity className="w-3.5 h-3.5 text-primary" />
         <span className="text-[11px] font-medium">执行过程</span>
-        <span className="text-11px text-muted-foreground">— {targetLabel}</span>
+        <span className="text-[10px] text-muted-foreground">— {targetLabel}</span>
         {/* 实时连接指示 */}
         {wsConnected && (
-          <span className="flex items-center gap-1 text-11px text-green-500">
+          <span className="flex items-center gap-1 text-[10px] text-green-500">
             <span className="relative flex h-1.5 w-1.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
@@ -464,7 +464,7 @@ function TaskExecutionTimeline({ targetLabel }: { targetLabel: string }) {
           </div>
         ) : timelineEvents.length === 0 ? (
           <div className="py-6 text-center">
-            <p className="text-11px text-muted-foreground">暂无执行事件，等待 agent 开始执行…</p>
+            <p className="text-[10px] text-muted-foreground">暂无执行事件，等待 agent 开始执行…</p>
           </div>
         ) : (
           timelineEvents.map((ev, idx) => (
@@ -518,12 +518,12 @@ function TimelineEventRow({ event, isLatest, onGrow }: { event: TaskEvent; isLat
   return (
     <div className="px-2.5 py-1.5 border-b border-border/30 last:border-b-0">
       <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-11px text-muted-foreground font-mono">{time}</span>
-        <span className={`text-11px px-1.5 py-0.5 rounded ${cfg.bg} ${cfg.color}`}>{cfg.label}</span>
-        {event.agent_id && <span className="text-11px text-muted-foreground">{event.agent_id}</span>}
+        <span className="text-[10px] text-muted-foreground font-mono">{time}</span>
+        <span className={`text-[10px] px-1.5 py-0.5 rounded ${cfg.bg} ${cfg.color}`}>{cfg.label}</span>
+        {event.agent_id && <span className="text-[10px] text-muted-foreground">{event.agent_id}</span>}
       </div>
       {shown && (isCodeLine ? (
-        <pre className="mt-1 text-11px font-mono text-muted-foreground bg-muted/60 rounded p-2 whitespace-pre-wrap break-words max-h-40 overflow-y-auto">
+        <pre className="mt-1 text-[10px] font-mono text-muted-foreground bg-muted/60 rounded p-2 whitespace-pre-wrap break-words max-h-40 overflow-y-auto">
           {shown}
         </pre>
       ) : (

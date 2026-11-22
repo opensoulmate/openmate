@@ -209,12 +209,12 @@ export function SelectionAIBar({ containerRef, onAIEdit, disabled }: SelectionAI
           <div className="max-h-[160px] overflow-auto">
             {originalText && originalText !== result && (
               <div className="px-3 py-1.5 bg-red-500/5 border-l-2 border-red-500/40">
-                <span className="text-11px text-red-400/60 font-medium">原文</span>
+                <span className="text-[10px] text-red-400/60 font-medium">原文</span>
                 <div className="text-xs text-red-300/70 line-through whitespace-pre-wrap mt-0.5">{originalText}</div>
               </div>
             )}
             <div className="px-3 py-1.5 bg-green-500/5 border-l-2 border-green-500/40">
-              <span className="text-11px text-green-400/60 font-medium">修改</span>
+              <span className="text-[10px] text-green-400/60 font-medium">修改</span>
               <div className="text-xs text-green-400 whitespace-pre-wrap mt-0.5">{result}</div>
             </div>
           </div>
@@ -273,7 +273,7 @@ export function SelectionAIBar({ containerRef, onAIEdit, disabled }: SelectionAI
           </div>
           <div className="flex items-center gap-1 mt-1.5 px-1">
             <Keyboard className="w-2.5 h-2.5 text-muted-foreground/40" />
-            <span className="text-11px text-muted-foreground/40">Ctrl+K 唤起 · Enter 发送 · Esc 关闭</span>
+            <span className="text-[10px] text-muted-foreground/40">Ctrl+K 唤起 · Enter 发送 · Esc 关闭</span>
           </div>
         </div>
       ) : (
@@ -314,7 +314,7 @@ export function SelectionAIBar({ containerRef, onAIEdit, disabled }: SelectionAI
           </div>
           <div className="flex items-center gap-1 px-2 pb-1">
             <Keyboard className="w-2.5 h-2.5 text-muted-foreground/30" />
-            <span className="text-11px text-muted-foreground/30">Ctrl+K</span>
+            <span className="text-[10px] text-muted-foreground/30">Ctrl+K</span>
           </div>
         </div>
       )}

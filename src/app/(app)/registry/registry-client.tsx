@@ -292,7 +292,7 @@ export function RegistryClient() {
                       </div>
                     </div>
                     <div className={cn(
-                      "flex items-center gap-1 rounded-full px-2 py-0.5 text-11px font-medium",
+                      "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
                       badge.cls
                     )}>
                       {badge.icon}
@@ -303,13 +303,13 @@ export function RegistryClient() {
                   <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{comp.description}</p>
 
                   <div className="mt-3 flex flex-wrap gap-1">
-                    <span className={cn("rounded-full border px-2 py-0.5 text-11px", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
+                    <span className={cn("rounded-full border px-2 py-0.5 text-[10px]", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
                       {comp.category}
                     </span>
-                    <span className={cn("rounded-full border px-2 py-0.5 text-11px", PHASE_COLORS[comp.phase] || "border-border text-muted-foreground")}>
+                    <span className={cn("rounded-full border px-2 py-0.5 text-[10px]", PHASE_COLORS[comp.phase] || "border-border text-muted-foreground")}>
                       {comp.phase}
                     </span>
-                    <span className="rounded-full border border-border px-2 py-0.5 text-11px text-muted-foreground">
+                    <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
                       v{comp.version}
                     </span>
                   </div>
@@ -317,12 +317,12 @@ export function RegistryClient() {
                   {isExpanded && (
                     <div className="mt-3 border-t border-border pt-3 space-y-2">
                       <div>
-                        <div className="text-11px font-medium text-muted-foreground uppercase tracking-wider mb-1">
+                        <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1">
                           {t("registry.capabilities", "Capabilities")}
                         </div>
                         <div className="flex flex-wrap gap-1">
                           {comp.capabilities.map((cap) => (
-                            <span key={cap} className="rounded bg-accent px-1.5 py-0.5 text-11px text-foreground">
+                            <span key={cap} className="rounded bg-accent px-1.5 py-0.5 text-[10px] text-foreground">
                               {cap}
                             </span>
                           ))}
@@ -330,12 +330,12 @@ export function RegistryClient() {
                       </div>
                       {comp.dependencies.length > 0 && (
                         <div>
-                          <div className="text-11px font-medium text-muted-foreground uppercase tracking-wider mb-1">
+                          <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1">
                             {t("registry.dependencies", "Dependencies")}
                           </div>
                           <div className="flex flex-wrap gap-1">
                             {comp.dependencies.map((dep) => (
-                              <span key={dep} className="flex items-center gap-1 rounded bg-accent px-1.5 py-0.5 text-11px text-foreground">
+                              <span key={dep} className="flex items-center gap-1 rounded bg-accent px-1.5 py-0.5 text-[10px] text-foreground">
                                 <Link2 className="h-2.5 w-2.5" />
                                 {dep}
                               </span>
@@ -343,7 +343,7 @@ export function RegistryClient() {
                           </div>
                         </div>
                       )}
-                      <div className="text-11px text-muted-foreground">
+                      <div className="text-[10px] text-muted-foreground">
                         API: <code className="rounded bg-muted px-1">{comp.api_prefix}</code>
                       </div>
                     </div>
@@ -373,15 +373,15 @@ export function RegistryClient() {
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-xs lg:text-sm">{comp.name}</span>
                         <span className={cn(
-                          "flex items-center gap-1 rounded-full px-2 py-0.5 text-11px font-medium",
+                          "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
                           badge.cls
                         )}>
                           {badge.label}
                         </span>
-                        <span className={cn("rounded-full border px-2 py-0.5 text-11px", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
+                        <span className={cn("rounded-full border px-2 py-0.5 text-[10px]", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>
                           {comp.category}
                         </span>
-                        <span className={cn("rounded-full border px-2 py-0.5 text-11px", PHASE_COLORS[comp.phase] || "border-border text-muted-foreground")}>
+                        <span className={cn("rounded-full border px-2 py-0.5 text-[10px]", PHASE_COLORS[comp.phase] || "border-border text-muted-foreground")}>
                           {comp.phase}
                         </span>
                       </div>
@@ -395,25 +395,25 @@ export function RegistryClient() {
                     <div className="border-t border-border px-4 py-3 space-y-2">
                       <div className="grid grid-cols-2 gap-2 lg:gap-4">
                         <div>
-                          <div className="text-11px font-medium text-muted-foreground uppercase tracking-wider mb-1">能力</div>
+                          <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1">能力</div>
                           <div className="flex flex-wrap gap-1">
                             {comp.capabilities.map((cap) => (
-                              <span key={cap} className="rounded bg-accent px-1.5 py-0.5 text-11px">{cap}</span>
+                              <span key={cap} className="rounded bg-accent px-1.5 py-0.5 text-[10px]">{cap}</span>
                             ))}
                           </div>
                         </div>
                         <div>
-                          <div className="text-11px font-medium text-muted-foreground uppercase tracking-wider mb-1">依赖</div>
+                          <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1">依赖</div>
                           <div className="flex flex-wrap gap-1">
                             {comp.dependencies.length > 0 ? comp.dependencies.map((dep) => (
-                              <span key={dep} className="flex items-center gap-1 rounded bg-accent px-1.5 py-0.5 text-11px">
+                              <span key={dep} className="flex items-center gap-1 rounded bg-accent px-1.5 py-0.5 text-[10px]">
                                 <Link2 className="h-2.5 w-2.5" />{dep}
                               </span>
                             )) : <span className="text-xs text-muted-foreground">None</span>}
                           </div>
                         </div>
                       </div>
-                      <div className="text-11px text-muted-foreground">
+                      <div className="text-[10px] text-muted-foreground">
                         API: <code className="rounded bg-muted px-1">{comp.api_prefix}</code>
                         {" · "}Health: <code className="rounded bg-muted px-1">{comp.health_endpoint}</code>
                         {" · "}Version: {comp.version}

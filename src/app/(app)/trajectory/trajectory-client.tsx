@@ -304,8 +304,8 @@ export function TrajectoryClient({ tabSlot }: { tabSlot?: React.ReactNode }) {
               <span className="text-xs font-medium truncate flex-1">{s.task_description || s.id}</span>
             </div>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-11px text-muted-foreground">{s.status}</span>
-              <span className="text-11px text-muted-foreground">{s.total_events} 事件</span>
+              <span className="text-[10px] text-muted-foreground">{s.status}</span>
+              <span className="text-[10px] text-muted-foreground">{s.total_events} 事件</span>
             </div>
           </button>
         )}

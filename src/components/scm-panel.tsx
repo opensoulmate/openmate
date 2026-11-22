@@ -129,7 +129,7 @@ function BranchSelector({
                 {b.current && <Check size={12} className="text-primary" />}
                 <span className="truncate">{b.name}</span>
                 {b.remote && (
-                  <span className="ml-auto text-11px text-muted-foreground">
+                  <span className="ml-auto text-[10px] text-muted-foreground">
                     {b.remote}
                   </span>
                 )}
@@ -472,7 +472,7 @@ export function SCMPanel({ workspacePath, className }: SCMPanelProps) {
             onSwitch={handleSwitchBranch}
           />
           {status && (status.ahead > 0 || status.behind > 0) && (
-            <div className="mt-2 flex items-center gap-3 text-11px text-muted-foreground">
+            <div className="mt-2 flex items-center gap-3 text-[10px] text-muted-foreground">
               {status.ahead > 0 && (
                 <span>
                   ↑{status.ahead} ahead
@@ -512,7 +512,7 @@ export function SCMPanel({ workspacePath, className }: SCMPanelProps) {
               <Check size={12} />
             )}
             Commit
-            <span className="text-11px opacity-60">
+            <span className="text-[10px] opacity-60">
               ⌘↵
             </span>
           </button>
@@ -648,7 +648,7 @@ export function SCMPanel({ workspacePath, className }: SCMPanelProps) {
                   <p className="truncate text-xs text-foreground">
                     {c.message}
                   </p>
-                  <div className="mt-1 flex items-center gap-3 text-11px text-muted-foreground">
+                  <div className="mt-1 flex items-center gap-3 text-[10px] text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <GitCommit size={10} />
                       {c.shortHash}

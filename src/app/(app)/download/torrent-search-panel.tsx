@@ -12,7 +12,7 @@ import { EngineTargetSelect } from './engine-target-select';
 /** 来源徽标（结果行内）：内置源低饱和分层色 */
 function SourceBadge({ name }: { name: string }) {
   return (
-    <span className="text-11px px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 shrink-0">
+    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 shrink-0">
       {name}
     </span>
   );
@@ -272,7 +272,7 @@ export function CustomSourceSettings() {
         <div className="space-y-1.5 mb-2.5">
           {configs.map((c) => (
             <div key={c.name} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/60">
-              <span className="text-11px px-1.5 py-0.5 rounded bg-primary/10 text-primary uppercase shrink-0">{c.kind}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary uppercase shrink-0">{c.kind}</span>
               <span className="text-xs font-medium truncate shrink-0 max-w-[8rem]">{c.name}</span>
               <span className="text-[11px] text-muted-foreground truncate flex-1">{c.url}</span>
               <button

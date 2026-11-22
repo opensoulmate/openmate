@@ -141,7 +141,7 @@ export function WeekSchedule({ jobs, selectedJobId, onSelectJob }: WeekScheduleP
         </button>
         <div className="text-center">
           <span className="text-sm font-medium">{weekLabel}</span>
-          {isCurrentWeek && <span className="ml-2 text-11px text-primary">本周</span>}
+          {isCurrentWeek && <span className="ml-2 text-[10px] text-primary">本周</span>}
         </div>
         <button onClick={() => setWeekOffset(w => w + 1)} className="p-1.5 rounded hover:bg-muted text-muted-foreground">
           <ChevronRight size={16} />
@@ -156,7 +156,7 @@ export function WeekSchedule({ jobs, selectedJobId, onSelectJob }: WeekScheduleP
           const isWeekend = date.getDay() === 0 || date.getDay() === 6;
           return (
             <div key={i} className={cn('flex-1 text-center py-2 border-l border-border', isToday && 'bg-primary/5')}>
-              <div className="text-11px text-muted-foreground">{dayLabels[i]}</div>
+              <div className="text-[10px] text-muted-foreground">{dayLabels[i]}</div>
               <div className={cn(
                 'text-sm font-medium inline-flex items-center justify-center w-7 h-7 rounded-full',
                 isToday ? 'bg-primary text-primary-foreground' : isWeekend ? 'text-muted-foreground' : '',
@@ -174,7 +174,7 @@ export function WeekSchedule({ jobs, selectedJobId, onSelectJob }: WeekScheduleP
           {Array.from({ length: 24 }, (_, hour) => (
             <div key={hour} className="flex" style={{ height: 48 }}>
               {/* Time label */}
-              <div className="w-12 shrink-0 text-right pr-2 text-11px text-muted-foreground pt-0.5">
+              <div className="w-12 shrink-0 text-right pr-2 text-[10px] text-muted-foreground pt-0.5">
                 {hour === 0 ? '00:00' : `${String(hour).padStart(2, '0')}:00`}
               </div>
               {/* Day cells */}
@@ -213,7 +213,7 @@ export function WeekSchedule({ jobs, selectedJobId, onSelectJob }: WeekScheduleP
                               key={`${job.id}-${j}`}
                               onClick={() => onSelectJob(job.job_id || job.id)}
                               className={cn(
-                                'w-full text-left px-1 py-0.5 rounded text-11px leading-tight truncate transition-all',
+                                'w-full text-left px-1 py-0.5 rounded text-[9px] leading-tight truncate transition-all',
                                 isActive
                                   ? 'bg-green-500/20 text-green-400 border-l-2 border-green-500'
                                   : 'bg-amber-500/20 text-amber-400 border-l-2 border-amber-500',
@@ -225,7 +225,7 @@ export function WeekSchedule({ jobs, selectedJobId, onSelectJob }: WeekScheduleP
                           );
                         })}
                         {jobsInSlot.length > 3 && (
-                          <span className="text-11px text-muted-foreground px-1">
+                          <span className="text-[8px] text-muted-foreground px-1">
                             +{jobsInSlot.length - 3}
                           </span>
                         )}

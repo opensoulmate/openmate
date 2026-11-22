@@ -131,7 +131,7 @@ export function HealthWidget() {
                 {t("health.title") || "System Health"}
               </h3>
               <span className={cn(
-                "text-11px px-1.5 py-0.5 rounded-full font-medium",
+                "text-[10px] px-1.5 py-0.5 rounded-full font-medium",
                 allHealthy
                   ? "bg-emerald-500/10 text-emerald-500"
                   : "bg-red-500/10 text-red-500"

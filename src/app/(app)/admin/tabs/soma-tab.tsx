@@ -232,7 +232,7 @@ export function SomaTab({ onWorkspace }: { onWorkspace?: (node: React.ReactNode)
         icon={<Bot className="text-cyan-500" />}
         title={t("somaAdmin.title")}
         count={
-          <span className="rounded-full bg-cyan-500/10 px-1.5 lg:px-2 py-0.5 text-11px lg:text-xs font-medium text-cyan-500 shrink-0">
+          <span className="rounded-full bg-cyan-500/10 px-1.5 lg:px-2 py-0.5 text-[10px] lg:text-xs font-medium text-cyan-500 shrink-0">
             {t("somaAdmin.badge")}
           </span>
         }

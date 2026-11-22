@@ -224,14 +224,14 @@ function MediaFileCard({ filePath }: { filePath: string }) {
     <div className="my-2 rounded-xl border border-border/60 bg-background/80 overflow-hidden">
       {/* 顶部：路径栏（灰条，3e 统一布局） */}
       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-        <span className="text-11px text-muted-foreground/60 truncate block">{filePath}</span>
+        <span className="text-[10px] text-muted-foreground/60 truncate block">{filePath}</span>
       </div>
       {/* 中部：文件信息 */}
       <div className="px-3 py-2.5 flex items-center gap-2">
         <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium truncate">{fileName}</p>
-          <p className="text-11px text-muted-foreground/60">{mimeType}</p>
+          <p className="text-[10px] text-muted-foreground/60">{mimeType}</p>
         </div>
       </div>
       {/* 底部：功能按钮栏（预览/下载/复制，3e 统一布局） */}

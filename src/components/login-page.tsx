@@ -301,7 +301,7 @@ export function LoginPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[var(--app-height,100dvh)] bg-background px-4 py-8">
         <VerifyBrandArea />
-        <div className="relative w-full max-w-[420px] rounded-2xl bg-card border border-border/50 shadow-[0_8px_32px_rgba(0,0,0,0.12)] p-8">
+        <div className="relative w-full max-w-[420px] rounded-[24px] bg-card border border-border/50 shadow-[0_8px_32px_rgba(0,0,0,0.12)] p-8">
           {verifySuccess ? (
             <div className="flex flex-col items-center text-center py-8">
               <CircleCheck className="w-14 h-14 text-primary mb-4" strokeWidth={1.5} />
@@ -323,16 +323,16 @@ export function LoginPage() {
                   autoFocus
                   placeholder="000000"
                   aria-label={t('login.verifyCode', '6 位验证码')}
-                  className="w-full bg-transparent text-center text-3xl font-bold tracking-[0.35em] text-foreground placeholder:text-muted-foreground/30 outline-none py-1 pl-[0.35em]"
+                  className="w-full bg-transparent text-center text-[30px] font-bold tracking-[0.35em] text-foreground placeholder:text-muted-foreground/30 outline-none py-1 pl-[0.35em]"
                 />
               </div>
-              {error && !codeExpired && <p className="text-xs text-destructive text-center mt-3">{error}</p>}
+              {error && !codeExpired && <p className="text-[13px] text-destructive text-center mt-3">{error}</p>}
               <button onClick={handleVerify} disabled={loading || codeExpired} className="w-full min-h-[52px] mt-5 rounded-xl bg-primary text-primary-foreground text-base font-semibold hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2">
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loading ? t('login.pleaseWait') : t('login.verifyAndLogin', '验证并登录')}
               </button>
               {/* 过期/重发克制行：有效期浅灰 · 倒计时灰 · 重发链接 */}
-              <div className="mt-4 flex items-center justify-center gap-3 text-xs">
+              <div className="mt-4 flex items-center justify-center gap-3 text-[13px]">
                 {codeExpired
                   ? <span className="text-warning">{t('login.codeExpired', '验证码已过期，请重新发送')}</span>
                   : <span className="text-muted-foreground">{t('login.codeExpiresIn', '10 分钟内有效')}</span>}
@@ -341,8 +341,8 @@ export function LoginPage() {
                   : <button onClick={handleResend} className="text-primary hover:underline underline-offset-4">{t('login.resendCode', '重新发送验证码')}</button>}
               </div>
               <div className="my-6 h-px bg-border/60" />
-              <p className="text-xs text-muted-foreground text-center leading-5">{t('login.verifySecurityNote', '若非本人操作，请忽略此提示，不要将验证码告知他人。')}</p>
-              <p className="text-xs text-muted-foreground text-center leading-5 mt-2">
+              <p className="text-[13px] text-muted-foreground text-center leading-5">{t('login.verifySecurityNote', '若非本人操作，请忽略此提示，不要将验证码告知他人。')}</p>
+              <p className="text-[13px] text-muted-foreground text-center leading-5 mt-2">
                 {t('login.verifySupport', '如需帮助，请联系')}{' '}
                 <a href="mailto:climbingtop@agent.qq.com" className="text-primary hover:underline underline-offset-4">climbingtop@agent.qq.com</a>
               </p>
@@ -513,7 +513,7 @@ export function LoginPage() {
 function VerifyBrandArea() {
   return (
     <div className="flex items-center gap-3.5 mb-9">
-      <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center">
+      <div className="w-12 h-12 rounded-[14px] bg-primary flex items-center justify-center">
         <span className="text-primary-foreground text-2xl font-bold leading-none">O</span>
       </div>
       <span className="text-xl font-bold text-foreground tracking-wide">OpenMate</span>
@@ -537,7 +537,7 @@ function ServerAddressBar({ serverAddr, onServerAddrChange, showSettings, onTogg
 }) {
   return (
     <div className="mt-4 pt-4 border-t border-border/50">
-      <button onClick={onToggleSettings} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full min-h-[44px] px-3 rounded-2xl bg-muted/50 hover:bg-muted border border-border/50">
+      <button onClick={onToggleSettings} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full min-h-[44px] px-3 rounded-[24px] bg-muted/50 hover:bg-muted border border-border/50">
         <Wifi className={`w-3 h-3 shrink-0 ${connStatus === 'ok' ? 'text-green-500' : connStatus === 'fail' ? 'text-red-500' : ''}`} />
         <span suppressHydrationWarning className="truncate flex-1 text-left">{serverAddr}</span>
         <Settings className="w-3 h-3 shrink-0" />

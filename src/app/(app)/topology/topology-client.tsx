@@ -51,20 +51,20 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string
 function HealthBadge({ health }: { health: string }) {
   if (health === "ok" || health === "healthy") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-11px font-medium text-emerald-500">
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
         <CheckCircle size={10} /> Healthy
       </span>
     );
   }
   if (health === "error" || health === "unhealthy") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-11px font-medium text-red-500">
+      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
         <XCircle size={10} /> Error
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-11px font-medium text-amber-500">
+    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-500">
       <Clock size={10} /> {health || "未知"}
     </span>
   );
@@ -73,7 +73,7 @@ function HealthBadge({ health }: { health: string }) {
 function ResponseTimeBadge({ ms }: { ms: number }) {
   const color = ms < 50 ? "text-emerald-500" : ms < 200 ? "text-amber-500" : ms < 1000 ? "text-orange-500" : "text-red-500";
   return (
-    <span className={cn("text-11px font-mono", color)}>
+    <span className={cn("text-[10px] font-mono", color)}>
       {ms.toFixed(1)}ms
     </span>
   );
@@ -219,7 +219,7 @@ export function TopologyClient() {
                     >
                       {categoryIcons[cat] || <Box size={12} />}
                       <span className="capitalize">{cat}</span>
-                      <span className={cn("rounded-full px-2 py-0.5 text-11px font-medium", colors.bg, colors.text)}>
+                      <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", colors.bg, colors.text)}>
                         {count}
                       </span>
                     </button>
@@ -246,7 +246,7 @@ export function TopologyClient() {
                 <h3 className="text-xs lg:text-sm font-semibold flex items-center gap-2">
                   <Network size={14} className="text-violet-500" />
                   {t("topology.nodeList") || "Nodes"}
-                  <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-11px font-medium text-violet-500">
+                  <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-500">
                     {filteredNodes.length}
                   </span>
                 </h3>
@@ -256,7 +256,7 @@ export function TopologyClient() {
                       key={s}
                       onClick={() => setSortBy(s)}
                       className={cn(
-                        "rounded-md px-2 py-1 text-11px transition-colors",
+                        "rounded-md px-2 py-1 text-[10px] transition-colors",
                         sortBy === s ? "bg-violet-500/10 text-violet-500" : "text-muted-foreground hover:bg-muted"
                       )}
                     >
@@ -275,7 +275,7 @@ export function TopologyClient() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-xs lg:text-sm font-medium">{node.name}</span>
-                        <span className={cn("rounded-full px-1.5 py-0.5 text-11px capitalize", colors.bg, colors.text)}>
+                        <span className={cn("rounded-full px-1.5 py-0.5 text-[9px] capitalize", colors.bg, colors.text)}>
                           {node.category}
                         </span>
                       </div>

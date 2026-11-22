@@ -355,7 +355,7 @@ export function CreateCourseClient() {
                           {item.tags.map((tag) => (
                             <span
                               key={tag}
-                              className="inline-flex items-center gap-0.5 rounded-full bg-muted px-1.5 py-0.5 text-11px text-muted-foreground"
+                              className="inline-flex items-center gap-0.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
                             >
                               <Tag size={8} />
                               {tag}

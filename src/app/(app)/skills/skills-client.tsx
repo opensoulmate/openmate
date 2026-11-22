@@ -171,12 +171,12 @@ export function SkillsClient() {
             </div>
             <div className="flex items-center gap-1.5 mt-1 pl-7">
               {skill.category && (
-                <span className="text-11px px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground">
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground">
                   {skill.category}
                 </span>
               )}
               {skill.version && (
-                <span className="text-11px text-muted-foreground">v{skill.version}</span>
+                <span className="text-[10px] text-muted-foreground">v{skill.version}</span>
               )}
             </div>
           </button>
@@ -191,7 +191,7 @@ export function SkillsClient() {
                   key={c}
                   onClick={() => setCategory(c)}
                   className={cn(
-                    "px-2 py-0.5 rounded-md text-11px transition-colors",
+                    "px-2 py-0.5 rounded-md text-[10px] transition-colors",
                     category === c
                       ? "bg-primary/15 text-primary font-medium border border-primary/30"
                       : "text-muted-foreground hover:text-foreground border border-transparent"
@@ -300,9 +300,9 @@ export function SkillsClient() {
       <div className="px-3 lg:px-6 py-4 lg:py-6 h-full overflow-y-auto">
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-4 mb-3 lg:mb-6">
-          <div className="p-3 lg:p-4 rounded-xl border bg-card"><p className="text-lg lg:text-2xl font-bold text-primary">{skills.length}</p><p className="text-11px lg:text-sm text-muted-foreground truncate">{t('skills.available')}</p></div>
-          <div className="p-3 lg:p-4 rounded-xl border bg-card"><p className="text-lg lg:text-2xl font-bold text-green-500">{installedCount}</p><p className="text-11px lg:text-sm text-muted-foreground truncate">{t('skills.installed')}</p></div>
-          <div className="p-3 lg:p-4 rounded-xl border bg-card"><p className="text-lg lg:text-2xl font-bold text-muted-foreground">{skills.length - installedCount}</p><p className="text-11px lg:text-sm text-muted-foreground truncate">{t('skills.filterAvailable')}</p></div>
+          <div className="p-3 lg:p-4 rounded-xl border bg-card"><p className="text-lg lg:text-2xl font-bold text-primary">{skills.length}</p><p className="text-[10px] lg:text-sm text-muted-foreground truncate">{t('skills.available')}</p></div>
+          <div className="p-3 lg:p-4 rounded-xl border bg-card"><p className="text-lg lg:text-2xl font-bold text-green-500">{installedCount}</p><p className="text-[10px] lg:text-sm text-muted-foreground truncate">{t('skills.installed')}</p></div>
+          <div className="p-3 lg:p-4 rounded-xl border bg-card"><p className="text-lg lg:text-2xl font-bold text-muted-foreground">{skills.length - installedCount}</p><p className="text-[10px] lg:text-sm text-muted-foreground truncate">{t('skills.filterAvailable')}</p></div>
         </div>
 
         {/* Search & Filter */}
@@ -339,7 +339,7 @@ export function SkillsClient() {
                     </div>
                     <div>
                       <h3 className="text-xs lg:text-sm font-medium">{skill.name}</h3>
-                      {skill.category && <span className="text-11px text-muted-foreground">{skill.category}</span>}
+                      {skill.category && <span className="text-[10px] text-muted-foreground">{skill.category}</span>}
                     </div>
                   </div>
                   {skill.installed && <CheckCircle2 size={16} className="text-green-500 shrink-0" />}
@@ -350,7 +350,7 @@ export function SkillsClient() {
                 <div className="flex items-center justify-between">
                   {skill.installed ? (
                     <div className="flex items-center gap-1.5">
-                      {skill.version && <span className="text-11px text-muted-foreground">v{skill.version}</span>}
+                      {skill.version && <span className="text-[10px] text-muted-foreground">v{skill.version}</span>}
                       <button onClick={(e) => { e.stopPropagation(); handleUninstall(skill); }} className="px-2 py-1 rounded-lg text-xs border border-red-500/30 text-red-500 hover:bg-red-500/5 flex items-center gap-1">
                         <Trash2 size={10} />{t('skills.uninstall')}
                       </button>

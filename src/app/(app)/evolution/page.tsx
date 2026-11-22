@@ -316,20 +316,20 @@ function TaskDetailBody({ task }: { task: GanttTask | null }) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-2">
-        <span className={`text-11px px-1.5 py-0.5 rounded ${task.strand === "strand_a" ? "bg-blue-500/15 text-blue-400" : "bg-purple-500/15 text-purple-400"}`}>
+        <span className={`text-[10px] px-1.5 py-0.5 rounded ${task.strand === "strand_a" ? "bg-blue-500/15 text-blue-400" : "bg-purple-500/15 text-purple-400"}`}>
           {task.strand === "strand_a" ? "螺旋A" : "螺旋B"} · #{task.cycle}
         </span>
-        <span className="text-11px flex items-center gap-1" style={{ color: statusColor }}>● {statusLabel}</span>
+        <span className="text-[10px] flex items-center gap-1" style={{ color: statusColor }}>● {statusLabel}</span>
       </div>
       <p className="text-xs text-foreground mb-2 leading-relaxed">{task.summary || `进化周期 #${task.cycle}`}</p>
       <div className="flex flex-wrap gap-1.5 mb-3">
-        <span className="text-11px text-muted-foreground border border-border rounded-full px-2 py-0.5">{formatTime(task.startTime)}</span>
-        <span className="text-11px text-muted-foreground border border-border rounded-full px-2 py-0.5">{formatDuration(ms)}</span>
-        <span className="text-11px text-muted-foreground border border-border rounded-full px-2 py-0.5">{task.steps.length} 步骤</span>
+        <span className="text-[10px] text-muted-foreground border border-border rounded-full px-2 py-0.5">{formatTime(task.startTime)}</span>
+        <span className="text-[10px] text-muted-foreground border border-border rounded-full px-2 py-0.5">{formatDuration(ms)}</span>
+        <span className="text-[10px] text-muted-foreground border border-border rounded-full px-2 py-0.5">{task.steps.length} 步骤</span>
       </div>
       <div className="flex flex-wrap gap-1 mb-3">
         {stages.map(s => (
-          <span key={s} className="text-11px px-1.5 py-0.5 rounded-full" style={{ color: STAGE_COLORS[s] || "#93a0b4", background: `${STAGE_COLORS[s] || "#6b7280"}1a` }}>
+          <span key={s} className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ color: STAGE_COLORS[s] || "#93a0b4", background: `${STAGE_COLORS[s] || "#6b7280"}1a` }}>
             {STAGE_LABELS[s] || s}
           </span>
         ))}
@@ -337,11 +337,11 @@ function TaskDetailBody({ task }: { task: GanttTask | null }) {
       <ol className="space-y-1">
         {task.steps.map((s, i) => (
           <li key={i} className="flex gap-2 text-[11px] text-muted-foreground leading-relaxed">
-            <span className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-11px font-bold mt-0.5" style={{ background: `${STAGE_COLORS[s.stage] || "#6b7280"}1a`, color: STAGE_COLORS[s.stage] || "#6b7280" }}>{i + 1}</span>
+            <span className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-[9px] font-bold mt-0.5" style={{ background: `${STAGE_COLORS[s.stage] || "#6b7280"}1a`, color: STAGE_COLORS[s.stage] || "#6b7280" }}>{i + 1}</span>
             <div className="min-w-0">
               <span style={{ color: STAGE_COLORS[s.stage] || "#93a0b4" }} className="font-semibold mr-1">{STAGE_LABELS[s.stage] || s.stage}</span>
               <span className="break-words">{s.msg.length > 120 ? s.msg.slice(0, 120) + "…" : s.msg}</span>
-              <span className="text-11px text-muted-foreground/60 ml-1.5">{formatTime(s.ts)}</span>
+              <span className="text-[9px] text-muted-foreground/60 ml-1.5">{formatTime(s.ts)}</span>
             </div>
           </li>
         ))}
@@ -423,15 +423,15 @@ function EvolutionConfig() {
           <div key={item.key} className="flex items-center gap-2">
             <div className="flex-1 min-w-0">
               <div className="text-[11px] font-medium">{item.label}</div>
-              <div className="text-11px text-muted-foreground truncate">{item.desc}{config[item.key] != null && ` · 当前: ${item.fmt(config[item.key])}`}</div>
+              <div className="text-[10px] text-muted-foreground truncate">{item.desc}{config[item.key] != null && ` · 当前: ${item.fmt(config[item.key])}`}</div>
             </div>
             <input type="number" min={item.min} step={item.step} value={inputs[item.key] || ""} onChange={e => setInputs(p => ({ ...p, [item.key]: e.target.value }))}
               className="w-20 rounded-lg border border-border bg-background px-2 py-1 text-xs" />
             <button onClick={() => save(item)} disabled={saving === item.key}
-              className="rounded-lg bg-primary px-2.5 py-1 text-11px text-primary-foreground hover:opacity-80 disabled:opacity-50 shrink-0">
+              className="rounded-lg bg-primary px-2.5 py-1 text-[10px] text-primary-foreground hover:opacity-80 disabled:opacity-50 shrink-0">
               {saving === item.key ? "…" : "保存"}
             </button>
-            {msg[item.key] && <span className="text-11px shrink-0">{msg[item.key]}</span>}
+            {msg[item.key] && <span className="text-[10px] shrink-0">{msg[item.key]}</span>}
           </div>
         ))}
       </div>
@@ -451,10 +451,10 @@ function StrandCard({ strand, label, color }: { strand: StrandStatus; label: str
       <div className="flex items-center gap-2 mb-3">
         <Dna size={16} style={{ color }} />
         <span className="text-xs font-semibold">{label}</span>
-        <span className={`text-11px px-1.5 py-0.5 rounded-full ${isPrimary ? "bg-blue-500/15 text-blue-400" : isSolo ? "bg-yellow-500/15 text-yellow-400" : "bg-purple-500/15 text-purple-400"}`}>{strand.role}</span>
+        <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${isPrimary ? "bg-blue-500/15 text-blue-400" : isSolo ? "bg-yellow-500/15 text-yellow-400" : "bg-purple-500/15 text-purple-400"}`}>{strand.role}</span>
         <span className={`ml-auto w-2 h-2 rounded-full ${strand.running ? "bg-green-500" : "bg-muted-foreground/30"}`} />
       </div>
-      <div className="text-11px text-muted-foreground mb-3 flex items-center gap-1">
+      <div className="text-[10px] text-muted-foreground mb-3 flex items-center gap-1">
         <Zap size={10} className="text-amber-500" /> 交叉进化: <span className="text-foreground font-medium">{crossInfo}</span>
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
@@ -465,11 +465,11 @@ function StrandCard({ strand, label, color }: { strand: StrandStatus; label: str
         ].map(s => (
           <div key={s.label}>
             <div className="text-sm font-bold">{s.value}</div>
-            <div className="text-11px text-muted-foreground">{s.label}</div>
+            <div className="text-[9px] text-muted-foreground">{s.label}</div>
           </div>
         ))}
       </div>
-      <div className="mt-2 flex items-center gap-1 text-11px">
+      <div className="mt-2 flex items-center gap-1 text-[10px]">
         <span className={strand.partner_alive ? "text-green-500" : "text-yellow-500"}>
           {strand.partner_alive ? "● 伙伴在线" : "○ 伙伴离线"}
         </span>
@@ -496,7 +496,7 @@ function GoalItem({ goal, onUpdate, onDelete }: { goal: EvolutionGoal; onUpdate:
         <div className="flex items-center gap-1.5 min-w-0">
           <Icon size={12} className="text-primary shrink-0" />
           <span className="text-xs font-medium truncate flex-1">{goal.title}</span>
-          <span className="text-11px px-1 py-0.5 rounded shrink-0" style={{ color: PRIORITY_COLORS[goal.priority] || "#6b7280", background: `${PRIORITY_COLORS[goal.priority] || "#6b7280"}1a` }}>{goal.priority}</span>
+          <span className="text-[9px] px-1 py-0.5 rounded shrink-0" style={{ color: PRIORITY_COLORS[goal.priority] || "#6b7280", background: `${PRIORITY_COLORS[goal.priority] || "#6b7280"}1a` }}>{goal.priority}</span>
           {expanded ? <ChevronDown size={10} className="text-muted-foreground shrink-0" /> : <ChevronRight size={10} className="text-muted-foreground shrink-0" />}
         </div>
         <div className="h-1 rounded-full bg-muted overflow-hidden mt-1">
@@ -504,7 +504,7 @@ function GoalItem({ goal, onUpdate, onDelete }: { goal: EvolutionGoal; onUpdate:
         </div>
       </button>
       {expanded && (
-        <div className="mt-1 ml-5 space-y-1.5 text-11px">
+        <div className="mt-1 ml-5 space-y-1.5 text-[10px]">
           {editing ? (
             <>
               <input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="w-full rounded border border-border bg-background px-1.5 py-0.5 text-[11px]" placeholder="标题" />
@@ -516,8 +516,8 @@ function GoalItem({ goal, onUpdate, onDelete }: { goal: EvolutionGoal; onUpdate:
                 <input type="number" min={0} max={1} step={0.1} value={form.progress} onChange={e => setForm(p => ({ ...p, progress: parseFloat(e.target.value) || 0 }))} className="w-14 rounded border border-border bg-background px-1 py-0.5 text-[11px]" />
               </div>
               <div className="flex gap-1">
-                <button onClick={save} className="rounded bg-primary px-2 py-0.5 text-11px text-primary-foreground">保存</button>
-                <button onClick={() => setEditing(false)} className="rounded bg-muted px-2 py-0.5 text-11px">取消</button>
+                <button onClick={save} className="rounded bg-primary px-2 py-0.5 text-[10px] text-primary-foreground">保存</button>
+                <button onClick={() => setEditing(false)} className="rounded bg-muted px-2 py-0.5 text-[10px]">取消</button>
               </div>
             </>
           ) : (
@@ -525,8 +525,8 @@ function GoalItem({ goal, onUpdate, onDelete }: { goal: EvolutionGoal; onUpdate:
               <div className="text-muted-foreground">{goal.description || "无描述"}</div>
               <div className="text-muted-foreground">进度: {Math.round(goal.progress * 100)}%</div>
               <div className="flex gap-1">
-                <button onClick={() => setEditing(true)} className="rounded bg-muted px-2 py-0.5 text-11px hover:bg-accent">编辑</button>
-                <button onClick={() => { if (confirm("删除此目标?")) onDelete(goal.goal_id); }} className="rounded bg-red-500/10 text-red-400 px-2 py-0.5 text-11px hover:bg-red-500/20">删除</button>
+                <button onClick={() => setEditing(true)} className="rounded bg-muted px-2 py-0.5 text-[10px] hover:bg-accent">编辑</button>
+                <button onClick={() => { if (confirm("删除此目标?")) onDelete(goal.goal_id); }} className="rounded bg-red-500/10 text-red-400 px-2 py-0.5 text-[10px] hover:bg-red-500/20">删除</button>
               </div>
             </>
           )}
@@ -583,7 +583,7 @@ function EvolutionCycleFeed({ logEntries, logEndRef, autoScroll, setAutoScroll }
         <h3 className="text-xs font-semibold flex items-center gap-2">
           <BarChart3 size={14} className="text-primary" /> 进化详情
         </h3>
-        <span className="text-11px text-muted-foreground flex items-center gap-1">
+        <span className="text-[10px] text-muted-foreground flex items-center gap-1">
           <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> SSE实时流 · {cycles.length} 个周期
         </span>
       </div>
@@ -613,13 +613,13 @@ function EvolutionCycleFeed({ logEntries, logEndRef, autoScroll, setAutoScroll }
               <button onClick={() => toggleCycle(key)} className="w-full text-left px-3 py-2 hover:bg-muted/30 transition-colors">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium">{stageIcons[cycleStatus] || "•"} {strandLabel} #{cycle.cycle}</span>
-                  <span className="text-11px px-1.5 py-0.5 rounded" style={{ color: statusColor, background: `${statusColor}1a` }}>{cycleStatus}</span>
-                  <span className="text-11px text-muted-foreground flex-1">{startTime}{endTime && endTime !== startTime ? ` → ${endTime}` : ""}</span>
-                  <span className="text-11px text-muted-foreground">{cycle.entries.length} 步</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ color: statusColor, background: `${statusColor}1a` }}>{cycleStatus}</span>
+                  <span className="text-[10px] text-muted-foreground flex-1">{startTime}{endTime && endTime !== startTime ? ` → ${endTime}` : ""}</span>
+                  <span className="text-[10px] text-muted-foreground">{cycle.entries.length} 步</span>
                   {isExpanded ? <ChevronDown size={12} className="text-muted-foreground" /> : <ChevronRight size={12} className="text-muted-foreground" />}
                 </div>
                 {!isExpanded && planSummary && (
-                  <div className="text-11px text-muted-foreground mt-1 line-clamp-1">{planSummary.slice(0, 120)}</div>
+                  <div className="text-[10px] text-muted-foreground mt-1 line-clamp-1">{planSummary.slice(0, 120)}</div>
                 )}
               </button>
               {isExpanded && (
@@ -637,12 +637,12 @@ function EvolutionCycleFeed({ logEntries, logEndRef, autoScroll, setAutoScroll }
                         <div className="flex-1 min-w-0">
                           <span className="text-gray-300">{entry.msg}</span>
                           {hasDetails && (
-                            <button onClick={(e) => { e.stopPropagation(); toggleEntry(globalIdx); }} className="ml-1 text-primary text-11px hover:underline">
+                            <button onClick={(e) => { e.stopPropagation(); toggleEntry(globalIdx); }} className="ml-1 text-primary text-[10px] hover:underline">
                               {detailExpanded ? "收起" : "展开详情"}
                             </button>
                           )}
                           {hasDetails && detailExpanded && (
-                            <pre className="mt-1 p-2 rounded bg-black/50 text-11px text-gray-400 whitespace-pre-wrap break-words max-h-[200px] overflow-y-auto">{detailStr}</pre>
+                            <pre className="mt-1 p-2 rounded bg-black/50 text-[10px] text-gray-400 whitespace-pre-wrap break-words max-h-[200px] overflow-y-auto">{detailStr}</pre>
                           )}
                         </div>
                       </div>
@@ -723,15 +723,15 @@ export default function EvolutionPage() {
       <div className="flex flex-col h-full">
         <div className="flex-1 overflow-y-auto">
           <div className="px-3 py-2 flex items-center justify-between">
-            <h3 className="text-11px font-semibold text-muted-foreground uppercase tracking-wider">进化目标</h3>
-            <button onClick={addGoal} className="text-11px text-primary hover:opacity-80">+ 新增</button>
+            <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">进化目标</h3>
+            <button onClick={addGoal} className="text-[10px] text-primary hover:opacity-80">+ 新增</button>
           </div>
           {goals.map((goal) => (
             <GoalItem key={goal.goal_id} goal={goal} onUpdate={updateGoal} onDelete={deleteGoal} />
           ))}
         </div>
         <div className="border-t border-border p-3 space-y-2 shrink-0">
-          <h3 className="text-11px font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">⚙️ 配置</h3>
+          <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">⚙️ 配置</h3>
           <EvolutionConfig />
         </div>
       </div>
@@ -796,7 +796,7 @@ export default function EvolutionPage() {
               <div className="rounded-lg p-2" style={{ background: `${c.color}15` }}><c.icon size={16} style={{ color: c.color }} /></div>
               <div>
                 <div className="text-lg font-bold" style={{ color: c.color }}>{c.value}</div>
-                <div className="text-11px text-muted-foreground">{c.label}</div>
+                <div className="text-[10px] text-muted-foreground">{c.label}</div>
               </div>
             </div>
           ))}
@@ -814,11 +814,11 @@ export default function EvolutionPage() {
             <div className="flex items-center justify-between mb-2">
               <div>
                 <h3 className="text-xs font-semibold">进化概览</h3>
-                <p className="text-11px text-muted-foreground mt-0.5">按日聚合 · 成功/失败/进行中 · 能力指数</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">按日聚合 · 成功/失败/进行中 · 能力指数</p>
               </div>
               <div className="flex gap-3">
                 {[{ l: "成功", c: "#22c55e" }, { l: "失败", c: "#ef4444" }, { l: "进行中", c: "#3b82f6" }, { l: "能力", c: "#5b8cff" }].map(x => (
-                  <span key={x.l} className="inline-flex items-center gap-1 text-11px text-muted-foreground">
+                  <span key={x.l} className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
                     <i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: x.c }} />{x.l}
                   </span>
                 ))}
@@ -833,11 +833,11 @@ export default function EvolutionPage() {
           <div className="flex items-center justify-between mb-3">
             <div>
               <h3 className="text-xs font-semibold flex items-center gap-2"><History size={14} className="text-primary" /> 进化时间线</h3>
-              <p className="text-11px text-muted-foreground mt-0.5">{tasks.length} 个进化周期 · 散点标记关键节点 · 点击查看详情</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">{tasks.length} 个进化周期 · 散点标记关键节点 · 点击查看详情</p>
             </div>
             <div className="flex gap-2">
               {[{ l: "规划", c: "#a855f7" }, { l: "实现", c: "#f59e0b" }, { l: "评估", c: "#eab308" }, { l: "反思", c: "#34d399" }, { l: "判定", c: "#22c55e" }].map(x => (
-                <span key={x.l} className="inline-flex items-center gap-1 text-11px text-muted-foreground">
+                <span key={x.l} className="inline-flex items-center gap-1 text-[9px] text-muted-foreground">
                   <i className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: x.c }} />{x.l}
                 </span>
               ))}

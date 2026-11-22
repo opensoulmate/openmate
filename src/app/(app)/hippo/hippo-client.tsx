@@ -342,7 +342,7 @@ export function HippoClient() {
                         </div>
                         {/* Importance */}
                         <div className="flex flex-col items-center">
-                          <span className="text-11px text-muted-foreground">★</span>
+                          <span className="text-[10px] text-muted-foreground">★</span>
                           <span className="text-xs">{m.importance}</span>
                         </div>
                         <button onClick={() => handleDeleteMemory(m.memory_id)}
@@ -354,7 +354,7 @@ export function HippoClient() {
                     {m.tags.length > 0 && (
                       <div className="flex gap-1">
                         {m.tags.map((tag) => (
-                          <span key={tag} className="inline-block rounded-full bg-indigo-500/10 px-2 py-0.5 text-11px text-indigo-500">
+                          <span key={tag} className="inline-block rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] text-indigo-500">
                             {tag}
                           </span>
                         ))}
@@ -461,7 +461,7 @@ export function HippoClient() {
                         <div key={i} className="flex-1 flex flex-col items-center">
                           <div className={cn("w-full rounded-t", retentionBar(r))}
                             style={{ height: `${r * 96}px` }} />
-                          {i % 12 === 0 && <span className="text-11px text-muted-foreground mt-1">{i}h</span>}
+                          {i % 12 === 0 && <span className="text-[8px] text-muted-foreground mt-1">{i}h</span>}
                         </div>
                       );
                     })}

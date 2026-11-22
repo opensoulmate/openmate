@@ -71,11 +71,11 @@ function formatBytes(bytes: number): string {
 
 function StatusBadge({ online }: { online: boolean }) {
   return online ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-11px font-medium text-emerald-500">
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
       <CheckCircle size={10} /> Online
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-11px font-medium text-red-500">
+    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
       <XCircle size={10} /> Offline
     </span>
   );
@@ -338,7 +338,7 @@ export function VoiceClient() {
             <h3 className="text-xs lg:text-sm font-semibold">
               {t("voice.outputs.title", "合成结果")}
             </h3>
-            <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-11px font-medium text-rose-500">
+            <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
               {outputs.length}
             </span>
           </div>
@@ -361,10 +361,10 @@ export function VoiceClient() {
                     </button>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-11px font-mono text-muted-foreground">
+                    <span className="text-[10px] font-mono text-muted-foreground">
                       {o.voice_id}
                     </span>
-                    <span className="text-11px text-muted-foreground">
+                    <span className="text-[10px] text-muted-foreground">
                       {(o.duration_seconds ?? 0).toFixed(1)}s · {formatBytes(o.size_bytes)}
                     </span>
                     <audio
@@ -376,7 +376,7 @@ export function VoiceClient() {
                     <a
                       href={`${apiBase}${o.audio_url}`}
                       download={`${o.output_id}.mp3`}
-                      className="flex items-center gap-1 rounded px-2 py-1 text-11px text-muted-foreground hover:bg-muted no-underline"
+                      className="flex items-center gap-1 rounded px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted no-underline"
                     >
                       <Download size={12} />
                       {t("voice.outputs.download", "下载")}
@@ -395,7 +395,7 @@ export function VoiceClient() {
             <h3 className="text-xs lg:text-sm font-semibold">
               {t("voice.kb.title", "知识库有声朗读")}
             </h3>
-            <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-11px font-medium text-rose-500">
+            <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
               {knowledge.length}
             </span>
           </div>
@@ -413,7 +413,7 @@ export function VoiceClient() {
                   <button
                     onClick={() => readKnowledge(k)}
                     disabled={readingId === k.id || synthesizing}
-                    className="flex items-center gap-1 rounded bg-primary/10 px-2 py-1 text-11px text-primary no-underline hover:bg-primary/20 transition-colors disabled:opacity-50"
+                    className="flex items-center gap-1 rounded bg-primary/10 px-2 py-1 text-[10px] text-primary no-underline hover:bg-primary/20 transition-colors disabled:opacity-50"
                   >
                     {readingId === k.id ? (
                       <Loader2 size={12} className="animate-spin" />
@@ -454,7 +454,7 @@ export function VoiceClient() {
                     )}
                     <div>
                       <p className="text-xs lg:text-sm font-medium">{name}</p>
-                      <p className="text-11px text-muted-foreground">
+                      <p className="text-[10px] text-muted-foreground">
                         {available ? (t("voice.available") || "Available") : (t("voice.unavailable") || "Unavailable")}
                       </p>
                     </div>
@@ -489,7 +489,7 @@ export function VoiceClient() {
                   <div className="rounded-lg p-1.5 bg-emerald-500/10"><Database size={14} className="text-emerald-500" /></div>
                 </div>
                 <p className="text-xl lg:text-2xl font-bold">{stats.engine.cache_hits}</p>
-                <p className="text-11px text-muted-foreground mt-0.5">
+                <p className="text-[10px] text-muted-foreground mt-0.5">
                   {stats.engine.cache.entries} entries · {formatBytes(stats.engine.cache.size_bytes)}
                 </p>
               </div>
@@ -510,7 +510,7 @@ export function VoiceClient() {
                   <div className="rounded-lg p-1.5 bg-violet-500/10"><Settings size={14} className="text-violet-500" /></div>
                 </div>
                 <p className="text-xl lg:text-2xl font-bold">{stats.profiles.total_profiles}</p>
-                <p className="text-11px text-muted-foreground mt-0.5">
+                <p className="text-[10px] text-muted-foreground mt-0.5">
                   {stats.profiles.builtin_count} {t("voice.builtin") || "builtin"} · {stats.profiles.user_count} {t("voice.user") || "user"}
                 </p>
               </div>
@@ -545,7 +545,7 @@ export function VoiceClient() {
               <h3 className="text-xs lg:text-sm font-semibold flex items-center gap-2">
                 <Mic size={14} className="text-rose-500" />
                 {t("voice.voiceProfiles") || "Voice Profiles"}
-                <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-11px font-medium text-rose-500">
+                <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500">
                   {profiles.length}
                 </span>
               </h3>
@@ -557,14 +557,14 @@ export function VoiceClient() {
                     <div className="flex items-center gap-2">
                       <span className="text-xs lg:text-sm font-medium">{p.name}</span>
                       {p.builtin && (
-                        <span className="rounded-full bg-blue-500/10 px-1.5 py-0.5 text-11px text-blue-500">
+                        <span className="rounded-full bg-blue-500/10 px-1.5 py-0.5 text-[9px] text-blue-500">
                           {t("voice.builtin") || "builtin"}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">{p.description || p.voice_id}</p>
                   </div>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-11px font-mono text-muted-foreground">
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground">
                     {p.language}
                   </span>
                 </div>

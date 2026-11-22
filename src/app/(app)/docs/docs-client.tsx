@@ -179,10 +179,10 @@ export function DocsClient() {
             </div>
             {/* 统计标签 */}
             <div className="flex gap-1 px-2 flex-wrap">
-              <span className="text-11px px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
                 {totalFiles} 篇文档
               </span>
-              <span className="text-11px px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
                 {groups.length} 个分组
               </span>
             </div>
@@ -208,11 +208,11 @@ export function DocsClient() {
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium truncate">{file.name}</p>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-11px text-muted-foreground">
+                    <span className="text-[9px] text-muted-foreground">
                       {file.group}
                     </span>
                     {file.date && (
-                      <span className="text-11px text-muted-foreground">
+                      <span className="text-[9px] text-muted-foreground">
                         {file.date}
                       </span>
                     )}
@@ -378,7 +378,7 @@ export function DocsClient() {
                       )}
                       <GroupIcon size={14} className="text-primary" />
                       <span className="text-xs font-medium">{group.name}</span>
-                      <span className="text-11px text-muted-foreground ml-auto">
+                      <span className="text-[10px] text-muted-foreground ml-auto">
                         {group.files.length}
                       </span>
                     </button>
@@ -403,7 +403,7 @@ export function DocsClient() {
                             <span className="text-xs truncate flex-1">
                               {file.name}
                             </span>
-                            <span className="text-11px text-muted-foreground shrink-0">
+                            <span className="text-[9px] text-muted-foreground shrink-0">
                               {file.date}
                             </span>
                           </div>

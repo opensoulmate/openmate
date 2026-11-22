@@ -559,15 +559,15 @@ export function WillClient() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm font-medium truncate">{flow.name}</span>
-                        <code className="text-11px text-muted-foreground bg-muted rounded px-1.5 py-0.5">{flow.id}</code>
-                        <span className="text-11px text-muted-foreground bg-muted rounded px-1.5 py-0.5">{flow.plugin_id}</span>
+                        <code className="text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5">{flow.id}</code>
+                        <span className="text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5">{flow.plugin_id}</span>
                         {flow.paused && (
-                          <span className="text-11px font-medium rounded px-1.5 py-0.5 bg-amber-500/10 text-amber-500">
+                          <span className="text-[10px] font-medium rounded px-1.5 py-0.5 bg-amber-500/10 text-amber-500">
                             {t("will.pausedBadge", "已暂停")}
                           </span>
                         )}
                       </div>
-                      <div className="mt-1 flex items-center gap-2 flex-wrap text-11px text-muted-foreground">
+                      <div className="mt-1 flex items-center gap-2 flex-wrap text-[10px] text-muted-foreground">
                         {flow.triggers.map((tr, i) => (
                           <span key={i} className="rounded bg-muted px-1.5 py-0.5">
                             {tr.type === "cron" ? `cron ${tr.cron}` : tr.type === "event" ? `${t("will.triggerEvent", "事件触发")} ${tr.event}` : t("will.triggerManual", "手动触发")}
@@ -737,19 +737,19 @@ export function WillClient() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-medium">{run.flow_name}</span>
-                      <code className="text-11px text-muted-foreground bg-muted rounded px-1.5 py-0.5 truncate max-w-[160px]">{run.run_id}</code>
+                      <code className="text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5 truncate max-w-[160px]">{run.run_id}</code>
                       {run.replay_of && (
-                        <span className="text-11px text-blue-500 bg-blue-500/10 rounded px-1.5 py-0.5">
+                        <span className="text-[10px] text-blue-500 bg-blue-500/10 rounded px-1.5 py-0.5">
                           {t("will.replayBadge", "回放")} ← {run.replay_of.slice(0, 16)}…
                         </span>
                       )}
                       {run.status === "failed" && run.error_norm && (
-                        <span className="text-11px text-red-500 bg-red-500/10 rounded px-1.5 py-0.5 truncate max-w-[220px]">
+                        <span className="text-[10px] text-red-500 bg-red-500/10 rounded px-1.5 py-0.5 truncate max-w-[220px]">
                           {run.error_norm.human}
                         </span>
                       )}
                     </div>
-                    <div className="mt-1 text-11px text-muted-foreground flex items-center gap-2 flex-wrap">
+                    <div className="mt-1 text-[10px] text-muted-foreground flex items-center gap-2 flex-wrap">
                       <span>{run.created_at}</span>
                       <span>·</span>
                       <span>{Math.round(run.duration_ms)}ms</span>
@@ -757,7 +757,7 @@ export function WillClient() {
                       <span>{run.trigger}</span>
                     </div>
                   </div>
-                  <span className={cn("rounded-full px-2 py-0.5 text-11px font-medium",
+                  <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium",
                     run.status === "completed"
                       ? confidenceColor(run.verdict === "verified" ? "verified" : "reported done").badge
                       : color.badge)}>
@@ -913,9 +913,9 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-semibold">{run.flow_name}</span>
-            <code className="text-11px text-muted-foreground bg-muted rounded px-1.5 py-0.5">{run.run_id}</code>
+            <code className="text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5">{run.run_id}</code>
             {run.status === "completed" && (
-              <span className={cn("rounded-full px-2 py-0.5 text-11px font-medium",
+              <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium",
                 confidenceColor(run.verdict === "verified" ? "verified" : "reported done").badge)}>
                 {run.verdict === "verified"
                   ? t("will.verified", "已验证")
@@ -923,7 +923,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
               </span>
             )}
           </div>
-          <div className="text-11px text-muted-foreground mt-0.5">
+          <div className="text-[10px] text-muted-foreground mt-0.5">
             {t("will.startedAt", "开始时间")} {run.created_at} · {Math.round(run.duration_ms)}ms · {run.trigger}
             {run.finished_at ? ` · ${t("will.completedAt", "完成时间")} ${run.finished_at}` : ""}
           </div>
@@ -940,13 +940,13 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
             <Wrench size={13} />
             {errNorm ? errNorm.human : run.error}
             {run.failed_node && (
-              <code className="text-11px bg-red-500/10 rounded px-1.5 py-0.5">
+              <code className="text-[10px] bg-red-500/10 rounded px-1.5 py-0.5">
                 {t("will.failedNode", "失败节点")}：{run.failed_node}
               </code>
             )}
             {errNorm && (
               <span className={cn(
-                "text-11px rounded px-1.5 py-0.5 font-medium",
+                "text-[10px] rounded px-1.5 py-0.5 font-medium",
                 errNorm.retryable ? "bg-emerald-500/10 text-emerald-500" : "bg-muted text-muted-foreground",
               )}>
                 {errNorm.retryable ? t("will.retryable", "可重试") : t("will.notRetryable", "重试无益")}
@@ -959,7 +959,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
             </div>
           )}
           {errNorm?.detail && errNorm.detail !== errNorm.human && (
-            <details className="text-11px text-muted-foreground">
+            <details className="text-[10px] text-muted-foreground">
               <summary className="cursor-pointer select-none">{t("will.rawError", "原始错误（排查）")}</summary>
               <pre className="mt-1 whitespace-pre-wrap break-all font-mono">{errNorm.detail}</pre>
             </details>
@@ -989,7 +989,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
           <div className="text-xs font-semibold text-amber-500 mb-1">
             {t("will.unverifiedReasons", "done·unverified 归因")}
           </div>
-          <div className="text-11px text-muted-foreground">
+          <div className="text-[10px] text-muted-foreground">
             {(run.verdict_reasons || []).map((r) => `${r.node}: ${r.reason}`).join(" · ")}
           </div>
         </div>
@@ -1010,7 +1010,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
                 <span className={cn("w-1.5 h-1.5 rounded-full", c.dot)} />
                 <code className="font-medium">{n.node}</code>
                 <span className="text-muted-foreground">({t(NODE_TYPE_LABEL[n.type] || n.type, n.type)})</span>
-                <span className={cn("rounded-full px-1.5 py-0.5 text-11px",
+                <span className={cn("rounded-full px-1.5 py-0.5 text-[10px]",
                   n.status === "ok" ? confidenceColor(n.confidence).badge : c.badge)}>
                   {n.status === "ok"
                     ? (n.verified
@@ -1019,17 +1019,17 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
                     : n.status}
                 </span>
                 {n.status === "ok" && n.verified && (
-                  <span className="text-11px text-emerald-500 truncate max-w-[140px]">✓ {n.verified_by}</span>
+                  <span className="text-[10px] text-emerald-500 truncate max-w-[140px]">✓ {n.verified_by}</span>
                 )}
                 {n.status === "ok" && !n.verified && (
-                  <span className="text-11px text-amber-500">{t("will.selfReport", "自报")}{n.settle_rejects ? ` ×${n.settle_rejects}` : ""}</span>
+                  <span className="text-[10px] text-amber-500">{t("will.selfReport", "自报")}{n.settle_rejects ? ` ×${n.settle_rejects}` : ""}</span>
                 )}
-                {n.retries > 0 && <span className="text-11px text-muted-foreground">↻{n.retries}</span>}
-                {n.duration_ms > 0 && <span className="text-11px text-muted-foreground">{Math.round(n.duration_ms)}ms</span>}
+                {n.retries > 0 && <span className="text-[10px] text-muted-foreground">↻{n.retries}</span>}
+                {n.duration_ms > 0 && <span className="text-[10px] text-muted-foreground">{Math.round(n.duration_ms)}ms</span>}
                 {isFailed && n.error_norm && (
-                  <span className="text-11px text-red-500 truncate max-w-[200px]">{n.error_norm.human}</span>
+                  <span className="text-[10px] text-red-500 truncate max-w-[200px]">{n.error_norm.human}</span>
                 )}
-                {!isFailed && n.output && <span className="text-11px text-muted-foreground truncate max-w-[180px]">{n.output}</span>}
+                {!isFailed && n.output && <span className="text-[10px] text-muted-foreground truncate max-w-[180px]">{n.output}</span>}
               </div>
             );
           })}
@@ -1046,7 +1046,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
             {notes.map((n, i) => (
               <div key={n.id || i} className="rounded-lg bg-muted/40 px-3 py-1.5 text-xs flex items-start gap-2">
                 <span className={cn(
-                  "rounded px-1.5 py-0.5 text-11px font-medium shrink-0",
+                  "rounded px-1.5 py-0.5 text-[10px] font-medium shrink-0",
                   (n.status || "").startsWith("delivered") ? "bg-emerald-500/10 text-emerald-500"
                     : (n.status || "").startsWith("error") ? "bg-red-500/10 text-red-500"
                     : (n.status || "").startsWith("deferred") ? "bg-amber-500/10 text-amber-500"
@@ -1073,7 +1073,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
         <div className="text-xs font-semibold text-muted-foreground mb-2">{t("will.eventLog", "事件日志")}</div>
         <div className="max-h-48 overflow-y-auto space-y-0.5 rounded-lg bg-muted/40 p-2">
           {(run.log || []).map((e, i) => (
-            <div key={i} className="text-11px font-mono text-muted-foreground flex gap-2">
+            <div key={i} className="text-[10px] font-mono text-muted-foreground flex gap-2">
               <span className="shrink-0">{new Date(e.ts * 1000).toLocaleTimeString("zh-CN", { fractionalSecondDigits: 3 })}</span>
               <span className="shrink-0 text-foreground/70">[{e.node}]</span>
               <span className="shrink-0 text-primary/80">{e.event}</span>
@@ -1130,7 +1130,7 @@ function RunDetailCard({ run, busy, approvalNote, setApprovalNote, onDecide, onR
           {t("will.replay", "回放")}
         </button>
         {run.approval?.decision && (
-          <span className="text-11px text-muted-foreground">
+          <span className="text-[10px] text-muted-foreground">
             {t("will.decidedBy", "审批")}：{run.approval.decided_by}（{run.approval.decision}）{run.approval.note ? ` · ${run.approval.note}` : ""}
           </span>
         )}

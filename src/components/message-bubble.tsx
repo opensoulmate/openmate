@@ -150,7 +150,7 @@ export function MessageBubble({
         style={isUser ? { backgroundColor: 'color-mix(in srgb, var(--color-thinking-border) 15%, transparent)', borderColor: 'color-mix(in srgb, var(--color-thinking-border) 25%, transparent)', borderWidth: '1px', borderStyle: 'solid' } : undefined}
       >
         {/* ── 时间戳（消息内容上方） ── */}
-        <div className="text-11px text-muted-foreground/40 mb-1">
+        <div className="text-[10px] text-muted-foreground/40 mb-1">
           {name && <><span className="text-muted-foreground/70">{name}</span><span className="mx-1">·</span></>}
           {timestamp && !isNaN(timestamp.getTime()) ? timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 }) : (fallbackTime ?? '时间未记录')}
         </div>

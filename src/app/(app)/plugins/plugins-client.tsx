@@ -430,7 +430,7 @@ export function PluginsClient() {
                         <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/30 shrink-0" />
                       )}
                     </div>
-                    <p className="text-11px text-muted-foreground truncate">v{plugin.version} · {plugin.type}</p>
+                    <p className="text-[10px] text-muted-foreground truncate">v{plugin.version} · {plugin.type}</p>
                   </div>
                 </div>
               </button>

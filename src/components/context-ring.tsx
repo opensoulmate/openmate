@@ -89,7 +89,7 @@ export function ContextRing({ className }: ContextRingProps) {
           <circle cx="11" cy="11" r={radius} fill="none" stroke="currentColor" className="text-border/50" strokeWidth="2.5" />
           <circle cx="11" cy="11" r={radius} fill="none" stroke={strokeColor} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} transform="rotate(-90 11 11)" className="transition-all duration-500 ease-linear" />
         </svg>
-        <span className="text-11px font-medium tabular-nums text-muted-foreground hidden lg:inline">
+        <span className="text-[10px] font-medium tabular-nums text-muted-foreground hidden lg:inline">
           {pct.toFixed(0)}%
         </span>
       </div>

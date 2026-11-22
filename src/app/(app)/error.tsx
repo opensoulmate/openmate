@@ -53,7 +53,7 @@ export default function AppError({
               {error.message || "Unknown error"}
             </p>
             {error.stack && (
-              <pre className="mt-2 max-h-32 overflow-auto text-11px text-muted-foreground whitespace-pre-wrap">
+              <pre className="mt-2 max-h-32 overflow-auto text-[10px] text-muted-foreground whitespace-pre-wrap">
                 {error.stack.split("\n").slice(0, 5).join("\n")}
               </pre>
             )}

@@ -175,7 +175,7 @@ export function NotificationCenter() {
       >
         <Bell size={16} />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-11px font-bold text-white">
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -192,7 +192,7 @@ export function NotificationCenter() {
                 {t("notifications.title") || "Notification Center"}
               </h3>
               {unreadCount > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500/10 px-1.5 text-11px font-medium text-red-500">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500/10 px-1.5 text-[10px] font-medium text-red-500">
                   {unreadCount}
                 </span>
               )}
@@ -244,7 +244,7 @@ export function NotificationCenter() {
             >
               {t("notifications.unread") || "Unread"}
               {unreadCount > 0 && (
-                <span className="ml-1 text-11px text-muted-foreground">({unreadCount})</span>
+                <span className="ml-1 text-[10px] text-muted-foreground">({unreadCount})</span>
               )}
               {filter === "unread" && (
                 <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
@@ -300,11 +300,11 @@ export function NotificationCenter() {
                         {notif.body}
                       </p>
                       <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-11px text-muted-foreground">
+                        <span className="text-[10px] text-muted-foreground">
                           {formatTime(notif.timestamp, t)}
                         </span>
                         {notif.organ && (
-                          <span className="text-11px px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
                             {notif.organ}
                           </span>
                         )}

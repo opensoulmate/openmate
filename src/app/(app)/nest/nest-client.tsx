@@ -253,7 +253,7 @@ export function NestClient() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">{t('nest.text14')}</span>
-                    <span className={cn("rounded-full px-2 py-0.5 text-11px font-medium", tierColor(selected.tier))}>
+                    <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", tierColor(selected.tier))}>
                       {selected.tier}
                     </span>
                   </div>
@@ -359,7 +359,7 @@ export function NestClient() {
                     <div className="flex items-center gap-2">
                       {statusIcon(tenant.status)}
                       <span className="font-medium text-xs lg:text-sm">{tenant.name}</span>
-                      <span className={cn("rounded-full px-2 py-0.5 text-11px font-medium", tierColor(tenant.tier))}>
+                      <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", tierColor(tenant.tier))}>
                         {tenant.tier}
                       </span>
                     </div>
@@ -377,7 +377,7 @@ export function NestClient() {
                     <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-2">
                       {Object.entries(tenant.usage_percent).map(([key, pct]) => (
                         <div key={key}>
-                          <div className="flex justify-between text-11px text-muted-foreground mb-0.5">
+                          <div className="flex justify-between text-[10px] text-muted-foreground mb-0.5">
                             <span>{key}</span>
                             <span>{pct}%</span>
                           </div>

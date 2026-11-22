@@ -283,15 +283,15 @@ export function PomodoroClient() {
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3 w-full">
                 <div className="rounded-lg border border-border bg-card p-3 text-center">
                   <div className="text-xl lg:text-2xl font-bold text-red-500">{stats.today.sessions}</div>
-                  <div className="text-11px text-muted-foreground">{tr("plugins.todayPomodoros") || "Today's Pomodoros"}</div>
+                  <div className="text-[10px] text-muted-foreground">{tr("plugins.todayPomodoros") || "Today's Pomodoros"}</div>
                 </div>
                 <div className="rounded-lg border border-border bg-card p-3 text-center">
                   <div className="text-xl lg:text-2xl font-bold text-amber-500">{stats.today.focus_minutes}</div>
-                  <div className="text-11px text-muted-foreground">{tr("plugins.focusMinutes") || "Focus Minutes"}</div>
+                  <div className="text-[10px] text-muted-foreground">{tr("plugins.focusMinutes") || "Focus Minutes"}</div>
                 </div>
                 <div className="rounded-lg border border-border bg-card p-3 text-center">
                   <div className="text-xl lg:text-2xl font-bold text-blue-500">{stats.all_time.sessions}</div>
-                  <div className="text-11px text-muted-foreground">{tr("plugins.totalPomodoros") || "Total Pomodoros"}</div>
+                  <div className="text-[10px] text-muted-foreground">{tr("plugins.totalPomodoros") || "Total Pomodoros"}</div>
                 </div>
               </div>
             )}
@@ -325,11 +325,11 @@ export function PomodoroClient() {
                     )}
                     <div className="flex-1 min-w-0">
                       <div className="text-xs lg:text-sm font-medium truncate">{s.task || (tr("plugins.noTask") || "No task")}</div>
-                      <div className="text-11px text-muted-foreground">{formatTime(s.started_at)}</div>
+                      <div className="text-[10px] text-muted-foreground">{formatTime(s.started_at)}</div>
                     </div>
                     <div className="text-right shrink-0">
                       <div className="text-xs lg:text-sm font-mono">{Math.round(s.elapsed_seconds / 60)}m</div>
-                      <div className="text-11px text-muted-foreground">/{s.duration_minutes}m</div>
+                      <div className="text-[10px] text-muted-foreground">/{s.duration_minutes}m</div>
                     </div>
                   </div>
                 ))}

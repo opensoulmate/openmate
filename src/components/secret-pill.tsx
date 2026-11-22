@@ -67,7 +67,7 @@ export function SecretPill({ meta }: { meta: SecretFinding }) {
         {maskSecret(meta.matched)}
       </code>
       <span
-        className={`inline-flex shrink-0 items-center rounded border px-1 py-px text-11px font-medium ${riskChip}`}
+        className={`inline-flex shrink-0 items-center rounded border px-1 py-px text-[10px] font-medium ${riskChip}`}
       >
         {label}
       </span>

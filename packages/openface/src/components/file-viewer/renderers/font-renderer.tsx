@@ -114,7 +114,7 @@ export function FontRenderer({ fileName, fileUrl, fileBuffer, onError, className
               <h4 className="text-xs font-medium text-muted-foreground mb-2">字号阶梯</h4>
               {FONT_SIZES.map(size => (
                 <div key={size} className="flex items-baseline gap-3 mb-1">
-                  <span className="text-11px text-muted-foreground w-8 text-right">{size}px</span>
+                  <span className="text-[10px] text-muted-foreground w-8 text-right">{size}px</span>
                   <span style={{ fontFamily: previewFont, fontSize: size, lineHeight: 1.3 }}>
                     Aa Bb 永
                   </span>

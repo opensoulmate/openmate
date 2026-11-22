@@ -268,7 +268,7 @@ export function SmartCalcClient() {
                 {["sin", "cos", "tan", "asin", "acos", "atan", "sqrt", "log", "log2", "log10",
                   "ceil", "floor", "factorial", "abs", "round", "min", "max", "pow",
                   "degrees", "radians", "hypot", "gcd", "pi", "e", "tau"].map((fn) => (
-                  <span key={fn} className="rounded bg-muted px-1.5 py-0.5 text-11px font-mono text-muted-foreground">
+                  <span key={fn} className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
                     {fn}
                   </span>
                 ))}
@@ -398,14 +398,14 @@ export function SmartCalcClient() {
                     key={i}
                     className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 hover:border-primary/30 transition-colors"
                   >
-                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-11px font-medium ${
+                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
                       entry.type === "calculate" ? "bg-blue-500/10 text-blue-500" : "bg-amber-500/10 text-amber-500"
                     }`}>
                       {entry.type === "calculate" ? t("smartCalc.historyCalculate") : t("smartCalc.historyConvert")}
                     </span>
                     <span className="flex-1 font-mono text-xs lg:text-sm truncate">{entry.input}</span>
                     <span className="font-mono text-xs lg:text-sm font-medium text-primary">= {entry.output}</span>
-                    <span className="text-11px text-muted-foreground shrink-0">{formatTime(entry.timestamp)}</span>
+                    <span className="text-[10px] text-muted-foreground shrink-0">{formatTime(entry.timestamp)}</span>
                   </div>
                 ))}
               </div>

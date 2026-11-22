@@ -175,17 +175,17 @@ export function TriageBoard({
           <div key={rec.id} className="rounded-lg border border-border/60 p-3 flex flex-col gap-2" data-testid="triage-board-row">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-mono text-xs text-muted-foreground">{rec.id}</span>
-              <span className="text-11px px-1.5 py-0.5 rounded bg-muted">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted">
                 {rec.level ? t(LEVEL_KEY[rec.level as TriageLevel], rec.level) : "—"}
               </span>
-              <span className="text-11px px-1.5 py-0.5 rounded bg-primary/12 text-primary">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/12 text-primary">
                 {rec.track ? t(TRACK_KEY[rec.track as TriageTrack], rec.track) : "—"}
               </span>
-              <span className={`text-11px px-1.5 py-0.5 rounded ${liveStateClass(live.state)}`}>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded ${liveStateClass(live.state)}`}>
                 {liveStateLabel(t, live.state)}{live.label ? ` · ${live.label}` : ""}
               </span>
               {rec.switched_to ? (
-                <span className="text-11px px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">
                   {t("triage.switched", "已换轨")}
                 </span>
               ) : null}
@@ -201,7 +201,7 @@ export function TriageBoard({
                   {t("triage.openArtifact", "打开产物")}
                 </a>
               ) : null}
-              <span className="text-11px text-muted-foreground font-mono">
+              <span className="text-[10px] text-muted-foreground font-mono">
                 {rec.artifact?.session_id || rec.artifact?.group_id || rec.artifact?.flow_id || ""}
                 {rec.artifact?.run_id ? ` · run:${rec.artifact.run_id}` : ""}
               </span>

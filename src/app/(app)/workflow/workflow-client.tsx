@@ -462,13 +462,13 @@ export function WorkflowClient() {
             <div className="flex gap-1">
               <button
                 onClick={handleCreate}
-                className="flex-1 rounded-md bg-primary px-2 py-1.5 text-11px font-medium text-primary-foreground hover:bg-primary/90"
+                className="flex-1 rounded-md bg-primary px-2 py-1.5 text-[10px] font-medium text-primary-foreground hover:bg-primary/90"
               >
                 {t("workflow.create") || "Create"}
               </button>
               <button
                 onClick={() => setShowCreate(false)}
-                className="flex-1 rounded-md border border-border px-2 py-1.5 text-11px text-muted-foreground hover:bg-accent"
+                className="flex-1 rounded-md border border-border px-2 py-1.5 text-[10px] text-muted-foreground hover:bg-accent"
               >
                 {t("common.cancel") || "Cancel"}
               </button>
@@ -544,8 +544,8 @@ export function WorkflowClient() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <Badge variant={config.variant} className="text-11px px-1 py-0">{config.label}</Badge>
-                    <span className="text-11px text-muted-foreground">
+                    <Badge variant={config.variant} className="text-[8px] px-1 py-0">{config.label}</Badge>
+                    <span className="text-[9px] text-muted-foreground">
                       {wf.node_count} nodes · {wf.execution_count} runs
                     </span>
                   </div>

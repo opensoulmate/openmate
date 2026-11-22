@@ -5,7 +5,7 @@
 //   - 面板标题行一律 h-12 + border-b border-border（与 LeftPanel 搜索行、MainHeader banner
 //     同一水平线的分割线，跨面板连成一线 y=96）；
 //   - 标题行 token 与看板式面板（BoardPanel）逐像素同源：icon 14px / 标题 text-xs font-medium /
-//     次签与计数 text-11px text-muted-foreground / 右侧 actions 槽 + 关闭钮 h-6 w-6；
+//     次签与计数 text-[10px] text-muted-foreground / 右侧 actions 槽 + 关闭钮 h-6 w-6；
 //   - 面板面色统一 bg-card、边框统一 border-border（与 LeftPanel 同一套色值）；
 //   - 内容区=纯滚动槽（children 原样进，不强加内边距——内边距归内容）。
 
@@ -59,10 +59,10 @@ export function PanelTitleRow({
       )}
       {title != null && <span className="truncate text-xs font-medium">{title}</span>}
       {subtitle != null && (
-        <span className="truncate text-11px text-muted-foreground">{subtitle}</span>
+        <span className="truncate text-[10px] text-muted-foreground">{subtitle}</span>
       )}
       {count != null && (
-        <span className="shrink-0 text-11px text-muted-foreground">{count}</span>
+        <span className="shrink-0 text-[10px] text-muted-foreground">{count}</span>
       )}
       <div className="flex-1" />
       {actions}

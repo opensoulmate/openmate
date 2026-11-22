@@ -146,7 +146,7 @@ export function SearchClient() {
                 <span className="text-xs font-medium truncate flex-1">{r.title || t("search.untitled") || "Untitled"}</span>
               </div>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-11px text-muted-foreground truncate">{r.source || r.type || "default"}</span>
+                <span className="text-[10px] text-muted-foreground truncate">{r.source || r.type || "default"}</span>
               </div>
             </button>
           )
@@ -167,11 +167,11 @@ export function SearchClient() {
     >
       <div className="space-y-3 p-3">
         <div className="flex items-center gap-2">
-          <span className={`text-11px px-1.5 py-0.5 rounded-full border ${getSourceStyle(selectedResult.source || selectedResult.type || "default")}`}>
+          <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${getSourceStyle(selectedResult.source || selectedResult.type || "default")}`}>
             {selectedResult.source || selectedResult.type || "default"}
           </span>
           {(selectedResult.score ?? selectedResult.relevance) != null && (
-            <span className="text-11px text-muted-foreground">score: {(selectedResult.score ?? selectedResult.relevance)}</span>
+            <span className="text-[10px] text-muted-foreground">score: {(selectedResult.score ?? selectedResult.relevance)}</span>
           )}
         </div>
         {(selectedResult.created_at || selectedResult.timestamp) && (
@@ -182,13 +182,13 @@ export function SearchClient() {
         )}
         {selectedResult.snippet && (
           <div>
-            <div className="text-11px text-muted-foreground mb-1">摘要</div>
+            <div className="text-[10px] text-muted-foreground mb-1">摘要</div>
             <p className="text-xs">{selectedResult.snippet}</p>
           </div>
         )}
         {selectedResult.content && (
           <div>
-            <div className="text-11px text-muted-foreground mb-1">内容</div>
+            <div className="text-[10px] text-muted-foreground mb-1">内容</div>
             <p className="text-xs whitespace-pre-wrap">{selectedResult.content}</p>
           </div>
         )}
@@ -321,7 +321,7 @@ export function SearchClient() {
                     <div className="flex items-center gap-2 mb-1">
                       <h4 className="font-semibold text-xs lg:text-sm">{result.title || result.id}</h4>
                       <span className={cn(
-                        "px-1.5 py-0.5 rounded text-11px font-medium border",
+                        "px-1.5 py-0.5 rounded text-[10px] font-medium border",
                         getSourceStyle(source)
                       )}>
                         {source}

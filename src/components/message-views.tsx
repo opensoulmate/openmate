@@ -283,22 +283,22 @@ export function MessageViewTabs({ view, onChange, data }: { view: string; onChan
                 {tab.id === 'dates' && <CalendarDays className="w-3.5 h-3.5 shrink-0" />}
                 <span className="hidden lg:inline truncate text-xs">{tab.title}</span>
                 {tab.id === 'docs' && docAttachments.length > 0 && (
-                  <span className={`shrink-0 text-11px px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{docAttachments.length}</span>
+                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{docAttachments.length}</span>
                 )}
                 {tab.id === 'others' && otherAttachments.length > 0 && (
-                  <span className={`shrink-0 text-11px px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{otherAttachments.length}</span>
+                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{otherAttachments.length}</span>
                 )}
                 {tab.id === 'images' && imageAttachments.length > 0 && (
-                  <span className={`shrink-0 text-11px px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{imageAttachments.length}</span>
+                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{imageAttachments.length}</span>
                 )}
                 {tab.id === 'videos' && videoAttachments.length > 0 && (
-                  <span className={`shrink-0 text-11px px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{videoAttachments.length}</span>
+                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{videoAttachments.length}</span>
                 )}
                 {tab.id === 'audio' && audioAttachments.length > 0 && (
-                  <span className={`shrink-0 text-11px px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{audioAttachments.length}</span>
+                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{audioAttachments.length}</span>
                 )}
                 {tab.id === 'links' && linkItems.length > 0 && (
-                  <span className={`shrink-0 text-11px px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{linkItems.length}</span>
+                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{linkItems.length}</span>
                 )}
               </>
             )}
@@ -332,7 +332,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-11px text-muted-foreground/60">
+                        <span className="text-[10px] text-muted-foreground/60">
                           {f.timestamp && !isNaN(f.timestamp.getTime()) ? f.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (fallbackTime ?? '时间未记录')}
                         </span>
                       </div>
@@ -340,7 +340,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                         <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{f.name}</p>
-                          {f.mimeType && <p className="text-11px text-muted-foreground/60">{f.mimeType}</p>}
+                          {f.mimeType && <p className="text-[10px] text-muted-foreground/60">{f.mimeType}</p>}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
@@ -372,7 +372,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-11px text-muted-foreground/60">
+                        <span className="text-[10px] text-muted-foreground/60">
                           {f.timestamp && !isNaN(f.timestamp.getTime()) ? f.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (fallbackTime ?? '时间未记录')}
                         </span>
                       </div>
@@ -380,7 +380,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                         <Paperclip className="w-5 h-5 text-muted-foreground shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{f.name}</p>
-                          {f.mimeType && <p className="text-11px text-muted-foreground/60">{f.mimeType}</p>}
+                          {f.mimeType && <p className="text-[10px] text-muted-foreground/60">{f.mimeType}</p>}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
@@ -412,7 +412,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       {/* 时间在上 */}
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-11px text-muted-foreground/60">
+                        <span className="text-[10px] text-muted-foreground/60">
                           {f.timestamp && !isNaN(f.timestamp.getTime()) ? f.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (fallbackTime ?? '时间未记录')}
                         </span>
                       </div>
@@ -438,7 +438,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                           </div>
                         )}
                         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <p className="text-11px text-white truncate">{f.name}</p>
+                          <p className="text-[10px] text-white truncate">{f.name}</p>
                         </div>
                       </div>
                       {/* 功能按钮在下 */}
@@ -470,7 +470,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-11px text-muted-foreground/60">
+                        <span className="text-[10px] text-muted-foreground/60">
                           {f.timestamp && !isNaN(f.timestamp.getTime()) ? f.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (fallbackTime ?? '时间未记录')}
                         </span>
                       </div>
@@ -478,7 +478,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                         <Video className="w-5 h-5 text-muted-foreground shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{f.name}</p>
-                          {f.mimeType && <p className="text-11px text-muted-foreground/60">{f.mimeType}</p>}
+                          {f.mimeType && <p className="text-[10px] text-muted-foreground/60">{f.mimeType}</p>}
                         </div>
                       </div>
                       {f.data && (
@@ -514,7 +514,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-11px text-muted-foreground/60">
+                        <span className="text-[10px] text-muted-foreground/60">
                           {f.timestamp && !isNaN(f.timestamp.getTime()) ? f.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (fallbackTime ?? '时间未记录')}
                         </span>
                       </div>
@@ -522,7 +522,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                         <Music className="w-5 h-5 text-muted-foreground shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{f.name}</p>
-                          {f.mimeType && <p className="text-11px text-muted-foreground/60">{f.mimeType}</p>}
+                          {f.mimeType && <p className="text-[10px] text-muted-foreground/60">{f.mimeType}</p>}
                         </div>
                       </div>
                       {f.data && (
@@ -560,7 +560,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-11px text-muted-foreground/60">
+                        <span className="text-[10px] text-muted-foreground/60">
                           {link.timestamp && !isNaN(link.timestamp.getTime()) ? link.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (fallbackTime ?? '时间未记录')}
                         </span>
                       </div>
@@ -570,7 +570,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{link.title || link.url}</p>
-                          <p className="text-11px text-muted-foreground/60 truncate">{link.url}</p>
+                          <p className="text-[10px] text-muted-foreground/60 truncate">{link.url}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
@@ -623,7 +623,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                 {/* 星期表头 */}
                 <div className="grid grid-cols-7 px-2 pt-2 pb-1">
                   {['一', '二', '三', '四', '五', '六', '日'].map(w => (
-                    <div key={w} className="text-center text-11px text-muted-foreground/60 py-1">{w}</div>
+                    <div key={w} className="text-center text-[10px] text-muted-foreground/60 py-1">{w}</div>
                   ))}
                 </div>
                 {/* 日期网格 */}

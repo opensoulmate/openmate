@@ -249,7 +249,7 @@ export function OverviewTab() {
                       ) : (
                         <XCircle className="h-3 w-3 text-red-500" />
                       )}
-                      <span className={cn("text-11px", status === "ok" ? "text-emerald-500" : "text-red-500")}>
+                      <span className={cn("text-[10px]", status === "ok" ? "text-emerald-500" : "text-red-500")}>
                         {status}
                       </span>
                     </div>

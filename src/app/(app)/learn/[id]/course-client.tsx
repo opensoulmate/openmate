@@ -275,7 +275,7 @@ export function CourseClient({ courseId }: { courseId: string }) {
                                     : "border-border hover:bg-accent"
                             }`}
                           >
-                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border text-11px">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border text-[10px]">
                               {String.fromCharCode(65 + oi)}
                             </span>
                             {opt}
@@ -318,7 +318,7 @@ export function CourseClient({ courseId }: { courseId: string }) {
                   {course.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full bg-muted px-2 py-0.5 text-11px text-muted-foreground"
+                      className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
                     >
                       {tag}
                     </span>

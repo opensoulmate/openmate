@@ -344,7 +344,7 @@ export function LearnClient() {
                 <span className="text-xs font-medium truncate flex-1">{course.title}</span>
               </div>
               <div className="ml-3.5 mt-1">
-                <div className="flex items-center justify-between text-11px text-muted-foreground mb-0.5">
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground mb-0.5">
                   <span>{course.completedChapters}/{course.totalChapters} ch.</span>
                   <span>{prog}%</span>
                 </div>
@@ -432,7 +432,7 @@ export function LearnClient() {
                               : 'border-border hover:bg-accent',
                           )}
                         >
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-border text-11px">
+                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-border text-[10px]">
                             {String.fromCharCode(65 + oi)}
                           </span>
                           {opt}
@@ -441,7 +441,7 @@ export function LearnClient() {
                     })}
                   </div>
                   {quizSubmitted && q.explanation && (
-                    <p className="mt-2 text-11px text-muted-foreground">💡 {q.explanation}</p>
+                    <p className="mt-2 text-[10px] text-muted-foreground">💡 {q.explanation}</p>
                   )}
                 </div>
               ))}
@@ -470,7 +470,7 @@ export function LearnClient() {
               {courseDetail.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-2">
                   {courseDetail.tags.map((tag) => (
-                    <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-11px text-muted-foreground">
+                    <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
                       {tag}
                     </span>
                   ))}
@@ -528,7 +528,7 @@ export function LearnClient() {
                 <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 lg:p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="text-11px uppercase tracking-wider text-primary font-medium mb-1">
+                      <p className="text-[10px] uppercase tracking-wider text-primary font-medium mb-1">
                         {t('learn.continueLearning') || '继续学习'}
                       </p>
                       <h3 className="text-sm lg:text-base font-semibold truncate mb-1">{recent.title}</h3>
@@ -539,7 +539,7 @@ export function LearnClient() {
                             <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${prog}%` }} />
                           </div>
                         </div>
-                        <span className="text-11px text-muted-foreground shrink-0">
+                        <span className="text-[10px] text-muted-foreground shrink-0">
                           {recent.completedChapters}/{recent.totalChapters} ch. · {prog}%
                         </span>
                       </div>
@@ -560,15 +560,15 @@ export function LearnClient() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 lg:gap-3">
               <div className="rounded-lg border border-border bg-card p-3">
                 <p className="text-xl lg:text-2xl font-bold">{courses.length}</p>
-                <p className="text-11px text-muted-foreground mt-0.5">{t('learn.totalCourses') || '全部课程'}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{t('learn.totalCourses') || '全部课程'}</p>
               </div>
               <div className="rounded-lg border border-border bg-card p-3">
                 <p className="text-xl lg:text-2xl font-bold text-blue-500">{courses.reduce((s, c) => s + c.completedChapters, 0)}</p>
-                <p className="text-11px text-muted-foreground mt-0.5">{t('learn.chaptersLearned') || '已学章节'}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{t('learn.chaptersLearned') || '已学章节'}</p>
               </div>
               <div className="rounded-lg border border-border bg-card p-3">
                 <p className="text-xl lg:text-2xl font-bold text-amber-500">{courses.reduce((s, c) => s + c.totalChapters - c.completedChapters, 0)}</p>
-                <p className="text-11px text-muted-foreground mt-0.5">{t('learn.chaptersPending') || '待学章节'}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{t('learn.chaptersPending') || '待学章节'}</p>
               </div>
               <div className="rounded-lg border border-border bg-card p-3">
                 <p className="text-xl lg:text-2xl font-bold text-green-500">
@@ -576,7 +576,7 @@ export function LearnClient() {
                     ? Math.round((courses.reduce((s, c) => s + c.completedChapters, 0) / courses.reduce((s, c) => s + c.totalChapters, 0)) * 100)
                     : 0}%
                 </p>
-                <p className="text-11px text-muted-foreground mt-0.5">{t('learn.completionRate') || '完成率'}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{t('learn.completionRate') || '完成率'}</p>
               </div>
             </div>
 
@@ -679,14 +679,14 @@ export function LearnClient() {
                     <div className="flex-1 min-w-0">
                       <span className="text-xs lg:text-sm font-medium truncate block">{ch.title}</span>
                       {ch.completedAt && (
-                        <span className="text-11px text-muted-foreground">
+                        <span className="text-[10px] text-muted-foreground">
                           ✓ {new Date(ch.completedAt * 1000).toLocaleDateString()}
                         </span>
                       )}
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {ch.quiz && ch.quiz.length > 0 && (
-                        <span className="text-11px text-muted-foreground flex items-center gap-0.5">
+                        <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
                           <BrainCircuit size={10} /> {ch.quiz.length}
                         </span>
                       )}
@@ -812,7 +812,7 @@ export function LearnClient() {
               </div>
               <div className="flex flex-wrap gap-1">
                 {selectedCourse.tags.map((tag) => (
-                  <span key={tag} className="rounded-full bg-amber-100 px-2 py-0.5 text-11px text-amber-700">{tag}</span>
+                  <span key={tag} className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-700">{tag}</span>
                 ))}
               </div>
             </div>

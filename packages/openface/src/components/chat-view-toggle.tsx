@@ -119,12 +119,12 @@ export function ChatViewToggle({ value, onChange, tabs, className }: ChatViewTog
               )}
               <div className="relative flex items-center w-full h-full z-10" style={{ padding: '0 12px', gap: 8 }}>
                 {tab.icon || <span className="w-4 h-4 shrink-0" />}
-                <span className={cn('truncate flex-1 text-xs transition-colors', isActive ? 'text-foreground' : 'text-muted-foreground')}>
+                <span className={cn('truncate flex-1 text-[13px] transition-colors', isActive ? 'text-foreground' : 'text-muted-foreground')}>
                   {tab.label}
                 </span>
                 {tab.count !== undefined && tab.count > 0 && (
                   <span className={cn(
-                    'shrink-0 text-11px px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center',
+                    'shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center',
                     isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
                   )}>
                     {tab.count}

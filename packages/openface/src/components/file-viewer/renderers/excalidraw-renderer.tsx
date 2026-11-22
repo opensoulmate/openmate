@@ -598,11 +598,11 @@ export function ExcalidrawRenderer({
     return (
       <div className={`flex flex-col h-full min-h-0 bg-background ${className ?? ''}`}>
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-pink-500/20 text-pink-400">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-pink-500/20 text-pink-400">
             EXCALIDRAW
           </span>
           <div className="flex-1" />
-          <span className="text-11px text-muted-foreground/50 truncate max-w-[200px]">
+          <span className="text-[10px] text-muted-foreground/50 truncate max-w-[200px]">
             {fileName}
           </span>
         </div>
@@ -629,7 +629,7 @@ export function ExcalidrawRenderer({
     return (
       <div className={`flex flex-col h-full min-h-0 bg-background ${className ?? ''}`}>
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-pink-500/20 text-pink-400">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-pink-500/20 text-pink-400">
             EXCALIDRAW
           </span>
           <div className="flex-1" />
@@ -661,18 +661,18 @@ export function ExcalidrawRenderer({
       {/* ---- 工具栏 ---- */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
         {/* 格式徽章 */}
-        <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-pink-500/20 text-pink-400">
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-pink-500/20 text-pink-400">
           EXCALIDRAW
         </span>
 
         {/* 元素计数 */}
-        <span className="text-11px text-muted-foreground/50 ml-1">
+        <span className="text-[10px] text-muted-foreground/50 ml-1">
           {visibleElements.length} 个元素
         </span>
 
         {/* 右侧工具 */}
         <div className="flex-1" />
-        <span className="text-11px text-muted-foreground/50 truncate max-w-[150px] mr-1">
+        <span className="text-[10px] text-muted-foreground/50 truncate max-w-[150px] mr-1">
           {fileName}
         </span>
         <div className="w-px h-4 bg-border/30 mx-0.5" />
@@ -683,7 +683,7 @@ export function ExcalidrawRenderer({
         >
           <ZoomOut className="w-3.5 h-3.5" />
         </button>
-        <span className="text-11px text-muted-foreground/50 w-10 text-center">
+        <span className="text-[10px] text-muted-foreground/50 w-10 text-center">
           {Math.round(scale * 100)}%
         </span>
         <button

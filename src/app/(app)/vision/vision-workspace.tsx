@@ -156,7 +156,7 @@ export function VisionWorkspace() {
 
           {/* 选知识 */}
           <div>
-            <label className="mb-1 block text-11px font-medium uppercase tracking-wide text-muted-foreground">
+            <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
               {t('vision.generate.pickKnowledge', '选择知识')}
             </label>
             <select
@@ -175,7 +175,7 @@ export function VisionWorkspace() {
 
           {/* 文本框 */}
           <div>
-            <label className="mb-1 block text-11px font-medium uppercase tracking-wide text-muted-foreground">
+            <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
               {t('vision.generate.sourceText', '知识内容')}
             </label>
             <textarea
@@ -224,7 +224,7 @@ export function VisionWorkspace() {
             {current?.title || t('vision.canvas.title', '画布')}
           </h2>
           {current && (
-            <span className="shrink-0 rounded-full bg-indigo-500/10 px-2 py-0.5 text-11px font-medium text-indigo-500">
+            <span className="shrink-0 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-medium text-indigo-500">
               {current.kind}
             </span>
           )}
@@ -239,7 +239,7 @@ export function VisionWorkspace() {
         <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
           <HistoryIcon size={14} className="text-indigo-500" />
           <h2 className="text-xs lg:text-sm font-semibold">{t('vision.history.title', '历史')}</h2>
-          <span className="rounded-full bg-indigo-500/10 px-1.5 py-0.5 text-11px font-medium text-indigo-500">
+          <span className="rounded-full bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium text-indigo-500">
             {history.length}
           </span>
         </div>
@@ -262,7 +262,7 @@ export function VisionWorkspace() {
                 >
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-xs font-medium">{rec.title || rec.id}</div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-11px text-muted-foreground">
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
                       <span className="rounded bg-muted px-1 py-px">{rec.kind}</span>
                       <span className="tabular-nums">{rec.created_at}</span>
                     </div>

@@ -44,7 +44,7 @@ export function TopBar({ eventCount = 0 }: TopBarProps) {
         key={item.id}
         href={item.href}
         className={cn(
-          "relative flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-11px font-medium transition-colors",
+          "relative flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-medium transition-colors",
           active
             ? "text-primary bg-primary/10"
             : "text-muted-foreground hover:text-foreground hover:bg-accent"
@@ -54,12 +54,12 @@ export function TopBar({ eventCount = 0 }: TopBarProps) {
         <div className="relative">
           <Icon size={14} />
           {item.badge && item.badge > 0 && (
-            <span className="absolute -top-1 -right-1.5 flex items-center justify-center min-w-[12px] h-3 px-0.5 rounded-full bg-red-500 text-white text-11px font-bold leading-none">
+            <span className="absolute -top-1 -right-1.5 flex items-center justify-center min-w-[12px] h-3 px-0.5 rounded-full bg-red-500 text-white text-[6px] font-bold leading-none">
               {item.badge > 99 ? '99+' : item.badge}
             </span>
           )}
         </div>
-        <span className="hidden lg:inline truncate text-sm">{item.label}</span>
+        <span className="hidden lg:inline truncate">{item.label}</span>
       </Link>
     );
   };
@@ -81,12 +81,12 @@ export function TopBar({ eventCount = 0 }: TopBarProps) {
           {navItems.map(renderItem)}
           <button
             onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, ctrlKey: true }))}
-            className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-11px font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
+            className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
             title={t("nav.search", "搜索")}
           >
             <Search size={14} />
-            <span className="hidden lg:inline truncate text-sm">{t("nav.search", "搜索")}</span>
-            <kbd className="hidden lg:inline pointer-events-none select-none rounded border border-border bg-muted px-1 text-11px font-mono text-muted-foreground">⌘K</kbd>
+            <span className="hidden lg:inline truncate">{t("nav.search", "搜索")}</span>
+            <kbd className="hidden lg:inline pointer-events-none select-none rounded border border-border bg-muted px-1 text-[9px] font-mono text-muted-foreground">⌘K</kbd>
           </button>
         </>
       }

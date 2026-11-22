@@ -20,7 +20,7 @@ export const L2_SHELL_CLASS = "flex flex-col h-full min-h-0 overflow-y-auto";
 export const L2_LIST_CLASS = "flex flex-col gap-3 py-1";
 /** 统一分组标题样式 */
 export const L2_GROUP_CLASS =
-  "px-3 pb-1 pt-1 text-11px font-medium uppercase tracking-wide text-muted-foreground";
+  "px-3 pb-1 pt-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground";
 /** 统一行样式（icon + 名称 + 弱化副签 + 右侧槽） */
 export const L2_ROW_BASE =
   "no-underline flex items-center gap-2 rounded px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground";
@@ -63,7 +63,7 @@ export function L2Row({
       <Icon className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">{label}</span>
       {tag && (
-        <span className="shrink-0 text-11px text-muted-foreground/60">{tag}</span>
+        <span className="shrink-0 text-[10px] text-muted-foreground/60">{tag}</span>
       )}
       {right}
     </Link>

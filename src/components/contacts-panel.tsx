@@ -54,7 +54,7 @@ export function ContactsSectionHeader({ label, count, expanded, onToggle }: {
     >
       {expanded ? <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" /> : <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" />}
       <span className="flex-1 text-left font-medium text-foreground/90">{label}</span>
-      <span className="shrink-0 text-11px text-muted-foreground">{count}</span>
+      <span className="shrink-0 text-[10px] text-muted-foreground">{count}</span>
     </button>
   );
 }
@@ -63,7 +63,7 @@ export function ContactsSectionHeader({ label, count, expanded, onToggle }: {
 function RowUnreadBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
-    <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-11px font-bold leading-none shrink-0">
+    <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none shrink-0">
       {count > 99 ? '99+' : count}
     </span>
   );
@@ -124,7 +124,7 @@ export function ContactListFriends({
       {/* 最近联系：DM 会话列表（你正接的 DM 线） */}
       <ContactsSectionHeader label="最近联系" count={recent.length} expanded={recentOpen} onToggle={() => setRecentOpen(v => !v)} />
       {recentOpen && (recent.length === 0 ? (
-        <p className="px-3 pb-2 text-11px text-muted-foreground/70">
+        <p className="px-3 pb-2 text-[10px] text-muted-foreground/70">
           {unreadOnly ? '暂无未读私聊' : '暂无私聊会话——从下方用户目录选人发起'}
         </p>
       ) : recent.map(s => {
@@ -142,7 +142,7 @@ export function ContactListFriends({
             <SuperAvatar src={s.avatar} alt={s.name || ''} size={28} fallback={<span className="text-xs">{(s.name || '?').slice(0, 1)}</span>} />
             <div className="min-w-0 flex-1">
               <div className={`text-xs truncate ${unread > 0 ? 'font-bold' : ''}`}>{s.name || s.title || '未命名'}</div>
-              {s.last_message ? <div className="text-11px text-muted-foreground/70 truncate">{s.last_message}</div> : null}
+              {s.last_message ? <div className="text-[10px] text-muted-foreground/70 truncate">{s.last_message}</div> : null}
             </div>
             <RowUnreadBadge count={unread} />
           </div>
@@ -152,9 +152,9 @@ export function ContactListFriends({
       {/* 用户目录：真人清单（点击=发起私聊） */}
       <ContactsSectionHeader label="用户目录" count={dirLoading ? '…' : directory.length} expanded={dirOpen} onToggle={() => setDirOpen(v => !v)} />
       {dirOpen && (dirLoading ? (
-        <p className="px-3 pb-2 text-11px text-muted-foreground/70"><Loader2 className="mr-1 inline h-3 w-3 animate-spin" />用户目录加载中…</p>
+        <p className="px-3 pb-2 text-[10px] text-muted-foreground/70"><Loader2 className="mr-1 inline h-3 w-3 animate-spin" />用户目录加载中…</p>
       ) : directory.length === 0 ? (
-        <p className="px-3 pb-2 text-11px text-muted-foreground/70">无匹配用户（仅列活跃账号，不含自己）</p>
+        <p className="px-3 pb-2 text-[10px] text-muted-foreground/70">无匹配用户（仅列活跃账号，不含自己）</p>
       ) : directory.map(u => (
         <div
           key={u.id}
@@ -166,7 +166,7 @@ export function ContactListFriends({
         >
           <SuperAvatar src={u.avatar || undefined} alt={u.nickname} size={28} fallback={<span className="text-xs">{(u.nickname || '?').slice(0, 1)}</span>} />
           <span className="text-xs truncate flex-1">{u.nickname}</span>
-          <span className="text-11px text-primary shrink-0">{pickedId === u.id ? '发起中…' : '私聊 →'}</span>
+          <span className="text-[10px] text-primary shrink-0">{pickedId === u.id ? '发起中…' : '私聊 →'}</span>
         </div>
       )))}
     </div>
@@ -229,7 +229,7 @@ export function ContactListGroups({ search, unreadOnly, onSelectGroup, activeGro
     <div className="flex-1 overflow-y-auto">
       <ContactsSectionHeader label="我的群组" count={list.length} expanded={listOpen} onToggle={() => setListOpen(v => !v)} />
       {listOpen && (list.length === 0 ? (
-        <p className="px-3 pb-2 text-11px text-muted-foreground/70">{unreadOnly ? '暂无未读群组会话' : '暂无群组——点右上加号「新建群组」创建'}</p>
+        <p className="px-3 pb-2 text-[10px] text-muted-foreground/70">{unreadOnly ? '暂无未读群组会话' : '暂无群组——点右上加号「新建群组」创建'}</p>
       ) : list.map((g) => (
         <div
           key={g.id}
@@ -260,7 +260,7 @@ export function ContactListGroups({ search, unreadOnly, onSelectGroup, activeGro
                 </button>
               </div>
             )}
-            <p className="text-11px text-muted-foreground truncate">{g.description || `${g.agents?.length || 0} 个成员`}</p>
+            <p className="text-[10px] text-muted-foreground truncate">{g.description || `${g.agents?.length || 0} 个成员`}</p>
           </div>
           <button className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-500/10 text-red-500 transition-opacity"
             onClick={(e) => deleteGroup(g.id, e)} title="删除">
@@ -296,11 +296,11 @@ function GroupMemberPicker({
     <div className="space-y-1">
       <div className="flex items-center justify-between">
         <span className="text-[11px] text-muted-foreground">参与成员</span>
-        <span className="text-11px text-muted-foreground">已选 {newMembers.length}</span>
+        <span className="text-[10px] text-muted-foreground">已选 {newMembers.length}</span>
       </div>
       <div className="max-h-36 overflow-y-auto space-y-0.5">
         {availableAgents.length === 0 ? (
-          <p className="text-11px text-muted-foreground px-1">接入的 Agent 加载中…</p>
+          <p className="text-[10px] text-muted-foreground px-1">接入的 Agent 加载中…</p>
         ) : availableAgents.map((a) => {
           const picked = newMembers.find((m) => (a.agent_id && m.agent_id === a.agent_id) || (!a.agent_id && m.name === a.name));
           return (
@@ -310,7 +310,7 @@ function GroupMemberPicker({
               {picked && (
                 <select value={picked.role}
                   onChange={(e) => onSetRole(picked.agent_id || picked.name, e.target.value)}
-                  className="px-1 py-0.5 bg-background border border-border rounded text-11px focus:outline-none">
+                  className="px-1 py-0.5 bg-background border border-border rounded text-[10px] focus:outline-none">
                   <option value="advisor">顾问</option>
                   <option value="executor">执行</option>
                   <option value="verifier">验证</option>
@@ -321,7 +321,7 @@ function GroupMemberPicker({
           );
         })}
       </div>
-      <p className="text-11px text-muted-foreground px-1">勾选入组，每个成员可指派角色</p>
+      <p className="text-[10px] text-muted-foreground px-1">勾选入组，每个成员可指派角色</p>
     </div>
   );
 }

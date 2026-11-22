@@ -97,7 +97,7 @@ function StepRow({ step }: { step: PipelineStep }) {
         {["vein", "sense-text", "sense-ocr", "sense-asr", "sense-video", "immune", "knowledge"].indexOf(step.step) === -1 && step.step}
       </span>
       <StatusIcon size={11} className={cn(tone.color, step.status === "running" && "animate-spin")} />
-      <span className="text-11px text-muted-foreground">
+      <span className="text-[10px] text-muted-foreground">
         {step.text_length != null ? `${Number(step.text_length).toLocaleString()} ${t("pipeline.chars", "字符")}` : ""}
         {step.confidence != null ? ` · ${t("knowledge.import.confidence", "置信度")} ${(Number(step.confidence) * 100).toFixed(0)}%` : ""}
         {step.entry_id != null ? ` · #${String(step.entry_id).slice(0, 8)}` : ""}
@@ -117,11 +117,11 @@ function UploadCard({ entry }: { entry: UploadEntry }) {
         <Icon size={14} className={cn(tone.color, entry.status === "running" && "animate-spin")} />
         <span className="text-xs font-medium truncate flex-1">{entry.name}</span>
         {entry.pipelineType && (
-          <span className="text-11px px-1.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">
             {entry.pipelineType}
           </span>
         )}
-        <span className={cn("text-11px px-1.5 py-0.5 rounded-full", tone.color, tone.bg)}>
+        <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", tone.color, tone.bg)}>
           {entry.status === "running"
             ? t("knowledge.import.processing", "加工中…")
             : entry.status === "done"
@@ -131,7 +131,7 @@ function UploadCard({ entry }: { entry: UploadEntry }) {
         {entry.pipelineId && (
           <Link
             href={`/pipeline?pipeline_id=${encodeURIComponent(entry.pipelineId)}`}
-            className="text-11px text-primary hover:underline flex items-center gap-0.5"
+            className="text-[10px] text-primary hover:underline flex items-center gap-0.5"
           >
             {t("knowledge.import.detailLink", "加工详情")}
             <ChevronRight size={10} />
@@ -143,7 +143,7 @@ function UploadCard({ entry }: { entry: UploadEntry }) {
           {entry.steps.map((s, i) => <StepRow key={i} step={s} />)}
         </div>
       )}
-      {entry.error && <p className="text-11px text-red-500">{entry.error}</p>}
+      {entry.error && <p className="text-[10px] text-red-500">{entry.error}</p>}
     </div>
   );
 }
@@ -264,7 +264,7 @@ export function KnowledgeImportPanel({ onImported }: { onImported?: () => void }
         <h2 className="text-xs lg:text-sm font-medium">
           {t("knowledge.import.title", "导入加工")}
         </h2>
-        <span className="text-11px text-muted-foreground">
+        <span className="text-[10px] text-muted-foreground">
           {t("knowledge.import.subtitle", "文件自动走后端流水线（OCR/ASR/文本/视频）加工入库")}
         </span>
       </div>
@@ -316,7 +316,7 @@ export function KnowledgeImportPanel({ onImported }: { onImported?: () => void }
           </span>
         </div>
         {history.length === 0 ? (
-          <p className="text-11px text-muted-foreground">
+          <p className="text-[10px] text-muted-foreground">
             {t("knowledge.import.noHistory", "暂无加工记录")}
           </p>
         ) : (
@@ -335,11 +335,11 @@ export function KnowledgeImportPanel({ onImported }: { onImported?: () => void }
                     {h.filename || h.pipeline_id}
                   </span>
                   {h.pipeline_type && (
-                    <span className="text-11px px-1.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">
+                    <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">
                       {h.pipeline_type}
                     </span>
                   )}
-                  <span className="text-11px text-muted-foreground">
+                  <span className="text-[9px] text-muted-foreground">
                     {h.steps?.length ?? 0}{t("knowledge.import.stepsUnit", " 段")}
                     {h.elapsed_ms != null ? ` · ${h.elapsed_ms}ms` : ""}
                   </span>
@@ -349,7 +349,7 @@ export function KnowledgeImportPanel({ onImported }: { onImported?: () => void }
             })}
           </div>
         )}
-        <p className="text-11px text-muted-foreground/70 flex items-center gap-1">
+        <p className="text-[9px] text-muted-foreground/70 flex items-center gap-1">
           <ArrowRight size={9} />
           {t("knowledge.import.detailHint", "点击进入加工详情视图（完整逐段加工记录）")}
         </p>

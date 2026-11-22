@@ -173,7 +173,7 @@ export function ZipArchiveRenderer({ fileUrl, fileBuffer, fileName, onError }: R
   return (
     <div className="flex flex-col h-full min-h-0">
       <RendererToolbar fileName={fileName} fileUrl={fileUrl} category="ZIP">
-        <span className="text-11px text-muted-foreground/40">{entries.filter(e => !e.isDir).length} 个文件</span>
+        <span className="text-[10px] text-muted-foreground/40">{entries.filter(e => !e.isDir).length} 个文件</span>
       </RendererToolbar>
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -230,7 +230,7 @@ function TreeNodeComponent({ node, depth, selectedFile, onFileClick, onDownload 
         ) : <span className="w-3 shrink-0" />}
         <Icon className="w-3.5 h-3.5 shrink-0" />
         <span className="truncate flex-1">{node.name}</span>
-        {node.size !== undefined && <span className="text-11px text-muted-foreground/40 shrink-0">{formatSize(node.size)}</span>}
+        {node.size !== undefined && <span className="text-[10px] text-muted-foreground/40 shrink-0">{formatSize(node.size)}</span>}
         {!node.isDir && (
           <button onClick={e => { e.stopPropagation(); onDownload(node.path, node.name); }}
             className="opacity-0 group-hover:opacity-100 p-0.5 hover:bg-muted/50 rounded" title="下载">
