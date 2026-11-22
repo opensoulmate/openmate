@@ -59,7 +59,7 @@ export function TopBar({ eventCount = 0 }: TopBarProps) {
             </span>
           )}
         </div>
-        <span className="hidden lg:inline truncate">{item.label}</span>
+        <span className="hidden lg:inline truncate text-sm">{item.label}</span>
       </Link>
     );
   };
@@ -85,7 +85,7 @@ export function TopBar({ eventCount = 0 }: TopBarProps) {
             title={t("nav.search", "搜索")}
           >
             <Search size={14} />
-            <span className="hidden lg:inline truncate">{t("nav.search", "搜索")}</span>
+            <span className="hidden lg:inline truncate text-sm">{t("nav.search", "搜索")}</span>
             <kbd className="hidden lg:inline pointer-events-none select-none rounded border border-border bg-muted px-1 text-11px font-mono text-muted-foreground">⌘K</kbd>
           </button>
         </>

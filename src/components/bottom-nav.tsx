@@ -243,7 +243,7 @@ export function BottomNav({ totalUnread = 0, onOpenConversations }: BottomNavPro
                     </span>
                   )}
                 </div>
-                <span className="truncate max-w-[56px] leading-tight">{t(item.label, item.label)}</span>
+                <span className="truncate max-w-[56px] leading-tight text-xs">{t(item.label, item.label)}</span>
               </button>
             ) : (
               <Link
@@ -265,7 +265,7 @@ export function BottomNav({ totalUnread = 0, onOpenConversations }: BottomNavPro
                     </span>
                   )}
                 </div>
-                <span className="truncate max-w-[56px] leading-tight">{t(item.label, item.label)}</span>
+                <span className="truncate max-w-[56px] leading-tight text-xs">{t(item.label, item.label)}</span>
               </Link>
             );
           })}
