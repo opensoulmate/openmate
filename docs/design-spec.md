@@ -1,5 +1,6 @@
-# OpenMate 设计规范 v3.1（唯一规范）
+# OpenMate 设计规范 v3.2（唯一规范）
 
+> v3.2（2026-11-22）：增补图标系统（Lucide 实况）+ 治理条款（破例流程/版本纪律）+ 亮色与 Squircle 实现钩子。
 > v3.1（2026-11-22）：按豆包审阅增补 9 项——亮色派生规则/Squircle 回退/状态层叠加判定/elevation 约束/emphasized 白名单/玻璃饱和度备注/气泡对比/命中区扩展/迁移口径。
 
 > **本文件是 OpenMate/OpenFace 唯一设计标准**。v2、HyperOS4 tokens、多主题旧口径、M3 适配备忘与本文件冲突的，一律以本文件为准。
@@ -57,6 +58,7 @@ hover 8% / pressed 12% / focus 12%（alpha 值指叠加色透明度），focus �
 - 语义色保持原色相，调明度适配亮底
 - muted-foreground 仍算派生实色，**禁透明度当次级文字**
 - glass blur 不变；alpha、saturate 可小幅下调
+- （实现亮色后回填一套经对比度校验的参考色值表到本节）
 
 ## 二、字体与字级（唯一字阶 = M3 五级 15 样式）
 
@@ -98,6 +100,7 @@ hover 8% / pressed 12% / focus 12%（alpha 值指叠加色透明度），focus �
 
 `--radius-squircle`（实现：优先 CSS `corner-shape`→降级 SVG mask→**环境不支持自动回退 `var(--radius-lg, 16px)`**；openface 一份封装，全站引用）。
 白名单：头像、logo、主 CTA 大按钮、大卡外框。**禁**：chips/输入框/下拉/普通按钮。
+> Web 端留意 mask 性能与裁剪溢出（overflow clip 同步），实现后做性能抽查。
 
 ### 3.3 比例规则（小米）
 
@@ -200,6 +203,19 @@ hover 8% / pressed 12% / focus 12%（alpha 值指叠加色透明度），focus �
 - [ ] 用户/AI 气泡不同色系；语义色 ≤4
 - [ ] 数字 tabular-nums；代码 JetBrains Mono
 - [ ] 点击命中 ≥32px；禁拉伸满宽组件有 max-width
+
+## 十、图标系统
+
+- **图标库统一 Lucide**（实况 127 处引用），禁混入第二套图标库；特殊品牌件（logo）除外
+- 尺寸阶梯：`--icon-xs 12 / --icon-sm 14 / --icon-md 16 / --icon-lg 20 / --icon-xl 24`（现状以 10-16 为主，新件取阶梯值）
+- 线宽：默认 stroke 2；≤14px 用 stroke 1.5（防糊）；同一区域线宽一致
+- 颜色=currentColor 跟随语义角色；语义状态图标用 success/warning/error
+- 图标按钮命中区 ≥32px（透明 padding 扩展，禁放大图标）；图标容器圆角=尺寸 1/4（小米规则）
+
+## 十一、治理（破例与版本）
+
+- **破例流程**：本规范未覆盖场景或确需破例，必须在 `design-m3-adaptation.md` 备注缘由+拍板人，**禁私下绕过规范**
+- **版本纪律**：本文件任何改动必须升版本号+写变更摘要（如 v3.1→v3.2）；与三册 skill 冲突以本文件为准，但三册的事实错误应回改三册
 
 ## 附录 A：CSS Token 总表（与 globals.css 对齐）
 
