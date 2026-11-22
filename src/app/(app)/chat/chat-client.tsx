@@ -2537,11 +2537,65 @@ export function ChatClient() {
                 {msg.role === 'agent' && <MemoryMarkerBadge marker={msg.memoryMarker} />}
                 {msg.parts.map((p, i) => (
                   <div key={i}>
-                    {p.type === 'text' && <MarkdownContent content={p.text || ''} onCodeApply={(code: string) => {
-                      // Handle code apply - 复制到剪贴板，HTTP环境下用fallback
-                      copyToClipboard(code);
-                    }} />}
+                    {p.type === 'text' && (() => {
+                      // 线格式→文件卡复原（2026-11-23 刷新后卡片保真）：代理入库把消息拍平成
+                      // content 文本（attachments=null），指令行=自定义线格式（名/mime/大小/路径
+                      // 全在）——渲染层解析复原文件卡，指令原文对用户隐藏（Agent 收到的是原文）
+                      const raw = p.text || '';
+                      const m = raw.match(/用户发来大文件「(.+?)」（(.+?)，(.+?)），已存服务器磁盘，路径: (\S+?)。/);
+                      if (m && msg.role === 'user') {
+                        const rest = raw.replace(m[0], '').trim();
+                        return (
+                          <>
+                            {rest && <MarkdownContent content={rest} onCodeApply={(code: string) => { copyToClipboard(code); }} />}
+                            <div data-file-card className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
+                              <div className="px-3 py-2.5 flex items-center gap-2">
+                                <div className="relative shrink-0">
+                                  <FileText className="w-5 h-5 text-muted-foreground" />
+                                  <CheckCircle2 className="absolute -right-1.5 -bottom-1.5 w-3 h-3 text-emerald-500 bg-background rounded-full" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-medium truncate">{m[1]}</p>
+                                  <p className="text-[10px] text-emerald-500">{m[2]} · {m[3]} · 已发送</p>
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      }
+                      return <MarkdownContent content={raw} onCodeApply={(code: string) => {
+                        // Handle code apply - 复制到剪贴板，HTTP环境下用fallback
+                        copyToClipboard(code);
+                      }} />;
+                    })()}
                     {p.type === 'text' && msg.role === 'agent' && <SecretScanBadge text={p.text || ''} minRisk="high" />}
+                    {/* resource 部件→文件卡（2026-11-23 刷新后卡片保真根修）：历史回读的
+                        ACP resource 部件此前不渲染=文件卡蒸发；按 uri 名称/mime 复原文件卡 */}
+                    {p.type === 'resource' && (() => {
+                      const uri = (p as any).resource?.uri || '';
+                      const name = decodeURIComponent(uri.split('/').pop() || 'file');
+                      const mime = (p as any).resource?.mimeType;
+                      const data = (p as any).resource?.blob;
+                      return (
+                        <div data-file-card className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
+                          <div className="px-3 py-2.5 flex items-center gap-2">
+                            <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium truncate">{name}</p>
+                              {mime && <p className="text-[10px] text-muted-foreground/60">{mime} · 已发送</p>}
+                            </div>
+                            {data && <button onClick={(e) => {
+                              e.stopPropagation();
+                              const byteChars = atob(data); const bytes = new Uint8Array(byteChars.length);
+                              for (let k = 0; k < byteChars.length; k++) bytes[k] = byteChars.charCodeAt(k);
+                              const blob = new Blob([bytes], { type: mime || 'application/octet-stream' });
+                              const url = URL.createObjectURL(blob);
+                              const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
+                            }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-primary hover:bg-primary/10 transition-colors">下载</button>}
+                          </div>
+                        </div>
+                      );
+                    })()}
                     {p.type === 'image' && p.data && <img src={`data:${p.mime_type || 'image/png'};base64,${p.data}`} alt={p.name || 'image'} className="max-w-xs w-auto max-h-64 rounded-lg mt-1 object-contain" />}
                     {p.type === 'audio' && (
                       <div className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
