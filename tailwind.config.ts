@@ -53,6 +53,20 @@ const config: Config = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      /* M3 五级字级 15 样式（design-spec.md §二，批次② 2026-11-22）：
+         xs/sm/base = body/label 级不动；lg 以上=标题层拉入 display/headline/title 阶梯 */
+      fontSize: {
+        xs: ["12px", { lineHeight: "16px" }],      /* body-sm / label-md */
+        sm: ["14px", { lineHeight: "20px" }],      /* body-md / title-sm */
+        base: ["16px", { lineHeight: "24px" }],    /* body-lg / title-md */
+        lg: ["22px", { lineHeight: "28px" }],      /* title-large */
+        xl: ["24px", { lineHeight: "32px" }],      /* headline-small */
+        "2xl": ["28px", { lineHeight: "36px" }],   /* headline-medium */
+        "3xl": ["32px", { lineHeight: "40px" }],   /* headline-large */
+        "4xl": ["36px", { lineHeight: "44px" }],   /* display-small */
+        "5xl": ["45px", { lineHeight: "52px" }],   /* display-medium */
+        "6xl": ["57px", { lineHeight: "64px" }],   /* display-large */
+      },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "monospace"],
