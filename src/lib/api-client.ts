@@ -161,3 +161,5 @@ export function getToken(): string | null {
 export function isLoggedIn(): boolean {
   return !!getUserId();
 }
+
+// 大文件上传真源=lib/file-transport.ts（统一协议，2026-11-22 用户令三通道同协议）

@@ -17,6 +17,7 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { Send, Bot, User, Loader2, Paperclip, X, Wifi, WifiOff, FileText, Image as ImageIcon, Info, ChevronDown, ChevronLeft, ChevronRight, Plus, Bookmark, RotateCcw, Zap, Brain, PanelLeft, Copy, ThumbsUp, ThumbsDown, Share2, RefreshCw, MoreHorizontal, Volume2, MessageSquare, FolderOpen, Video, Music, Link2, CalendarDays, LocateFixed, ListChecks, Settings } from "lucide-react";
 import { SkirtTabs, BoardPanel, TopbarLine } from "@opensoulmate/openface";
 import { getApiBaseUrl, getToken, getUserId } from '@/lib/api-client';
+import { sendFileToAgent } from '@/lib/file-transport';
 import { copyToClipboard } from '@/lib/clipboard';
 import { Dialog } from '@/components/ui/dialog';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -389,6 +390,14 @@ function useAcpWebSocket(params: {
   // 发送用户消息到指定会话的 ACP 连接（支持多模态：文本+图片+文件）
   // opts.steer=true：任务运行中的插话（Khoj interrupt_queue/goose Steer），RPC响应不触发完成
   const sendAcpPrompt = useCallback(async (sessionId: string, text: string, attachments?: MessagePart[], opts?: { steer?: boolean; _retried?: boolean }) => {
+    // 大文件路径附件转正文（2026-11-22 灰屏根修收口）：>64MB 附件已流式上传服务器
+    // 磁盘，消息只带路径（Agent 服务端读盘处理）——路径转正文行，踢出附件数组
+    const pathParts = (attachments || []).filter((p: any) => p.path);
+    if (pathParts.length) {
+      const lines = pathParts.map((p: any) => `【附件已上传服务器】${p.name}（${p.mime_type || 'file'}，${((p as any).size ? ((p as any).size / 1048576).toFixed(1) + 'MB' : '大文件')}）路径: ${p.path}`);
+      text = text ? `${text}\n\n${lines.join('\n')}` : lines.join('\n');
+      attachments = (attachments || []).filter((p: any) => !p.path);
+    }
     const state = getSessionState(sessionId);
     // 等待 ACP 握手完成
     if (state.acpReady) await state.acpReady;
@@ -2081,10 +2090,28 @@ export function ChatClient() {
     }
   }, [activeAgentIdFromStore, agents]);
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
-    Array.from(files).forEach(file => {
+  const processPickedFiles = (files: File[]) => {
+    files.forEach(file => {
+      // 大文件分流（2026-11-22 灰屏事故根修）：>64MB 禁 readAsDataURL 整读
+      //（1.89G base64≈2.5G 单字符串直接打崩渲染器）→ XHR 流式上传服务器磁盘，
+      // 附件只带路径（发送时转正文，Agent 服务端读盘处理）
+      if (file.size > 64 * 1024 * 1024) {
+        setReadingCount(c => c + 1);
+        sendFileToAgent(file).then(({ path }: { path: string }) => {  // 统一协议 ai 支路
+          setAttachments(prev => [...prev, { type: 'file', data: '', name: file.name, mime_type: file.type, path } as any]);
+          setReadingCount(c => Math.max(0, c - 1));
+        }).catch((err: unknown) => {
+          console.error('[chat] 大文件上传失败', err);
+          setReadingCount(c => Math.max(0, c - 1));
+          // 失败必须可见（静默吞=最难查）
+          updateSessionMessages(selectedSession?.id || 'default', prev => [...prev, {
+            id: `upl-err-${Date.now()}`, role: 'agent',
+            parts: [{ type: 'text', text: `⚠️ 大文件「${file.name}」上传失败：${String(err).slice(0, 80)}` }],
+            timestamp: new Date(),
+          } as any]);
+        });
+        return;
+      }
       setReadingCount(c => c + 1);
       const reader = new FileReader();
       reader.onload = () => {
@@ -2099,8 +2126,32 @@ export function ChatClient() {
       };
       reader.readAsDataURL(file);
     });
+  };
+
+  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+    processPickedFiles(Array.from(files));
     e.target.value = '';
   };
+
+  // 拖拽直发（2026-11-22 用户令「以后我再拖大文件」）：此前无 drop 处理器=浏览器
+  // 默认导航到文件=窗口灰屏空白；拖到聊天页任意位置=同协议发送（选/拖同一入口）
+  useEffect(() => {
+    const prevent = (e: DragEvent) => { e.preventDefault(); };
+    const drop = (e: DragEvent) => {
+      e.preventDefault();
+      const files = Array.from(e.dataTransfer?.files || []);
+      if (files.length) processPickedFiles(files);
+    };
+    document.addEventListener('dragover', prevent);
+    document.addEventListener('drop', drop);
+    return () => {
+      document.removeEventListener('dragover', prevent);
+      document.removeEventListener('drop', drop);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handlePaste = (e: React.ClipboardEvent) => {
     const items = e.clipboardData?.items;

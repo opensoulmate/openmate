@@ -1,6 +1,7 @@
 // 用户↔用户私聊（DM）前端数据层——REST + WS 事件契约（opensoul /api/dm + /api/users/directory）。
 // 消息链复用铁律：DM 会话与 agent 会话同一条消息链（同 id 空间 dm:<uuid>），前端不造第二套消息系统。
-import { getApiBaseUrl, getToken } from '@/lib/api-client';
+import { getApiBaseUrl, getToken } from './api-client';
+import { uploadFileStream } from './file-transport';
 
 // ── Types（与 opensoul src/api/dm.py 回包逐字段对齐）────────────────────
 export interface DmUser {
@@ -100,6 +101,41 @@ export function markDmRead(convId: string): Promise<{ ok: boolean; last_read_at:
 /** GET /api/dm/unread —— 未读计数（总数+per 会话） */
 export function getDmUnread(): Promise<{ total: number; by_conversation: Record<string, number> }> {
   return dmRequest('/api/dm/unread');
+}
+
+/** GET /api/dm/presence/{user_id} —— 对端在线判定（直发/中转路由） */
+export function getDmPresence(userId: string): Promise<{ online: boolean }> {
+  return dmRequest(`/api/dm/presence/${userId}`);
+}
+
+/** POST /api/dm/conversations/{id}/files —— 服务器中转上传（P2P 直发打不通兜底）：
+ *  原始字节流 + XHR 上传进度（fetch 无上传进度事件，故用 XHR） */
+export function uploadDmFile(
+  convId: string,
+  file: File,
+  onProgress?: (loaded: number, total: number, bps: number) => void,
+): Promise<{ ok: boolean; file_id: string; name: string; size: number }> {
+  // 统一协议（2026-11-22 用户令）：共享传输内核 + DM 支路端点（会话 ACL）
+  const t0 = Date.now();
+  return uploadFileStream(
+    file,
+    `/api/dm/conversations/${convId}/files?name=${encodeURIComponent(file.name)}`,
+    (loaded, total) => onProgress?.(loaded, total, loaded / Math.max(0.001, (Date.now() - t0) / 1000)),
+  ) as any;
+}
+
+/** GET /api/dm/files/{id} —— 中转下载（fetch+blob：下载只由按钮触发，禁裸 <a> 主导航） */
+export async function fetchDmFile(fileId: string, fileName: string): Promise<void> {
+  const token = getToken();
+  const resp = await fetch(`${getApiBaseUrl()}/api/dm/files/${fileId}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!resp.ok) throw new Error(`download ${resp.status}`);
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = fileName; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 /** WS 地址：GET /api/dm/ws?token=（ws_chat 同款 query token 握手） */

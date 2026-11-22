@@ -63,6 +63,8 @@ interface ToolTestState {
 export function McpClient() {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
+  // 更多菜单分类（2026-11-22 用户令「禁用和断开的不就可以分类吗」）：按状态过滤服务器
+  const [statusFilter, setStatusFilter] = useState<'all' | 'connected' | 'disconnected' | 'disabled'>('all');
   const [servers, setServers] = useState<McpServer[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -275,8 +277,18 @@ export function McpClient() {
   useEffect(() => {
     setPageSidebar(
       <LeftPanel
-        items={servers}
+        items={servers.filter(s => statusFilter === 'all' ? true
+          : statusFilter === 'connected' ? s.connected
+          : statusFilter === 'disconnected' ? (s.enabled && !s.connected)
+          : !s.enabled)}
         filter={(item, q) => item.name.toLowerCase().includes(q) || item.tools.some(t => (typeof t === "string" ? t : t.name).toLowerCase().includes(q))}
+        onQueryChange={setQuery}
+        moreItems={[
+          { key: 'all', label: '全部', icon: <Server size={14} />, selected: statusFilter === 'all', onClick: () => setStatusFilter('all') },
+          { key: 'connected', label: '已连接', icon: <PlugZap size={14} />, selected: statusFilter === 'connected', onClick: () => setStatusFilter('connected') },
+          { key: 'disconnected', label: '未连接', icon: <Plug size={14} />, selected: statusFilter === 'disconnected', onClick: () => setStatusFilter('disconnected') },
+          { key: 'disabled', label: '已禁用', icon: <PowerOff size={14} />, selected: statusFilter === 'disabled', onClick: () => setStatusFilter('disabled') },
+        ]}
         addItems={[{ key: 'add-server', label: t("mcp.addServer") || "添加服务器", icon: <Plus size={14} />, onClick: () => setShowAdd(true) }]}
         placeholder={t("mcp.searchPlaceholder") || "搜索服务器..."}
         header={
@@ -296,8 +308,8 @@ export function McpClient() {
             className={cn(
               "w-full text-left px-2 py-2 rounded-lg transition-colors",
               selectedServer?.id === server.id
-                ? "bg-primary/15 border border-primary/30"
-                : "hover:bg-muted/50 border border-transparent"
+                ? "bg-primary/15"  // 2026-11-22 用户令「为什么要加边框」：选中=纯底色无框
+                : "hover:bg-muted/50"
             )}
           >
             <div className="flex items-center gap-2 min-w-0">
@@ -310,11 +322,7 @@ export function McpClient() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-medium truncate">{server.name}</span>
-                  {server.connected ? (
-                    <span className="h-1.5 w-1.5 rounded-full bg-green-400 shrink-0" />
-                  ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/30 shrink-0" />
-                  )}
+                  {/* 连接态由图标块颜色承载（绿=已连/灰=未连），不再加圆点重复报状态 */}
                   {!server.enabled && (
                     <span className="text-[9px] px-1 py-0.5 rounded bg-yellow-500/10 text-yellow-400 shrink-0">Off</span>
                   )}
@@ -335,7 +343,7 @@ export function McpClient() {
       />
     );
     return () => setPageSidebar(null);
-  }, [servers, filtered, loading, query, stats, selectedServer, t, setPageSidebar, setShowAdd]);
+  }, [servers, filtered, loading, query, stats, selectedServer, statusFilter, t, setPageSidebar, setShowAdd]);
 
   // ── Register workspace content ──────────────────────────────────
     // ── 页内 detail 右列（PageLayout workspace prop）──
@@ -484,16 +492,7 @@ export function McpClient() {
 
         {/* Header 归位：自造 h1+图标块+徽标+按钮迁 MainHeader banner 槽（下方仅保留内容） */}
         <div className="flex-1 overflow-y-auto px-3 lg:px-6 py-2 lg:py-4 space-y-4">
-          {/* Search */}
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("mcp.searchPlaceholder") || "Search servers or tools..."}
-              className="w-full rounded-lg border border-border bg-muted/50 pl-9 pr-4 py-2.5 text-xs lg:text-sm outline-none focus:ring-2 focus:ring-primary/30 transition-shadow"
-            />
-          </div>
+          {/* 主区搜索框已删（2026-11-22 用户令）：左栏标准搜索行 onQueryChange 接管同一过滤，两处搜索=重复 */}
 
           {/* Add Server Form */}
           {showAdd && (

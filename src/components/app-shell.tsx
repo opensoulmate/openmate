@@ -117,6 +117,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [pendingWebUrl, setPendingWebUrl] = useState<string | null>(null);
   // 桌面壳：更新就绪 → 主题化弹窗（替代原生对话框，与 app 风格一致）
   const [updateInfo, setUpdateInfo] = useState<{ version: string } | null>(null);
+  // 全局吞掉拖放默认导航（2026-11-22 灰屏根修其二）：拖文件到窗口任意页=浏览器
+  // 默认把整个页面导航到文件（灰屏空白）；应用壳必须消费 drop，页面内各面板自己的
+  // drop 处理器照常工作（此处只 preventDefault 不拦传播）
+  useEffect(() => {
+    const prevent = (e: DragEvent) => { e.preventDefault(); };
+    document.addEventListener('dragover', prevent);
+    document.addEventListener('drop', prevent);
+    return () => {
+      document.removeEventListener('dragover', prevent);
+      document.removeEventListener('drop', prevent);
+    };
+  }, []);
   useEffect(() => {
     // Tauri 壳补同款桥（Electron 走自己的 preload 桥，此处只在 Tauri 生效）
     initTauriDesktopBridge();

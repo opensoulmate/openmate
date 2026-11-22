@@ -6,6 +6,7 @@ import {
   DM_EVENT_MESSAGE, DM_EVENT_READ, getDmWsUrl, isDmSessionId,
   type DmMessageEvent, type DmReadEvent,
 } from '@/lib/dm-api';
+import { RTC_MARK, FILE_MARK, lanHub } from '@/lib/lan-transfer';
 
 /**
  * DM 全局 WebSocket（/api/dm/ws?token=，ws_chat 同款握手）——跨页常驻（GlobalWebSocket 同位挂载）。
@@ -48,12 +49,20 @@ export function DmWebSocket() {
           if (data.type === 'dm_message') {
             const frame = data as DmMessageEvent;
             const convId = frame.conversation_id;
+            const content = frame.message.content || '';
+            if (content.startsWith(RTC_MARK)) {
+              // 局域网直发信令帧：不进聊天流/侧栏/未读，直送传输引擎（仅实时帧，历史帧不路由防误触发）
+              // 自己发的帧不吃（WS 把自己的信令回声推回来——2026-11-22 e2e 实锤会炸 setRemoteDescription）
+              if (frame.message.mine) return;
+              void lanHub.handleSignal(convId, content);
+              return;
+            }
             // 侧栏会话行最后消息就地更新（免整表重拉）
             useAppStore.getState().setSidebarAgents((prev: any[]) => prev.map(a => (a.kind === 'dm' || a.id === 'dm')
               ? {
                   ...a,
                   sessions: a.sessions.map((s: any) => s.id === convId
-                    ? { ...s, last_message: frame.message.content, updated_at: frame.message.timestamp || undefined, last_active: frame.message.timestamp || undefined }
+                    ? { ...s, last_message: (frame.message.content || '').startsWith(FILE_MARK) ? '[文件]' : frame.message.content, updated_at: frame.message.timestamp || undefined, last_active: frame.message.timestamp || undefined }
                     : s),
                 }
               : a));

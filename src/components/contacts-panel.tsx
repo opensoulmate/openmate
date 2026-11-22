@@ -15,7 +15,8 @@ import { searchUsersDirectory, type DmUser } from '@/lib/dm-api';
 
 export type ContactsTab = 'friends' | 'ai' | 'groups';
 
-/** 三切换列（QQ 通讯录顶部分段形态：圆角容器+选中抬升+主题色文本；未读=红徽标闪动） */
+/** 三切换列（QQ 通讯录顶部分段形态：圆角容器+选中抬升+主题色文本；
+ *  未读=图标闪动（2026-11-22 用户令：数量已在对话按钮和列表，不重复出徽标）） */
 export function ContactsTabs({ active, onChange, unread }: {
   active: ContactsTab;
   onChange: (t: ContactsTab) => void;
@@ -38,9 +39,10 @@ export function ContactsTabs({ active, onChange, unread }: {
               active === key ? 'text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            <Icon className="h-3.5 w-3.5" />
+            {/* 2026-11-22 用户令：不搞数量徽标（对话按钮+列表已有），图标本身闪动即可；
+                闪动要带颜色才明显（用户令）：未读红=与徽标体系同一语义色 */}
+            <Icon className={`h-3.5 w-3.5 ${(unread?.[key] || 0) > 0 ? 'om-badge-flash text-red-500' : ''}`} />
             {label}
-            <TabUnreadBadge count={unread?.[key] || 0} />
           </button>
         ))}
       </div>
@@ -74,16 +76,7 @@ function RowUnreadBadge({ count }: { count: number }) {
   );
 }
 
-/** 三列 tab 未读闪动徽标（2026-11-22 用户令「QQ 消息那种闪动」：红徽标+温和脉冲，
- *  列内行徽标同体系；prefers-reduced-motion 时静止——globals.css .om-badge-flash） */
-function TabUnreadBadge({ count }: { count: number }) {
-  if (count <= 0) return null;
-  return (
-    <span className="om-badge-flash inline-flex items-center justify-center min-w-[15px] h-[15px] px-1 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none shrink-0 ml-0.5">
-      {count > 99 ? '99+' : count}
-    </span>
-  );
-}
+
 
 /** DM 会话行（与会话树 DM 行同形制：peer 头像+昵称+最后消息+未读徽标） */
 interface DmRowSession {
