@@ -11,6 +11,7 @@ import { remarkAutolinkFix } from "@/lib/remark-autolink-fix";
 import { SecretAwareSpan } from '@/components/secret-pill';
 import { scanForSecrets, maskCodeInText } from '@/lib/secret-redaction';
 import { MermaidDiagram } from './mermaid-diagram';
+import { InlineMedia } from './media-player';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/stores/app-store';
 import { getApiBaseUrl } from '@/lib/api-client';
@@ -219,6 +220,7 @@ function MediaFileCard({ filePath }: { filePath: string }) {
   const fileName = filePath.split('/').pop() || filePath;
   const mimeType = mimeForFile(fileName);
   const downloadUrl = `http://${window.location.hostname}:8092/api/file?path=${encodeURIComponent(filePath)}`;
+  const inlineable = /^(image|video|audio)\//.test(mimeType);
 
   return (
     <div className="my-2 rounded-xl border border-border/60 bg-background/80 overflow-hidden">
@@ -226,6 +228,12 @@ function MediaFileCard({ filePath }: { filePath: string }) {
       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
         <span className="text-[10px] text-muted-foreground/60 truncate block">{filePath}</span>
       </div>
+      {/* 内联播放器（P0#1）：/api/media Range 流式，可拖进度+断点记忆 */}
+      {inlineable && (
+        <div className="border-b border-border/30">
+          <InlineMedia filePath={filePath} mimeType={mimeType} />
+        </div>
+      )}
       {/* 中部：文件信息 */}
       <div className="px-3 py-2.5 flex items-center gap-2">
         <FileText className="w-5 h-5 text-muted-foreground shrink-0" />

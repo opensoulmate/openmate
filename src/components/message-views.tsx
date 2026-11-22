@@ -7,6 +7,7 @@ import { getApiBaseUrl } from '@/lib/api-client';
 
 const getApiUrl = () => getApiBaseUrl();
 import { SkirtTabs } from '@opensoulmate/openface';
+import { InlineMedia } from './media-player';
 import { useAppStore } from '@/stores/app-store';
 import {
   Bot, FileText, Image as ImageIcon, Globe, Download, Trash2,
@@ -481,7 +482,9 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                           {f.mimeType && <p className="text-[10px] text-muted-foreground/60">{f.mimeType}</p>}
                         </div>
                       </div>
-                      {f.data && (
+                      {f.filePath ? (
+                        <InlineMedia filePath={f.filePath} mimeType={f.mimeType || 'video/mp4'} className="w-full max-h-64 bg-black" />
+                      ) : f.data && (
                         <video controls className="w-full max-h-64 bg-black" preload="metadata">
                           <source src={`data:${f.mimeType || 'video/mp4'};base64,${f.data}`} />
                         </video>
@@ -525,11 +528,15 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                           {f.mimeType && <p className="text-[10px] text-muted-foreground/60">{f.mimeType}</p>}
                         </div>
                       </div>
-                      {f.data && (
+                      {(f.filePath || f.data) && (
                         <div className="px-3 pb-2">
-                          <audio controls className="w-full" preload="metadata">
-                            <source src={`data:${f.mimeType || 'audio/mpeg'};base64,${f.data}`} />
-                          </audio>
+                          {f.filePath ? (
+                            <InlineMedia filePath={f.filePath} mimeType={f.mimeType || 'audio/mpeg'} className="w-full" />
+                          ) : (
+                            <audio controls className="w-full" preload="metadata">
+                              <source src={`data:${f.mimeType || 'audio/mpeg'};base64,${f.data}`} />
+                            </audio>
+                          )}
                         </div>
                       )}
                       <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
