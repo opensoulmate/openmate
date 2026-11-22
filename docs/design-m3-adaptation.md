@@ -1,3 +1,5 @@
+# ⚠️ 已并入（2026-11-22）：内容收编进 [`design-spec.md`](design-spec.md) v3.0 附录 B 与令牌表，唯一规范以 design-spec.md 为准。
+
 # OpenMate M3 适配备忘（项目私货，不进 google-m3-design skill）
 
 > M3 标准本体见 `google-m3-design` skill。本文只记**本项目的适配规矩与落地令牌**。

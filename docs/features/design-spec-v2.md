@@ -1,3 +1,5 @@
+# ⚠️ 已废止（2026-11-22）：唯一设计规范见 [`../design-spec.md`](../design-spec.md) v3.0。本文件仅存历史，冲突以 design-spec.md 为准。
+
 # OpenMate 设计规范 v2.0
 
 > 整合 HyperOS4 设计语言 + 全平台适配（Web/桌面端/移动端）

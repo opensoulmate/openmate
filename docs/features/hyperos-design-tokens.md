@@ -1,3 +1,5 @@
+# ⚠️ 已废止（2026-11-22）：唯一设计规范见 [`../design-spec.md`](../design-spec.md) v3.0（三源合流）。本文件仅存历史，冲突以 design-spec.md 为准。
+
 # OpenFace 设计规范 — 基于 HyperOS4 生命感美学
 
 > 提取自小米澎湃OS4 开发者平台设计规范，适配 OpenFace Web/Tauri 桌面端
