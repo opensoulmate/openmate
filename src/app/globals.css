@@ -21,6 +21,19 @@
   --text-caption: 0.75rem;   /* 12px — 辅助说明 */
   --text-overline: 0.6875rem; /* 11px — 标签/徽章（v3 label-small，批次②） */
 
+  /* ─── 字阶槽位（v3.4 用户裁决 2026-11-22：M3 字阶=梯度菜单按需取用，桌面锚定小端）──
+     菜单12/导航14/正文14-16/标题16封顶/数据≤20；22px+ 禁入软件 UI（样板页用字面量豁免） */
+  --text-xs: 12px;  --text-xs--line-height: 16px;
+  --text-sm: 14px;  --text-sm--line-height: 20px;
+  --text-base: 16px; --text-base--line-height: 24px;
+  --text-lg: 16px;  --text-lg--line-height: 24px;
+  --text-xl: 18px;  --text-xl--line-height: 26px;
+  --text-2xl: 20px; --text-2xl--line-height: 28px;
+  --text-3xl: 20px; --text-3xl--line-height: 28px;
+  --text-4xl: 24px; --text-4xl--line-height: 32px;
+  --text-5xl: 28px; --text-5xl--line-height: 36px;
+  --text-6xl: 36px; --text-6xl--line-height: 44px;
+
   /* ─── 圆角（批次④ 2026-11-22 v2：Tailwind v4 语义=类名直连 --radius-<slot>）──
      rounded-sm=4 徽章 / md=8 按钮·输入 / lg=12 卡片 / xl=16 大卡·菜单 / 2xl·3xl=28 弹窗·Sheet */
   --radius-xs: 4px;
