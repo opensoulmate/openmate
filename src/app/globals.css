@@ -31,6 +31,9 @@
   --radius-bubble: 12px; /* 消息气泡 */
   --radius-sheet: 20px;  /* 移动端底部 Sheet */
   --radius: 0.625rem;    /* 全局默认圆角（兼容旧代码） */
+  /* v3 迁移（批次④按角色动值）：xs4/sm8/md12/lg16/xl28/full9999 —— nav→sm、bubble→md、sheet→xl、禁再写 10px */
+  --radius-xl: 28px;     /* 弹窗/Sheet（M3 extra-large） */
+  --radius-squircle: var(--radius-lg, 16px); /* 超椭圆（openface 封装中，不支持时回退 16px）白名单：头像/logo/主CTA/大卡外框 */
 
   /* ─── 间距（8px 网格） ─── */
   --space-1: 4px;
@@ -63,6 +66,36 @@
   --elevation-1: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
   --elevation-2: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15);
   --elevation-3: 0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px 0 rgba(0, 0, 0, 0.3);
+
+  /* ─── v3.2 规范令牌（design-spec.md，2026-11-22） ─── */
+  /* surface 五层（分层唯一手段，Dracula 派生 ±8~15 明度） */
+  --surface-container-low: #2b2d39;    /* 代码/日志/表格/输入区 */
+  --surface-container: #2f3140;        /* 卡片/列表容器/侧栏 */
+  --surface-container-high: #373a49;   /* 选中/激活面板/浮层底 */
+  --surface-container-highest: #44475a; /* 弹窗/Sheet/悬浮菜单 */
+  /* 磨砂玻璃三级（镶边装饰层，不参与分层；高饱和底层 saturate 降 120） */
+  --glass-low-blur: 16px;  --glass-low-bg: rgba(255, 255, 255, 0.10);  --glass-low-border: rgba(255, 255, 255, 0.25);
+  --glass-mid-blur: 24px;  --glass-mid-bg: rgba(255, 255, 255, 0.20);  --glass-mid-border: rgba(255, 255, 255, 0.35);
+  --glass-high-blur: 40px; --glass-high-bg: rgba(255, 255, 255, 0.30); --glass-high-border: rgba(255, 255, 255, 0.45);
+  --glass-saturate: 150%;
+  /* 图标阶梯（Lucide，线宽默认 2 / ≤14px 用 1.5） */
+  --icon-xs: 12px; --icon-sm: 14px; --icon-md: 16px; --icon-lg: 20px; --icon-xl: 24px;
+  /* M3 五级字级 15 样式（size/lh 对，tracking 见规范 §二） */
+  --type-display-lg: 57px; --type-display-lg-lh: 64px;
+  --type-display-md: 45px; --type-display-md-lh: 52px;
+  --type-display-sm: 36px; --type-display-sm-lh: 44px;
+  --type-headline-lg: 32px; --type-headline-lg-lh: 40px;
+  --type-headline-md: 28px; --type-headline-md-lh: 36px;
+  --type-headline-sm: 24px; --type-headline-sm-lh: 32px;
+  --type-title-lg: 22px; --type-title-lg-lh: 28px;
+  --type-title-md: 16px; --type-title-md-lh: 24px;
+  --type-title-sm: 14px; --type-title-sm-lh: 20px;
+  --type-body-lg: 16px; --type-body-lg-lh: 24px;
+  --type-body-md: 14px; --type-body-md-lh: 20px;
+  --type-body-sm: 12px; --type-body-sm-lh: 16px;
+  --type-label-lg: 14px; --type-label-lg-lh: 20px;
+  --type-label-md: 12px; --type-label-md-lh: 16px;
+  --type-label-sm: 11px; --type-label-sm-lh: 16px;
 
   /* ─── Dracula 主题配色（默认暗色主题） ─── */
   --color-background: #282a36;
