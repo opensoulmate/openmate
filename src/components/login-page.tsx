@@ -301,7 +301,7 @@ export function LoginPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[var(--app-height,100dvh)] bg-background px-4 py-8">
         <VerifyBrandArea />
-        <div className="relative w-full max-w-[420px] rounded-[24px] bg-card border border-border/50 shadow-[0_8px_32px_rgba(0,0,0,0.12)] p-8">
+        <div className="relative w-full max-w-[420px] rounded-2xl bg-card border border-border/50 shadow-[0_8px_32px_rgba(0,0,0,0.12)] p-8">
           {verifySuccess ? (
             <div className="flex flex-col items-center text-center py-8">
               <CircleCheck className="w-14 h-14 text-primary mb-4" strokeWidth={1.5} />
@@ -513,7 +513,7 @@ export function LoginPage() {
 function VerifyBrandArea() {
   return (
     <div className="flex items-center gap-3.5 mb-9">
-      <div className="w-12 h-12 rounded-[14px] bg-primary flex items-center justify-center">
+      <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center">
         <span className="text-primary-foreground text-2xl font-bold leading-none">O</span>
       </div>
       <span className="text-xl font-bold text-foreground tracking-wide">OpenMate</span>
@@ -537,7 +537,7 @@ function ServerAddressBar({ serverAddr, onServerAddrChange, showSettings, onTogg
 }) {
   return (
     <div className="mt-4 pt-4 border-t border-border/50">
-      <button onClick={onToggleSettings} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full min-h-[44px] px-3 rounded-[24px] bg-muted/50 hover:bg-muted border border-border/50">
+      <button onClick={onToggleSettings} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full min-h-[44px] px-3 rounded-2xl bg-muted/50 hover:bg-muted border border-border/50">
         <Wifi className={`w-3 h-3 shrink-0 ${connStatus === 'ok' ? 'text-green-500' : connStatus === 'fail' ? 'text-red-500' : ''}`} />
         <span suppressHydrationWarning className="truncate flex-1 text-left">{serverAddr}</span>
         <Settings className="w-3 h-3 shrink-0" />
