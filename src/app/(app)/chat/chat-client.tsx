@@ -14,7 +14,7 @@ import { AIGroupsTaskBoard } from '@/components/ai-groups-workspace';
 import { GroupManagePanel } from '@/components/group-manage-panel';
 import { WorkspaceClient } from '@/app/(app)/workspace/workspace-client';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { Send, Bot, User, Loader2, Paperclip, X, Wifi, WifiOff, FileText, Image as ImageIcon, Info, ChevronDown, ChevronLeft, ChevronRight, Plus, Bookmark, RotateCcw, Zap, Brain, PanelLeft, Copy, ThumbsUp, ThumbsDown, Share2, RefreshCw, MoreHorizontal, Volume2, MessageSquare, FolderOpen, Video, Music, Link2, CalendarDays, LocateFixed, ListChecks, Settings } from "lucide-react";
+import { Send, Bot, User, Loader2, Paperclip, X, Wifi, WifiOff, FileText, Image as ImageIcon, CheckCircle2, AlertCircle, Info, ChevronDown, ChevronLeft, ChevronRight, Plus, Bookmark, RotateCcw, Zap, Brain, PanelLeft, Copy, ThumbsUp, ThumbsDown, Share2, RefreshCw, MoreHorizontal, Volume2, MessageSquare, FolderOpen, Video, Music, Link2, CalendarDays, LocateFixed, ListChecks, Settings } from "lucide-react";
 import { SkirtTabs, BoardPanel, TopbarLine } from "@opensoulmate/openface";
 import { getApiBaseUrl, getToken, getUserId } from '@/lib/api-client';
 import { sendFileToAgent } from '@/lib/file-transport';
@@ -394,7 +394,7 @@ function useAcpWebSocket(params: {
     // 磁盘，消息只带路径（Agent 服务端读盘处理）——路径转正文行，踢出附件数组
     const pathParts = (attachments || []).filter((p: any) => p.path);
     if (pathParts.length) {
-      const lines = pathParts.map((p: any) => `【附件已上传服务器】${p.name}（${p.mime_type || 'file'}，${((p as any).size ? ((p as any).size / 1048576).toFixed(1) + 'MB' : '大文件')}）路径: ${p.path}`);
+      const lines = pathParts.map((p: any) => `用户发来大文件「${p.name}」（${p.mime_type || 'file'}，${((p as any).size ? ((p as any).size / 1048576).toFixed(1) + 'MB' : '大文件')}），已存服务器磁盘，路径: ${p.path}。请用工具直接读取该文件进行处理，不要要求用户重新发送。`);
       text = text ? `${text}\n\n${lines.join('\n')}` : lines.join('\n');
       attachments = (attachments || []).filter((p: any) => !p.path);
     }
@@ -2090,26 +2090,41 @@ export function ChatClient() {
     }
   }, [activeAgentIdFromStore, agents]);
 
+  // 大文件上传编排（微信式进度片）：秒出芯片→进度%→完成带路径/失败可重试
+  const startChipUpload = (file: File, chipId: string) => {
+    const patch = (p: Record<string, unknown>) =>
+      setAttachments(prev => prev.map(x => (x as any).id === chipId ? { ...x, ...p } : x));
+    setAttachments(prev => [...prev, {
+      id: chipId, type: 'file', data: '', name: file.name, mime_type: file.type,
+      size: file.size, status: 'uploading', progress: 0, _file: file,
+    } as any]);
+    setReadingCount(c => c + 1);
+    sendFileToAgent(file, (loaded, total) => patch({ progress: total ? (loaded / total) * 100 : 0 })) // 统一协议 ai 支路
+      .then(({ path }: { path: string }) => {
+        patch({ status: 'done', path, progress: 100 });
+        setReadingCount(c => Math.max(0, c - 1));
+      })
+      .catch((err: unknown) => {
+        console.error('[chat] 大文件上传失败', err);
+        patch({ status: 'error' });
+        setReadingCount(c => Math.max(0, c - 1));
+      });
+  };
+  const retryUpload = (chipId: string) => {
+    const a: any = attachments.find(x => (x as any).id === chipId);
+    if (!a?._file) return;
+    startChipUpload(a._file, chipId);
+  };
+
   const processPickedFiles = (files: File[]) => {
     files.forEach(file => {
       // 大文件分流（2026-11-22 灰屏事故根修）：>64MB 禁 readAsDataURL 整读
       //（1.89G base64≈2.5G 单字符串直接打崩渲染器）→ XHR 流式上传服务器磁盘，
       // 附件只带路径（发送时转正文，Agent 服务端读盘处理）
       if (file.size > 64 * 1024 * 1024) {
-        setReadingCount(c => c + 1);
-        sendFileToAgent(file).then(({ path }: { path: string }) => {  // 统一协议 ai 支路
-          setAttachments(prev => [...prev, { type: 'file', data: '', name: file.name, mime_type: file.type, path } as any]);
-          setReadingCount(c => Math.max(0, c - 1));
-        }).catch((err: unknown) => {
-          console.error('[chat] 大文件上传失败', err);
-          setReadingCount(c => Math.max(0, c - 1));
-          // 失败必须可见（静默吞=最难查）
-          updateSessionMessages(selectedSession?.id || 'default', prev => [...prev, {
-            id: `upl-err-${Date.now()}`, role: 'agent',
-            parts: [{ type: 'text', text: `⚠️ 大文件「${file.name}」上传失败：${String(err).slice(0, 80)}` }],
-            timestamp: new Date(),
-          } as any]);
-        });
+        // 微信式进度（2026-11-22 用户令）：芯片秒出+上传百分比+失败可重试
+        const chipId = `up-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        startChipUpload(file, chipId);
         return;
       }
       setReadingCount(c => c + 1);
@@ -2688,21 +2703,48 @@ export function ChatClient() {
               <span>📜 {t("chat.historyReadonly", "历史会话 · 只读（原 Agent 已下架）——内容一条不删不改，可查不可续聊")}</span>
             </div>
           )}
-          {readingCount > 0 && (
-            <div className="flex items-center gap-1.5 mb-2 px-2 py-1.5 bg-blue-500/10 text-blue-500 rounded text-xs">
-              <Loader2 className="w-3 h-3 animate-spin" />
-              <span>正在读取文件（{readingCount}个），读取完成前无法发送...</span>
-            </div>
-          )}
+          {/* 状态只由附件芯片承载（2026-11-22 用户令：文字提示没用，微信式进度片为准）*/}
           {attachments.length > 0 && (
             <div className="flex gap-2 mb-2 flex-wrap">
-              {attachments.map((a, i) => (
-                <div key={i} className="flex items-center gap-1 px-2 py-1 bg-muted rounded text-xs">
-                  {a.type === 'image' ? <ImageIcon className="w-3 h-3" /> : a.type === 'audio' ? <Music className="w-3 h-3" /> : <FileText className="w-3 h-3" />}
-                  <span className="truncate max-w-20">{a.name}</span>
-                  <button onClick={() => setAttachments(prev => prev.filter((_, j) => j !== i))}><X className="w-3 h-3" /></button>
-                </div>
-              ))}
+              {attachments.map((a, i) => {
+                const st = (a as any).status as string | undefined;
+                const pct = ((a as any).progress as number | undefined) || 0;
+                const size = (a as any).size as number | undefined;
+                // 三态状态机（2026-11-22 用户令"100%还转圈"根修）：XHR 到 100%=字节交给
+                // 网络，服务器落盘回执未到——此态=保存中，禁再显示"上传中 100%"空转
+                const saving = st === 'uploading' && pct >= 99.5;
+                const statusText = st === 'error' ? '上传失败' : st === 'done' ? '已就绪'
+                  : saving ? '正在保存到服务器…' : `上传中 ${Math.round(pct)}%`;
+                return (
+                  <div key={i} data-attach-chip className={`flex items-center gap-2.5 px-2.5 py-2 rounded-2xl border transition-colors min-w-[210px] shadow-sm ${st === 'error' ? 'border-red-500/40 bg-red-500/5' : st === 'done' ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-border/70 bg-muted/50'}`}>
+                    {/* 类型图标块：上传进度环盖在图标上（微信式） */}
+                    <div className="relative w-10 h-10 rounded-xl bg-primary/12 flex items-center justify-center shrink-0">
+                      {a.type === 'image' ? <ImageIcon className="w-5 h-5 text-primary/85" /> : a.type === 'audio' ? <Music className="w-5 h-5 text-primary/85" /> : <FileText className="w-5 h-5 text-primary/85" />}
+                      {st === 'uploading' && (
+                        <svg className="absolute inset-0 w-10 h-10 -rotate-90" viewBox="0 0 40 40">
+                          <circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeWidth="3" className="text-border/70" />
+                          <circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"
+                            strokeDasharray={`${Math.max((pct / 100) * 2 * Math.PI * 17, pct > 0 ? 6 : 0)} ${2 * Math.PI * 17}`} className="text-primary transition-all duration-200" />
+                        </svg>
+                      )}
+                      {st === 'done' && <CheckCircle2 className="absolute -right-1.5 -bottom-1.5 w-4 h-4 text-emerald-500 bg-background rounded-full" />}
+                      {st === 'error' && <AlertCircle className="absolute -right-1.5 -bottom-1.5 w-4 h-4 text-red-500 bg-background rounded-full" />}
+                    </div>
+                    <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                      <span className="text-xs text-foreground truncate max-w-[180px]" title={a.name}>{a.name}</span>
+                      <span className={`text-[11px] font-medium ${st === 'error' ? 'text-red-500' : st === 'done' ? 'text-emerald-500' : 'text-foreground/85'}`}>
+                        {size != null ? `${(size / 1048576).toFixed(1)}MB · ` : ''}{statusText}
+                      </span>
+                    </div>
+                    {st === 'error' && (
+                      <button onClick={() => retryUpload((a as any).id)} className="text-[11px] px-2 py-1 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors shrink-0">重试</button>
+                    )}
+                    <button onClick={() => setAttachments(prev => prev.filter((_, j) => j !== i))} className="p-1 rounded-lg text-muted-foreground/60 hover:text-foreground hover:bg-muted transition-colors shrink-0" aria-label="移除附件">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
           <div className="space-y-2 min-h-[80px]">
@@ -2734,6 +2776,7 @@ export function ChatClient() {
                 // P1插话（Khoj interrupt_queue/goose Steer）：任务运行中发送=插话排队注入，不拒绝
                 const isSteer = loading;
                 if (readingCount > 0) return; // 附件读取中，阻止发送防止空附件
+        if (attachments.some((a: any) => a.status === 'error')) return; // 失败件未重试/未移除不发（附件必须全量随行）
                 if (!assembled.trim() && attachments.length === 0) return;
                 const text = assembled.trim();
                 const userMsg: Message = { id: Date.now().toString(), role: 'user', parts: [{ type: 'text', text }, ...attachments], timestamp: new Date() };

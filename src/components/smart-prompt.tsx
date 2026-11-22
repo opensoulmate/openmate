@@ -430,13 +430,7 @@ export function SmartPrompt({
               <span>分析中...</span>
             </div>
           )}
-          {/* File reading indicator */}
-          {isReadingFiles && !generating && (
-            <div className="absolute right-0 top-0 flex items-center gap-1 text-[10px] text-blue-500">
-              <Loader2 className="w-3 h-3 animate-spin" />
-              <span>正在读取文件，请稍候...</span>
-            </div>
-          )}
+          {/* 文件状态由附件芯片承载（2026-11-22 用户令：文字提示无用，已拆）*/}
         </div>}
       extra={expanded && (
         <div className="px-3 pb-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border pt-2">
