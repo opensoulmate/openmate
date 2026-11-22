@@ -396,7 +396,8 @@ function useAcpWebSocket(params: {
     if (pathParts.length) {
       const lines = pathParts.map((p: any) => `用户发来大文件「${p.name}」（${p.mime_type || 'file'}，${((p as any).size ? ((p as any).size / 1048576).toFixed(1) + 'MB' : '大文件')}），已存服务器磁盘，路径: ${p.path}。请用工具直接读取该文件进行处理，不要要求用户重新发送。`);
       text = text ? `${text}\n\n${lines.join('\n')}` : lines.join('\n');
-      attachments = (attachments || []).filter((p: any) => !p.path);
+      // 路径附件保留在消息体（2026-11-23 刷新后卡片退化文字根修）：历史回读靠
+      // resource 部件重建文件卡；blob 为空无妨（真路径在正文指令行）
     }
     const state = getSessionState(sessionId);
     // 等待 ACP 握手完成
