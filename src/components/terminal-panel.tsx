@@ -17,6 +17,32 @@ export function TerminalPanel({ apiBase, token }: TerminalPanelProps) {
   const [connected, setConnected] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const fitAddonRef = useRef<any>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // 拖拽：pos 非空=显式坐标模式（拖过后脱离右下锚点），viewport 钳制保证永不整块拖出屏
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const dragRef = useRef<{ dx: number; dy: number } | null>(null);
+  const onDragStart = useCallback((e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('button')) return; // 标题栏按钮不触发拖拽
+    const el = panelRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    dragRef.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    setPos({ x: r.left, y: r.top });
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }, []);
+  const onDragMove = useCallback((e: React.PointerEvent) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const w = panelRef.current?.offsetWidth ?? 0;
+    const h = panelRef.current?.offsetHeight ?? 0;
+    const x = Math.min(Math.max(0, e.clientX - d.dx), window.innerWidth - Math.min(w, 120));
+    const y = Math.min(Math.max(0, e.clientY - d.dy), window.innerHeight - 48);
+    setPos({ x, y });
+  }, []);
+  const onDragEnd = useCallback((e: React.PointerEvent) => {
+    dragRef.current = null;
+    (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+  }, []);
 
   const initTerminal = useCallback(async () => {
     if (!termRef.current || wsRef.current) return; // 幂等守卫：已有连接不再建（connected 进依赖会触发自杀循环）
@@ -74,6 +100,14 @@ export function TerminalPanel({ apiBase, token }: TerminalPanelProps) {
     return () => { wsRef.current?.close(); wsRef.current = null; };
   }, [open, initTerminal]);
 
+  // 面板尺寸变化（最大化/拖拽/布局变化）→ xterm 重排
+  useEffect(() => {
+    if (!open || !termRef.current) return;
+    const ro = new ResizeObserver(() => fitAddonRef.current?.fit());
+    ro.observe(termRef.current);
+    return () => ro.disconnect();
+  }, [open]);
+
   const handleRunCommand = useCallback(
     (command: string) => {
       if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -88,11 +122,18 @@ export function TerminalPanel({ apiBase, token }: TerminalPanelProps) {
       {/* Terminal panel */}
       {open && (
         <div
-          className={`fixed z-40 bg-[var(--color-background)] border border-border rounded-t-xl shadow-2xl transition-all ${maximized ? 'inset-0' : 'bottom-0 right-2 lg:right-14 w-[calc(100%-1rem)] lg:w-[700px] h-[50vh] lg:h-[400px]'}`}
-          // --keyboard-inset：键盘弹出时终端面板让出键盘高度（xterm 输入面不被遮挡）；桌面 var 缺省 0px=原 bottom-0
-          style={{ bottom: 'var(--keyboard-inset, 0px)' }}
+          ref={panelRef}
+          className={`fixed z-50 flex flex-col bg-[var(--color-background)] border border-border rounded-xl shadow-2xl transition-all ${maximized ? 'inset-0' : 'w-[calc(100%-1rem)] lg:w-[700px] h-[50vh] lg:h-[400px]'}`}
+          // 非拖拽态贴右下锚点（--keyboard-inset：键盘弹出让位）；拖拽态=显式 left/top
+          style={maximized ? undefined : pos ? { left: pos.x, top: pos.y } : { bottom: 'var(--keyboard-inset, 0px)', right: '0.5rem' }}
         >
-          <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-[var(--color-card)] rounded-t-xl">
+          <div
+            className="flex items-center justify-between px-3 py-2 border-b border-border bg-[var(--color-card)] rounded-t-xl shrink-0 cursor-grab active:cursor-grabbing touch-none select-none"
+            onPointerDown={onDragStart}
+            onPointerMove={onDragMove}
+            onPointerUp={onDragEnd}
+            onPointerCancel={onDragEnd}
+          >
             <div className="flex items-center gap-2">
               <TerminalIcon className="w-4 h-4 text-muted-foreground" />
               <span className="text-xs text-muted-foreground">{t('terminal.title')}</span>
@@ -108,9 +149,11 @@ export function TerminalPanel({ apiBase, token }: TerminalPanelProps) {
             </div>
           </div>
           {/* Git Status Bar */}
-          <GitStatusBar apiBase={apiBase} token={token} onRunCommand={handleRunCommand} />
-          {/* Terminal container */}
-          <div ref={termRef} className="w-full h-[calc(100%-90px)]" />
+          <div className="shrink-0">
+            <GitStatusBar apiBase={apiBase} token={token} onRunCommand={handleRunCommand} />
+          </div>
+          {/* Terminal container：flex-1 吃剩余高度，标题/状态栏多高都不裁切（原 100%-90px 写死=显示不全病根） */}
+          <div ref={termRef} className="flex-1 min-h-0" />
         </div>
       )}
     </>
