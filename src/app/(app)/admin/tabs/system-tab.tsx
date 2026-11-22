@@ -294,7 +294,7 @@ export function SystemTab() {
                   }`}
                 >
                   <div className="font-medium capitalize">{name}</div>
-                  <div className="text-[10px] opacity-70">{status}</div>
+                  <div className="text-11px opacity-70">{status}</div>
                 </div>
               ))}
             </div>
@@ -746,7 +746,7 @@ function StatsCard({
       <div className="grid grid-cols-2 gap-2">
         {items.map((item, i) => (
           <div key={i}>
-            <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{item.label}</div>
+            <div className="text-11px text-muted-foreground uppercase tracking-wider">{item.label}</div>
             <div className="text-xs lg:text-sm font-semibold">{item.value}</div>
           </div>
         ))}

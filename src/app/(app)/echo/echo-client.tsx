@@ -244,7 +244,7 @@ export function EchoClient() {
             icon={<span>{selectedTemplate.icon}</span>}
             title={selectedTemplate.name}
             subtitle={
-              <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", categoryColor(selectedTemplate.category))}>
+              <span className={cn("text-11px px-1.5 py-0.5 rounded-full", categoryColor(selectedTemplate.category))}>
                 {selectedTemplate.category}
               </span>
             }
@@ -452,12 +452,12 @@ export function EchoClient() {
                         <span>{tpl.icon}</span>
                         <span className="font-medium text-xs lg:text-sm">{tpl.name}</span>
                       </div>
-                      <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", categoryColor(tpl.category))}>
+                      <span className={cn("text-11px px-1.5 py-0.5 rounded-full", categoryColor(tpl.category))}>
                         {tpl.category}
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground line-clamp-1">{tpl.description}</p>
-                    <div className="flex items-center gap-2 lg:gap-3 mt-1.5 text-[10px] text-muted-foreground">
+                    <div className="flex items-center gap-2 lg:gap-3 mt-1.5 text-11px text-muted-foreground">
                       <span>{(t("echo.variableCount") || "Variables: {{count}}").replace("{count}", String(tpl.variables.length))}</span>
                       <span>{(t("echo.usageCount") || "Used: {{count}}").replace("{count}", String(tpl.usage_count))}</span>
                     </div>
@@ -568,7 +568,7 @@ export function EchoClient() {
                     </div>
                     <div className="flex items-center gap-2">
                       {healthInfo && (
-                        <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full",
+                        <span className={cn("text-11px px-1.5 py-0.5 rounded-full",
                           healthInfo.status === "ok" ? "bg-emerald-500/20 text-emerald-500" :
                           healthInfo.status === "unconfigured" ? "bg-yellow-500/20 text-yellow-500" :
                           "bg-red-500/20 text-red-500")}>

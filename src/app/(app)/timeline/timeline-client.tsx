@@ -233,8 +233,8 @@ export function TimelineClient() {
               <span className="text-xs font-medium truncate flex-1">{ev.summary}</span>
             </div>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-[10px] text-muted-foreground">{ev.organ}</span>
-              <span className="text-[10px] text-muted-foreground">{ev.time_ago}</span>
+              <span className="text-11px text-muted-foreground">{ev.organ}</span>
+              <span className="text-11px text-muted-foreground">{ev.time_ago}</span>
             </div>
           </button>
         )}
@@ -265,7 +265,7 @@ export function TimelineClient() {
         ))}
         {selectedEvent.detail && Object.keys(selectedEvent.detail).length > 0 && (
           <div>
-            <div className="text-[10px] text-muted-foreground mb-1">{t("timeline.detail") || "详情"}</div>
+            <div className="text-11px text-muted-foreground mb-1">{t("timeline.detail") || "详情"}</div>
             <div className="space-y-1">
               {Object.entries(selectedEvent.detail).map(([k, v]) => (
                 <div key={k} className="flex items-start justify-between gap-2 text-xs">
@@ -499,11 +499,11 @@ function EventsList({
                       <span className="text-base">{ev.emoji || "📌"}</span>
                       <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color }} />
                       <span className="text-xs font-medium text-foreground flex-1 truncate">{ev.summary}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ backgroundColor: color + "20", color }}>
+                      <span className="text-11px px-1.5 py-0.5 rounded-full" style={{ backgroundColor: color + "20", color }}>
                         {ev.event_type}
                       </span>
-                      <span className="text-[10px] text-muted-foreground">{ev.organ}</span>
-                      <span className="text-[10px] text-muted-foreground">{ev.time_ago}</span>
+                      <span className="text-11px text-muted-foreground">{ev.organ}</span>
+                      <span className="text-11px text-muted-foreground">{ev.time_ago}</span>
                       <button
                         onClick={e => { e.stopPropagation(); onDelete(ev.event_id); }}
                         className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-0.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
@@ -515,7 +515,7 @@ function EventsList({
 
                     {isExpanded && (
                       <div className="px-3 pb-3 border-t border-border pt-2 space-y-2">
-                        <div className="flex items-center gap-2 lg:gap-4 text-[10px] text-muted-foreground">
+                        <div className="flex items-center gap-2 lg:gap-4 text-11px text-muted-foreground">
                           <span>ID: {ev.event_id}</span>
                           <span>{t("timeline.timeLabel")} {formatTimestamp(ev.timestamp)}</span>
                           <span>{t("timeline.collectedLabel")} {formatTimestamp(ev.collected_at)}</span>
@@ -577,7 +577,7 @@ function StatsPanel({ stats, types }: { stats: TimelineStats | null; types: Type
                 style={{ height: `${(h.count / maxHourly) * 80}px`, minHeight: h.count > 0 ? "4px" : "0" }}
               />
               {h.hours_ago % 6 === 0 && (
-                <span className="text-[9px] text-muted-foreground">{h.hours_ago}h</span>
+                <span className="text-11px text-muted-foreground">{h.hours_ago}h</span>
               )}
             </div>
           ))}

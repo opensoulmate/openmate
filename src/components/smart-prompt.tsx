@@ -418,21 +418,21 @@ export function SmartPrompt({
                 >
                   {item.icon}
                   <span className="truncate">{item.label}</span>
-                  <span className="ml-auto text-[10px] text-muted-foreground/60">@{item.id}</span>
+                  <span className="ml-auto text-11px text-muted-foreground/60">@{item.id}</span>
                 </button>
               ))}
             </div>
           )}
           {/* Generating indicator */}
           {generating && (
-            <div className="absolute right-0 top-0 flex items-center gap-1 text-[10px] text-muted-foreground">
+            <div className="absolute right-0 top-0 flex items-center gap-1 text-11px text-muted-foreground">
               <Loader2 className="w-3 h-3 animate-spin" />
               <span>分析中...</span>
             </div>
           )}
           {/* File reading indicator */}
           {isReadingFiles && !generating && (
-            <div className="absolute right-0 top-0 flex items-center gap-1 text-[10px] text-blue-500">
+            <div className="absolute right-0 top-0 flex items-center gap-1 text-11px text-blue-500">
               <Loader2 className="w-3 h-3 animate-spin" />
               <span>正在读取文件，请稍候...</span>
             </div>
@@ -489,7 +489,7 @@ export function SmartPrompt({
           </ChatToolButton>
         )}
         {genError && (
-          <span className="text-[10px] text-red-500 max-w-[200px] truncate" title={genError}>{genError}</span>
+          <span className="text-11px text-red-500 max-w-[200px] truncate" title={genError}>{genError}</span>
         )}
         {/* Regenerate button (only when expanded) */}
         {expanded && (
@@ -573,12 +573,12 @@ export function SmartPrompt({
         </ChatToolButton>
         <ContextRing />
         {statsText && (
-          <span className="text-[9px] text-muted-foreground/30 whitespace-nowrap">{statsText}</span>
+          <span className="text-11px text-muted-foreground/30 whitespace-nowrap">{statsText}</span>
         )}
         {/* 语音输入按钮（原发送按钮键位不变：Enter 发送；按钮=录音开关，转写文字进输入框）。
             状态纯视觉语言（微信语音式波浪纹），不出文字提示；录音/转写波纹转速+底色区分 */}
         {voice.error && (
-          <span className="text-[10px] text-red-500 max-w-[320px] truncate" title={voice.error}>{voice.error}</span>
+          <span className="text-11px text-red-500 max-w-[320px] truncate" title={voice.error}>{voice.error}</span>
         )}
         <MicWaveButton status={voice.status} onClick={voice.dictate} />
       </>}

@@ -318,13 +318,13 @@ export function BookmarksClient() {
                     {bm.description && <p className="text-xs text-muted-foreground line-clamp-2 mb-3">{bm.description}</p>}
                     <div className="flex items-center gap-1 mb-3 flex-wrap">
                       {bm.tags.slice(0, 3).map(tag => (
-                        <span key={tag} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[10px]">
+                        <span key={tag} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-11px">
                           <Hash className="w-2 h-2" />{tag}
                         </span>
                       ))}
-                      {bm.tags.length > 3 && <span className="text-[10px] text-muted-foreground/70">+{bm.tags.length - 3}</span>}
+                      {bm.tags.length > 3 && <span className="text-11px text-muted-foreground/70">+{bm.tags.length - 3}</span>}
                     </div>
-                    <div className="flex items-center justify-between text-[10px] text-muted-foreground/70">
+                    <div className="flex items-center justify-between text-11px text-muted-foreground/70">
                       <span className="flex items-center gap-1"><Clock className="w-2.5 h-2.5" />{timeAgo(bm.created_at)}</span>
                       <div className="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition">
                         <button onClick={() => openEdit(bm)} className="p-1 hover:text-foreground"><Edit3 className="w-3 h-3" /></button>
@@ -348,10 +348,10 @@ export function BookmarksClient() {
                     <span className="text-xs text-muted-foreground/70 truncate max-w-[120px]">{getDomain(bm.url)}</span>
                     <div className="flex items-center gap-1">
                       {bm.tags.slice(0, 2).map(tag => (
-                        <span key={tag} className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[10px]">{tag}</span>
+                        <span key={tag} className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-11px">{tag}</span>
                       ))}
                     </div>
-                    <span className="text-[10px] text-muted-foreground/70 w-16 text-right">{timeAgo(bm.created_at)}</span>
+                    <span className="text-11px text-muted-foreground/70 w-16 text-right">{timeAgo(bm.created_at)}</span>
                     <div className="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition">
                       <button onClick={() => openEdit(bm)} className="p-1 hover:text-foreground text-muted-foreground/70"><Edit3 className="w-3 h-3" /></button>
                       <button onClick={() => deleteBookmark(bm.id)} className="p-1 hover:text-red-400 text-muted-foreground/70"><Trash2 className="w-3 h-3" /></button>

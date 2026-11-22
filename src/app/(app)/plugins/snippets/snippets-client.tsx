@@ -347,10 +347,10 @@ export function SnippetsClient() {
                       <h3 className="truncate text-xs lg:text-sm font-medium">{s.title || t('plugins.noTitle')}</h3>
                     </div>
                     <div className="mt-0.5 flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium" style={{ backgroundColor: (LANG_COLORS[s.language] || '#6e7681') + '20', color: LANG_COLORS[s.language] || '#6e7681' }}>
+                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-11px font-medium" style={{ backgroundColor: (LANG_COLORS[s.language] || '#6e7681') + '20', color: LANG_COLORS[s.language] || '#6e7681' }}>
                         <Code2 className="h-2.5 w-2.5" /> {s.language}
                       </span>
-                      {s.filename && <span className="truncate text-[10px] text-muted-foreground">{s.filename}</span>}
+                      {s.filename && <span className="truncate text-11px text-muted-foreground">{s.filename}</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
@@ -376,11 +376,11 @@ export function SnippetsClient() {
                 <div className="flex items-center justify-between border-t border-border px-2 lg:px-4 py-2">
                   <div className="flex flex-wrap gap-1">
                     {s.tags.slice(0, 3).map(tag => (
-                      <span key={tag} className="rounded bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">{tag}</span>
+                      <span key={tag} className="rounded bg-accent px-1.5 py-0.5 text-11px text-muted-foreground">{tag}</span>
                     ))}
-                    {s.tags.length > 3 && <span className="text-[10px] text-muted-foreground">+{s.tags.length - 3}</span>}
+                    {s.tags.length > 3 && <span className="text-11px text-muted-foreground">+{s.tags.length - 3}</span>}
                   </div>
-                  <span className="text-[10px] text-muted-foreground">{timeAgo(s.updated_at)}</span>
+                  <span className="text-11px text-muted-foreground">{timeAgo(s.updated_at)}</span>
                 </div>
               </div>
             ))}
@@ -394,7 +394,7 @@ export function SnippetsClient() {
                   <Star className={`h-4 w-4 ${s.starred ? 'fill-yellow-500 text-yellow-500' : 'text-muted-foreground'}`} />
                 </button>
                 {s.pinned && <Pin className="h-3.5 w-3.5 shrink-0 text-primary fill-primary" />}
-                <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium" style={{ backgroundColor: (LANG_COLORS[s.language] || '#6e7681') + '20', color: LANG_COLORS[s.language] || '#6e7681' }}>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-11px font-medium" style={{ backgroundColor: (LANG_COLORS[s.language] || '#6e7681') + '20', color: LANG_COLORS[s.language] || '#6e7681' }}>
                   {s.language}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -403,10 +403,10 @@ export function SnippetsClient() {
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-1">
                   {s.tags.slice(0, 2).map(tag => (
-                    <span key={tag} className="rounded bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">{tag}</span>
+                    <span key={tag} className="rounded bg-accent px-1.5 py-0.5 text-11px text-muted-foreground">{tag}</span>
                   ))}
                 </div>
-                <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo(s.updated_at)}</span>
+                <span className="shrink-0 text-11px text-muted-foreground">{timeAgo(s.updated_at)}</span>
                 <div className="flex shrink-0 items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                   <button onClick={() => handleCopy(s)} className="rounded p-1 hover:bg-accent" title={t('plugins.copy')}>
                     {copiedId === s.id ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}

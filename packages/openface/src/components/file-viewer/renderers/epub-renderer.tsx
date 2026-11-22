@@ -466,11 +466,11 @@ export function EpubRenderer({
       <div className={`flex flex-col h-full min-h-0 bg-background ${className ?? ''}`}>
         {/* 工具栏 */}
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-500/20 text-orange-400">
+          <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-orange-500/20 text-orange-400">
             EPUB
           </span>
           <div className="flex-1" />
-          <span className="text-[10px] text-muted-foreground/50 truncate max-w-[200px]">
+          <span className="text-11px text-muted-foreground/50 truncate max-w-[200px]">
             {fileName}
           </span>
         </div>
@@ -498,7 +498,7 @@ export function EpubRenderer({
     return (
       <div className={`flex flex-col h-full min-h-0 bg-background ${className ?? ''}`}>
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-500/20 text-orange-400">
+          <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-orange-500/20 text-orange-400">
             EPUB
           </span>
           <div className="flex-1" />
@@ -522,7 +522,7 @@ export function EpubRenderer({
       {/* ---- 工具栏 ---- */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
         {/* 格式徽章 */}
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-500/20 text-orange-400">
+        <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-orange-500/20 text-orange-400">
           EPUB
         </span>
 
@@ -571,13 +571,13 @@ export function EpubRenderer({
         >
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
-        <span className="text-[10px] text-muted-foreground/50">
+        <span className="text-11px text-muted-foreground/50">
           {currentChapter + 1}/{epubData.chapters.length}
         </span>
 
         {/* 右侧工具 */}
         <div className="flex-1" />
-        <span className="text-[10px] text-muted-foreground/50 truncate max-w-[150px] mr-1">
+        <span className="text-11px text-muted-foreground/50 truncate max-w-[150px] mr-1">
           {epubData.title}
         </span>
         <div className="w-px h-4 bg-border/30 mx-0.5" />
@@ -588,7 +588,7 @@ export function EpubRenderer({
         >
           <ZoomOut className="w-3.5 h-3.5" />
         </button>
-        <span className="text-[10px] text-muted-foreground/50 w-10 text-center">
+        <span className="text-11px text-muted-foreground/50 w-10 text-center">
           {Math.round(scale * 100)}%
         </span>
         <button

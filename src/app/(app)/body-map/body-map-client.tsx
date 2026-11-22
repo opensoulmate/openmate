@@ -695,7 +695,7 @@ export function BodyMapClient() {
         </div>
 
         {/* 拖动提示 */}
-        <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-muted-foreground/70 bg-background/60 rounded-full px-3 py-1">
+        <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-11px text-muted-foreground/70 bg-background/60 rounded-full px-3 py-1">
           {t("bodyMap.dragHint", "拖动器官可重排布局（自动记住）；悬停看关联邻居，点击看关系说明")}
         </div>
 
@@ -814,15 +814,15 @@ function OrganDetailsBlock({
           </div>
           <div className="flex items-center gap-2">
             {selectedStatus.status === "ok" ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-11px font-medium text-emerald-500">
                 <CheckCircle size={10} /> {t("bodyMap.healthy", "Healthy")}
               </span>
             ) : selectedStatus.status === "error" ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
+              <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-11px font-medium text-red-500">
                 <XCircle size={10} /> {t("bodyMap.errors", "Error")}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-11px font-medium text-muted-foreground">
                 <Loader2 size={10} className="animate-spin" /> {t("bodyMap.loading", "Checking...")}
               </span>
             )}
@@ -831,7 +831,7 @@ function OrganDetailsBlock({
           {/* 关系说明（点击器官查看：上下游数据流/层内协作） */}
           <div>
             <h4 className="text-xs font-semibold text-muted-foreground mb-1.5">{t("bodyMap.relations", "关联")}</h4>
-            <p className="mb-1.5 text-[9px] leading-relaxed text-muted-foreground/60">{t("bodyMap.wiringNote", "关系边=系统真实代码接线（每条附 file:line 调用证据）；设计文档仅定义器官身份，无证据的边不画")}</p>
+            <p className="mb-1.5 text-11px leading-relaxed text-muted-foreground/60">{t("bodyMap.wiringNote", "关系边=系统真实代码接线（每条附 file:line 调用证据）；设计文档仅定义器官身份，无证据的边不画")}</p>
             {organRelations(selectedOrganData.key).length === 0 ? (
               <p className="text-[11px] text-muted-foreground">{t("bodyMap.noRelations", "未接线（无真实代码接线证据）")}</p>
             ) : (
@@ -844,10 +844,10 @@ function OrganDetailsBlock({
                     <div key={rel.id} className="rounded-lg bg-muted/50 px-2.5 py-1.5 text-[11px] leading-relaxed">
                       <span className="font-medium">
                         {rel.dir === "twoway" ? "↔" : outgoing ? "→" : "←"} {organLabel(other)}
-                        {otherTag && <span className="ml-1.5 text-[9px] font-normal text-muted-foreground/60">{otherTag}</span>}
+                        {otherTag && <span className="ml-1.5 text-11px font-normal text-muted-foreground/60">{otherTag}</span>}
                       </span>
                       <p className="text-muted-foreground">{t(`bodyMap.rel.${rel.id}.note`, rel.note)}</p>
-                      <p className="mt-0.5 font-mono text-[9px] leading-relaxed text-muted-foreground/70 break-all">{t("bodyMap.evidence", "证据")}: {rel.evidence}</p>
+                      <p className="mt-0.5 font-mono text-11px leading-relaxed text-muted-foreground/70 break-all">{t("bodyMap.evidence", "证据")}: {rel.evidence}</p>
                     </div>
                   );
                 })}
@@ -914,7 +914,7 @@ function OrganListBlock({
               <span>{organ.emoji}</span>
               <span className="flex-1 truncate">
                 {organLabel(organ.key)}
-                {organ.tag && <span className="ml-1.5 text-[10px] text-muted-foreground/60">{organ.tag}</span>}
+                {organ.tag && <span className="ml-1.5 text-11px text-muted-foreground/60">{organ.tag}</span>}
               </span>
               {status?.status === "ok" && <CheckCircle size={12} className="text-emerald-500" />}
               {status?.status === "error" && <XCircle size={12} className="text-red-500" />}

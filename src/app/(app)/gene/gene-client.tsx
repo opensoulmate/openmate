@@ -473,7 +473,7 @@ export function GeneClient() {
               >
                 {t("gene.allCategories")}
                 {/* 全局总数=facet求和（不是skillTotal——过滤时skillTotal是过滤后的） */}
-                <span className="ml-1 text-[10px] opacity-70">{skillCategories.reduce((n, c) => n + c.count, 0)}</span>
+                <span className="ml-1 text-11px opacity-70">{skillCategories.reduce((n, c) => n + c.count, 0)}</span>
               </button>
               {skillCategories.map(c => (
                 <button
@@ -486,7 +486,7 @@ export function GeneClient() {
                   }`}
                 >
                   {labelOrRaw(t, categoryLabelKey(c.category), c.category)}
-                  <span className="ml-1 text-[10px] opacity-70">{c.count}</span>
+                  <span className="ml-1 text-11px opacity-70">{c.count}</span>
                 </button>
               ))}
             </div>

@@ -68,14 +68,14 @@ export function RendererToolbar({ fileName, fileUrl, category, children, onCopy,
     <div className="shrink-0 bg-[var(--color-secondary)]">
       <div className="flex items-center gap-1 px-2 py-1.5 border-b border-border/30">
         {category && (
-          <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${badgeColors[category] || 'bg-muted/30 text-muted-foreground'}`}>
+          <span className={`px-1.5 py-0.5 rounded text-11px font-medium ${badgeColors[category] || 'bg-muted/30 text-muted-foreground'}`}>
             {category}
           </span>
         )}
         {category && children && <div className="w-px h-4 bg-border/30 mx-0.5" />}
         {children}
         <div className="flex-1" />
-        <span className="text-[10px] text-muted-foreground/50 truncate max-w-[200px] mx-2">{fileName}</span>
+        <span className="text-11px text-muted-foreground/50 truncate max-w-[200px] mx-2">{fileName}</span>
         <div className="w-px h-4 bg-border/30 mx-0.5" />
 
         {onCopy && (

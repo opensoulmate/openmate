@@ -429,7 +429,7 @@ export function DrawioRenderer({
       {/* ---- 工具栏 ---- */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
         {/* 格式徽章 */}
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-500/20 text-green-400">
+        <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-green-500/20 text-green-400">
           DRAW.IO
         </span>
 
@@ -465,7 +465,7 @@ export function DrawioRenderer({
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
-            <span className="text-[10px] text-muted-foreground/50">
+            <span className="text-11px text-muted-foreground/50">
               {currentPage + 1}/{pages.length}
             </span>
           </>
@@ -512,7 +512,7 @@ export function DrawioRenderer({
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="text-[10px] text-muted-foreground min-w-[3rem] text-center">
+            <span className="text-11px text-muted-foreground min-w-[3rem] text-center">
               {Math.round(scale * 100)}%
             </span>
             <button
@@ -536,7 +536,7 @@ export function DrawioRenderer({
         <div className="flex-1" />
 
         {/* 文件名 */}
-        <span className="text-[10px] text-muted-foreground/50 truncate max-w-[200px] mx-2">
+        <span className="text-11px text-muted-foreground/50 truncate max-w-[200px] mx-2">
           {fileName}
         </span>
         <div className="w-px h-4 bg-border/30 mx-0.5" />

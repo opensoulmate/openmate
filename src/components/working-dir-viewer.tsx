@@ -140,7 +140,7 @@ export function WorkingDirViewer({ cwd = "~" }: { cwd?: string }) {
       {/* cwd 行：当前工作目录 */}
       <div className="flex shrink-0 items-center gap-1.5 border-b border-border px-3 py-1.5">
         <FolderOpen size={12} className="shrink-0 text-amber-400" />
-        <span className="truncate font-mono text-[10px] text-muted-foreground">{root}</span>
+        <span className="truncate font-mono text-11px text-muted-foreground">{root}</span>
         <button
           onClick={load}
           aria-label="刷新目录"
@@ -153,7 +153,7 @@ export function WorkingDirViewer({ cwd = "~" }: { cwd?: string }) {
       {/* 文件树 */}
       <div className="max-h-[45%] shrink-0 overflow-y-auto p-1.5">
         {tree.length === 0 ? (
-          <p className="px-2 py-3 text-[10px] text-muted-foreground">{loading ? "目录读取中…" : "目录为空或不可读"}</p>
+          <p className="px-2 py-3 text-11px text-muted-foreground">{loading ? "目录读取中…" : "目录为空或不可读"}</p>
         ) : (
           tree.map((node) => (
             <FileTreeNode key={node.path} node={node} depth={0} onSelect={setSelectedFile} selected={selectedFile} />
@@ -163,9 +163,9 @@ export function WorkingDirViewer({ cwd = "~" }: { cwd?: string }) {
       {/* 文件预览 */}
       <div className="min-h-0 flex-1 overflow-auto border-t border-border">
         {selectedFile ? (
-          <pre className="whitespace-pre-wrap break-all p-2 font-mono text-[10px] leading-relaxed text-foreground">{fileContent}</pre>
+          <pre className="whitespace-pre-wrap break-all p-2 font-mono text-11px leading-relaxed text-foreground">{fileContent}</pre>
         ) : (
-          <p className="p-3 text-[10px] text-muted-foreground">点击文件预览内容</p>
+          <p className="p-3 text-11px text-muted-foreground">点击文件预览内容</p>
         )}
       </div>
     </div>

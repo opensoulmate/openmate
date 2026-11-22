@@ -941,7 +941,7 @@ export function CortexClient() {
                         {entry.tags && entry.tags.length > 0 && (
                           <div className="flex flex-wrap gap-1 mt-1.5">
                             {entry.tags.map((tag, j) => (
-                              <span key={j} className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{tag}</span>
+                              <span key={j} className="rounded bg-muted px-1.5 py-0.5 text-11px text-muted-foreground">{tag}</span>
                             ))}
                           </div>
                         )}
@@ -1074,7 +1074,7 @@ export function CortexClient() {
                             />
                           </div>
                           <span className="w-8 text-xs font-medium text-right">{dimScore?.toFixed(2)}</span>
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="text-11px text-muted-foreground">
                             ({(dimScore * 100).toFixed(0)}%)
                           </span>
                         </div>
@@ -1152,7 +1152,7 @@ export function CortexClient() {
                       {qualityReport.top_5.map((item, i) => (
                         <div key={i} className="flex items-center gap-2 text-xs py-1.5">
                           <span className="font-medium flex-1">{item.title}</span>
-                          <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold", GRADE_COLORS[item.grade])}>{item.grade}</span>
+                          <span className={cn("rounded px-1.5 py-0.5 text-11px font-bold", GRADE_COLORS[item.grade])}>{item.grade}</span>
                         </div>
                       ))}
                     </div>
@@ -1163,7 +1163,7 @@ export function CortexClient() {
                       {qualityReport.bottom_5.map((item, i) => (
                         <div key={i} className="flex items-center gap-2 text-xs py-1.5">
                           <span className="font-medium flex-1">{item.title}</span>
-                          <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold", GRADE_COLORS[item.grade])}>{item.grade}</span>
+                          <span className={cn("rounded px-1.5 py-0.5 text-11px font-bold", GRADE_COLORS[item.grade])}>{item.grade}</span>
                         </div>
                       ))}
                     </div>
@@ -1190,7 +1190,7 @@ export function CortexClient() {
                         {item.scores && (
                           <div className="flex gap-2 mt-1">
                             {Object.entries(item.scores).slice(0, 3).map(([dimName, dimScore], j) => (
-                              <span key={j} className="text-[10px] text-muted-foreground">
+                              <span key={j} className="text-11px text-muted-foreground">
                                 {dimName}: {(dimScore as number)?.toFixed(2)}
                               </span>
                             ))}
@@ -1199,7 +1199,7 @@ export function CortexClient() {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-xs lg:text-sm font-bold text-primary">{item.total_score?.toFixed(1)}</span>
-                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", GRADE_COLORS[item.grade] || "bg-muted text-foreground")}>
+                        <span className={cn("rounded-full px-2 py-0.5 text-11px font-bold", GRADE_COLORS[item.grade] || "bg-muted text-foreground")}>
                           {item.grade}
                         </span>
                       </div>

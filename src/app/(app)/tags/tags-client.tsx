@@ -144,7 +144,7 @@ export function TagsClient() {
               </div>
               {usageCount != null && (
                 <div className="mt-0.5">
-                  <span className="text-[10px] text-muted-foreground">{usageCount} {t("tags.uses") || "uses"}</span>
+                  <span className="text-11px text-muted-foreground">{usageCount} {t("tags.uses") || "uses"}</span>
                 </div>
               )}
             </button>
@@ -378,7 +378,7 @@ export function TagsClient() {
                     title={t("tags.edit") || "Edit"}
                   >
                     <Edit3 className="w-3 h-3" />
-                    <span className="text-[10px]">{t("tags.edit") || "Edit"}</span>
+                    <span className="text-11px">{t("tags.edit") || "Edit"}</span>
                   </button>
                   <button
                     onClick={() => handleDelete(tag.id)}
@@ -391,7 +391,7 @@ export function TagsClient() {
                     ) : (
                       <Trash2 className="w-3 h-3" />
                     )}
-                    <span className="text-[10px]">{t("common.delete") || "Delete"}</span>
+                    <span className="text-11px">{t("common.delete") || "Delete"}</span>
                   </button>
                 </div>
               </div>

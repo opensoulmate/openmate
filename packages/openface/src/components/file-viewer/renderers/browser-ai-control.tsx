@@ -337,7 +337,7 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
       {showLog && actionLog.length > 0 && (
         <div className="border-b border-border bg-[var(--color-secondary)] max-h-[120px] overflow-auto">
           <div className="flex items-center justify-between px-2 py-1 border-b border-border/30">
-            <span className="text-[10px] text-muted-foreground font-medium">AI操作日志</span>
+            <span className="text-11px text-muted-foreground font-medium">AI操作日志</span>
             <button onClick={() => setShowLog(false)} className="p-0.5 rounded hover:bg-muted/30">
               <X className="w-3 h-3 text-muted-foreground" />
             </button>
@@ -353,7 +353,7 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
                 {log.action.type === 'navigate' && <Globe className="w-3 h-3 inline mr-1" />}
                 {log.action.description}
               </span>
-              {log.error && <span className="text-red-400 text-[10px] ml-auto">{log.error}</span>}
+              {log.error && <span className="text-red-400 text-11px ml-auto">{log.error}</span>}
             </div>
           ))}
         </div>

@@ -237,7 +237,7 @@ export function VitalClient() {
         headerActions={
           <div className="flex items-center gap-2 lg:gap-3">
             {lastFetch && (
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-11px text-muted-foreground">
                 {lastFetch.toLocaleTimeString('zh-CN', { fractionalSecondDigits: 3 })}
               </span>
             )}
@@ -311,7 +311,7 @@ export function VitalClient() {
               <Icon size={14} />
               {tab.label}
               {tab.badge !== undefined && tab.badge > 0 && (
-                <span className="ml-1 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-500">
+                <span className="ml-1 rounded-full bg-red-500/15 px-1.5 py-0.5 text-11px font-semibold text-red-500">
                   {tab.badge}
                 </span>
               )}
@@ -424,7 +424,7 @@ export function VitalClient() {
                       {comp.name}
                     </span>
                     <span className={cn(
-                      "ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                      "ml-2 rounded-full px-2 py-0.5 text-11px font-semibold uppercase tracking-wider",
                       cfg.color, cfg.bg
                     )}>
                       {cfg.label}
@@ -613,7 +613,7 @@ export function VitalClient() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         <span className={cn(
-                          "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase",
+                          "rounded-full px-2 py-0.5 text-11px font-semibold uppercase",
                           alert.severity === "critical"
                             ? "bg-red-500/15 text-red-500"
                             : "bg-yellow-500/15 text-yellow-500"
@@ -622,7 +622,7 @@ export function VitalClient() {
                         </span>
                         <span className="text-xs text-muted-foreground font-mono">{alert.rule}</span>
                         {alert.resolved && (
-                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-500">
+                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-11px text-emerald-500">
                             {t("vital.recoveredLabel")}
                           </span>
                         )}
@@ -651,7 +651,7 @@ export function VitalClient() {
 
         {/* Footer */}
         {lastFetch && (
-          <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-4 mt-6 border-t border-border">
+          <div className="flex items-center justify-between text-11px text-muted-foreground pt-4 mt-6 border-t border-border">
             <span>
               {t("vital.lastUpdated") || "Last updated"}: {lastFetch.toLocaleString('zh-CN', { fractionalSecondDigits: 3 })}
             </span>
@@ -718,7 +718,7 @@ function MiniStat({ label, value, icon: Icon, danger }: {
     <div className="rounded-lg bg-muted/30 p-3">
       <div className="flex items-center gap-1.5 mb-1">
         <Icon size={12} className="text-muted-foreground" />
-        <span className="text-[10px] text-muted-foreground">{label}</span>
+        <span className="text-11px text-muted-foreground">{label}</span>
       </div>
       <div className={cn("text-xs lg:text-sm font-semibold tabular-nums", danger && "text-red-500")}>{value}</div>
     </div>

@@ -261,7 +261,7 @@ export function MindClient() {
                         <span className="text-xs text-muted-foreground">{t("mind.triggerWords")}</span>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {emotionResult.keywords.map((kw, i) => (
-                            <span key={i} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">
+                            <span key={i} className="rounded-full bg-violet-500/10 px-2 py-0.5 text-11px text-violet-600">
                               {kw}
                             </span>
                           ))}
@@ -306,12 +306,12 @@ export function MindClient() {
                       <p className="text-xs text-muted-foreground mt-0.5">{p.description}</p>
                     </div>
                     {activeId === p.personality_id && (
-                      <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600">{t("mind.current")}</span>
+                      <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-11px text-violet-600">{t("mind.current")}</span>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {p.traits.map((trait) => (
-                      <span key={trait} className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{trait}</span>
+                      <span key={trait} className="rounded-full bg-muted px-2 py-0.5 text-11px">{trait}</span>
                     ))}
                   </div>
                   <div className="space-y-1 text-xs text-muted-foreground">

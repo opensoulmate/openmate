@@ -453,12 +453,12 @@ export function MirrorClient() {
                   <div className="flex items-center gap-2 mb-2">
                     <span className="text-lg">{tpl.icon}</span>
                     <span className="font-medium text-xs lg:text-sm">{tpl.name}</span>
-                    <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full ml-auto", categoryColor(tpl.category))}>
+                    <span className={cn("text-11px px-1.5 py-0.5 rounded-full ml-auto", categoryColor(tpl.category))}>
                       {tpl.category}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground mb-3">{tpl.description}</p>
-                  <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+                  <div className="flex items-center gap-3 text-11px text-muted-foreground">
                     <span>{t("mirror.variableLabel") || "变量："} {Object.keys(tpl.variables).length}</span>
                     <span>{t("mirror.usageLabel") || "用法："} {tpl.usage_count}</span>
                     <span>TTL: {tpl.config?.ttl_seconds || 3600}s</span>
@@ -466,7 +466,7 @@ export function MirrorClient() {
                   {tpl.tags.length > 0 && (
                     <div className="flex gap-1 mt-2">
                       {tpl.tags.map((tag) => (
-                        <span key={tag} className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{tag}</span>
+                        <span key={tag} className="rounded bg-muted px-1.5 py-0.5 text-11px text-muted-foreground">{tag}</span>
                       ))}
                     </div>
                   )}

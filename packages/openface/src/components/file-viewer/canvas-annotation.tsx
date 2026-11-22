@@ -385,7 +385,7 @@ export function CanvasAnnotation({ imageSrc, pdfBuffer, onExport, className }: C
         {/* Widths */}
         {widths.map(w => (
           <button key={w} onClick={() => setActiveWidth(w)}
-            className={`px-1.5 py-0.5 text-[10px] rounded transition-colors ${activeWidth === w ? "bg-primary/20 text-primary" : "text-muted-foreground hover:bg-muted/30"}`}>{w}px</button>
+            className={`px-1.5 py-0.5 text-11px rounded transition-colors ${activeWidth === w ? "bg-primary/20 text-primary" : "text-muted-foreground hover:bg-muted/30"}`}>{w}px</button>
         ))}
 
         <div className="w-px h-4 bg-border/30 mx-0.5" />

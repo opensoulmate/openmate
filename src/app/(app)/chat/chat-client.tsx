@@ -1267,7 +1267,7 @@ function ThinkingBlockComponent({ blocks, isStreaming }: { blocks: ThinkingBlock
           )}
         </span>
         {/* 展开/收起指示器 — 使用主题前景色 */}
-        <span className="text-[10px] text-[var(--color-thinking-text)] opacity-60">{expanded ? '▼' : '▶'}</span>
+        <span className="text-11px text-[var(--color-thinking-text)] opacity-60">{expanded ? '▼' : '▶'}</span>
       </button>
       {/* 展开时显示思考内容 */}
       {expanded && (
@@ -1324,7 +1324,7 @@ function ToolCallItem({ tc }: { tc: ToolCallInfo }) {
           {tc.toolName}
         </span>
         {tc.serverName && (
-          <span className="text-[10px] text-[var(--color-tool-status-done)] truncate">
+          <span className="text-11px text-[var(--color-tool-status-done)] truncate">
             ({tc.serverName})
           </span>
         )}
@@ -1343,7 +1343,7 @@ function ToolCallItem({ tc }: { tc: ToolCallInfo }) {
         <div className="px-3 pb-2 pt-0.5 border-t border-[var(--color-border)]">
           {tc.args && (
             <div className="mb-1">
-              <span className="text-[10px] text-[var(--color-tool-status-running)] uppercase tracking-wide">参数</span>
+              <span className="text-11px text-[var(--color-tool-status-running)] uppercase tracking-wide">参数</span>
               <pre className="mt-0.5 text-[11px] text-[var(--color-thinking-text)] bg-[var(--color-thinking-bg)] rounded p-1.5 overflow-x-auto whitespace-pre-wrap break-all max-h-32 overflow-y-auto">
                 {tc.args}
               </pre>
@@ -1351,7 +1351,7 @@ function ToolCallItem({ tc }: { tc: ToolCallInfo }) {
           )}
           {tc.content && (
             <div>
-              <span className="text-[10px] text-[var(--color-tool-status-running)] uppercase tracking-wide">结果</span>
+              <span className="text-11px text-[var(--color-tool-status-running)] uppercase tracking-wide">结果</span>
               <pre className="mt-0.5 text-[11px] text-[var(--color-thinking-text)] bg-[var(--color-thinking-bg)] rounded p-1.5 overflow-x-auto whitespace-pre-wrap break-all max-h-48 overflow-y-auto">
                 {tc.content}
               </pre>
@@ -1597,14 +1597,14 @@ export function ChatClient() {
         <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
           <Bookmark className="w-8 h-8 mb-2 opacity-40" />
           <p className="text-xs">{t("chat.noCheckpoints", "No checkpoints saved")}</p>
-          <p className="text-[10px] text-muted-foreground mt-1">{t("chat.checkpointHint", "Click the bookmark icon on any agent message to save a checkpoint")}</p>
+          <p className="text-11px text-muted-foreground mt-1">{t("chat.checkpointHint", "Click the bookmark icon on any agent message to save a checkpoint")}</p>
         </div>
       ) : (
         checkpoints.map(cp => (
           <div key={cp.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors">
             <div className="min-w-0 flex-1">
               <p className="text-xs font-medium truncate">{cp.label}</p>
-              <p className="text-[10px] text-muted-foreground">{new Date(cp.timestamp).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 })} · {cp.messages.length} msgs</p>
+              <p className="text-11px text-muted-foreground">{new Date(cp.timestamp).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 })} · {cp.messages.length} msgs</p>
             </div>
             <button
               onClick={() => useAppStore.getState().rollbackChatCheckpoint(cp.id)}
@@ -2357,7 +2357,7 @@ export function ChatClient() {
                 </span>
               )}
             </div>
-            {(selectedAgent || storeAgentName) && <span className="text-[10px] lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">{selectedAgent?.name || storeAgentName}</span>}
+            {(selectedAgent || storeAgentName) && <span className="text-11px lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">{selectedAgent?.name || storeAgentName}</span>}
             {/* 三按钮合并列切换（检查点/任务看板/群组设置）：点击哪个显示哪个，与 rightpanel 互斥 */}
             <button
               onClick={(e) => { e.stopPropagation(); const next = boardView !== 'checkpoints'; setBoardView(next ? 'checkpoints' : null); if (next) { setRightPanelView(null); if (isMobile && sidebarOpen) toggleSidebar(); } }}
@@ -2365,7 +2365,7 @@ export function ChatClient() {
               aria-label="切换检查点"
               title="检查点">
               <Bookmark className="w-4 h-4" />
-              <span className="text-[10px] font-medium">{checkpoints.length}</span>
+              <span className="text-11px font-medium">{checkpoints.length}</span>
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); const next = boardView !== 'tasks'; setBoardView(next ? 'tasks' : null); if (next) { setRightPanelView(null); if (isMobile && sidebarOpen) toggleSidebar(); } }}
@@ -2492,7 +2492,7 @@ export function ChatClient() {
                       <div className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                         {/* 日期在上（与文件视图音频卡片同布局，3e 统一布局铁律） */}
                         <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                          <span className="text-[10px] text-muted-foreground/60">
+                          <span className="text-11px text-muted-foreground/60">
                             {msg.timestamp && !isNaN(msg.timestamp.getTime()) ? msg.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (timeFallback ?? '时间未记录')}
                           </span>
                         </div>
@@ -2501,7 +2501,7 @@ export function ChatClient() {
                           <Music className="w-5 h-5 text-muted-foreground shrink-0" />
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-medium truncate">{p.name || 'voice'}</p>
-                            {p.mime_type && <p className="text-[10px] text-muted-foreground/60">{p.mime_type}</p>}
+                            {p.mime_type && <p className="text-11px text-muted-foreground/60">{p.mime_type}</p>}
                           </div>
                         </div>
                         {/* 播放器 */}
@@ -2542,7 +2542,7 @@ export function ChatClient() {
                     {p.type === 'file' && <div className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       {/* 日期在上 */}
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-[10px] text-muted-foreground/60">
+                        <span className="text-11px text-muted-foreground/60">
                           {msg.timestamp && !isNaN(msg.timestamp.getTime()) ? msg.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (timeFallback ?? '时间未记录')}
                         </span>
                       </div>
@@ -2551,7 +2551,7 @@ export function ChatClient() {
                         <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{p.name || 'file'}</p>
-                          {p.mime_type && <p className="text-[10px] text-muted-foreground/60">{p.mime_type}</p>}
+                          {p.mime_type && <p className="text-11px text-muted-foreground/60">{p.mime_type}</p>}
                         </div>
                       </div>
                       {/* 功能按钮在下 */}

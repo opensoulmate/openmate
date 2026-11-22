@@ -144,7 +144,7 @@ export function MermaidDiagram({ code }: MermaidDiagramProps) {
               <button onClick={handleZoomOut} className={btnClass} title="缩小">
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
-              <span className="text-[10px] text-muted-foreground w-10 text-center tabular-nums">
+              <span className="text-11px text-muted-foreground w-10 text-center tabular-nums">
                 {Math.round(zoom * 100)}%
               </span>
               <button onClick={handleZoomIn} className={btnClass} title="放大">

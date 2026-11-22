@@ -116,7 +116,7 @@ export function CronCalendar({ jobs, selectedDate, onSelectDate }: CalendarProps
       {/* Weekday headers */}
       <div className="grid grid-cols-7 gap-0.5 mb-1">
         {weekDays.map(d => (
-          <div key={d} className="text-center text-[10px] text-muted-foreground py-1">{d}</div>
+          <div key={d} className="text-center text-11px text-muted-foreground py-1">{d}</div>
         ))}
       </div>
 
@@ -148,7 +148,7 @@ export function CronCalendar({ jobs, selectedDate, onSelectDate }: CalendarProps
               {/* Job count indicator */}
               {cell.jobCount > 0 && (
                 <span className={cn(
-                  'text-[8px] leading-none mt-0.5',
+                  'text-11px leading-none mt-0.5',
                   cell.isSelected ? 'text-primary-foreground/70' : 'text-muted-foreground',
                 )}>
                   {cell.jobCount}个
@@ -161,7 +161,7 @@ export function CronCalendar({ jobs, selectedDate, onSelectDate }: CalendarProps
 
       {/* Selected date info */}
       {selectedDate && (
-        <div className="mt-3 pt-2 border-t border-border text-[10px] text-muted-foreground text-center">
+        <div className="mt-3 pt-2 border-t border-border text-11px text-muted-foreground text-center">
           {selectedDate.getMonth() + 1}月{selectedDate.getDate()}日 · {['周日', '周一', '周二', '周三', '周四', '周五', '周六'][selectedDate.getDay()]} · {jobs.filter(j => doesJobRunOnDay(j.schedule, selectedDate.getDay())).length}个任务
         </div>
       )}

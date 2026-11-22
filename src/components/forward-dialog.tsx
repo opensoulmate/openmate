@@ -85,7 +85,7 @@ export function ForwardDialog({ open, onClose, text }: { open: boolean; onClose:
           <label key={s.id} className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${target === `session:${s.id}` ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}>
             <input type="radio" className="accent-[var(--color-primary)]" checked={target === `session:${s.id}`} onChange={() => setTarget(`session:${s.id}`)} />
             <span className="text-sm">{s.name || s.id}</span>
-            <span className="text-[10px] text-muted-foreground ml-auto">{s.agentName}</span>
+            <span className="text-11px text-muted-foreground ml-auto">{s.agentName}</span>
           </label>
         ))}
         {/* 群组 */}
@@ -93,7 +93,7 @@ export function ForwardDialog({ open, onClose, text }: { open: boolean; onClose:
           <label key={g.id} className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${target === `group:${g.id}` ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}>
             <input type="radio" className="accent-[var(--color-primary)]" checked={target === `group:${g.id}`} onChange={() => setTarget(`group:${g.id}`)} />
             <span className="text-sm">{g.name}</span>
-            <span className="text-[10px] text-muted-foreground ml-auto">{g.agents?.length || 0} Agent</span>
+            <span className="text-11px text-muted-foreground ml-auto">{g.agents?.length || 0} Agent</span>
           </label>
         ))}
         {/* 新建群组 */}
@@ -137,7 +137,7 @@ export function ForwardDialog({ open, onClose, text }: { open: boolean; onClose:
         <label className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${target === 'external' ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}>
           <input type="radio" className="accent-[var(--color-primary)]" checked={target === 'external'} onChange={() => setTarget('external')} />
           <span className="text-sm">外部分享</span>
-          <span className="text-[10px] text-muted-foreground ml-auto">系统分享 / 复制</span>
+          <span className="text-11px text-muted-foreground ml-auto">系统分享 / 复制</span>
         </label>
       </div>
     </Dialog>

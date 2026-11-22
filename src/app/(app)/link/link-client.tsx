@@ -284,7 +284,7 @@ export function LinkClient() {
                 {events.map((e) => (
                   <div key={e.event_id} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-muted/50">
                     <span className={cn(
-                      "text-[10px] font-medium px-1.5 py-0.5 rounded",
+                      "text-11px font-medium px-1.5 py-0.5 rounded",
                       e.direction === "inbound" ? "bg-blue-500/10 text-blue-500" : "bg-violet-500/10 text-violet-500"
                     )}>
                       {e.direction === "inbound" ? t("link.t27996") : t("link.t65703")}
@@ -292,12 +292,12 @@ export function LinkClient() {
                     <span className="text-xs font-medium">{e.connector_name || e.connector_id}</span>
                     <span className="text-xs text-muted-foreground truncate flex-1">{e.payload_summary}</span>
                     <span className={cn(
-                      "text-[10px]",
+                      "text-11px",
                       e.status === "success" ? "text-emerald-500" : "text-red-500"
                     )}>
                       {e.status}
                     </span>
-                    <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                    <span className="text-11px text-muted-foreground flex items-center gap-1">
                       <Clock size={10} />
                       {new Date(e.timestamp * 1000).toLocaleTimeString('zh-CN', { fractionalSecondDigits: 3 })}
                     </span>

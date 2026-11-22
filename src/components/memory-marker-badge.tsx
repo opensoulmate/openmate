@@ -66,18 +66,18 @@ export function MemoryMarkerBadge({ marker }: { marker?: MemoryMarker | null }) 
           <div className="space-y-1 text-[11px]">
             <div className="flex items-center justify-between gap-2 rounded-md bg-muted/50 px-2 py-1">
               <span className="text-foreground/80">类型</span>
-              <span className="font-mono text-[10px] text-muted-foreground">{typeLabel}（{marker.type}）</span>
+              <span className="font-mono text-11px text-muted-foreground">{typeLabel}（{marker.type}）</span>
             </div>
             <div className="flex items-center justify-between gap-2 rounded-md bg-muted/50 px-2 py-1">
               <span className="text-foreground/80">条数 / token估算</span>
-              <span className="font-mono text-[10px] text-muted-foreground">{count} 条 · ~{marker.tokens || 0} tokens</span>
+              <span className="font-mono text-11px text-muted-foreground">{count} 条 · ~{marker.tokens || 0} tokens</span>
             </div>
             {files.length > 0 && (
               <div className="rounded-md bg-muted/50 px-2 py-1">
                 <div className="text-foreground/80 mb-0.5">记忆来源（{files.length}）</div>
                 <div className="space-y-px">
                   {files.map((f, i) => (
-                    <div key={`${f}-${i}`} className="truncate font-mono text-[10px] text-muted-foreground" title={f}>{f}</div>
+                    <div key={`${f}-${i}`} className="truncate font-mono text-11px text-muted-foreground" title={f}>{f}</div>
                   ))}
                 </div>
               </div>
@@ -87,13 +87,13 @@ export function MemoryMarkerBadge({ marker }: { marker?: MemoryMarker | null }) 
                 <div className="text-foreground/80 mb-0.5">注入片段（{items.length}）</div>
                 <div className="space-y-px">
                   {items.map((it, i) => (
-                    <div key={i} className="text-[10px] text-muted-foreground/80">{it}</div>
+                    <div key={i} className="text-11px text-muted-foreground/80">{it}</div>
                   ))}
                 </div>
               </div>
             )}
           </div>
-          <div className="mt-1.5 text-[10px] text-muted-foreground/70">
+          <div className="mt-1.5 text-11px text-muted-foreground/70">
             来源：kilocode marker-meta（synthetic+ignored part，消息级审计标记）。内容片段仅verbose模式落盘。
           </div>
         </div>

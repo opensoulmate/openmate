@@ -257,8 +257,8 @@ export function MarketplaceClient() {
                 <span className="text-xs font-medium truncate flex-1">{s.name}</span>
               </div>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-[10px] uppercase text-muted-foreground">{s.type}</span>
-                <span className="text-[10px] text-muted-foreground">{count}</span>
+                <span className="text-11px uppercase text-muted-foreground">{s.type}</span>
+                <span className="text-11px text-muted-foreground">{count}</span>
               </div>
             </button>
           );
@@ -298,7 +298,7 @@ export function MarketplaceClient() {
         ))}
         {selectedSource.last_sync_error && (
           <div>
-            <div className="text-[10px] text-muted-foreground mb-1">{t("marketplace.syncError") || "同步错误"}</div>
+            <div className="text-11px text-muted-foreground mb-1">{t("marketplace.syncError") || "同步错误"}</div>
             <p className="text-xs text-destructive">{selectedSource.last_sync_error}</p>
           </div>
         )}
@@ -322,7 +322,7 @@ export function MarketplaceClient() {
         workspace={pageDetail}
         headerActions={
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[10px] lg:text-xs text-muted-foreground truncate hidden lg:inline">{t("marketplace.subtitleDesc") || "Discover, install and manage skills & Agents"}</span>
+            <span className="text-11px lg:text-xs text-muted-foreground truncate hidden lg:inline">{t("marketplace.subtitleDesc") || "Discover, install and manage skills & Agents"}</span>
             <button
               onClick={handleSyncAll}
               disabled={syncing.has(`all-${activeTab}`)}
@@ -430,7 +430,7 @@ function TabButton({ active, onClick, icon: Icon, label, count }: { active: bool
     >
       <Icon className="h-4 w-4" />
       {label}
-      <span className={cn("ml-1 rounded-full px-1.5 py-0.5 text-[10px]", active ? "bg-primary/20" : "bg-muted")}>{count}</span>
+      <span className={cn("ml-1 rounded-full px-1.5 py-0.5 text-11px", active ? "bg-primary/20" : "bg-muted")}>{count}</span>
     </button>
   );
 }
@@ -494,7 +494,7 @@ function SourceCard({ source, syncing, onSync, onSelect, selected }: { source: S
           </div>
           <div>
             <h3 className="text-xs lg:text-sm font-medium">{source.name}</h3>
-            <span className="text-[10px] uppercase text-muted-foreground">{source.type}</span>
+            <span className="text-11px uppercase text-muted-foreground">{source.type}</span>
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -552,7 +552,7 @@ function SourceCard({ source, syncing, onSync, onSelect, selected }: { source: S
       </div>
 
       {source.builtin && (
-        <div className="mt-2 flex items-center gap-1 text-[10px] text-muted-foreground">
+        <div className="mt-2 flex items-center gap-1 text-11px text-muted-foreground">
           <CheckCircle2 className="h-3 w-3 text-green-500" />
           {t("marketplace.builtinSources") || "Built-in Sources"}
         </div>

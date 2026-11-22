@@ -220,7 +220,7 @@ function VersionHistoryPanel({ fileId, apiBase, onRollback }: {
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Layers size={12} /> {t("vein.versionHistoryTitle")}
           {versions.length > 0 && (
-            <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary font-medium">
+            <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-11px text-primary font-medium">
               v{versions[0]?.version_number || 0}
             </span>
           )}
@@ -266,19 +266,19 @@ function VersionHistoryPanel({ fileId, apiBase, onRollback }: {
                         {v.change_summary || t("vein.defaultChangeSummary")}
                       </span>
                       {idx === 0 && (
-                        <span className="rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-500 font-medium">
+                        <span className="rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-11px text-emerald-500 font-medium">
                           {t("vein.currentVersion")}
                         </span>
                       )}
                     </div>
                     <div className="flex items-center gap-2 lg:gap-3 mt-0.5">
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-11px text-muted-foreground">
                         {formatTime(v.created_at)}
                       </span>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-11px text-muted-foreground">
                         {formatBytes(v.size)}
                       </span>
-                      <span className="text-[10px] text-muted-foreground font-mono">
+                      <span className="text-11px text-muted-foreground font-mono">
                         {v.content_hash.slice(0, 8)}...
                       </span>
                     </div>
@@ -289,7 +289,7 @@ function VersionHistoryPanel({ fileId, apiBase, onRollback }: {
                     <button
                       onClick={(e) => { e.stopPropagation(); handleRollback(v.version_number); }}
                       disabled={rollingBack === v.version_number}
-                      className="shrink-0 rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50"
+                      className="shrink-0 rounded-md border border-border px-2 py-1 text-11px text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50"
                       title={t("vein.rollbackToVersion", { version: v.version_number })}
                     >
                       {rollingBack === v.version_number ? (
@@ -725,19 +725,19 @@ export function VeinClient() {
                                     {/* Metadata */}
                                     <div className="grid grid-cols-2 gap-2">
                                       <div className="space-y-0.5">
-                                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><HardDrive size={10} /> {t("vein.fileSizeLabel")}</div>
+                                        <div className="flex items-center gap-1 text-11px text-muted-foreground"><HardDrive size={10} /> {t("vein.fileSizeLabel")}</div>
                                         <p className="text-xs font-medium">{formatBytes(selectedFile.size)}</p>
                                       </div>
                                       <div className="space-y-0.5">
-                                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><FileType size={10} /> {t("vein.mimeTypeLabel")}</div>
+                                        <div className="flex items-center gap-1 text-11px text-muted-foreground"><FileType size={10} /> {t("vein.mimeTypeLabel")}</div>
                                         <p className="text-xs font-medium">{selectedFile.mime_type}</p>
                                       </div>
                                       <div className="space-y-0.5">
-                                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><Clock size={10} /> {t("vein.uploadTimeLabel")}</div>
+                                        <div className="flex items-center gap-1 text-11px text-muted-foreground"><Clock size={10} /> {t("vein.uploadTimeLabel")}</div>
                                         <p className="text-xs font-medium">{formatTime(selectedFile.created_at)}</p>
                                       </div>
                                       <div className="space-y-0.5">
-                                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground"><Tag size={10} /> {t("vein.tagsLabel")}</div>
+                                        <div className="flex items-center gap-1 text-11px text-muted-foreground"><Tag size={10} /> {t("vein.tagsLabel")}</div>
                                         <p className="text-xs font-medium">{selectedFile.tags.length > 0 ? selectedFile.tags.join(", ") : "—"}</p>
                                       </div>
                                     </div>
@@ -1188,7 +1188,7 @@ export function VeinClient() {
                           <FileIcon size={14} className="shrink-0 text-muted-foreground" />
                           <span className="text-xs font-medium truncate flex-1">{f.name}</span>
                         </div>
-                        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+                        <div className="flex items-center gap-3 text-11px text-muted-foreground">
                           <span>{formatBytes(f.size)}</span>
                           <span>{getFileTypeLabel(f.mime_type)}</span>
                           <span className="flex-1 text-right">{formatTime(f.created_at)}</span>
@@ -1196,19 +1196,19 @@ export function VeinClient() {
                         <div className="flex gap-1.5 mt-2">
                           <button
                             onClick={(e) => { e.stopPropagation(); handleDownload(f.file_id, f.name); }}
-                            className="rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted transition-colors flex items-center gap-1"
+                            className="rounded-md border border-border px-2 py-1 text-11px text-muted-foreground hover:bg-muted transition-colors flex items-center gap-1"
                           >
                             <Download size={10} /> {t("vein.download") || "Download"}
                           </button>
                           <button
                             onClick={(e) => { e.stopPropagation(); handleDelete(f.file_id); }}
-                            className="rounded-md border border-red-500/30 px-2 py-1 text-[10px] text-red-500 hover:bg-red-500/10 transition-colors flex items-center gap-1"
+                            className="rounded-md border border-red-500/30 px-2 py-1 text-11px text-red-500 hover:bg-red-500/10 transition-colors flex items-center gap-1"
                           >
                             <Trash2 size={10} />
                           </button>
                           <button
                             onClick={(e) => { e.stopPropagation(); handlePromote(f.file_id); }}
-                            className="rounded-md border border-emerald-500/30 px-2 py-1 text-[10px] text-emerald-500 hover:bg-emerald-500/10 transition-colors flex items-center gap-1"
+                            className="rounded-md border border-emerald-500/30 px-2 py-1 text-11px text-emerald-500 hover:bg-emerald-500/10 transition-colors flex items-center gap-1"
                           >
                             <BookOpen size={10} />
                           </button>

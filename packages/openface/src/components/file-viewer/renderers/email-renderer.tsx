@@ -235,7 +235,7 @@ function EmailBody({ html, text, isDark }: EmailBodyProps) {
     <div className="flex items-center gap-1 border-b border-border/30 px-2 py-1">
       <button
         onClick={() => setRenderMode('html')}
-        className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
+        className={`px-2 py-0.5 rounded text-11px font-medium transition-colors ${
           renderMode === 'html'
             ? 'bg-blue-500/20 text-blue-400'
             : 'text-muted-foreground/60 hover:text-muted-foreground'
@@ -245,7 +245,7 @@ function EmailBody({ html, text, isDark }: EmailBodyProps) {
       </button>
       <button
         onClick={() => setRenderMode('text')}
-        className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
+        className={`px-2 py-0.5 rounded text-11px font-medium transition-colors ${
           renderMode === 'text'
             ? 'bg-blue-500/20 text-blue-400'
             : 'text-muted-foreground/60 hover:text-muted-foreground'
@@ -371,7 +371,7 @@ function AttachmentList({ attachments, isDark }: AttachmentListProps) {
                 <div className="text-xs text-foreground truncate">
                   {att.filename || '未命名附件'}
                 </div>
-                <div className="text-[10px] text-muted-foreground/60">
+                <div className="text-11px text-muted-foreground/60">
                   {formatFileSize(att.size)}
                   {att.mimeType && ` · ${att.mimeType}`}
                 </div>
@@ -434,7 +434,7 @@ function EmailHeader({ from, to, cc, subject, date, isDark }: EmailHeaderProps) 
         <div className="flex items-start gap-2">
           <User className="w-3.5 h-3.5 text-muted-foreground mt-0.5 shrink-0" />
           <div className="min-w-0">
-            <span className="text-[10px] text-muted-foreground/60 mr-1.5">发件人</span>
+            <span className="text-11px text-muted-foreground/60 mr-1.5">发件人</span>
             <span className="text-xs text-foreground break-all">
               {from ? formatAddresses([from]) : '未知发件人'}
             </span>
@@ -446,7 +446,7 @@ function EmailHeader({ from, to, cc, subject, date, isDark }: EmailHeaderProps) 
           <div className="flex items-start gap-2">
             <Users className="w-3.5 h-3.5 text-muted-foreground mt-0.5 shrink-0" />
             <div className="min-w-0">
-              <span className="text-[10px] text-muted-foreground/60 mr-1.5">收件人</span>
+              <span className="text-11px text-muted-foreground/60 mr-1.5">收件人</span>
               <span className="text-xs text-foreground break-all">{formatAddresses(to)}</span>
             </div>
           </div>
@@ -457,7 +457,7 @@ function EmailHeader({ from, to, cc, subject, date, isDark }: EmailHeaderProps) 
           <div className="flex items-start gap-2">
             <Users className="w-3.5 h-3.5 text-muted-foreground/50 mt-0.5 shrink-0" />
             <div className="min-w-0">
-              <span className="text-[10px] text-muted-foreground/60 mr-1.5">抄送</span>
+              <span className="text-11px text-muted-foreground/60 mr-1.5">抄送</span>
               <span className="text-xs text-muted-foreground break-all">{formatAddresses(cc)}</span>
             </div>
           </div>
@@ -467,7 +467,7 @@ function EmailHeader({ from, to, cc, subject, date, isDark }: EmailHeaderProps) 
         {date && (
           <div className="flex items-center gap-2">
             <Calendar className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            <span className="text-[10px] text-muted-foreground/60 mr-1.5">日期</span>
+            <span className="text-11px text-muted-foreground/60 mr-1.5">日期</span>
             <span className="text-xs text-muted-foreground">{formatDate(date)}</span>
           </div>
         )}
@@ -576,11 +576,11 @@ export function EmailRenderer({
       <div className="flex flex-col h-full min-h-0">
         {/* 工具栏 */}
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-500/20 text-blue-400">
+          <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-blue-500/20 text-blue-400">
             EML
           </span>
           <div className="flex-1" />
-          <span className="text-[10px] text-muted-foreground/50 truncate max-w-[200px]">
+          <span className="text-11px text-muted-foreground/50 truncate max-w-[200px]">
             {fileName}
           </span>
         </div>
@@ -599,11 +599,11 @@ export function EmailRenderer({
       <div className="flex flex-col h-full min-h-0">
         {/* 工具栏 */}
         <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-500/20 text-red-400">
+          <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-red-500/20 text-red-400">
             EML
           </span>
           <div className="flex-1" />
-          <span className="text-[10px] text-muted-foreground/50 truncate max-w-[200px]">
+          <span className="text-11px text-muted-foreground/50 truncate max-w-[200px]">
             {fileName}
           </span>
         </div>
@@ -629,11 +629,11 @@ export function EmailRenderer({
     <div className="flex flex-col h-full min-h-0">
       {/* 工具栏 */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-1.5 border-b border-border/30 bg-[var(--color-secondary)]">
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-500/20 text-blue-400">
+        <span className="px-1.5 py-0.5 rounded text-11px font-medium bg-blue-500/20 text-blue-400">
           EML
         </span>
         <div className="flex-1" />
-        <span className="text-[10px] text-muted-foreground/50 truncate max-w-[200px]">
+        <span className="text-11px text-muted-foreground/50 truncate max-w-[200px]">
           {fileName}
         </span>
       </div>

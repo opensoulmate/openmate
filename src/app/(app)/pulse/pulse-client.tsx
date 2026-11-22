@@ -134,7 +134,7 @@ export function PulseClient() {
       headerActions={
         <div className="flex items-center gap-2 lg:gap-3">
           {status && (
-            <span className={cn("rounded-full px-2 py-0.5 text-[10px]",
+            <span className={cn("rounded-full px-2 py-0.5 text-11px",
               status.running ? "text-emerald-500 bg-emerald-500/10" : "text-muted-foreground bg-muted")}>
               {status.running ? "心跳运行中" : "心跳未运行"}
             </span>
@@ -188,14 +188,14 @@ export function PulseClient() {
                           ? <AlertTriangle size={14} className="text-yellow-500 shrink-0" />
                           : <ListChecks size={14} className="text-emerald-500 shrink-0" />}
                         <span className="text-xs lg:text-sm font-medium">{c.name}</span>
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground shrink-0">
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-11px text-muted-foreground shrink-0">
                           {CATEGORY_LABELS[c.category] || c.category}
                         </span>
                         {c.severity === "critical" && c.ok === false && (
-                          <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] text-red-500 shrink-0">critical</span>
+                          <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-11px text-red-500 shrink-0">critical</span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 lg:gap-3 text-[10px] text-muted-foreground shrink-0">
+                      <div className="flex items-center gap-2 lg:gap-3 text-11px text-muted-foreground shrink-0">
                         {c.slow && <span className="text-yellow-500">slow</span>}
                         <span>运行 {c.runs}</span>
                         {c.fail_streak > 0 && (
@@ -303,13 +303,13 @@ export function PulseClient() {
                   <div key={t.task_id} className="rounded-lg border border-border p-2.5 lg:p-3 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <span className="text-xs lg:text-sm font-medium">{t.name || t.task_id}</span>
-                      <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{t.kind}</span>
+                      <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-11px text-muted-foreground">{t.kind}</span>
                       <p className="mt-1 text-xs text-muted-foreground">
                         步进 {t.steps_done} · 顺延 {t.deferred} · 恢复 {t.recoveries} · 错误 {t.errors}
                         {t.last_error && <span className="text-red-500"> · {t.last_error}</span>}
                       </p>
                     </div>
-                    <span className={cn("rounded-full px-2 py-0.5 text-[10px] shrink-0",
+                    <span className={cn("rounded-full px-2 py-0.5 text-11px shrink-0",
                       t.status === "active" ? "text-emerald-500 bg-emerald-500/10"
                         : t.status === "needs_attention" ? "text-red-500 bg-red-500/10"
                           : "text-yellow-500 bg-yellow-500/10")}>

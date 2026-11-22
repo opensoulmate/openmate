@@ -118,7 +118,7 @@ export function NewDownloadDialog({
               <label className="text-xs lg:text-sm font-medium">
                 {t('download.linksLabel', '下载链接（每行一个，可批量）')}
               </label>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+              <span className="text-11px px-1.5 py-0.5 rounded bg-primary/10 text-primary">
                 {t('download.urlCount', '{{n}} 个 URL · {{m}} 个有效', { n: lines.length, m: validCount })}
               </span>
             </div>
@@ -130,7 +130,7 @@ export function NewDownloadDialog({
               placeholder={t('download.urlPlaceholderMulti', 'https://example.com/file.zip\nmagnet:?xt=urn:btih:...\nthunder://...')}
               className="w-full px-3 py-2 rounded-lg bg-muted text-xs lg:text-sm outline-none border border-border focus:border-primary resize-y"
             />
-            <div className="flex items-center gap-3 mt-1.5 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-3 mt-1.5 text-11px text-muted-foreground">
               <span className="flex items-center gap-1"><Link className="w-3 h-3" /> HTTP/FTP</span>
               <span className="flex items-center gap-1"><Magnet className="w-3 h-3" /> BT/磁力</span>
               <span className="flex items-center gap-1"><Video className="w-3 h-3" /> YouTube/B站</span>

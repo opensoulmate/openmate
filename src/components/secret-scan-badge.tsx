@@ -81,11 +81,11 @@ export function SecretScanBadge({ text, minRisk = 'medium' }: SecretScanBadgePro
                 className="flex items-center justify-between gap-2 rounded-md bg-muted/50 px-2 py-1 text-[11px]"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className={`inline-flex shrink-0 items-center rounded border px-1 py-px text-[10px] font-medium ${riskToBadgeClasses(f.risk)}`}>
+                  <span className={`inline-flex shrink-0 items-center rounded border px-1 py-px text-11px font-medium ${riskToBadgeClasses(f.risk)}`}>
                     {riskLabel(f.risk)}
                   </span>
                   <span className="truncate text-foreground/80">{patternLabel(f)}</span>
-                  <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                  <span className="shrink-0 font-mono text-11px text-muted-foreground">
                     {revealed.has(i) ? f.matched : maskSecret(f.matched)}
                   </span>
                 </div>
@@ -101,7 +101,7 @@ export function SecretScanBadge({ text, minRisk = 'medium' }: SecretScanBadgePro
               </div>
             ))}
           </div>
-          <div className="mt-1.5 text-[10px] text-muted-foreground/70">
+          <div className="mt-1.5 text-11px text-muted-foreground/70">
             {t('secretRedaction.badge.note', { defaultValue: '扫描在本地浏览器执行，数据不外发。参考 Warp secret_redaction。' })}
           </div>
         </div>

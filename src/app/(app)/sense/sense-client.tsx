@@ -630,7 +630,7 @@ export function SenseClient() {
                                 className="w-10 h-10 rounded-lg border border-border shadow-sm"
                                 style={{ backgroundColor: color }}
                               />
-                              <span className="text-[10px] text-muted-foreground font-mono">{color}</span>
+                              <span className="text-11px text-muted-foreground font-mono">{color}</span>
                             </div>
                           ))}
                         </div>
@@ -804,7 +804,7 @@ export function SenseClient() {
                             alt={`Frame ${frame.index + 1}`}
                             className="w-full h-auto"
                           />
-                          <div className="text-[10px] text-muted-foreground text-center py-1 bg-muted/30">
+                          <div className="text-11px text-muted-foreground text-center py-1 bg-muted/30">
                             #{frame.index + 1} · {formatFileSize(frame.size_bytes)}
                           </div>
                         </div>

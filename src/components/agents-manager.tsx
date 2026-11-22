@@ -441,12 +441,12 @@ export function AgentsClient() {
                   <div className="flex items-center gap-2">
                     <h3 className="font-medium truncate text-sm">{agent.name}</h3>
                     {agent.available ? (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-green-500/10 text-green-600 shrink-0">{t('agents.installed')}{agent.version ? formatVersion(agent.version) : ''}</span>
+                      <span className="px-1.5 py-0.5 rounded-full text-11px bg-green-500/10 text-green-600 shrink-0">{t('agents.installed')}{agent.version ? formatVersion(agent.version) : ''}</span>
                     ) : (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-muted text-muted-foreground shrink-0">{t('agents.unavailable')}</span>
+                      <span className="px-1.5 py-0.5 rounded-full text-11px bg-muted text-muted-foreground shrink-0">{t('agents.unavailable')}</span>
                     )}
                     {agent.support_tier && (
-                      <span className={`px-1.5 py-0.5 rounded-full text-[10px] border shrink-0 ${TIER_LABEL[agent.support_tier]?.cls || ''}`}>
+                      <span className={`px-1.5 py-0.5 rounded-full text-11px border shrink-0 ${TIER_LABEL[agent.support_tier]?.cls || ''}`}>
                         {TIER_LABEL[agent.support_tier]?.text || agent.support_tier}
                       </span>
                     )}
@@ -506,7 +506,7 @@ export function AgentsClient() {
                   </div>
                   {isExpanded && install.lines.length > 0 && (
                     <div className="px-2 lg:px-4 pb-3 max-h-40 overflow-y-auto">
-                      <pre className="text-[10px] text-muted-foreground font-mono whitespace-pre-wrap">{install.lines.slice(-20).join('\n')}</pre>
+                      <pre className="text-11px text-muted-foreground font-mono whitespace-pre-wrap">{install.lines.slice(-20).join('\n')}</pre>
                     </div>
                   )}
                 </div>

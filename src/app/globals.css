@@ -1330,3 +1330,33 @@ html.light,
 .elev-1 { box-shadow: var(--elevation-1); }
 .elev-2 { box-shadow: var(--elevation-2); }
 .elev-3 { box-shadow: var(--elevation-3); }
+
+/* ─── 输入件焦点框（design-spec §1.3 用户令 2026-11-22：所有输入都要焦点框）──
+   input 族按 :focus 常显（点击进入即见框），!important 压过各组件 focus:outline-none ─── */
+input:focus,
+textarea:focus,
+select:focus,
+[contenteditable]:focus {
+  outline: 2px solid var(--color-ring, #bd93f9) !important;
+  outline-offset: 2px;
+}
+
+/* ─── 镶边磨砂（design-spec §四：仅顶栏/侧栏/浮层/弹窗外框，内容区禁用；分层仍靠 surface 色栈） ─── */
+.glass-low {
+  background: var(--glass-low-bg);
+  border-color: var(--glass-low-border);
+  backdrop-filter: blur(var(--glass-low-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-low-blur)) saturate(var(--glass-saturate));
+}
+.glass-mid {
+  background: var(--glass-mid-bg);
+  border-color: var(--glass-mid-border);
+  backdrop-filter: blur(var(--glass-mid-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-mid-blur)) saturate(var(--glass-saturate));
+}
+.glass-high {
+  background: var(--glass-high-bg);
+  border-color: var(--glass-high-border);
+  backdrop-filter: blur(var(--glass-high-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-high-blur)) saturate(var(--glass-saturate));
+}

@@ -99,7 +99,7 @@ ${selectedText}
     <div className="flex flex-col h-full min-h-0">
       <RendererToolbar fileName={fileName} fileUrl={fileUrl} category={categoryBadge[category] || 'CODE'}
         onCopy={handleCopy} onSave={onSave ? handleSave : undefined} dirty={dirty} onSendToAgent={onSendToAgent ? handleSendToAI : undefined}>
-        <span className="text-[10px] text-muted-foreground/40 px-1">{lang}</span>
+        <span className="text-11px text-muted-foreground/40 px-1">{lang}</span>
         <button onClick={() => setEditMode(!editMode)}
           className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${editMode ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`}>
           {editMode ? <Eye className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}

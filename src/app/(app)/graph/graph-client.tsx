@@ -435,7 +435,7 @@ export function GraphClient() {
               <span className="text-xs font-medium truncate flex-1">{e.name}</span>
             </div>
             <div className="mt-0.5">
-              <span className="text-[10px] text-muted-foreground">{entityType(e)}</span>
+              <span className="text-11px text-muted-foreground">{entityType(e)}</span>
             </div>
           </button>
         )}

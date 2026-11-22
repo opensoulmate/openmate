@@ -35,11 +35,11 @@ interface CaptureStats {
 
 function TypeBadge({ type, t }: { type: string; t: (k: string) => string }) {
   return type === "page" ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-500">
+    <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-11px font-medium text-blue-500">
       <Globe size={10} /> {t("capture.page")}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-[10px] font-medium text-purple-500">
+    <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-11px font-medium text-purple-500">
       <Type size={10} /> {t("capture.selection")}
     </span>
   );
@@ -52,7 +52,7 @@ function StatusBadge({ status, t }: { status: string; t: (k: string) => string }
     promoted: "bg-blue-500/10 text-blue-500",
   };
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium", colors[status] || "bg-muted-foreground/10 text-muted-foreground")}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-11px font-medium", colors[status] || "bg-muted-foreground/10 text-muted-foreground")}>
       {t(`capture.${status}`) || status}
     </span>
   );
@@ -148,8 +148,8 @@ export function CaptureClient() {
               <span className="text-xs font-medium truncate flex-1">{c.title || t("capture.untitled")}</span>
             </div>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-[10px] text-muted-foreground">{c.capture_type === "page" ? t("capture.page") : t("capture.selection")}</span>
-              <span className="text-[10px] text-muted-foreground">{formatTime(c.created_at, t)}</span>
+              <span className="text-11px text-muted-foreground">{c.capture_type === "page" ? t("capture.page") : t("capture.selection")}</span>
+              <span className="text-11px text-muted-foreground">{formatTime(c.created_at, t)}</span>
             </div>
           </button>
         )}
@@ -175,28 +175,28 @@ export function CaptureClient() {
         <div className="flex items-center gap-2">
           <TypeBadge type={selectedCapture.capture_type} t={t} />
           <StatusBadge status={selectedCapture.status} t={t} />
-          <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+          <span className="flex items-center gap-1 text-11px text-muted-foreground">
             <Clock size={10} /> {formatTime(selectedCapture.created_at, t)}
           </span>
         </div>
         {selectedCapture.content && (
           <div>
-            <div className="text-[10px] text-muted-foreground mb-1">内容</div>
+            <div className="text-11px text-muted-foreground mb-1">内容</div>
             <p className="text-xs whitespace-pre-wrap">{selectedCapture.content}</p>
           </div>
         )}
         {selectedCapture.description && selectedCapture.description !== selectedCapture.content && (
           <div>
-            <div className="text-[10px] text-muted-foreground mb-1">描述</div>
+            <div className="text-11px text-muted-foreground mb-1">描述</div>
             <p className="text-xs italic text-muted-foreground">{selectedCapture.description}</p>
           </div>
         )}
         {selectedCapture.keywords && selectedCapture.keywords.length > 0 && (
           <div>
-            <div className="text-[10px] text-muted-foreground mb-1">关键词</div>
+            <div className="text-11px text-muted-foreground mb-1">关键词</div>
             <div className="flex flex-wrap gap-1">
               {selectedCapture.keywords.map((kw, i) => (
-                <span key={i} className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                <span key={i} className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-11px text-muted-foreground">
                   <Hash size={8} /> {kw}
                 </span>
               ))}
@@ -226,15 +226,15 @@ export function CaptureClient() {
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 border-b border-border px-3 lg:px-6 py-3">
           <div className="rounded-lg bg-muted/50 px-3 py-2">
-            <div className="text-[10px] text-muted-foreground">{t("capture.total")}</div>
+            <div className="text-11px text-muted-foreground">{t("capture.total")}</div>
             <div className="text-lg font-bold">{stats.total_captures}</div>
           </div>
           <div className="rounded-lg bg-blue-500/5 px-3 py-2">
-            <div className="text-[10px] text-muted-foreground">{t("capture.pageCapture")}</div>
+            <div className="text-11px text-muted-foreground">{t("capture.pageCapture")}</div>
             <div className="text-lg font-bold text-blue-500">{stats.page_captures}</div>
           </div>
           <div className="rounded-lg bg-purple-500/5 px-3 py-2">
-            <div className="text-[10px] text-muted-foreground">{t("capture.textCapture")}</div>
+            <div className="text-11px text-muted-foreground">{t("capture.textCapture")}</div>
             <div className="text-lg font-bold text-purple-500">{stats.selection_captures}</div>
           </div>
         </div>
@@ -270,7 +270,7 @@ export function CaptureClient() {
                     <div className="flex items-center gap-2 mb-1">
                       <TypeBadge type={capture.capture_type} t={t} />
                       <StatusBadge status={capture.status} t={t} />
-                      <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <span className="flex items-center gap-1 text-11px text-muted-foreground">
                         <Clock size={10} /> {formatTime(capture.created_at, t)}
                       </span>
                     </div>
@@ -283,12 +283,12 @@ export function CaptureClient() {
                       <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{capture.content}</p>
                     )}
                     {capture.description && capture.description !== capture.content && (
-                      <p className="mt-1 text-[10px] text-muted-foreground/70 italic">{capture.description}</p>
+                      <p className="mt-1 text-11px text-muted-foreground/70 italic">{capture.description}</p>
                     )}
                     {capture.keywords && capture.keywords.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
                         {capture.keywords.map((kw, i) => (
-                          <span key={i} className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          <span key={i} className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-11px text-muted-foreground">
                             <Hash size={8} /> {kw}
                           </span>
                         ))}
@@ -299,14 +299,14 @@ export function CaptureClient() {
                     {capture.status !== "promoted" && (
                       <button onClick={() => handlePromote(capture.id)}
                         disabled={promoting === capture.id}
-                        className="flex items-center gap-1 rounded-lg bg-blue-500/10 px-2 py-1.5 text-[10px] font-medium text-blue-500 hover:bg-blue-500/20 disabled:opacity-50"
+                        className="flex items-center gap-1 rounded-lg bg-blue-500/10 px-2 py-1.5 text-11px font-medium text-blue-500 hover:bg-blue-500/20 disabled:opacity-50"
                         title={t("capture.promoteToKB")}>
                         {promoting === capture.id ? <Loader2 size={10} className="animate-spin" /> : <ArrowUpCircle size={10} />}
                         {t("capture.promote")}
                       </button>
                     )}
                     <button onClick={() => handleDelete(capture.id)}
-                      className="flex items-center gap-1 rounded-lg bg-red-500/10 px-2 py-1.5 text-[10px] font-medium text-red-500 hover:bg-red-500/20"
+                      className="flex items-center gap-1 rounded-lg bg-red-500/10 px-2 py-1.5 text-11px font-medium text-red-500 hover:bg-red-500/20"
                       title={t("capture.delete")}>
                       <Trash2 size={10} />
                     </button>

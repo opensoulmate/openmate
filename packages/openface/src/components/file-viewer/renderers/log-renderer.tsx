@@ -76,7 +76,7 @@ export function LogRenderer({ fileUrl, fileBuffer, fileName, onError }: Renderer
           className={`p-1.5 rounded transition-colors ${showSearch ? 'bg-primary/20 text-primary' : 'hover:bg-muted/30 text-muted-foreground'}`} title="搜索">
           <Search className="w-3.5 h-3.5" />
         </button>
-        {searchTerm && <span className="text-[10px] text-primary">{filteredLines.length}/{lines.length}</span>}
+        {searchTerm && <span className="text-11px text-primary">{filteredLines.length}/{lines.length}</span>}
       </RendererToolbar>
 
       {/* Search bar */}

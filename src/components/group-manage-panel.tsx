@@ -86,12 +86,12 @@ function AgentMemberList({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm font-medium truncate">{a.name}</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded ${ROLE_BG_COLORS[a.role]} ${ROLE_COLORS[a.role]}`}>
+                    <span className={`text-11px px-1.5 py-0.5 rounded ${ROLE_BG_COLORS[a.role]} ${ROLE_COLORS[a.role]}`}>
                       {a.role}
                     </span>
                   </div>
                   {a.model && (
-                    <span className="text-[10px] text-muted-foreground">{a.model}</span>
+                    <span className="text-11px text-muted-foreground">{a.model}</span>
                   )}
                 </div>
               )}
@@ -156,7 +156,7 @@ function AgentLeaderboard() {
         <span className="text-xs font-medium">能力档案 · 综合排名</span>
         <button
           onClick={() => agents.forEach((a) => { if (!agentProfiles[a.agent_id]) fetchAgentProfile(a.agent_id); })}
-          className="ml-auto text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+          className="ml-auto text-11px px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
         >
           {agents.some((a) => loadingProfile === a.agent_id) ? '加载中...' : '刷新档案'}
         </button>
@@ -175,7 +175,7 @@ function AgentLeaderboard() {
               ) : (
                 <button
                   onClick={() => fetchAgentProfile(a.agent_id)}
-                  className="text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                  className="text-11px px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
                 >
                   {loadingProfile === a.agent_id ? '加载中...' : '查看能力档案'}
                 </button>
@@ -185,9 +185,9 @@ function AgentLeaderboard() {
               profile.capabilities.map((cap, ci) => (
                 <div key={ci} className="space-y-0.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-muted-foreground">{cap.capability}</span>
+                    <span className="text-11px text-muted-foreground">{cap.capability}</span>
                     <div className="flex items-center gap-1">
-                      <span className="text-[10px] font-medium">{cap.avg_score.toFixed(1)}</span>
+                      <span className="text-11px font-medium">{cap.avg_score.toFixed(1)}</span>
                       {cap.trend === 'up' ? (
                         <ArrowUp className="w-3 h-3 text-emerald-400" />
                       ) : cap.trend === 'down' ? (

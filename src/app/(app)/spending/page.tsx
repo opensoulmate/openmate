@@ -54,8 +54,8 @@ export default function SpendingPage() {
               <span className="text-xs font-medium truncate flex-1">{s.sessionName || s.sessionId}</span>
             </div>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-[10px] text-muted-foreground">{s.messageCount} 条</span>
-              <span className="text-[10px] text-yellow-500">${s.totalCost.toFixed(4)}</span>
+              <span className="text-11px text-muted-foreground">{s.messageCount} 条</span>
+              <span className="text-11px text-yellow-500">${s.totalCost.toFixed(4)}</span>
             </div>
           </button>
         )}

@@ -531,11 +531,11 @@ function wakeupActivityColor(kind: string): string {
 
 function StatusBadge({ status }: { status: 'ok' | 'error' }) {
   return status === 'ok' ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-11px font-medium text-emerald-500">
       <CheckCircle size={10} /> OK
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500">
+    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-11px font-medium text-red-500">
       <XCircle size={10} /> ERROR
     </span>
   );
@@ -565,7 +565,7 @@ function ResponseTimeBar({ ms }: { ms: number }) {
       <div className="h-1.5 w-16 rounded-full bg-muted overflow-hidden">
         <div className={cn('h-full rounded-full transition-all', color)} style={{ width: `${width}%` }} />
       </div>
-      <span className="text-[10px] font-mono text-muted-foreground w-14 text-right">{ms.toFixed(1)}ms</span>
+      <span className="text-11px font-mono text-muted-foreground w-14 text-right">{ms.toFixed(1)}ms</span>
     </div>
   );
 }
@@ -1161,7 +1161,7 @@ export function MonitoringClient() {
                 <span className="text-xs font-medium truncate flex-1">{organ.label}</span>
               </div>
               <div className="ml-3.5 mt-1">
-                <span className="text-[10px] font-mono text-muted-foreground">{organ.response_time_ms.toFixed(1)}ms</span>
+                <span className="text-11px font-mono text-muted-foreground">{organ.response_time_ms.toFixed(1)}ms</span>
               </div>
             </button>
           )}
@@ -1203,7 +1203,7 @@ export function MonitoringClient() {
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className={cn('w-2 h-2 rounded-full shrink-0', o.healthy ? 'bg-emerald-500' : 'bg-red-500')} />
                 <span className="text-xs font-medium truncate flex-1">{o.organ}</span>
-                <span className="text-[10px]">{o.healthy ? '✅' : '❌'}</span>
+                <span className="text-11px">{o.healthy ? '✅' : '❌'}</span>
               </div>
             </button>
           )}
@@ -1255,7 +1255,7 @@ export function MonitoringClient() {
               <div className="ml-3.5 mt-1 flex gap-2">
                 <button
                   onClick={(e) => { e.stopPropagation(); quickBench(target.organ); }}
-                  className="text-[10px] text-primary hover:underline"
+                  className="text-11px text-primary hover:underline"
                   disabled={benchRunning}
                 >
                   Quick bench
@@ -1309,10 +1309,10 @@ export function MonitoringClient() {
                 <span className="text-xs font-medium truncate flex-1">{event.summary}</span>
               </div>
               <div className="ml-5 mt-1 flex items-center gap-2">
-                <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', TYPE_COLORS[event.type] || 'text-muted-foreground bg-muted')}>
+                <span className={cn('rounded px-1.5 py-0.5 text-11px font-medium', TYPE_COLORS[event.type] || 'text-muted-foreground bg-muted')}>
                   {event.type}
                 </span>
-                <span className="text-[10px] text-muted-foreground">{formatTimestamp(event.timestamp, t)}</span>
+                <span className="text-11px text-muted-foreground">{formatTimestamp(event.timestamp, t)}</span>
               </div>
             </button>
           )}
@@ -1513,7 +1513,7 @@ export function MonitoringClient() {
                   <h3 className="text-xs lg:text-sm font-semibold flex items-center gap-2">
                     <Cpu size={14} className="text-violet-500" />
                     模型运行器（Ollama）
-                    <span className={`ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ${ollama?.online ? 'text-emerald-500 bg-emerald-500/10' : 'text-red-500 bg-red-500/10'}`}>
+                    <span className={`ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-11px font-medium ${ollama?.online ? 'text-emerald-500 bg-emerald-500/10' : 'text-red-500 bg-red-500/10'}`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${ollama?.online ? 'bg-emerald-500' : 'bg-red-500'}`} />
                       {ollama?.online ? '在线' : '离线'}
                     </span>
@@ -1531,7 +1531,7 @@ export function MonitoringClient() {
                     </div>
                     <div><span className="text-muted-foreground">模型库: </span><span className="font-mono">{ollama?.online ? `${ollama.installed_count} 个` : '—'}</span></div>
                   </div>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-11px text-muted-foreground">
                     仅此查看运行状态与当前加载模型。
                   </p>
                 </div>
@@ -1566,7 +1566,7 @@ export function MonitoringClient() {
                           <Gauge size={14} className="text-orange-500" />
                           {categoryLabels[category] || category}
                         </h3>
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-11px text-muted-foreground">
                           {organs.filter(o => o.status === 'ok').length}/{organs.length} {t('diagnostics.healthy') || 'healthy'}
                         </span>
                       </div>
@@ -1576,7 +1576,7 @@ export function MonitoringClient() {
                         <div key={organ.key} className="flex items-center gap-2 lg:gap-4 px-5 py-3 hover:bg-muted/30 transition-colors">
                           <StatusBadge status={organ.status} />
                           <span className="text-xs lg:text-sm font-medium flex-1">{organ.label}</span>
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground">{organ.key}</span>
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-11px font-mono text-muted-foreground">{organ.key}</span>
                           <ResponseTimeBar ms={organ.response_time_ms} />
                         </div>
                       ))}
@@ -1743,7 +1743,7 @@ export function MonitoringClient() {
                       {metrics.httpRequests.map((r, i) => (
                         <div key={i} className="flex items-center justify-between text-xs py-1 px-2 rounded hover:bg-accent">
                           <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <span className={cn('px-1.5 py-0.5 rounded text-[10px] font-mono', r.method === 'GET' ? 'bg-blue-500/10 text-blue-600' : r.method === 'POST' ? 'bg-green-500/10 text-green-600' : 'bg-orange-500/10 text-orange-600')}>{r.method}</span>
+                            <span className={cn('px-1.5 py-0.5 rounded text-11px font-mono', r.method === 'GET' ? 'bg-blue-500/10 text-blue-600' : r.method === 'POST' ? 'bg-green-500/10 text-green-600' : 'bg-orange-500/10 text-orange-600')}>{r.method}</span>
                             <span className="font-mono truncate">{r.path}</span>
                           </div>
                           <span className="font-bold ml-2">{r.count}</span>
@@ -1759,7 +1759,7 @@ export function MonitoringClient() {
                       <div className="space-y-1">
                         {metrics.httpErrors.map((e, i) => (
                           <div key={i} className="flex items-center justify-between text-xs py-1 px-2 rounded hover:bg-accent">
-                            <span className={cn('px-1.5 py-0.5 rounded text-[10px] font-mono', e.status.startsWith('4') ? 'bg-yellow-500/10 text-yellow-600' : 'bg-red-500/10 text-red-600')}>{e.status}</span>
+                            <span className={cn('px-1.5 py-0.5 rounded text-11px font-mono', e.status.startsWith('4') ? 'bg-yellow-500/10 text-yellow-600' : 'bg-red-500/10 text-red-600')}>{e.status}</span>
                             <span className="font-bold">{e.count}</span>
                           </div>
                         ))}
@@ -2100,7 +2100,7 @@ export function MonitoringClient() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 lg:gap-4">
                 <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                   <div className="text-xl lg:text-2xl font-bold">{summary.total_events}</div>
-                  <div className="text-[10px] text-muted-foreground">{t('activity.totalEvents') || 'Total Events'}</div>
+                  <div className="text-11px text-muted-foreground">{t('activity.totalEvents') || 'Total Events'}</div>
                 </div>
                 {summary.most_active_organ && (
                   <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
@@ -2110,11 +2110,11 @@ export function MonitoringClient() {
                 )}
                 <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                   <div className="text-xl lg:text-2xl font-bold">{Object.keys(summary.by_organ || {}).length}</div>
-                  <div className="text-[10px] text-muted-foreground">{t('activity.byOrgan') || 'Active Organs'}</div>
+                  <div className="text-11px text-muted-foreground">{t('activity.byOrgan') || 'Active Organs'}</div>
                 </div>
                 <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                   <div className="text-xl lg:text-2xl font-bold">{Object.keys(summary.by_type || {}).length}</div>
-                  <div className="text-[10px] text-muted-foreground">{t('activity.byType') || 'Event Types'}</div>
+                  <div className="text-11px text-muted-foreground">{t('activity.byType') || 'Event Types'}</div>
                 </div>
               </div>
             )}
@@ -2146,16 +2146,16 @@ export function MonitoringClient() {
                               <span className="text-sm font-medium truncate">{event.summary}</span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', typeColor)}>{event.type}</span>
-                              <span className="text-[10px] text-muted-foreground capitalize">{event.organ}</span>
+                              <span className={cn('rounded px-1.5 py-0.5 text-11px font-medium', typeColor)}>{event.type}</span>
+                              <span className="text-11px text-muted-foreground capitalize">{event.organ}</span>
                               {event.timestamp && (
-                                <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                                <span className="text-11px text-muted-foreground flex items-center gap-0.5">
                                   <Clock size={9} /> {formatTimestamp(event.timestamp, t)}
                                 </span>
                               )}
                             </div>
                           </div>
-                          <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0">
+                          <span className="text-11px text-muted-foreground whitespace-nowrap shrink-0">
                             {formatTimestamp(event.collected_at, t)}
                           </span>
                         </div>
@@ -2179,12 +2179,12 @@ export function MonitoringClient() {
               <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
                 {jobsHealth?.total ?? 0} jobs
               </span>
-              <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+              <span className="text-11px text-muted-foreground flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
                 auto 10s
               </span>
               {agentsUpdated && (
-                <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                <span className="text-11px text-muted-foreground flex items-center gap-0.5">
                   <Clock size={9} /> {agentsUpdated.toLocaleTimeString()}
                 </span>
               )}
@@ -2202,7 +2202,7 @@ export function MonitoringClient() {
             <div className="grid grid-cols-2 md:grid-cols-6 gap-2 lg:gap-4">
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                 <div className="text-xl lg:text-2xl font-bold">{agentPeek?.summary.total_sessions ?? 0}</div>
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-11px text-muted-foreground">
                   Agent Sessions
                   {agentPeek?.summary.by_status && Object.keys(agentPeek.summary.by_status).length > 0 && (
                     <span className="ml-1">
@@ -2213,19 +2213,19 @@ export function MonitoringClient() {
               </div>
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                 <div className="text-xl lg:text-2xl font-bold">{agentPeek?.summary.durable_turns_total ?? 0}</div>
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-11px text-muted-foreground">
                   Durable Turns · {agentPeek?.summary.buffered_total ?? 0} buffered
                 </div>
               </div>
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                 <div className="text-xl lg:text-2xl font-bold">{agentPeek?.summary.steer_injected_total ?? 0}</div>
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-11px text-muted-foreground">
                   Steer Injected · {agentPeek?.summary.total_noops ?? 0} noops
                 </div>
               </div>
               <div className="rounded-xl border border-border bg-card p-3 lg:p-4">
                 <div className="text-xl lg:text-2xl font-bold">{jobsHealth?.workers ?? 0}</div>
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-11px text-muted-foreground">
                   Job Workers · {jobsHealth?.queue_size ?? 0} queued · {jobsHealth?.running ? 'running' : 'idle'}
                 </div>
               </div>
@@ -2234,7 +2234,7 @@ export function MonitoringClient() {
                 <div className={cn('text-xl lg:text-2xl font-bold', (toolSpill?.truncated_calls ?? 0) > 0 && 'text-amber-500')}>
                   {toolSpill?.truncated_calls ?? 0}
                 </div>
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-11px text-muted-foreground">
                   Tool Output Spills
                   {toolSpill && (
                     <span className="ml-1 font-mono">
@@ -2255,7 +2255,7 @@ export function MonitoringClient() {
                     </span>
                   ) : null}
                 </div>
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-11px text-muted-foreground">
                   Context Tokens
                   {tokenAttr?.summary?.latest && (
                     <span className="ml-1 font-mono">
@@ -2281,24 +2281,24 @@ export function MonitoringClient() {
                 <div className="py-8 text-center text-muted-foreground/50">
                   <Bot className="w-8 h-8 mx-auto mb-1.5" />
                   <p className="text-xs">暂无 Agent 会话记录</p>
-                  <p className="text-[10px] mt-1">通过 ACP 代理运行聊天任务后出现会话</p>
+                  <p className="text-11px mt-1">通过 ACP 代理运行聊天任务后出现会话</p>
                 </div>
               ) : (
                 <div className="divide-y divide-border">
                   {agentPeek.sessions.map(s => (
                     <div key={s.session_id} className="py-2.5 first:pt-0 last:pb-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', sessionStatusColor(s.status))}>
+                        <span className={cn('rounded px-1.5 py-0.5 text-11px font-medium', sessionStatusColor(s.status))}>
                           {s.status}
                         </span>
                         <span className="text-xs font-mono truncate flex-1">{s.session_id}</span>
                         {s.aborted > 0 && (
-                          <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-red-500 bg-red-500/10">
+                          <span className="rounded px-1.5 py-0.5 text-11px font-medium text-red-500 bg-red-500/10">
                             aborted {s.aborted}
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-3 flex-wrap text-[10px] text-muted-foreground">
+                      <div className="flex items-center gap-3 flex-wrap text-11px text-muted-foreground">
                         <span>轮 <span className="font-mono text-foreground">{s.durable_turns}</span></span>
                         <span>空闲 <span className="font-mono text-foreground">{formatUptime(Math.floor(s.idle_seconds))}</span></span>
                         <span>已缓冲 <span className="font-mono text-foreground">{s.buffered}</span></span>
@@ -2322,12 +2322,12 @@ export function MonitoringClient() {
                 <Sparkles size={14} className="text-amber-500" />
                 <h4 className="text-xs font-medium">后台任务（will job_queue）</h4>
                 {jobsHealth && Object.entries(jobsHealth.by_status).map(([status, count]) => (
-                  <span key={status} className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', jobStatusColor(status))}>
+                  <span key={status} className={cn('rounded px-1.5 py-0.5 text-11px font-medium', jobStatusColor(status))}>
                     {status}: {count}
                   </span>
                 ))}
                 {jobsHealth && (
-                  <span className="text-[10px] text-muted-foreground ml-auto">
+                  <span className="text-11px text-muted-foreground ml-auto">
                     handlers: {jobsHealth.handlers.length > 0 ? jobsHealth.handlers.join(', ') : 'none registered'}
                   </span>
                 )}
@@ -2336,26 +2336,26 @@ export function MonitoringClient() {
                 <div className="py-8 text-center text-muted-foreground/50">
                   <History className="w-8 h-8 mx-auto mb-1.5" />
                   <p className="text-xs">暂无后台任务</p>
-                  <p className="text-[10px] mt-1">通过 POST /api/will/jobs/submit 或 dream background=true 提交</p>
+                  <p className="text-11px mt-1">通过 POST /api/will/jobs/submit 或 dream background=true 提交</p>
                 </div>
               ) : (
                 <div className="divide-y divide-border max-h-72 overflow-y-auto">
                   {jobsList.map(j => (
                     <div key={j.id} className="py-2 first:pt-0 last:pb-0">
                       <div className="flex items-center gap-2">
-                        <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium shrink-0', jobStatusColor(j.status))}>
+                        <span className={cn('rounded px-1.5 py-0.5 text-11px font-medium shrink-0', jobStatusColor(j.status))}>
                           {j.status}
                         </span>
                         <span className="text-xs font-medium truncate">{j.name}</span>
-                        <span className="text-[10px] font-mono text-muted-foreground truncate hidden lg:inline">{j.id}</span>
-                        <span className="text-[10px] text-muted-foreground ml-auto whitespace-nowrap flex items-center gap-1">
+                        <span className="text-11px font-mono text-muted-foreground truncate hidden lg:inline">{j.id}</span>
+                        <span className="text-11px text-muted-foreground ml-auto whitespace-nowrap flex items-center gap-1">
                           {j.retries > 0 && <span className="text-amber-500">retry {j.retries}</span>}
                           {j.duration_s > 0 && <span className="font-mono">{j.duration_s}s</span>}
                           <Clock size={9} /> {formatTimestamp(j.created_at, t)}
                         </span>
                       </div>
                       {j.status === 'failed' && j.error && (
-                        <p className="text-[10px] text-red-400 mt-0.5 truncate">{j.error}</p>
+                        <p className="text-11px text-red-400 mt-0.5 truncate">{j.error}</p>
                       )}
                     </div>
                   ))}
@@ -2371,20 +2371,20 @@ export function MonitoringClient() {
                 {evoStats ? (
                   <>
                     {evoStats.breaker?.open ? (
-                      <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-red-500 bg-red-500/10">
+                      <span className="rounded px-1.5 py-0.5 text-11px font-medium text-red-500 bg-red-500/10">
                         breaker open: {evoStats.breaker.error_type} ×{evoStats.breaker.consecutive}
                       </span>
                     ) : (
-                      <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-emerald-500 bg-emerald-500/10">
+                      <span className="rounded px-1.5 py-0.5 text-11px font-medium text-emerald-500 bg-emerald-500/10">
                         breaker closed
                       </span>
                     )}
-                    <span className="text-[10px] text-muted-foreground ml-auto">
+                    <span className="text-11px text-muted-foreground ml-auto">
                       {evoStats.triggers} triggers · ledger {Object.values(evoStats.ledger_events || {}).reduce((a, b) => a + b, 0)} events
                     </span>
                   </>
                 ) : (
-                  <span className="text-[10px] text-muted-foreground ml-auto">不可用</span>
+                  <span className="text-11px text-muted-foreground ml-auto">不可用</span>
                 )}
               </div>
               {evoStats ? (
@@ -2394,7 +2394,7 @@ export function MonitoringClient() {
                       <span
                         key={status}
                         className={cn(
-                          'rounded px-1.5 py-0.5 text-[10px] font-medium',
+                          'rounded px-1.5 py-0.5 text-11px font-medium',
                           status === 'applied' ? 'text-emerald-500 bg-emerald-500/10'
                             : status === 'rejected' || status === 'apply_failed' ? 'text-red-500 bg-red-500/10'
                             : status === 'pending' ? 'text-blue-500 bg-blue-500/10'
@@ -2411,7 +2411,7 @@ export function MonitoringClient() {
                     label={`Proposal Budget (pending ${evoStats.pending}/${evoStats.max_pending || 20})`}
                   />
                   {Object.keys(evoStats.ledger_events || {}).length > 0 && (
-                    <div className="flex items-center gap-2 flex-wrap text-[10px] text-muted-foreground">
+                    <div className="flex items-center gap-2 flex-wrap text-11px text-muted-foreground">
                       {Object.entries(evoStats.ledger_events).map(([ev, n]) => (
                         <span key={ev} className="font-mono">{ev}:{n}</span>
                       ))}
@@ -2433,7 +2433,7 @@ export function MonitoringClient() {
                 <div className="py-6 text-center text-muted-foreground/50">
                   <Zap className="w-8 h-8 mx-auto mb-1.5" />
                   <p className="text-xs">暂无 LLM 链路记录</p>
-                  <p className="text-[10px] mt-1">首次 gland chat/embed 调用后出现</p>
+                  <p className="text-11px mt-1">首次 gland chat/embed 调用后出现</p>
                 </div>
               ) : (
                 <div className="divide-y divide-border">
@@ -2441,7 +2441,7 @@ export function MonitoringClient() {
                     <div key={i} className="py-2 first:pt-0 last:pb-0 flex items-center gap-2 text-xs">
                       <span
                         className={cn(
-                          'rounded px-1.5 py-0.5 text-[10px] font-medium shrink-0',
+                          'rounded px-1.5 py-0.5 text-11px font-medium shrink-0',
                           e.error ? 'text-red-500 bg-red-500/10' : 'text-emerald-500 bg-emerald-500/10',
                         )}
                       >
@@ -2450,10 +2450,10 @@ export function MonitoringClient() {
                       <span className="font-mono">{String(e.provider ?? '?')}</span>
                       <span className="text-muted-foreground truncate">{String(e.model ?? '')}</span>
                       {e.pass !== undefined && (
-                        <span className="text-[10px] text-muted-foreground">pass {String(e.pass)}</span>
+                        <span className="text-11px text-muted-foreground">pass {String(e.pass)}</span>
                       )}
                       {e.error && (
-                        <span className="text-[10px] text-red-400 truncate ml-auto" title={String(e.error)}>
+                        <span className="text-11px text-red-400 truncate ml-auto" title={String(e.error)}>
                           {String(e.error).slice(0, 100)}
                         </span>
                       )}
@@ -2469,7 +2469,7 @@ export function MonitoringClient() {
                 <Bot size={14} className="text-amber-500" />
                 <h4 className="text-xs font-medium">上下文归因（SDKContextUsage）</h4>
                 {tokenAttr?.summary?.latest?.over_limit && (
-                  <span className="text-[10px] text-amber-500 bg-amber-500/10 rounded px-1.5 py-0.5">
+                  <span className="text-11px text-amber-500 bg-amber-500/10 rounded px-1.5 py-0.5">
                     over_limit: {tokenAttr.summary.latest.over_limit.kind} +{tokenAttr.summary.latest.over_limit.tokens_over}
                   </span>
                 )}
@@ -2478,7 +2478,7 @@ export function MonitoringClient() {
                 <div className="py-6 text-center text-muted-foreground/50">
                   <Bot className="w-8 h-8 mx-auto mb-1.5" />
                   <p className="text-xs">暂无上下文归因记录</p>
-                  <p className="text-[10px] mt-1">聊天任务运行后出现——逐项 tokens（工具/记忆/技能/系统提示）</p>
+                  <p className="text-11px mt-1">聊天任务运行后出现——逐项 tokens（工具/记忆/技能/系统提示）</p>
                 </div>
               ) : (
                 <div className="space-y-1.5">
@@ -2488,7 +2488,7 @@ export function MonitoringClient() {
                     const tokens = c.tokens_total ?? c.tokens ?? 0;
                     return (
                       <div key={i} className="flex items-center gap-2 text-xs">
-                        <span className="rounded px-1.5 py-0.5 text-[10px] font-medium shrink-0 bg-muted text-muted-foreground">
+                        <span className="rounded px-1.5 py-0.5 text-11px font-medium shrink-0 bg-muted text-muted-foreground">
                           {c.kind}
                         </span>
                         <span className="font-mono truncate max-w-[220px]" title={c.name}>{c.name}</span>
@@ -2498,13 +2498,13 @@ export function MonitoringClient() {
                             style={{ width: `${Math.max(3, Math.round((tokens / Math.max(1, maxTokens)) * 100))}%` }}
                           />
                         </div>
-                        <span className="font-mono text-[10px] text-muted-foreground shrink-0">
+                        <span className="font-mono text-11px text-muted-foreground shrink-0">
                           {tokens} tok{c.times_seen ? ` ×${c.times_seen}` : ''}
                         </span>
                       </div>
                     );
                   })}
-                  <div className="pt-1.5 text-[10px] text-muted-foreground border-t border-border mt-2">
+                  <div className="pt-1.5 text-11px text-muted-foreground border-t border-border mt-2">
                     records {tokenAttr.total_records} · avg {tokenAttr.summary.avg_total_tokens ?? 0} tok · max {tokenAttr.summary.max_total_tokens ?? 0} tok · over_limit {tokenAttr.summary.over_limit_records ?? 0}
                   </div>
                 </div>
@@ -2521,20 +2521,20 @@ export function MonitoringClient() {
                   <>
                     <span
                       className={cn(
-                        'rounded px-1.5 py-0.5 text-[10px] font-medium',
+                        'rounded px-1.5 py-0.5 text-11px font-medium',
                         wakeupOverview.active_count > 0 ? 'text-emerald-500 bg-emerald-500/10' : 'text-muted-foreground bg-muted',
                       )}
                     >
                       {wakeupOverview.active_count} active / {wakeupOverview.total_keys} loops
                     </span>
                     {wakeupOverview.due_count > 0 && (
-                      <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-amber-500 bg-amber-500/10">
+                      <span className="rounded px-1.5 py-0.5 text-11px font-medium text-amber-500 bg-amber-500/10">
                         due {wakeupOverview.due_count}
                       </span>
                     )}
                   </>
                 ) : (
-                  <span className="text-[10px] text-muted-foreground ml-auto">不可用</span>
+                  <span className="text-11px text-muted-foreground ml-auto">不可用</span>
                 )}
               </div>
 
@@ -2548,20 +2548,20 @@ export function MonitoringClient() {
                     <div className="flex items-center gap-2 mb-1.5">
                       <span
                         className={cn(
-                          'rounded px-1.5 py-0.5 text-[10px] font-medium',
+                          'rounded px-1.5 py-0.5 text-11px font-medium',
                           snap?.running ? 'text-emerald-500 bg-emerald-500/10' : 'text-red-500 bg-red-500/10',
                         )}
                       >
                         {snap?.running ? 'running' : 'stopped'}
                       </span>
-                      <span className="text-[10px] font-mono text-muted-foreground">{label}</span>
+                      <span className="text-11px font-mono text-muted-foreground">{label}</span>
                       {snap && (
-                        <span className="text-[10px] text-muted-foreground ml-auto font-mono">polls {snap.polls}</span>
+                        <span className="text-11px text-muted-foreground ml-auto font-mono">polls {snap.polls}</span>
                       )}
                     </div>
                     {snap ? (
                       <>
-                        <div className="flex items-center gap-2 flex-wrap text-[10px] text-muted-foreground">
+                        <div className="flex items-center gap-2 flex-wrap text-11px text-muted-foreground">
                           <span>已认领 <span className="font-mono text-foreground">{snap.claimed}</span></span>
                           <span title="CAS输给对端实例（at-most-once正常路径）">已丢失 <span className="font-mono text-foreground">{snap.claim_lost}</span></span>
                           <span>触发成功 <span className="font-mono text-emerald-500">{snap.fire_ok}</span></span>
@@ -2571,16 +2571,16 @@ export function MonitoringClient() {
                           )}
                         </div>
                         {snap.last_error ? (
-                          <p className="text-[10px] text-red-400 mt-1 truncate" title={snap.last_error}>
+                          <p className="text-11px text-red-400 mt-1 truncate" title={snap.last_error}>
                             {snap.last_error_at ? `[${formatTimestamp(snap.last_error_at, t)}] ` : ''}
                             {snap.last_error}
                           </p>
                         ) : (
-                          <p className="text-[10px] text-muted-foreground/50 mt-1">近期无错误</p>
+                          <p className="text-11px text-muted-foreground/50 mt-1">近期无错误</p>
                         )}
                       </>
                     ) : (
-                      <p className="text-[10px] text-muted-foreground/50">不可达</p>
+                      <p className="text-11px text-muted-foreground/50">不可达</p>
                     )}
                   </div>
                 ))}
@@ -2590,14 +2590,14 @@ export function MonitoringClient() {
               <div className="mb-3">
                 <div className="flex items-center gap-2 mb-1.5">
                   <History size={11} className="text-muted-foreground" />
-                  <span className="text-[10px] text-muted-foreground">近期活动</span>
+                  <span className="text-11px text-muted-foreground">近期活动</span>
                 </div>
                 {wakeupActivityFeed.length === 0 ? (
-                  <p className="text-[10px] text-muted-foreground/50">暂无执行器活动</p>
+                  <p className="text-11px text-muted-foreground/50">暂无执行器活动</p>
                 ) : (
                   <div className="space-y-0.5 max-h-32 overflow-y-auto font-mono">
                     {wakeupActivityFeed.map((a, i) => (
-                      <div key={`${a.src}-${a.ts}-${i}`} className="flex items-center gap-1.5 text-[10px]">
+                      <div key={`${a.src}-${a.ts}-${i}`} className="flex items-center gap-1.5 text-11px">
                         <span className="text-muted-foreground/60 shrink-0">{formatTimestamp(a.ts, t)}</span>
                         <span className={cn('rounded px-1 py-0.5 font-medium shrink-0', wakeupActivityColor(a.kind))}>
                           {a.kind}
@@ -2616,7 +2616,7 @@ export function MonitoringClient() {
                 <div className="py-6 text-center text-muted-foreground/50">
                   <Clock className="w-8 h-8 mx-auto mb-1.5" />
                   <p className="text-xs">未安排唤醒循环</p>
-                  <p className="text-[10px] mt-1">Agent 调用 schedule_wakeup 启动循环（claude-code ScheduleWakeup）</p>
+                  <p className="text-11px mt-1">Agent 调用 schedule_wakeup 启动循环（claude-code ScheduleWakeup）</p>
                 </div>
               ) : (
                 <div className="divide-y divide-border max-h-72 overflow-y-auto">
@@ -2632,19 +2632,19 @@ export function MonitoringClient() {
                         >
                           <div className="flex items-center gap-2 mb-1">
                             {loop.fire.due_now ? (
-                              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-amber-500 bg-amber-500/10">现在到期</span>
+                              <span className="rounded px-1.5 py-0.5 text-11px font-medium text-amber-500 bg-amber-500/10">现在到期</span>
                             ) : loop.active ? (
-                              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-emerald-500 bg-emerald-500/10">活跃</span>
+                              <span className="rounded px-1.5 py-0.5 text-11px font-medium text-emerald-500 bg-emerald-500/10">活跃</span>
                             ) : (
-                              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground bg-muted">已停止</span>
+                              <span className="rounded px-1.5 py-0.5 text-11px font-medium text-muted-foreground bg-muted">已停止</span>
                             )}
                             {loop.fire.exhausted > 0 && (
-                              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-red-500 bg-red-500/10">已耗尽</span>
+                              <span className="rounded px-1.5 py-0.5 text-11px font-medium text-red-500 bg-red-500/10">已耗尽</span>
                             )}
                             <span className="text-xs font-mono truncate flex-1">{key}</span>
                             {expanded ? <ChevronUp size={12} className="text-muted-foreground shrink-0" /> : <ChevronDown size={12} className="text-muted-foreground shrink-0" />}
                           </div>
-                          <div className="flex items-center gap-3 flex-wrap text-[10px] text-muted-foreground">
+                          <div className="flex items-center gap-3 flex-wrap text-11px text-muted-foreground">
                             <span className={cn('font-mono', loop.current_streak >= 3 ? 'text-amber-500' : 'text-foreground')}>
                               noop streak {loop.current_streak}
                             </span>
@@ -2666,20 +2666,20 @@ export function MonitoringClient() {
                         {expanded && (
                           <div className="mt-2 ml-2 border-l-2 border-border pl-2.5 space-y-1">
                             {(wakeupFolded[key] || []).length === 0 ? (
-                              <p className="text-[10px] text-muted-foreground/50">无事件</p>
+                              <p className="text-11px text-muted-foreground/50">无事件</p>
                             ) : (
                               (wakeupFolded[key] || []).map((item, i) =>
                                 item.kind === 'noop_streak' ? (
                                   <div key={i} className="rounded bg-amber-500/10 border border-amber-500/20 px-2 py-1">
-                                    <div className="text-[10px] font-medium text-amber-500">
+                                    <div className="text-11px font-medium text-amber-500">
                                       ×{item.count} noop streak (max {item.streak_max})
                                     </div>
-                                    <div className="text-[10px] text-muted-foreground truncate" title={(item.reasons || []).join(' / ')}>
+                                    <div className="text-11px text-muted-foreground truncate" title={(item.reasons || []).join(' / ')}>
                                       {item.first_reason} → {item.last_reason}
                                     </div>
                                   </div>
                                 ) : (
-                                  <div key={i} className="flex items-center gap-2 text-[10px]">
+                                  <div key={i} className="flex items-center gap-2 text-11px">
                                     <span
                                       className={cn(
                                         'rounded px-1 py-0.5 font-medium shrink-0',

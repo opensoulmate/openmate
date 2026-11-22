@@ -380,7 +380,7 @@ export function LimbClient() {
                     <h3 className="font-semibold text-xs lg:text-sm">{tpl.name}</h3>
                     <p className="text-xs text-muted-foreground mt-1">{tpl.description}</p>
                   </div>
-                  <span className="rounded-full bg-orange-500/10 px-2 py-0.5 text-[10px] text-orange-500 font-medium">
+                  <span className="rounded-full bg-orange-500/10 px-2 py-0.5 text-11px text-orange-500 font-medium">
                     {tpl.category}
                   </span>
                 </div>
@@ -390,7 +390,7 @@ export function LimbClient() {
                 </div>
                 <div className="flex gap-1">
                   {tpl.tags.map((tag) => (
-                    <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{tag}</span>
+                    <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-11px">{tag}</span>
                   ))}
                 </div>
                 <button onClick={() => setShowTemplate(tpl)}

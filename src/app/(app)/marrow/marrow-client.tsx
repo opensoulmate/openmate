@@ -490,7 +490,7 @@ export function MarrowClient() {
                         {b.tags && b.tags.length > 0 && (
                           <div className="flex gap-1 mt-1">
                             {b.tags.map(tag => (
-                              <span key={tag} className="px-1.5 py-0.5 rounded bg-muted text-[10px] text-muted-foreground">{tag}</span>
+                              <span key={tag} className="px-1.5 py-0.5 rounded bg-muted text-11px text-muted-foreground">{tag}</span>
                             ))}
                           </div>
                         )}

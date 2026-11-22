@@ -123,7 +123,7 @@ export function SkirtTabs({
   const defaultRenderTab = (tab: SkirtTab, isActive: boolean) => (
     <>
       {tab.icon || <span className="w-4 h-4 shrink-0" />}
-      <span className={`truncate flex-1 text-[13px] transition-colors ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
+      <span className={`truncate flex-1 text-xs transition-colors ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
         {tab.title}
       </span>
       {tab.onClose && (

@@ -136,10 +136,10 @@ ${selectedText}
           <div className="flex items-center gap-1 ml-2">
             <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}
               className="p-0.5 rounded hover:bg-muted/30 disabled:opacity-30 text-muted-foreground text-xs">&lt;</button>
-            <span className="text-[10px] text-muted-foreground">{page}/{totalPages}</span>
+            <span className="text-11px text-muted-foreground">{page}/{totalPages}</span>
             <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}
               className="p-0.5 rounded hover:bg-muted/30 disabled:opacity-30 text-muted-foreground text-xs">&gt;</button>
-            <span className="text-[10px] text-muted-foreground/40 ml-1">{jsonlRows.length}行</span>
+            <span className="text-11px text-muted-foreground/40 ml-1">{jsonlRows.length}行</span>
           </div>
         )}
       </RendererToolbar>

@@ -174,7 +174,7 @@ export function DmChatView({ session }: { session: DmSessionLike }) {
         {/* 已读回执：对方已读位覆盖我最后一条消息时展示（真数据=dm_read 事件） */}
         {peerReadCovered && (
           <div className="flex justify-end pr-1">
-            <span className="text-[10px] text-muted-foreground/60">已读</span>
+            <span className="text-11px text-muted-foreground/60">已读</span>
           </div>
         )}
         {error && (

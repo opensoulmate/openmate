@@ -104,7 +104,7 @@ export function DevSpecsClient() {
               <span className="text-sm font-semibold">OpenSoulMate v1.0</span>
             </div>
             <div className="flex gap-1 px-2">
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{specs.length} 项规范</span>
+              <span className="text-11px px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{specs.length} 项规范</span>
             </div>
           </div>
         }
@@ -124,10 +124,10 @@ export function DevSpecsClient() {
                 <Icon size={14} className="shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium truncate">{spec.name}</p>
-                  <p className="text-[10px] text-muted-foreground truncate">{spec.desc}</p>
+                  <p className="text-11px text-muted-foreground truncate">{spec.desc}</p>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-[9px] text-muted-foreground">{spec.version}</span>
-                    {spec.date && <span className="text-[9px] text-muted-foreground">{spec.date}</span>}
+                    <span className="text-11px text-muted-foreground">{spec.version}</span>
+                    {spec.date && <span className="text-11px text-muted-foreground">{spec.date}</span>}
                   </div>
                 </div>
               </div>
@@ -250,14 +250,14 @@ export function DevSpecsClient() {
                         </div>
                         <div>
                           <h3 className="text-xs lg:text-sm font-medium">{spec.name}</h3>
-                          <span className="text-[10px] text-muted-foreground">{spec.id} · {spec.version}</span>
+                          <span className="text-11px text-muted-foreground">{spec.id} · {spec.version}</span>
                         </div>
                       </div>
                     </div>
                     <p className="text-xs text-muted-foreground line-clamp-2 mb-3 min-h-[2rem]">{spec.desc}</p>
                     {spec.date && (
                       <div className="flex items-center gap-1">
-                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{spec.date}</span>
+                        <span className="text-11px px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{spec.date}</span>
                       </div>
                     )}
                   </div>

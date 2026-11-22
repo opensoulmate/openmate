@@ -67,7 +67,7 @@ export interface AgentInfo {
 
 function UnreadBadge({ count, onClick }: { count: number; onClick?: (e: MouseEvent) => void }) {
   if (count <= 0) return null;
-  const cls = "inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none shrink-0";
+  const cls = "inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-11px font-bold leading-none shrink-0";
   // 未读徽标直达（2026-11-21 用户报障根修）：badge 可点击=跳到对应未读消息（用户令②）
   if (onClick) {
     return (
@@ -196,7 +196,7 @@ export function ConversationTree({
                 {agent.needsCredentials && (
                   <span
                     data-testid="needs-credentials-badge"
-                    className="shrink-0 text-[9px] leading-none px-1 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    className="shrink-0 text-11px leading-none px-1 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
                     title={t("sidebar.needsCredentialsHint", "缺 API 凭据，补齐后可对话")}
                   >
                     {t("sidebar.needsCredentials", "需凭据")}
@@ -213,7 +213,7 @@ export function ConversationTree({
                     if (target) onUnreadJump?.(target, agent, getUnread(target));
                   }} />
                 ) : (
-                  <span className="text-[10px] text-muted-foreground shrink-0">{agent.sessions.length}</span>
+                  <span className="text-11px text-muted-foreground shrink-0">{agent.sessions.length}</span>
                 );
               })()}
               {/* 缺凭据=禁新建会话（不进新建）：不渲染 + 按钮；DM 块无"新建会话"语义（发起私聊走用户目录选人） */}
@@ -248,7 +248,7 @@ export function ConversationTree({
                           if (target) onUnreadJump?.(target, agent, getUnread(target));
                         }} /></span>
                       ) : (
-                        <span className="text-[10px] text-muted-foreground ml-auto">{group.sessions.length}</span>
+                        <span className="text-11px text-muted-foreground ml-auto">{group.sessions.length}</span>
                       );
                     })()}
                   </button>
@@ -285,11 +285,11 @@ export function ConversationTree({
                           )}
                         </div>
                         {isMobile && session.last_message ? (
-                          <div className="text-[10px] text-muted-foreground/70 truncate ml-4.5 mt-0.5">
+                          <div className="text-11px text-muted-foreground/70 truncate ml-4.5 mt-0.5">
                             {session.last_message}
                           </div>
                         ) : (session.last_active || session.updated_at) ? (
-                          <div className="text-[10px] text-muted-foreground ml-4.5 mt-0.5">
+                          <div className="text-11px text-muted-foreground ml-4.5 mt-0.5">
                             {new Date(session.last_active || session.updated_at!).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
                           </div>
                         ) : null}
@@ -333,11 +333,11 @@ export function ConversationTree({
                       )}
                     </div>
                     {isMobile && session.last_message ? (
-                      <div className="text-[10px] text-muted-foreground/70 truncate ml-4.5 mt-0.5">
+                      <div className="text-11px text-muted-foreground/70 truncate ml-4.5 mt-0.5">
                         {session.last_message}
                       </div>
                     ) : (session.last_active || session.updated_at) ? (
-                      <div className="text-[10px] text-muted-foreground ml-4.5 mt-0.5">
+                      <div className="text-11px text-muted-foreground ml-4.5 mt-0.5">
                         {new Date(session.last_active || session.updated_at!).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
                       </div>
                     ) : null}

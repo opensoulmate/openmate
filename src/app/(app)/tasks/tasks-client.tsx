@@ -136,23 +136,23 @@ export function TaskTable(props: {
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-mono text-xs text-muted-foreground">{t.task_id}</span>
             <span className="text-sm font-medium">{t.title || t.instruction}</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted">
+            <span className="text-11px px-1.5 py-0.5 rounded bg-muted">
               {kindLabel(t.kind)}
             </span>
             {t.role ? (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted">@{t.role}</span>
+              <span className="text-11px px-1.5 py-0.5 rounded bg-muted">@{t.role}</span>
             ) : null}
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted">{t.assignee}</span>
-            <span className={`text-[10px] px-1.5 py-0.5 rounded ${t.bucket === "overdue" ? "bg-red-500/15 text-red-500" : "bg-muted"}`}>
+            <span className="text-11px px-1.5 py-0.5 rounded bg-muted">{t.assignee}</span>
+            <span className={`text-11px px-1.5 py-0.5 rounded ${t.bucket === "overdue" ? "bg-red-500/15 text-red-500" : "bg-muted"}`}>
               {bucketLabel(t.bucket)} · {dueText(t.due_at, now)}
             </span>
             {t.reminders > 0 ? (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">
+              <span className="text-11px px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">
                 催办×{t.reminders}
               </span>
             ) : null}
             {t.over_budget ? (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/15 text-red-500">
+              <span className="text-11px px-1.5 py-0.5 rounded bg-red-500/15 text-red-500">
                 超预算
               </span>
             ) : null}
@@ -167,11 +167,11 @@ export function TaskTable(props: {
             <div className="flex flex-col gap-1">
               <div className="text-xs flex items-center gap-2 flex-wrap">
                 {t.verified ? (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500">
+                  <span className="text-11px px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500">
                     已验证 Test·verified
                   </span>
                 ) : (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">
+                  <span className="text-11px px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">
                     已交付·未验证 Code·reported done
                   </span>
                 )}
@@ -380,9 +380,9 @@ export function TasksClient() {
               <span className="text-xs font-medium truncate flex-1">{t.title || t.instruction}</span>
             </div>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-[10px] text-muted-foreground">{kindLabel(t.kind)}</span>
-              <span className={`text-[10px] ${t.bucket === 'overdue' ? 'text-red-500' : 'text-muted-foreground'}`}>{bucketLabel(t.bucket)}</span>
-              {t.verified === false && <span className="text-[10px] text-amber-500">未验证</span>}
+              <span className="text-11px text-muted-foreground">{kindLabel(t.kind)}</span>
+              <span className={`text-11px ${t.bucket === 'overdue' ? 'text-red-500' : 'text-muted-foreground'}`}>{bucketLabel(t.bucket)}</span>
+              {t.verified === false && <span className="text-11px text-amber-500">未验证</span>}
             </div>
           </button>
         )}
@@ -404,7 +404,7 @@ export function TasksClient() {
       <div className="space-y-3 p-3">
         {selectedTask.instruction && selectedTask.instruction !== selectedTask.title && (
           <div>
-            <div className="text-[10px] text-muted-foreground mb-1">指令</div>
+            <div className="text-11px text-muted-foreground mb-1">指令</div>
             <p className="text-xs whitespace-pre-wrap">{selectedTask.instruction}</p>
           </div>
         )}
@@ -427,13 +427,13 @@ export function TasksClient() {
         ))}
         {selectedTask.verify_evidence && (
           <div>
-            <div className="text-[10px] text-muted-foreground mb-1">验收证据</div>
+            <div className="text-11px text-muted-foreground mb-1">验收证据</div>
             <p className="text-xs whitespace-pre-wrap">{selectedTask.verify_evidence}</p>
           </div>
         )}
         {selectedTask.result != null && (
           <div>
-            <div className="text-[10px] text-muted-foreground mb-1">交付物</div>
+            <div className="text-11px text-muted-foreground mb-1">交付物</div>
             <p className="text-xs whitespace-pre-wrap">{typeof selectedTask.result === 'object' ? JSON.stringify(selectedTask.result, null, 2) : String(selectedTask.result)}</p>
           </div>
         )}

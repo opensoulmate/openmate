@@ -79,7 +79,7 @@ export function NodePalette() {
       <div className="flex-1 overflow-y-auto p-2 space-y-3">
         {/* Flow control */}
         <div>
-          <div className="px-2 mb-1 text-[10px] font-medium text-muted-foreground uppercase tracking-wider">{t("nodePalette.flowControl")}</div>
+          <div className="px-2 mb-1 text-11px font-medium text-muted-foreground uppercase tracking-wider">{t("nodePalette.flowControl")}</div>
           <div className="space-y-1">
             {flowItems.map((item) => (
               <div
@@ -100,7 +100,7 @@ export function NodePalette() {
         </div>
         {/* Actions */}
         <div>
-          <div className="px-2 mb-1 text-[10px] font-medium text-muted-foreground uppercase tracking-wider">{t("nodePalette.actions")}</div>
+          <div className="px-2 mb-1 text-11px font-medium text-muted-foreground uppercase tracking-wider">{t("nodePalette.actions")}</div>
           <div className="space-y-1">
             {actionItems.map((item) => (
               <div

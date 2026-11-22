@@ -120,7 +120,7 @@ export function ParquetRenderer({ fileName, fileUrl, fileBuffer, onError, classN
             </span>
             <div className="flex-1" />
             {/* Schema 信息 */}
-            <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-1 text-11px text-muted-foreground">
               {schema.slice(0, 5).map(s => (
                 <span key={s.name} className="px-1.5 py-0.5 rounded bg-muted/30">
                   {s.name}: {s.type}
