@@ -25,7 +25,7 @@ export default function SpendingPage() {
   const agentOf = useMemo(() => {
     const m = new Map<string, string>();
     for (const a of sidebarAgents) for (const s of a.sessions || []) m.set(s.id, a.name);
-    return (s: SessionSpending) => m.get(s.sessionId) || '未归类';
+    return (s: SessionSpending) => m.get(s.sessionId) || s.sessionName || s.sessionId;
   }, [sidebarAgents]);
 
   const agentGroups = useMemo(() => {
@@ -118,32 +118,50 @@ export default function SpendingPage() {
     return () => setPageSidebar(null);
   }, [agentGroups, agentFilter, expanded, selectedSession, setPageSidebar]);
 
-  /* ── 页内 detail 右列（workspace prop）：选中会话详情 ── */
-  const pageDetail = selectedSession ? (
+  /* ── 右列（workspace prop）：各 Agent 花费柱状图常驻（2026-11-23 用户令）+选中会话详情 ── */
+  const maxCost = Math.max(...agentGroups.map(g => g.cost), 0.0001);
+  const pageDetail = (
     <RightPanel
-      title={selectedSession.sessionName || selectedSession.sessionId}
-      subtitle="会话花销详情"
+      title={selectedSession ? selectedSession.sessionName || selectedSession.sessionId : '各 Agent 花费'}
+      subtitle={selectedSession ? '会话花销详情' : '按 Agent 汇总（每 agent 一类）'}
       icon={<Wallet className="w-4 h-4 text-primary" />}
       onClose={() => setSelectedSession(null)}
     >
-      <div className="space-y-2 p-3">
-        {[
-          { label: 'Agent', value: agentOf(selectedSession) },
-          { label: '会话ID', value: selectedSession.sessionId },
-          { label: 'AI回复数', value: selectedSession.messageCount },
-          { label: '输入Token', value: selectedSession.totalInputTokens.toLocaleString() },
-          { label: '输出Token', value: selectedSession.totalOutputTokens.toLocaleString() },
-          { label: '花费', value: `$${selectedSession.totalCost.toFixed(4)}` },
-          { label: '最后更新', value: new Date(selectedSession.lastUpdated).toLocaleString('zh-CN', { fractionalSecondDigits: 3 }) },
-        ].map((item, i) => (
-          <div key={i} className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">{item.label}</span>
-            <span className="font-medium">{item.value}</span>
-          </div>
-        ))}
+      {/* 柱状图：每个 agent 一根柱（右侧，2026-11-23 用户令） */}
+      <div className="p-3">
+        <div className="flex items-end gap-2 h-44">
+          {agentGroups.map(g => {
+            const hpx = Math.max(6, Math.round(g.cost / maxCost * 136));
+            return (
+              <div key={g.name} className="flex flex-col items-center justify-end gap-1.5 flex-1 min-w-0 h-full" title={`${g.name} $${g.cost.toFixed(4)}`}>
+                <span className="text-[10px] text-yellow-500 font-medium">${g.cost.toFixed(2)}</span>
+                <div className="w-full bg-yellow-500/70 rounded-t" style={{ height: `${hpx}px` }} />
+                <span className="text-[10px] text-muted-foreground truncate w-full text-center">{g.name}</span>
+              </div>
+            );
+          })}
+        </div>
       </div>
+      {selectedSession && (
+        <div className="space-y-2 p-3 border-t border-border/50">
+          {[
+            { label: 'Agent', value: agentOf(selectedSession) },
+            { label: '会话ID', value: selectedSession.sessionId },
+            { label: 'AI回复数', value: selectedSession.messageCount },
+            { label: '输入Token', value: selectedSession.totalInputTokens.toLocaleString() },
+            { label: '输出Token', value: selectedSession.totalOutputTokens.toLocaleString() },
+            { label: '花费', value: `$${selectedSession.totalCost.toFixed(4)}` },
+            { label: '最后更新', value: new Date(selectedSession.lastUpdated).toLocaleString('zh-CN', { fractionalSecondDigits: 3 }) },
+          ].map((item, i) => (
+            <div key={i} className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">{item.label}</span>
+              <span className="font-medium">{item.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </RightPanel>
-  ) : null;
+  );
 
   return (
     <PageLayout
@@ -167,27 +185,6 @@ export default function SpendingPage() {
         <SummaryCard icon={<Zap className="w-5 h-5 text-purple-500" />} label="输出Token" value={formatTokens(totalOutput)} />
       </div>
 
-      {/* 按 Agent 花费柱状图（2026-11-23 用户令） */}
-      {agentGroups.length > 0 && (
-        <div className="rounded-xl border border-border p-4">
-          <div className="text-xs font-semibold text-muted-foreground mb-3">各 Agent 花费</div>
-          <div className="flex items-end gap-2 h-40">
-            {agentGroups.map(g => {
-              const max = Math.max(...agentGroups.map(x => x.cost), 0.0001);
-              // 像素定高（128px 画布）：百分比高度在 auto 父级会塌成 0（2026-11-23 根修）
-              const hpx = Math.max(6, Math.round(g.cost / max * 128));
-              return (
-                <div key={g.name} className="flex flex-col items-center justify-end gap-1.5 flex-1 min-w-0 h-full" title={`${g.name} $${g.cost.toFixed(4)}`}>
-                  <span className="text-[10px] text-yellow-500 font-medium">${g.cost.toFixed(2)}</span>
-                  <div className="w-full bg-yellow-500/70 rounded-t" style={{ height: `${hpx}px` }} />
-                  <span className="text-[10px] text-muted-foreground truncate w-full text-center">{g.name}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* Per-session table */}
       <div className="rounded-xl border border-border overflow-hidden">
         <table className="w-full text-sm">
@@ -209,40 +206,16 @@ export default function SpendingPage() {
                 </td>
               </tr>
             ) : (
-              // 按 Agent 分组章节（2026-11-23 用户令）：对话树同款——组头可折叠，组内会话行
-              (agentFilter ? agentGroups.filter(g => g.name === agentFilter) : agentGroups).map((g) => {
-                const open = expanded[g.name] ?? true;
-                return (
-                  <Fragment key={g.name}>
-                    <tr
-                      onClick={() => setExpanded(e => ({ ...e, [g.name]: !open }))}
-                      className="border-t border-border bg-muted/30 cursor-pointer hover:bg-muted/50 transition-colors"
-                    >
-                      <td colSpan={6} className="px-4 py-0 h-12">
-                        <div className="flex items-center gap-1.5 h-full">
-                          <ChevronRight className={`w-3.5 h-3.5 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`} />
-                          <span className="text-xs font-semibold truncate">{g.name}</span>
-                          <span className="text-[10px] text-muted-foreground shrink-0">{g.rows.length} 会话</span>
-                          <span className="flex-1" />
-                          <span className="text-xs text-green-400 shrink-0">{g.rows.reduce((n, r) => n + r.totalInputTokens, 0).toLocaleString()} 入</span>
-                          <span className="text-xs text-purple-400 shrink-0 ml-3">{g.rows.reduce((n, r) => n + r.totalOutputTokens, 0).toLocaleString()} 出</span>
-                          <span className="text-xs text-yellow-500 font-semibold shrink-0 ml-3">${g.cost.toFixed(4)}</span>
-                        </div>
-                      </td>
-                    </tr>
-                    {open && g.rows.map((s) => (
-                      <tr key={s.sessionId} onClick={() => setSelectedSession(s)} className={`border-t border-border/50 transition-colors cursor-pointer ${selectedSession?.sessionId === s.sessionId ? 'bg-primary/10' : 'hover:bg-muted/20'}`}>
-                        <td className="px-4 py-2.5 font-mono text-xs truncate max-w-48">{s.sessionName || s.sessionId}</td>
-                        <td className="px-4 py-2.5 text-right">{s.messageCount}</td>
-                        <td className="px-4 py-2.5 text-right text-green-400">{s.totalInputTokens.toLocaleString()}</td>
-                        <td className="px-4 py-2.5 text-right text-purple-400">{s.totalOutputTokens.toLocaleString()}</td>
-                        <td className="px-4 py-2.5 text-right text-yellow-500 font-medium">${s.totalCost.toFixed(4)}</td>
-                        <td className="px-4 py-2.5 text-right text-muted-foreground text-xs">{new Date(s.lastUpdated).toLocaleString('zh-CN', { fractionalSecondDigits: 3 })}</td>
-                      </tr>
-                    ))}
-                  </Fragment>
-                );
-              })
+              allSpending.map((s) => (
+                <tr key={s.sessionId} onClick={() => setSelectedSession(s)} className={`border-t border-border/50 transition-colors cursor-pointer ${selectedSession?.sessionId === s.sessionId ? 'bg-primary/10' : 'hover:bg-muted/20'}`}>
+                  <td className="px-4 py-2.5 font-mono text-xs truncate max-w-48">{s.sessionName || s.sessionId}</td>
+                  <td className="px-4 py-2.5 text-right">{s.messageCount}</td>
+                  <td className="px-4 py-2.5 text-right text-green-400">{s.totalInputTokens.toLocaleString()}</td>
+                  <td className="px-4 py-2.5 text-right text-purple-400">{s.totalOutputTokens.toLocaleString()}</td>
+                  <td className="px-4 py-2.5 text-right text-yellow-500 font-medium">${s.totalCost.toFixed(4)}</td>
+                  <td className="px-4 py-2.5 text-right text-muted-foreground text-xs">{new Date(s.lastUpdated).toLocaleString('zh-CN', { fractionalSecondDigits: 3 })}</td>
+                </tr>
+              ))
             )}
           </tbody>
         </table>
