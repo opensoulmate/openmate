@@ -155,7 +155,8 @@
       "smartCalc": "计算器",
       "snippets": "代码片段",
       "systemDoctor": "系统医生"
-    }
+    },
+    "studio": "Grapes Studio"
   },
   "dashboard": {
     "title": "系统概览",

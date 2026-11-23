@@ -150,7 +150,8 @@
       "smartCalc": "計算機",
       "snippets": "スニペット",
       "systemDoctor": "システム医"
-    }
+    },
+    "studio": "Grapes Studio"
   },
   "dashboard": {
     "title": "システム概要",

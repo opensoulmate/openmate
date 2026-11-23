@@ -76,3 +76,11 @@ export type { CanvasAnnotationProps } from './components/file-viewer';
 export { BrowserAIControl } from "./components/file-viewer/renderers/browser-ai-control";
 export * from './components/settings';
 export * from './schema';
+
+// Grapes Studio（插件前端可视化编辑器内核，2026-11-23 自研）
+export { GrapesEditor, exportHtml } from './components/grapes-editor';
+export type { GrapesEditorProps } from './components/grapes-editor';
+export {
+  createNode, createRoot, deserializeProject, serializeProject,
+} from './components/grapes-editor';
+export type { StudioNode, StudioNodeType, StudioProject } from './components/grapes-editor';

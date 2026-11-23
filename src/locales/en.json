@@ -155,7 +155,8 @@
       "smartCalc": "Calculator",
       "snippets": "Snippets",
       "systemDoctor": "System Doctor"
-    }
+    },
+    "studio": "Grapes Studio"
   },
   "dashboard": {
     "title": "System Overview",

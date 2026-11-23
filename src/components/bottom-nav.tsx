@@ -23,6 +23,7 @@ import {
   Stethoscope, Cpu, Bolt, Heart, Gauge, BarChart3, Package, ScrollText,
   History, Store, Pill, LogOut, DollarSign, Terminal, Briefcase, GitMerge,
   Inbox,
+  LayoutPanelLeft,
 } from "lucide-react";
 import {
   fetchPluginMenus, getCachedPluginMenus,
@@ -68,6 +69,7 @@ export const baseNavItems: BottomNavItem[] = [
   { href: "/cron", label: "nav.cron", icon: Clock },
   { href: "/workflow", label: "nav.workflow", icon: Workflow },
   { href: "/tasks", label: "nav.tasks", icon: Inbox }, // 任务收发台（工具移出器官区→一级直挂落位）
+  { href: "/studio", label: "nav.studio", icon: LayoutPanelLeft }, // Grapes Studio 插件前端可视化工作台
   // /pipeline 归位（2026-11-19）：流水线=后端工序，入口在知识库导入面，
   // /pipeline 保留为加工详情视图（旧路由直达），不再占一级菜单
   { href: "/skills", label: "nav.skills", icon: Puzzle },
