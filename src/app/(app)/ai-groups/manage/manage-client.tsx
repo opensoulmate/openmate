@@ -12,7 +12,7 @@ import { useAIGroupsStore, type AIGroup } from '@/stores/ai-groups-store';
 import { GroupManagePanel } from '@/components/group-manage-panel';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-const TYPE_LABEL: Record<string, string> = { ai: 'AI 群', friend: '好友群', mixed: '协作群' };
+const TYPE_LABEL: Record<string, string> = { ai: 'AI 群', friend: '好友群', mixed: '混合群' };
 
 function GroupManageInner() {
   const router = useRouter();

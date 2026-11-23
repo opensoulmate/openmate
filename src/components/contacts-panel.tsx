@@ -151,7 +151,7 @@ export function ContactListFriends({
             tabIndex={0}
             onClick={() => onSelectDm(s)}
             onKeyDown={e => { if (e.key === 'Enter') onSelectDm(s); }}
-            className={`flex items-center gap-2 px-3 py-2 min-h-[48px] cursor-pointer transition-colors touch-manipulation hover:bg-muted/80 active:bg-muted ${isActive ? 'bg-primary/12 text-primary' : ''}`}
+            className={`flex items-center gap-2 px-3 py-1.5 h-12 overflow-hidden cursor-pointer transition-colors touch-manipulation hover:bg-muted/80 active:bg-muted ${isActive ? 'bg-primary/12 text-primary' : ''}`}
           >
             <SuperAvatar src={s.avatar} alt={s.name || ''} size={28} fallback={<span className="text-xs">{(s.name || '?').slice(0, 1)}</span>} />
             <div className="min-w-0 flex-1">
@@ -176,7 +176,7 @@ export function ContactListFriends({
           tabIndex={0}
           onClick={() => { setPickedId(u.id); Promise.resolve(onStartDm(u)).finally(() => setPickedId(null)); }}
           onKeyDown={e => { if (e.key === 'Enter') { setPickedId(u.id); Promise.resolve(onStartDm(u)).finally(() => setPickedId(null)); } }}
-          className="flex items-center gap-2 px-3 py-2 min-h-[48px] hover:bg-muted/80 active:bg-muted cursor-pointer transition-colors touch-manipulation"
+          className="flex items-center gap-2 px-3 py-1.5 h-12 overflow-hidden hover:bg-muted/80 active:bg-muted cursor-pointer transition-colors touch-manipulation"
         >
           <SuperAvatar src={u.avatar || undefined} alt={u.nickname} size={28} fallback={<span className="text-xs">{(u.nickname || '?').slice(0, 1)}</span>} />
           <span className="text-xs truncate flex-1">{u.nickname}</span>
@@ -203,7 +203,11 @@ export function ContactListGroups({ search, unreadOnly, onSelectGroup, activeGro
   const editingName = useAIGroupsStore((s) => s.editingName);
   const setEditingName = useAIGroupsStore((s) => s.setEditingName);
   const showCreate = useAIGroupsStore((s) => s.showCreate);
-  const [listOpen, setListOpen] = useState(true);
+  // 四分组（2026-11-23 用户令）：最近联系/好友群组/AI 群组/混合群组——各组独立折叠
+  const [recentOpen, setRecentOpen] = useState(true);
+  const [friendOpen, setFriendOpen] = useState(true);
+  const [aiOpen, setAiOpen] = useState(true);
+  const [mixedOpen, setMixedOpen] = useState(true);
 
   const q = search.trim().toLowerCase();
   // 群组未读判据（useGroupsUnreadIds 常算：tab 闪动徽标同源，这里仅消费过滤）
@@ -215,19 +219,22 @@ export function ContactListGroups({ search, unreadOnly, onSelectGroup, activeGro
     return true;
   });
 
-  return (
-    <div className="flex-1 overflow-y-auto">
-      <ContactsSectionHeader label="我的群组" count={list.length} expanded={listOpen} onToggle={() => setListOpen(v => !v)} />
-      {listOpen && (list.length === 0 ? (
-        <p className="px-3 pb-2 text-[10px] text-muted-foreground/70">{unreadOnly ? '暂无未读群组会话' : '暂无群组——点右上加号「新建群组」创建'}</p>
-      ) : list.map((g) => (
+  // 四分组桶（2026-11-23 用户令）：最近联系=按活跃时间前 5；其余按群型入桶（旧数据缺型按 ai 兜）
+  const act = (g: any) => (g.updated_at || g.created_at || '');
+  const recent = [...list].sort((a, b) => act(b).localeCompare(act(a))).slice(0, 5);
+  const bucket = (t: string) => list.filter((g) => ((g as any).group_type || 'ai') === t);
+  const friendList = bucket('friend');
+  const aiList = bucket('ai');
+  const mixedList = bucket('mixed');
+
+  const renderRow = (g: any) => (
         <div
           key={g.id}
           role="button"
           tabIndex={0}
           onClick={() => { markSeen(g.id); onSelectGroup(g); }}
           onKeyDown={e => { if (e.key === 'Enter') { markSeen(g.id); onSelectGroup(g); } }}
-          className={`group flex items-center gap-2 px-3 py-2 min-h-[48px] cursor-pointer transition-colors touch-manipulation hover:bg-muted/80 active:bg-muted ${activeGroupId === g.id ? 'bg-primary/12 text-primary' : ''}`}
+          className={`group flex items-center gap-2 px-3 py-1.5 h-12 overflow-hidden cursor-pointer transition-colors touch-manipulation hover:bg-muted/80 active:bg-muted ${activeGroupId === g.id ? 'bg-primary/12 text-primary' : ''}`}
         >
           <div className="w-7 h-7 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
             {(g as any).group_type === 'ai' ? <Bot className="w-3.5 h-3.5 text-primary" />
@@ -246,12 +253,12 @@ export function ContactListGroups({ search, unreadOnly, onSelectGroup, activeGro
             ) : (
               <div className="flex items-center gap-1">
                 <span className="text-xs truncate">{g.name}</span>
-                {/* 群型标（2026-11-23 三群型命名拍板）：AI 群/好友群/协作群——按型给色不给两套脸 */}
+                {/* 群型标（2026-11-23 用户令改名：混合群）：AI 群/好友群/混合群——按型给色不给两套脸 */}
                 <span className={`shrink-0 rounded px-1 text-[9px] leading-4 ${
                   (g as any).group_type === 'friend' ? 'bg-emerald-500/12 text-emerald-600'
                   : (g as any).group_type === 'mixed' ? 'bg-amber-500/12 text-amber-600'
                   : 'bg-primary/12 text-primary'}`}>
-                  {(g as any).group_type === 'friend' ? '好友群' : (g as any).group_type === 'mixed' ? '协作群' : 'AI 群'}
+                  {(g as any).group_type === 'friend' ? '好友群' : (g as any).group_type === 'mixed' ? '混合群' : 'AI 群'}
                 </span>
                 <button className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-muted/50 transition-opacity"
                   onClick={e => { e.stopPropagation(); setEditingGroupId(g.id); setEditingName(g.name); }} title="重命名">
@@ -266,7 +273,23 @@ export function ContactListGroups({ search, unreadOnly, onSelectGroup, activeGro
             <Trash2 className="w-3 h-3" />
           </button>
         </div>
-      )))}
+  );
+
+  return (
+    <div className="flex-1 overflow-y-auto">
+      {list.length === 0 ? (
+        <p className="px-3 pb-2 text-[10px] text-muted-foreground/70">{unreadOnly ? '暂无未读群组会话' : '暂无群组——点右上加号「新建群组」创建'}</p>
+      ) : (<>
+        {/* 四分组（2026-11-23 用户令）：最近联系/好友群组/AI 群组/混合群组 */}
+        <ContactsSectionHeader label="最近联系" count={recent.length} expanded={recentOpen} onToggle={() => setRecentOpen(v => !v)} />
+        {recentOpen && recent.map(renderRow)}
+        <ContactsSectionHeader label="好友群组" count={friendList.length} expanded={friendOpen} onToggle={() => setFriendOpen(v => !v)} />
+        {friendOpen && friendList.map(renderRow)}
+        <ContactsSectionHeader label="AI 群组" count={aiList.length} expanded={aiOpen} onToggle={() => setAiOpen(v => !v)} />
+        {aiOpen && aiList.map(renderRow)}
+        <ContactsSectionHeader label="混合群组" count={mixedList.length} expanded={mixedOpen} onToggle={() => setMixedOpen(v => !v)} />
+        {mixedOpen && mixedList.map(renderRow)}
+      </>)}
       {/* 建组表单（加号菜单「新建群组」/组创建入口展开）：表单内创建/取消=确认层保留 */}
       {showCreate && <GroupCreateForm />}
     </div>
@@ -388,7 +411,7 @@ function GroupCreateForm() {
       {/* 三群型（2026-11-23 命名拍板）：AI 群=纯智能体 / 好友群=纯好友多人 / 协作群=人机混合。
           切型=成员选择复位（形态互斥，服务端成型校验兜底） */}
       <div role="radiogroup" aria-label="群类型" className="flex gap-1">
-        {([['ai', 'AI 群'], ['friend', '好友群'], ['mixed', '协作群']] as const).map(([k, label]) => (
+        {([['ai', 'AI 群'], ['friend', '好友群'], ['mixed', '混合群']] as const).map(([k, label]) => (
           <button
             key={k}
             role="radio"
