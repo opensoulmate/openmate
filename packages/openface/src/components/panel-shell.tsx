@@ -30,6 +30,8 @@ export interface PanelShellProps {
   closeTitle?: string;
   /** 标题行下分割线（默认 true=既有面板既有线；false=新加面板不带线） */
   titleDivider?: boolean;
+  /** 藏标题行（2026-11-23 用户令「群组设置 这行删掉」——内容直出） */
+  hideHeader?: boolean;
   /** 内容槽 */
   children?: ReactNode;
   /** 根容器附加类 */
@@ -89,13 +91,14 @@ export function PanelShell({
   onClose,
   closeTitle,
   titleDivider,
+  hideHeader,
   children,
   className,
   bodyClassName,
 }: PanelShellProps) {
   return (
     <div className={cn('flex h-full min-h-0 flex-col bg-background', className)}>
-      <PanelTitleRow
+      {!hideHeader && <PanelTitleRow
         icon={icon}
         title={title}
         subtitle={subtitle}
@@ -104,7 +107,7 @@ export function PanelShell({
         onClose={onClose}
         closeTitle={closeTitle}
         divider={titleDivider}
-      />
+      />}
       <div className={cn('min-h-0 flex-1 overflow-y-auto', bodyClassName)}>{children}</div>
     </div>
   );

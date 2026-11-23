@@ -2925,6 +2925,7 @@ export function ChatClient() {
           icon={boardView === 'tasks' ? <ListChecks className="w-3.5 h-3.5 text-primary" /> : boardView === 'groupManage' ? <Settings className="w-3.5 h-3.5 text-primary" /> : boardView === 'files' ? <FolderOpen className="w-3.5 h-3.5 text-primary" /> : <Bookmark className="w-3.5 h-3.5 text-primary" />}
           title={boardView === 'tasks' ? "任务看板" : boardView === 'groupManage' ? "群组设置" : boardView === 'files' ? "目录区" : t("chat.checkpoints", "检查点")}
           count={boardView === 'checkpoints' ? `${checkpoints.length} 个检查点` : undefined}
+          hideHeader={boardView === 'groupManage'}
           extra={boardView === 'files' ? (
             <button
               onClick={() => window.dispatchEvent(new CustomEvent("om-workspace-create"))}

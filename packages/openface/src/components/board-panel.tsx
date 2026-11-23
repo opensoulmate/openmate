@@ -28,7 +28,7 @@ export interface BoardPanelProps {
  *   （只做壳 slots，内容照旧；bodyClassName="contents" 布局零扰动，子项自管滚动=原样）
  * - border-t 上边线带 -mt-px 1px 校准：与 topbar 下边线同一像素行（高度节奏不动）
  */
-export function BoardPanel({ open, fullWidth, width = 340, icon, title, count, extra, children }: BoardPanelProps) {
+export function BoardPanel({ open, fullWidth, width = 340, icon, title, count, extra, hideHeader, children }: BoardPanelProps & { hideHeader?: boolean }) {
   return (
     <aside
       className="relative flex flex-col min-h-0 overflow-hidden shrink-0 -mt-px transition-[width] duration-200 ease-linear"
@@ -43,6 +43,7 @@ export function BoardPanel({ open, fullWidth, width = 340, icon, title, count, e
           title={title}
           count={count}
           actions={extra}
+          hideHeader={hideHeader}
         >
           {children}
         </PanelShell>
