@@ -155,6 +155,15 @@ interface AIGroupsState {
   showCreate: boolean;
   newName: string;
   newDesc: string;
+  /** 三群型（2026-11-23 用户令+命名拍板）：ai=AI 群（纯智能体）、friend=好友群
+   *  （纯好友多人 ≥2）、mixed=协作群（人机混合）。切换类型=成员选择复位（形态互斥）。 */
+  newType: 'ai' | 'friend' | 'mixed';
+  setNewType: (t: 'ai' | 'friend' | 'mixed') => void;
+  /** 好友/协作群成员（用户目录真名册，只能勾选不能凭空造） */
+  availableUsers: { user_id: string; name: string }[];
+  newUsers: { user_id: string; name: string }[];
+  fetchAvailableUsers: () => Promise<void>;
+  toggleNewUser: (u: { user_id: string; name: string }) => void;
   /** 建组选成员（用户拍板：群组成员=系统接入的 AI agent，只能勾选不能凭空造） */
   availableAgents: { agent_id?: string; name: string; role?: string; model?: string }[];
   newMembers: { agent_id?: string; name: string; role: string; model: string }[];
@@ -286,6 +295,9 @@ export const useAIGroupsStore = create<AIGroupsState>((set, get) => ({
   wsTypingUsers: [],          // 初始无输入用户
   showCreate: false,
   newName: '',
+  newType: 'ai',
+  availableUsers: [],
+  newUsers: [],
   availableAgents: [],
   newMembers: [],
   newDesc: '',
@@ -677,17 +689,38 @@ export const useAIGroupsStore = create<AIGroupsState>((set, get) => ({
     } catch (e) { console.error(e); }
   },
 
+  setNewType: (t) => set({ newType: t, newMembers: [], newUsers: [] }),
+
+  /** 建组选好友：拉用户目录（id/昵称两键真名册，禁凭空造） */
+  fetchAvailableUsers: async () => {
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/users/directory?q=&limit=50&offset=0`, { headers: authHeaders() });
+      const data = await res.json();
+      const rows = Array.isArray(data?.users) ? data.users : [];
+      set({ availableUsers: rows.map((u: any) => ({ user_id: u.id || u.user_id, name: u.nickname || u.name || u.username || u.id })).filter((u: any) => u.user_id) });
+    } catch (e) {
+      console.error('Failed to fetch available users:', e);
+    }
+  },
+
+  toggleNewUser: (u) => {
+    set((s) => {
+      const exists = s.newUsers.some((m) => m.user_id === u.user_id);
+      return { newUsers: exists ? s.newUsers.filter((m) => m.user_id !== u.user_id) : [...s.newUsers, u] };
+    });
+  },
+
   createGroup: async () => {
-    const { newName, newDesc, newMembers } = get();
+    const { newName, newDesc, newMembers, newUsers, newType } = get();
     if (!newName.trim()) return;
     set({ loading: true });
     try {
       await fetch(`${getApiBaseUrl()}/api/ai-groups`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify({ name: newName, description: newDesc, agents: newMembers }),
+        body: JSON.stringify({ name: newName, description: newDesc, group_type: newType, agents: newMembers, users: newUsers }),
       });
-      set({ newName: '', newDesc: '', newMembers: [], showCreate: false });
+      set({ newName: '', newDesc: '', newMembers: [], newUsers: [], newType: 'ai', showCreate: false });
       get().fetchGroups();
     } finally { set({ loading: false }); }
   },

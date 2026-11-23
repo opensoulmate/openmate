@@ -230,7 +230,9 @@ export function ContactListGroups({ search, unreadOnly, onSelectGroup, activeGro
           className={`group flex items-center gap-2 px-3 py-2 cursor-pointer transition-colors touch-manipulation hover:bg-muted/80 active:bg-muted ${activeGroupId === g.id ? 'bg-primary/12 text-primary' : ''}`}
         >
           <div className="w-7 h-7 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
-            <Users className="w-3.5 h-3.5 text-primary" />
+            {(g as any).group_type === 'ai' ? <Bot className="w-3.5 h-3.5 text-primary" />
+              : (g as any).group_type === 'friend' ? <User className="w-3.5 h-3.5 text-primary" />
+              : <Users className="w-3.5 h-3.5 text-primary" />}
           </div>
           <div className="flex-1 min-w-0">
             {editingGroupId === g.id ? (
@@ -244,13 +246,20 @@ export function ContactListGroups({ search, unreadOnly, onSelectGroup, activeGro
             ) : (
               <div className="flex items-center gap-1">
                 <span className="text-xs truncate">{g.name}</span>
+                {/* 群型标（2026-11-23 三群型命名拍板）：AI 群/好友群/协作群——按型给色不给两套脸 */}
+                <span className={`shrink-0 rounded px-1 text-[9px] leading-4 ${
+                  (g as any).group_type === 'friend' ? 'bg-emerald-500/12 text-emerald-600'
+                  : (g as any).group_type === 'mixed' ? 'bg-amber-500/12 text-amber-600'
+                  : 'bg-primary/12 text-primary'}`}>
+                  {(g as any).group_type === 'friend' ? '好友群' : (g as any).group_type === 'mixed' ? '协作群' : 'AI 群'}
+                </span>
                 <button className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-muted/50 transition-opacity"
                   onClick={e => { e.stopPropagation(); setEditingGroupId(g.id); setEditingName(g.name); }} title="重命名">
                   <Edit3 className="w-2.5 h-2.5 text-muted-foreground" />
                 </button>
               </div>
             )}
-            <p className="text-[10px] text-muted-foreground truncate">{g.description || `${g.agents?.length || 0} 个成员`}</p>
+            <p className="text-[10px] text-muted-foreground truncate">{g.description || `${(g.agents?.length || 0) + ((g as any).users?.length || 0)} 个成员`}</p>
           </div>
           <button className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-500/10 text-red-500 transition-opacity"
             onClick={(e) => deleteGroup(g.id, e)} title="删除">
@@ -359,8 +368,16 @@ function GroupCreateForm() {
   const newMembers = useAIGroupsStore((s) => s.newMembers);
   const toggleNewMember = useAIGroupsStore((s) => s.toggleNewMember);
   const setMemberRole = useAIGroupsStore((s) => s.setMemberRole);
+  const newType = useAIGroupsStore((s) => s.newType);
+  const setNewType = useAIGroupsStore((s) => s.setNewType);
+  const availableUsers = useAIGroupsStore((s) => s.availableUsers);
+  const newUsers = useAIGroupsStore((s) => s.newUsers);
+  const toggleNewUser = useAIGroupsStore((s) => s.toggleNewUser);
 
-  useEffect(() => { useAIGroupsStore.getState().fetchAvailableAgents(); }, []);
+  useEffect(() => {
+    useAIGroupsStore.getState().fetchAvailableAgents();
+    useAIGroupsStore.getState().fetchAvailableUsers();
+  }, []);
 
   return (
     <div className="mx-2 mb-2 space-y-2 rounded-lg bg-muted/50 p-2">
@@ -368,7 +385,52 @@ function GroupCreateForm() {
         className="w-full px-2.5 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary/50" />
       <input value={newDesc} onChange={e => setNewDesc(e.target.value)} placeholder="描述（可选）"
         className="w-full px-2.5 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary/50" />
-      <GroupMemberPicker availableAgents={availableAgents} newMembers={newMembers} onToggle={toggleNewMember} onSetRole={setMemberRole} />
+      {/* 三群型（2026-11-23 命名拍板）：AI 群=纯智能体 / 好友群=纯好友多人 / 协作群=人机混合。
+          切型=成员选择复位（形态互斥，服务端成型校验兜底） */}
+      <div role="radiogroup" aria-label="群类型" className="flex gap-1">
+        {([['ai', 'AI 群'], ['friend', '好友群'], ['mixed', '协作群']] as const).map(([k, label]) => (
+          <button
+            key={k}
+            role="radio"
+            aria-checked={newType === k}
+            onClick={() => setNewType(k)}
+            className={`flex-1 px-2 py-1 rounded text-xs transition-colors ${
+              newType === k ? 'bg-primary text-primary-foreground' : 'bg-muted border border-border text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {newType !== 'friend' && (
+        <GroupMemberPicker availableAgents={availableAgents} newMembers={newMembers} onToggle={toggleNewMember} onSetRole={setMemberRole} />
+      )}
+      {newType !== 'ai' && (
+        <div className="space-y-1">
+          <div className="text-xs text-muted-foreground">好友成员{newType === 'friend' ? '（至少 2 位）' : ''}</div>
+          <div className="max-h-32 space-y-0.5 overflow-y-auto">
+            {availableUsers.map((u) => {
+              const on = newUsers.some((m) => m.user_id === u.user_id);
+              return (
+                <button
+                  key={u.user_id}
+                  onClick={() => toggleNewUser(u)}
+                  aria-label={`好友 ${u.name}`}
+                  className={`flex w-full items-center gap-1.5 rounded px-2 py-1 text-xs transition-colors ${
+                    on ? 'bg-primary/10 text-foreground' : 'text-muted-foreground hover:bg-accent'
+                  }`}
+                >
+                  <span className={`h-3 w-3 shrink-0 rounded-sm border ${on ? 'border-primary bg-primary' : 'border-border'}`} />
+                  <span className="truncate">{u.name}</span>
+                </button>
+              );
+            })}
+            {availableUsers.length === 0 && (
+              <div className="px-2 py-1 text-xs text-muted-foreground">（用户目录为空）</div>
+            )}
+          </div>
+        </div>
+      )}
       {/* 表单内创建/取消=确认层（保留——表单总要提交）；搜索框下不再有独立创建/取消两钮 */}
       <div className="flex gap-1.5">
         <button
