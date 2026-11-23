@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from 'react';
 import { useAppStore, type SessionSpending } from '@/stores/app-store';
-import { DollarSign, TrendingUp, MessageSquare, Zap, Trash2, Wallet } from 'lucide-react';
+import { DollarSign, TrendingUp, MessageSquare, Zap, Trash2, Wallet, ChevronRight } from 'lucide-react';
 import { PageLayout } from '@/components/page-layout';
 import { LeftPanel } from '@/components/left-panel';
 import { RightPanel } from '@opensoulmate/openface';
@@ -13,6 +13,7 @@ export default function SpendingPage() {
   const setPageSidebar = useAppStore((s) => s.setPageSidebar);
   const [selectedSession, setSelectedSession] = useState<SessionSpending | null>(null);
   const [agentFilter, setAgentFilter] = useState('');
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   // 从稳定的 sessionSpending 引用派生排序列表；不能在选择器里调 getAllSpending()——
   // 它每次返回新数组，zustand v5 下会让 useSyncExternalStore 无限重渲染（Maximum update depth exceeded）
   const allSpending = useMemo(
@@ -91,23 +92,31 @@ export default function SpendingPage() {
           }
           return (
             <div>
-              {groups.map(g => (
-                <div key={g.name}>
-                  {/* 分组行与全站同标 h-12 */}
-                  <div className="flex items-center justify-between h-12 px-3 text-xs font-semibold text-muted-foreground">
-                    <span className="truncate">{g.name}</span>
-                    <span className="text-yellow-500 font-medium shrink-0 ml-2">${g.cost.toFixed(4)}</span>
+              {groups.map(g => {
+                const open = expanded[g.name] ?? true;
+                return (
+                  <div key={g.name}>
+                    {/* 分组行=对话树同款：可折叠（chevron）+小计，h-12 全站同标 */}
+                    <button
+                      onClick={() => setExpanded(e => ({ ...e, [g.name]: !open }))}
+                      className="flex items-center gap-1.5 h-12 px-3 w-full text-left hover:bg-muted/40 rounded-lg transition-colors"
+                    >
+                      <ChevronRight className={`w-3.5 h-3.5 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`} />
+                      <span className="text-xs font-semibold text-muted-foreground truncate flex-1">{g.name}</span>
+                      <span className="text-[10px] text-muted-foreground shrink-0">{g.rows.length} 会话</span>
+                      <span className="text-[10px] text-yellow-500 font-medium shrink-0 ml-1.5">${g.cost.toFixed(4)}</span>
+                    </button>
+                    {open && g.rows.map(renderRow)}
                   </div>
-                  {g.rows.map(renderRow)}
-                </div>
-              ))}
+                );
+              })}
             </div>
           );
         }}
       />
     );
     return () => setPageSidebar(null);
-  }, [agentGroups, agentFilter, selectedSession, setPageSidebar]);
+  }, [agentGroups, agentFilter, expanded, selectedSession, setPageSidebar]);
 
   /* ── 页内 detail 右列（workspace prop）：选中会话详情 ── */
   const pageDetail = selectedSession ? (
@@ -157,6 +166,26 @@ export default function SpendingPage() {
         <SummaryCard icon={<TrendingUp className="w-5 h-5 text-green-500" />} label="输入Token" value={formatTokens(totalInput)} />
         <SummaryCard icon={<Zap className="w-5 h-5 text-purple-500" />} label="输出Token" value={formatTokens(totalOutput)} />
       </div>
+
+      {/* 按 Agent 花费柱状图（2026-11-23 用户令） */}
+      {agentGroups.length > 0 && (
+        <div className="rounded-xl border border-border p-4">
+          <div className="text-xs font-semibold text-muted-foreground mb-3">各 Agent 花费</div>
+          <div className="flex items-end gap-2 h-40">
+            {agentGroups.map(g => {
+              const max = Math.max(...agentGroups.map(x => x.cost), 0.0001);
+              const h = Math.max(4, Math.round(g.cost / max * 100));
+              return (
+                <div key={g.name} className="flex flex-col items-center gap-1.5 flex-1 min-w-0" title={`${g.name} $${g.cost.toFixed(4)}`}>
+                  <span className="text-[10px] text-yellow-500 font-medium">${g.cost.toFixed(2)}</span>
+                  <div className="w-full bg-yellow-500/70 rounded-t" style={{ height: `${h}%` }} />
+                  <span className="text-[10px] text-muted-foreground truncate w-full text-center">{g.name}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Per-session table */}
       <div className="rounded-xl border border-border overflow-hidden">
