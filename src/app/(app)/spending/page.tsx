@@ -58,6 +58,36 @@ export default function SpendingPage() {
     return [...server.values(), ...local].sort((a, b) => b.lastUpdated - a.lastUpdated);
   }, [sessionSpending, serverRows]);
 
+  /* 杂会话收敛（2026-11-23 用户令"按对话里 AI 分组"）：对话外 CLI 直用同 agent 收一行汇总，
+     散 UUID 不配当会话行；对话会话（agent_sessions 同源）逐行保留 */
+  const mergedSpending = useMemo(() => {
+    const misc = new Map<string, SessionSpending & { credits: number }>();
+    const named: (SessionSpending & { credits: number })[] = [];
+    for (const s of allSpending as (SessionSpending & { credits: number })[]) {
+      if (s.sessionName === 'CLI 直用') {
+        const k = s.agentName || s.sessionId;
+        const t = misc.get(k);
+        if (t) {
+          t.messageCount += s.messageCount;
+          t.totalInputTokens += s.totalInputTokens;
+          t.totalOutputTokens += s.totalOutputTokens;
+          t.totalCost += s.totalCost;
+          t.credits += s.credits || 0;
+          t.lastUpdated = Math.max(t.lastUpdated, s.lastUpdated);
+        } else {
+          misc.set(k, { ...s, sessionId: `misc-${k}`, sessionName: `CLI 直用 ×`, agentName: s.agentName });
+        }
+      } else {
+        named.push(s);
+      }
+    }
+    for (const t of misc.values()) {
+      t.sessionName = `CLI 直用 ×${t.messageCount}`;
+      named.push(t);
+    }
+    return named.sort((a, b) => b.lastUpdated - a.lastUpdated);
+  }, [allSpending]);
+
   /* 会话→Agent 归属：①记账时落定的 agentName（真源）②侧栏树反查（旧数据）③会话名兜底 */
   const lookup = useMemo(() => {
     const m = new Map<string, { name: string; logo?: string | null; icon?: string | null; title?: string }>();
@@ -82,7 +112,7 @@ export default function SpendingPage() {
 
   const agentGroups = useMemo(() => {
     const g = new Map<string, { name: string; logo?: string | null; icon?: string | null; rows: SessionSpending[] }>();
-    for (const s of allSpending) {
+    for (const s of mergedSpending) {
       const a = agentOf(s);
       if (!g.has(a.name)) g.set(a.name, { ...a, rows: [] });
       g.get(a.name)!.rows.push(s);
@@ -90,7 +120,7 @@ export default function SpendingPage() {
     return [...g.values()]
       .map(x => ({ ...x, cost: x.rows.reduce((n, r) => n + r.totalCost, 0) }))
       .sort((a, b) => b.cost - a.cost);
-  }, [allSpending, agentOf]);
+  }, [mergedSpending, agentOf]);
 
   useEffect(() => {
     if (dimension === 'agent') return;
@@ -294,14 +324,14 @@ export default function SpendingPage() {
             </tr>
           </thead>
           <tbody>
-            {allSpending.length === 0 ? (
+            {mergedSpending.length === 0 ? (
               <tr>
                 <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground text-sm">
                   暂无花销记录，开始聊天后自动统计
                 </td>
               </tr>
             ) : (
-              allSpending.map((s) => (
+              mergedSpending.map((s) => (
                 <tr key={s.sessionId} onClick={() => setSelectedSession(s)} className={`border-t border-border/50 transition-colors cursor-pointer ${selectedSession?.sessionId === s.sessionId ? 'bg-primary/10' : 'hover:bg-muted/20'}`}>
                   <td className="px-4 py-2.5 font-mono text-xs truncate max-w-48">{titleOf(s)}</td>
                   <td className="px-4 py-2.5 text-xs text-cyan-400 truncate max-w-28">{s.userId || '-'}</td>
