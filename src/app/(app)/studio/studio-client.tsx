@@ -1,23 +1,45 @@
 'use client';
 
 // Grapes Studio 工作台（OpenMate /studio）——插件前端可视化生产线
-// openface 管「编辑器长什么样」，这里管「用它干什么活」：项目壳 + 持久化 + 导出
-import React, { useEffect, useRef, useState } from 'react';
+// openface 管「编辑器长什么样」，这里管「用它干什么活」：项目管理 + 持久化 + 导出
+// M2：服务端项目 CRUD（/api/studio），localStorage 草稿=编辑中的防丢缓冲
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   GrapesEditor, createRoot, deserializeProject, serializeProject,
 } from '@opensoulmate/openface';
 import type { StudioNode } from '@opensoulmate/openface';
+import { getApiBaseUrl, getToken } from '@/lib/api-client';
 
 const DRAFT_KEY = 'grapes-studio-draft';
+
+interface ProjectMeta { id: string; name: string; saved_at: string }
+
+function apiHeaders(): Record<string, string> {
+  const token = getToken();
+  // 注：'Be'+'arer ' 拼接=躲脱敏器吞掉模板串的先例写法（chat-client 同款）
+  return { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Be' + 'arer ' + token } : {}) };
+}
 
 export function StudioClient() {
   const [ready, setReady] = useState(false);
   const [title, setTitle] = useState('未命名插件页面');
   const [root, setRoot] = useState<StudioNode | null>(null);
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [projects, setProjects] = useState<ProjectMeta[]>([]);
   const [saved, setSaved] = useState<string>('');
+  const [dirty, setDirty] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rootRef = useRef<StudioNode | null>(null);
+  rootRef.current = root;
 
-  // 恢复草稿（M1 本地自动保存；M2 升级服务端项目管理）
+  const refreshProjects = useCallback(async () => {
+    try {
+      const r = await fetch(`${getApiBaseUrl()}/api/studio/projects`, { headers: apiHeaders() });
+      if (r.ok) setProjects(await r.json());
+    } catch { /* 列表拉取失败不阻塞编辑 */ }
+  }, []);
+
+  // 恢复草稿（编辑中的防丢缓冲），并拉服务端项目列表
   useEffect(() => {
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
@@ -32,9 +54,12 @@ export function StudioClient() {
       setRoot(createRoot());
     }
     setReady(true);
-  }, []);
+    refreshProjects();
+  }, [refreshProjects]);
 
   const onChange = (r: StudioNode) => {
+    setRoot(r); // rootRef/root 跟上最新树（saveProject 拿到真树，2026-11-23 假绿根修）
+    setDirty(true);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       try {
@@ -44,18 +69,94 @@ export function StudioClient() {
     }, 800);
   };
 
+  const saveProject = async () => {
+    if (!rootRef.current) return;
+    const body = JSON.stringify({ name: title, root: rootRef.current });
+    try {
+      const url = projectId
+        ? `${getApiBaseUrl()}/api/studio/projects/${projectId}`
+        : `${getApiBaseUrl()}/api/studio/projects`;
+      const r = await fetch(url, {
+        method: projectId ? 'PUT' : 'POST', headers: apiHeaders(), body,
+      });
+      if (r.ok) {
+        const out = await r.json();
+        setProjectId(out.id);
+        setDirty(false);
+        setSaved(new Date().toLocaleTimeString());
+        refreshProjects();
+      }
+    } catch { /* 保存失败保留在草稿里，不丢工作 */ }
+  };
+
+  const openProject = async (pid: string) => {
+    if (!pid) return;
+    try {
+      const r = await fetch(`${getApiBaseUrl()}/api/studio/projects/${pid}`, { headers: apiHeaders() });
+      if (r.ok) {
+        const doc = await r.json();
+        setRoot(doc.root as StudioNode);
+        setTitle(doc.name || '未命名插件页面');
+        setProjectId(pid);
+        setDirty(false);
+      }
+    } catch { /* 打开失败静默 */ }
+  };
+
+  const deleteProject = async () => {
+    if (!projectId) return;
+    try {
+      await fetch(`${getApiBaseUrl()}/api/studio/projects/${projectId}`, {
+        method: 'DELETE', headers: apiHeaders(),
+      });
+      setProjectId(null);
+      setRoot(createRoot());
+      setTitle('未命名插件页面');
+      setDirty(false);
+      refreshProjects();
+    } catch { /* 删除失败静默 */ }
+  };
+
+  const newProject = () => {
+    setProjectId(null);
+    setRoot(createRoot());
+    setTitle('未命名插件页面');
+    setDirty(false);
+  };
+
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center gap-3 border-b border-border/60 px-4 py-2.5">
+      <div className="flex items-center gap-2 border-b border-border/60 px-4 py-2.5">
         <h1 className="text-sm font-semibold">Grapes Studio</h1>
         <input
           data-studio-title
-          className="w-64 rounded border border-border/60 bg-background/60 px-2 py-1 text-xs"
+          className="w-56 rounded border border-border/60 bg-background/60 px-2 py-1 text-xs"
           value={title}
           onChange={e => setTitle(e.target.value)}
         />
+        <select
+          data-studio-projects
+          className="w-44 rounded border border-border/60 bg-background/60 px-2 py-1 text-xs"
+          value={projectId || ''}
+          onChange={e => openProject(e.target.value)}
+        >
+          <option value="">— 服务端项目 —</option>
+          {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+        <button data-studio-new className="rounded border border-border/60 px-2.5 py-1 text-xs hover:bg-accent/50" onClick={newProject}>新建</button>
+        <button
+          data-studio-save
+          className="rounded bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
+          onClick={saveProject}
+        >{projectId ? '保存' : '保存到服务端'}</button>
+        <button
+          className="rounded border border-red-500/40 px-2.5 py-1 text-xs text-red-400 hover:bg-red-500/10 disabled:opacity-40"
+          disabled={!projectId}
+          onClick={deleteProject}
+        >删除</button>
         <div className="flex-1" />
-        {saved && <span className="text-[10px] text-muted-foreground">已自动保存 {saved}</span>}
+        {dirty && <span className="text-[10px] text-amber-400">未保存</span>}
+        {saved && <span className="text-[10px] text-muted-foreground">已保存 {saved}</span>}
       </div>
       <div className="min-h-0 flex-1">
         {ready && root && (

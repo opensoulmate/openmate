@@ -73,6 +73,15 @@ export function GrapesEditor({ value, onChange, labels, projectTitle }: GrapesEd
   onChangeRef.current = onChange;
   const lastEmitted = useRef<StudioNode | null>(null);
 
+  // 受控同步：外部换树（新建/打开项目）→整体替换。value === lastEmitted 是自家
+  // onChange 的回声（同步/外抛两效应赛跑会把树打回去再装回来=元素闪烁丢失，
+  // 2026-11-23 M2 假绿+闪烁根修），跳过；真外部树才替换
+  useEffect(() => {
+    if (value && value !== state.root && value !== lastEmitted.current) {
+      dispatch({ kind: 'replace', root: value });
+    }
+  }, [value, state.root]);
+
   // 变更外抛（受控宿主拿树做持久化）
   useEffect(() => {
     if (lastEmitted.current !== state.root) {
