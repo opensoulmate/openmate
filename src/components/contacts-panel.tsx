@@ -31,24 +31,22 @@ export function ContactsTabs({ active, onChange, unread }: {
     { key: 'groups', label: '群组', icon: Users },
   ];
   return (
-    <div className="flex shrink-0 gap-1 px-2 py-2">
-      <div className="flex w-full gap-2 px-1">
-        {tabs.map(({ key, label, icon: Icon }, i) => (
-          <div key={key} className="flex flex-1 items-center">
-            {i > 0 && <div className="mx-1 h-4 w-px shrink-0 bg-[var(--color-border,var(--border))]" />}
-            <button
-              onClick={() => onChange(key)}
-              aria-label={`${label}列`}
-              className={`flex flex-1 items-center justify-center gap-1 py-1.5 text-xs transition-colors ${
-                active === key ? 'text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {/* 2026-11-22 用户令：不搞数量徽标（对话按钮+列表已有），图标本身闪动即可；
-                  闪动要带颜色才明显（用户令）：未读红=与徽标体系同一语义色 */}
-              <Icon className={`h-3.5 w-3.5 ${(unread?.[key] || 0) > 0 ? 'om-badge-flash text-red-500' : ''}`} />
-              {label}
-            </button>
-          </div>
+    <div className="flex shrink-0 px-2 py-2">
+      {/* 胶囊三连（2026-11-23 用户令：与加成员表单选择样式一致） */}
+      <div className="flex w-full gap-1 p-0.5 rounded-lg bg-muted/50 border border-border">
+        {tabs.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            onClick={() => onChange(key)}
+            aria-label={`${label}列`}
+            className={`flex flex-1 items-center justify-center gap-1 px-2 py-1 rounded-md text-xs transition-colors ${
+              active === key ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {/* 未读=图标闪动（不搞数量徽标）；闪动带色才明显：未读红=徽标体系同语义色 */}
+            <Icon className={`h-3.5 w-3.5 ${(unread?.[key] || 0) > 0 ? 'om-badge-flash text-red-500' : ''}`} />
+            {label}
+          </button>
         ))}
       </div>
     </div>
