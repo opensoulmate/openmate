@@ -174,11 +174,12 @@ export default function SpendingPage() {
           <div className="flex items-end gap-2 h-40">
             {agentGroups.map(g => {
               const max = Math.max(...agentGroups.map(x => x.cost), 0.0001);
-              const h = Math.max(4, Math.round(g.cost / max * 100));
+              // 像素定高（128px 画布）：百分比高度在 auto 父级会塌成 0（2026-11-23 根修）
+              const hpx = Math.max(6, Math.round(g.cost / max * 128));
               return (
-                <div key={g.name} className="flex flex-col items-center gap-1.5 flex-1 min-w-0" title={`${g.name} $${g.cost.toFixed(4)}`}>
+                <div key={g.name} className="flex flex-col items-center justify-end gap-1.5 flex-1 min-w-0 h-full" title={`${g.name} $${g.cost.toFixed(4)}`}>
                   <span className="text-[10px] text-yellow-500 font-medium">${g.cost.toFixed(2)}</span>
-                  <div className="w-full bg-yellow-500/70 rounded-t" style={{ height: `${h}%` }} />
+                  <div className="w-full bg-yellow-500/70 rounded-t" style={{ height: `${hpx}px` }} />
                   <span className="text-[10px] text-muted-foreground truncate w-full text-center">{g.name}</span>
                 </div>
               );
