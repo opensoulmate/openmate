@@ -31,21 +31,22 @@ export function ContactsTabs({ active, onChange, unread }: {
     { key: 'groups', label: '群组', icon: Users },
   ];
   return (
-    <div className="flex shrink-0 px-2 py-2">
-      {/* 胶囊三连（2026-11-23 用户令：与加成员表单选择样式一致） */}
-      <div className="flex w-full gap-1 p-0.5 rounded-lg bg-muted/50 border border-border">
+    <div className="flex shrink-0 px-2 pt-1.5">
+      {/* 下划线指示条（2026-11-23 用户拍板 A 款：零容器零胶囊，与搜索框不撞形） */}
+      <div className="flex w-full">
         {tabs.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             onClick={() => onChange(key)}
             aria-label={`${label}列`}
-            className={`flex flex-1 items-center justify-center gap-1 px-2 py-1 rounded-md text-xs transition-colors ${
-              active === key ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'
+            className={`relative flex flex-1 items-center justify-center gap-1 pb-2.5 pt-1.5 text-xs transition-colors ${
+              active === key ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             {/* 未读=图标闪动（不搞数量徽标）；闪动带色才明显：未读红=徽标体系同语义色 */}
             <Icon className={`h-3.5 w-3.5 ${(unread?.[key] || 0) > 0 ? 'om-badge-flash text-red-500' : ''}`} />
             {label}
+            {active === key && <span className="absolute bottom-0 left-[22%] right-[22%] h-[2.5px] rounded-full bg-primary" />}
           </button>
         ))}
       </div>
