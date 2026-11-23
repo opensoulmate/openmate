@@ -1,4 +1,4 @@
-// Grapes Studio 导出：组件树 → 静态 HTML（inline style + data-action 动作绑定）
+// OpenForge 导出：组件树 → 静态 HTML（inline style + data-action 动作绑定）
 // 导出物落插件 ui/index.html；逻辑留在插件 index.ts，HTML 只是「面」
 
 import type { StudioNode } from './model';

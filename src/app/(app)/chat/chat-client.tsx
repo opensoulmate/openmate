@@ -1820,15 +1820,25 @@ export function ChatClient() {
         // （loading）时保留本地尾巴，否则一律以 DB 回读为准。
         const localData = sessionDataMap.get(sessionId);
         const streamingHere = !!localData?.loading;
+        // 在途文件卡不被 DB 回读冲掉（2026-11-23 用户令「切页回来就看不见」根修）：
+        // 整表替换只替换已落库记录；本端上传中/失败的文件消息=本地尾巴保留合并
+        //（完成件随自动发送入 DB，历史回读原样复原文件卡，无需本地尾巴）
+        const dbIds = new Set(msgs.map(m => m.id));
+        const pendingTail = (localData?.messages || []).filter(m =>
+          m.id.startsWith('filemsg-') && !dbIds.has(m.id) &&
+          (m.parts || []).some(p => (p as any).status && (p as any).status !== 'done'));
+        const finalMsgs = pendingTail.length
+          ? [...msgs, ...pendingTail].sort((a, b) => (a.timestamp?.getTime() || 0) - (b.timestamp?.getTime() || 0))
+          : msgs;
         if (!streamingHere) {
           // 整表替换=渐进渲染窗口重置 + 首屏消息可见打点（console 可查三段 mark）
           bumpHistoryEpoch();
-          updateSessionMessages(sessionId, () => msgs);
-          if (msgs.length > 0) perfMark('messages-visible');
+          updateSessionMessages(sessionId, () => finalMsgs);
+          if (finalMsgs.length > 0) perfMark('messages-visible');
         } else if (msgs.length >= (localData?.messages.length || 0)) {
           bumpHistoryEpoch();
-          updateSessionMessages(sessionId, () => msgs);
-          if (msgs.length > 0) perfMark('messages-visible');
+          updateSessionMessages(sessionId, () => finalMsgs);
+          if (finalMsgs.length > 0) perfMark('messages-visible');
         }
       } else if (r.status === 404) {
         // 404=会话已删/不存在（2026-11-21 用户令「重开已删会话 id=404 走空态」）：
@@ -2119,7 +2129,21 @@ export function ChatClient() {
     reader.readAsDataURL(file);
   };
 
+  // 重复上传拦截（2026-11-23 用户连传两份 2.0G+434M 实锤）：同名同大小 5 分钟内
+  // 的重复选择/拖入=用户以为没在传——直接提示不重传，省上行带宽和等待
+  const recentFileSends: Array<{ name: string; size: number; t: number }> = [];
   const sendFileAsMessage = (file: File) => {
+    const now = Date.now();
+    const dup = recentFileSends.find(f => f.name === file.name && f.size === file.size && now - f.t < 5 * 60 * 1000);
+    if (dup) {
+      updateSessionMessages(useAppStore.getState().activeSessionId || 'default', prev => [...prev, {
+        id: `dup-${now}`, role: 'agent',
+        parts: [{ type: 'text', text: `⚠️「${file.name}」正在上传或刚传完（5 分钟内），不重复上传。看消息流里的文件卡进度即可。` }],
+        timestamp: new Date(),
+      } as any]);
+      return;
+    }
+    recentFileSends.push({ name: file.name, size: file.size, t: now });
     const msgId = `filemsg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const sid = useAppStore.getState().activeSessionId || selectedSession?.id || 'default';
     const part: any = { type: 'file', data: '', name: file.name, mime_type: file.type, size: file.size, status: 'uploading', progress: 0, _file: file };

@@ -1,16 +1,16 @@
 'use client';
 
-// Grapes Studio 工作台（OpenMate /studio）——插件前端可视化生产线
+// OpenForge 工作台（OpenMate /studio）——插件前端可视化生产线
 // openface 管「编辑器长什么样」，这里管「用它干什么活」：项目管理 + 持久化 + 导出
 // M2：服务端项目 CRUD（/api/studio），localStorage 草稿=编辑中的防丢缓冲
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  GrapesEditor, createRoot, deserializeProject, exportHtml, serializeProject,
+  ForgeEditor, createRoot, deserializeProject, exportHtml, serializeProject,
 } from '@opensoulmate/openface';
 import type { StudioNode } from '@opensoulmate/openface';
 import { getApiBaseUrl, getToken } from '@/lib/api-client';
 
-const DRAFT_KEY = 'grapes-studio-draft';
+const DRAFT_KEY = 'openforge-draft';
 
 interface ProjectMeta { id: string; name: string; saved_at: string }
 
@@ -146,7 +146,7 @@ export function StudioClient() {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex items-center gap-2 border-b border-border/60 px-4 py-2.5">
-        <h1 className="text-sm font-semibold">Grapes Studio</h1>
+        <h1 className="text-sm font-semibold">OpenForge</h1>
         <input
           data-studio-title
           className="w-56 rounded border border-border/60 bg-background/60 px-2 py-1 text-xs"
@@ -185,7 +185,7 @@ export function StudioClient() {
       </div>
       <div className="min-h-0 flex-1">
         {ready && root && (
-          <GrapesEditor
+          <ForgeEditor
             value={root}
             onChange={onChange}
             projectTitle={title}

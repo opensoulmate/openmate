@@ -200,6 +200,8 @@ export interface WorkspacePanelProps {
   pendingFilePreview?: { url: string; name: string; mimeType?: string } | null;
   /** 桌面壳桥注入：外链/新窗口 → 开 web-browser 新标签页 */
   pendingWebUrl?: string | null;
+  /** 最后一个标签被关闭时回调（rightpanel 宿主传入=收起面板；不传=原样行为不变，2026-11-23 用户令） */
+  onLastTabClose?: () => void;
 }
 
 // ── WorkspacePanel ─────────────────────────────────────────────────
@@ -212,6 +214,7 @@ export function WorkspacePanel({
   onSelectionAIEdit,
   pageWorkspace,
   className,
+  onLastTabClose,
   pendingFilePreview,
   pendingWebUrl = null,
 }: WorkspacePanelProps) {
@@ -379,6 +382,7 @@ export function WorkspacePanel({
   }, [updateWs]);
 
   const closeTab = useCallback((tabId: string) => {
+    const isLast = tabs.length === 1;
     updateWs(prev => {
       if (prev.tabs.length === 1) {
         const fresh = createTab('new-tab');
@@ -388,7 +392,9 @@ export function WorkspacePanel({
       const newActive = prev.activeTabId === tabId ? remaining[remaining.length - 1]?.id || '' : prev.activeTabId;
       return { tabs: remaining, activeTabId: newActive };
     });
-  }, [updateWs]);
+    // 关掉的是最后一个标签 → 通知宿主收面板（不传回调的宿主=行为不变）
+    if (isLast) onLastTabClose?.();
+  }, [updateWs, tabs.length, onLastTabClose]);
 
   const updateTab = useCallback((tabId: string, updates: Partial<WorkspaceTab>) => {
     updateWs(prev => ({

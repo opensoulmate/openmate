@@ -1,5 +1,5 @@
-// Grapes Studio 编辑器 —— openface 公共组件（唯一实现）
-// 用法：<GrapesEditor onChange={(root) => ...} labels={...} />
+// OpenForge 编辑器 —— openface 公共组件（唯一实现）
+// 用法：<ForgeEditor onChange={(root) => ...} labels={...} />
 'use client';
 
 import React, { useCallback, useEffect, useReducer, useRef } from 'react';
@@ -13,7 +13,7 @@ import { BlockPanel, LayersPanel, StylePanel, DEFAULT_LABELS } from './panels';
 import type { StudioLabels } from './panels';
 import { exportHtml } from './export-html';
 
-export interface GrapesEditorProps {
+export interface ForgeEditorProps {
   /** 受控模式：外部传入组件树；不传则内部自持 */
   value?: StudioNode;
   onChange?: (root: StudioNode) => void;
@@ -64,7 +64,7 @@ function reducer(state: EditorState, action: Action): EditorState {
   }
 }
 
-export function GrapesEditor({ value, onChange, labels, projectTitle }: GrapesEditorProps) {
+export function ForgeEditor({ value, onChange, labels, projectTitle }: ForgeEditorProps) {
   const L: StudioLabels = { ...DEFAULT_LABELS, ...(labels || {}) } as StudioLabels;
   const [state, dispatch] = useReducer(reducer, undefined, (): EditorState => ({
     root: value || createRoot(), selectedId: null, hoverId: null, past: [], future: [],
@@ -137,7 +137,7 @@ export function GrapesEditor({ value, onChange, labels, projectTitle }: GrapesEd
   };
 
   return (
-    <div data-grapes-editor className="flex h-full min-h-0 w-full overflow-hidden">
+    <div data-forge-editor className="flex h-full min-h-0 w-full overflow-hidden">
       {/* 左列：组件/图层 */}
       <div className="flex w-56 shrink-0 flex-col border-r border-border/60">
         <div className="border-b border-border/60 p-3">

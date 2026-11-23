@@ -77,10 +77,10 @@ export { BrowserAIControl } from "./components/file-viewer/renderers/browser-ai-
 export * from './components/settings';
 export * from './schema';
 
-// Grapes Studio（插件前端可视化编辑器内核，2026-11-23 自研）
-export { GrapesEditor, exportHtml } from './components/grapes-editor';
-export type { GrapesEditorProps } from './components/grapes-editor';
+// OpenForge（插件前端可视化编辑器内核，2026-11-23 自研）
+export { ForgeEditor, exportHtml } from './components/forge';
+export type { ForgeEditorProps } from './components/forge';
 export {
   createNode, createRoot, deserializeProject, serializeProject,
-} from './components/grapes-editor';
-export type { StudioNode, StudioNodeType, StudioProject } from './components/grapes-editor';
+} from './components/forge';
+export type { StudioNode, StudioNodeType, StudioProject } from './components/forge';

@@ -1,4 +1,4 @@
-// Grapes Studio 内核 —— 组件树模型（纯函数操作，全部不可变更新）
+// OpenForge 内核 —— 组件树模型（纯函数操作，全部不可变更新）
 // 2026-11-23 自研替代 GrapesJS（用户拍板）：只做插件前端子集，永不追全功能
 
 export type StudioNodeType =

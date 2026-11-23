@@ -1,4 +1,4 @@
-// Grapes Studio 画布：组件树 → 可点选/可放置的编辑态 DOM
+// OpenForge 画布：组件树 → 可点选/可放置的编辑态 DOM
 'use client';
 
 import React from 'react';

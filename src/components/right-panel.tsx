@@ -524,8 +524,11 @@ export function RightPanel({ open, onToggle }: RightPanelProps) {
 
   const closeTab = useCallback((tabId: string) => {
     if (tabs.length === 1) {
+      // 最后一个标签的关闭钮=收起整个右面板（2026-11-23 用户令「隐藏它」）：
+      // 状态留新空 tab（重开=干净工作区），面板本体 setRightPanelOpen(false) 隐身
       const fresh = createTab('new-tab');
       storeSetWorkspaceTabs(sessionId, { tabs: [fresh], activeTabId: fresh.id });
+      useAppStore.getState().setRightPanelOpen(false);
       return;
     }
     storeRemoveWorkspaceTab(sessionId, tabId);

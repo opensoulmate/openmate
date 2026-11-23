@@ -61,6 +61,7 @@ export function RightPanelFamily({
 }) {
   const view = useAppStore((s) => s.rightPanelView);
   const setRightPanelView = useAppStore((s) => s.setRightPanelView);
+  const setRightPanelOpen = useAppStore((s) => s.setRightPanelOpen);
   const tasks = useAIGroupsStore((s) => s.tasks);
   const selectedGroup = useAIGroupsStore((s) => s.selectedGroup);
   const checkpoints = useAppStore((s) => s.chatCheckpoints);
@@ -68,7 +69,16 @@ export function RightPanelFamily({
   const effective = view ?? 'preview';
 
   if (effective === 'preview') {
-    return <WorkspacePanel sessionId={sessionId} className="h-full" pendingFilePreview={pendingFilePreview} pendingWebUrl={pendingWebUrl} />;
+    // 最后一个标签的关闭钮=收起整个右面板（2026-11-23 用户令「隐藏它」）
+    return (
+      <WorkspacePanel
+        sessionId={sessionId}
+        className="h-full"
+        pendingFilePreview={pendingFilePreview}
+        pendingWebUrl={pendingWebUrl}
+        onLastTabClose={() => setRightPanelOpen(false)}
+      />
+    );
   }
   const closeBtn = (
     <button onClick={() => setRightPanelView(null)} aria-label="关闭面板" className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground">

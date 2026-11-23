@@ -1,6 +1,6 @@
 'use client';
 
-// StudioFrame —— Grapes Studio 导出插件的通用渲染宿主
+// StudioFrame —— OpenForge 导出插件的通用渲染宿主
 // 红线：iframe sandbox="allow-scripts" 不给 allow-same-origin（插件 UI 不可信）
 // 桥：data-action 点击 → postMessage → 宿主 CustomEvent（M4 接真实动作/工作流）
 import React, { useEffect, useRef, useState } from 'react';
@@ -36,7 +36,8 @@ export function StudioFrameClient({ pluginId }: { pluginId: string }) {
   useEffect(() => {
     const onMsg = async (e: MessageEvent) => {
       const d = e.data;
-      if (!d || d.type !== 'grapes-action') return;
+      // forge-action 为新协议；grapes-action 为迁移期旧名双兼容（2026-11-23 OpenForge 迁移）
+      if (!d || (d.type !== 'forge-action' && d.type !== 'grapes-action')) return;
       let result: Record<string, unknown> = { ok: false };
       try {
         const token = getToken();
@@ -54,7 +55,7 @@ export function StudioFrameClient({ pluginId }: { pluginId: string }) {
       }));
       try {
         (e.source as Window | null)?.postMessage(
-          { type: 'grapes-action-ack', action: d.action, result }, '*', );
+          { type: 'forge-action-ack', action: d.action, result }, '*', );
       } catch { /* iframe 已卸载：ack 发不出不阻塞 */ }
       console.log('[StudioFrame] action', pluginId, d.action, result);
     };
@@ -68,7 +69,7 @@ export function StudioFrameClient({ pluginId }: { pluginId: string }) {
 document.addEventListener('click', function(e){
   var el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
   if (el && el.getAttribute('data-action')) {
-    parent.postMessage({type:'grapes-action', action: el.getAttribute('data-action'), payload:{}}, '*');
+    parent.postMessage({type:'forge-action', action: el.getAttribute('data-action'), payload:{}}, '*');
   }
 }, true);
 </script></body>`)

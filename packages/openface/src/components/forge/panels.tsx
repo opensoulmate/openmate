@@ -1,4 +1,4 @@
-// Grapes Studio 面板：块面板 / 图层面板 / 样式+动作绑定面板
+// OpenForge 面板：块面板 / 图层面板 / 样式+动作绑定面板
 'use client';
 
 import React from 'react';
