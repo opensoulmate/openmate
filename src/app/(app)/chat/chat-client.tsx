@@ -638,9 +638,12 @@ function useAcpWebSocket(params: {
               const authH = { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken() || ''}` };
               void fetch(`${getApiBaseUrl()}/api/usage/collect`, {
                 method: 'POST', headers: authH,
-                body: JSON.stringify({ agent_name: ag?.name || undefined, since_days: 7 }),
+                body: JSON.stringify({
+                  agent_name: ag?.name || undefined, since_days: 7,
+                  since_ts: Date.now() / 1000 - 300, // 会话窗：只认本轮聊天后的本家族真账单
+                }),
               }).then(r => r.json()).then((d: any) => {
-                if ((d && d.collected > 0)) return; // 有真账单不再落估算（防重复计费）
+                if ((d && d.matched > 0)) return; // 本会话窗有真账单才不落估算（防误跳+防重复）
                 void fetch(`${getApiBaseUrl()}/api/usage`, {
                   method: 'POST', headers: authH,
                   body: JSON.stringify({
