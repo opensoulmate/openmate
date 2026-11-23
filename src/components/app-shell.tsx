@@ -236,7 +236,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null); // 删除确认弹框目标
   // ── /chat 左栏 Teamily 搜索行（2026-11-21 用户令）：[更多按钮][搜索框][加号] ──
   // 更多=筛选六项（只上真数据过滤器）；加号=功能菜单（只上有真功能的，添加联系人不上）
-  const [chatFilter, setChatFilter] = useState<ChatFilterKey>('all');
+  const [chatFilter, setChatFilter] = useState<string>('all'); // 全部/未读/提及 | agent:<id>（2026-11-23 用户令：更多菜单按 agent 分组）
 
   // Clear unread for a session (called on click)
   const clearSessionUnread = useCallback((sessionId: string) => {
@@ -305,16 +305,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setContactsTab(t);
     setChatFilter('all'); // 列切换=收窄复位（未读/提及只作用于当前列）
   }, []);
-  const onChatFilter = useCallback((k: ChatFilterKey) => {
+  const onChatFilter = useCallback((k: string) => {
     if (k === 'agent') { setContactsTab('ai'); return; }
     if (k === 'personal') { setContactsTab('friends'); return; }
     if (k === 'group') { setContactsTab('groups'); return; }
+    if (k.startsWith('agent:')) { setContactsTab('ai'); setChatFilter(k); return; } // 按 Agent 分组筛选（2026-11-23 用户令）
     setChatFilter(k); // all / unread / mention（当前列收窄）
   }, []);
 
   // AI 列=真 agent 会话（DM 会话归好友列；未读收窄=只留有未读的会话）
   const aiAgents = useMemo(() => {
     let list = agents.filter(a => a.kind !== 'dm');
+    // 按 Agent 分组筛选（2026-11-23 用户令）：agent:<id> = 只看该 agent 的分组块（树分组保持）
+    if (chatFilter.startsWith('agent:')) {
+      const aid = chatFilter.slice('agent:'.length);
+      if (aid !== 'all') list = list.filter(a => a.id === aid);
+    }
     if (chatFilter === 'unread') {
       list = list
         .map(a => ({ ...a, sessions: a.sessions.filter(s => getUnread(s) > 0) }))
@@ -828,7 +834,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <>
                     <LeftPanel
                       placeholder={t("sidebar.searchPlaceholder", "搜索会话...")}
-                      moreItems={CHAT_FILTER_ITEMS.map(f => ({ key: f.key, label: f.label, selected: chatFilter === f.key, onClick: () => onChatFilter(f.key) }))}
+                      moreItems={[
+                        // 筛选项（真过滤器）
+                        ...CHAT_FILTER_ITEMS.filter(f => ['all', 'unread', 'mention'].includes(f.key)).map(f => ({
+                          key: f.key, label: f.label, selected: chatFilter === f.key, onClick: () => onChatFilter(f.key),
+                        })),
+                        // 按 Agent 分组（2026-11-23 用户令：更多菜单按 agent 分组，会话按 agent 分块显示）
+                        {
+                          key: 'sep-agent',
+                          label: <span className="text-[10px] uppercase tracking-wide text-muted-foreground">按 Agent 分组</span>,
+                          onClick: () => {},
+                        },
+                        {
+                          key: 'agent:all', label: '全部智能体',
+                          selected: chatFilter === 'agent:all',
+                          onClick: () => onChatFilter('agent:all'),
+                        },
+                        ...agents.filter(a => (a.kind || 'agent') === 'agent').map(a => ({
+                          key: `agent:${a.id}`,
+                          label: `${a.icon || ''} ${a.name}`,
+                          selected: chatFilter === `agent:${a.id}`,
+                          onClick: () => onChatFilter(`agent:${a.id}`),
+                        })),
+                      ]}
                       addItems={[
                         {
                           key: 'new-session', label: '新建会话',
