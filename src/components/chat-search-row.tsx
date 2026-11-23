@@ -120,6 +120,41 @@ export function ChatAddMenu({ onNewSession, onNewGroup }: { onNewSession: () => 
   );
 }
 
+/** 通用「更多」筛选菜单（圆钮+同款浮层）：items 自定——群成员分组查看（好友/AI）等复用，一份实现 */
+export function ChatMoreSelectMenu({ items, selectedKey, onSelect, ariaLabel, title }: {
+  items: { key: string; label: string; icon: any }[];
+  selectedKey: string;
+  onSelect: (k: string) => void;
+  ariaLabel?: string;
+  title?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative shrink-0">
+      <button
+        onClick={() => setOpen(v => !v)}
+        className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+        aria-label={ariaLabel || '更多筛选'} title={title || '筛选分组'}
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+      <ChatMenuLayer open={open} onClose={() => setOpen(false)} align="left">
+        {items.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            onClick={() => { onSelect(key); setOpen(false); }}
+            className={`flex w-full items-center gap-3 rounded-lg px-3 min-h-[48px] text-sm transition-colors duration-200 ${selectedKey === key ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted active:bg-muted/80'}`}
+          >
+            <Icon className="h-[22px] w-[22px] shrink-0" />
+            <span className="flex-1 text-left">{label}</span>
+            {selectedKey === key && <Check className="h-4 w-4 shrink-0" />}
+          </button>
+        ))}
+      </ChatMenuLayer>
+    </div>
+  );
+}
+
 /** 加号按钮（搜索框右）——视觉位置命名 */
 export function ChatAddButton({ onNewSession, onNewGroup }: { onNewSession: () => void; onNewGroup: () => void }) {
   return <ChatAddMenu onNewSession={onNewSession} onNewGroup={onNewGroup} />;

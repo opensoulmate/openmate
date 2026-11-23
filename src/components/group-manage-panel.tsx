@@ -2,13 +2,14 @@
 // 群组管理面板（右列面板家族成员：任务看板/群组管理/检查点/工作区 同簇互斥）。
 // 内容=原 ai-groups-client 内联「群组管理」BoardPanel 本体整体迁移（成员列表/编辑/
 // 删除/添加 Agent/能力档案排名，功能零删减），编辑态随组件自持。
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
-  Bot, Shield, Zap, User, Check, Edit3, Trash2, Plus, Trophy,
+  Bot, Shield, Zap, User, Check, Edit3, Trash2, Plus, Trophy, ListFilter,
   ArrowUp, ArrowDown, ArrowRight, X as XIcon, Search, ChevronRight,
 } from 'lucide-react';
 import { useAIGroupsStore, type AgentRole } from '@/stores/ai-groups-store';
 import { getApiBaseUrl, getToken } from '@/lib/api-client';
+import { ChatMoreSelectMenu } from '@/components/chat-search-row';
 import { SuperAvatar } from '@/components/ui/super-ellipse';
 
 const ROLE_ICONS: Record<string, any> = { advisor: Shield, executor: Zap, verifier: Bot, human: User };
@@ -314,6 +315,18 @@ export function GroupManagePanel() {
   const setShowAddAgent = useAIGroupsStore((s) => s.setShowAddAgent);
   const newAgent = useAIGroupsStore((s) => s.newAgent);
   const setNewAgent = useAIGroupsStore((s) => s.setNewAgent);
+  // 加成员表单：点外部收起（2026-11-23 用户令）
+  const addFormRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!showAddAgent) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as HTMLElement;
+      if (addFormRef.current?.contains(t) || t.closest('[aria-label="添加成员"]')) return;
+      setShowAddAgent(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [showAddAgent, setShowAddAgent]);
   const addAgent = useAIGroupsStore((s) => s.addAgent);
   const selectGroup = useAIGroupsStore((s) => s.selectGroup);
 
@@ -324,6 +337,8 @@ export function GroupManagePanel() {
   // 成员搜索（标准布局群聊成员区右上放大镜=真过滤两列成员）
   // showMemberSearch 撤（2026-11-23 头行改搜索框设计后不再需要切换态）
   const [memberSearch, setMemberSearch] = useState('');
+  // 分组查看群成员（2026-11-23 用户令）：更多圆钮=全部/好友/AI 三档过滤
+  const [memberFilter, setMemberFilter] = useState<'all' | 'friend' | 'ai'>('all');
 
   const startEditAgent = (agent: AgentRole) => {
     setEditingAgent(agent.agent_id);
@@ -394,6 +409,18 @@ export function GroupManagePanel() {
       {/* 头行=统一标准搜索行（LeftPanel 同款同圆角：胶囊 rounded-md bg-muted/50 + 加号圆钮 h-7 w-7 rounded-full；
           焦点=外层胶囊边框高亮；2026-11-23 用户令「与左侧会话搜索框一致=按标准设计」） */}
       <div className="px-4 pt-3 pb-1 flex items-center gap-1.5">
+        {/* 更多圆钮（2026-11-23 用户令：与左侧 [更多][搜索][加号] 同形态）=分组查看：全部/好友/AI */}
+        <ChatMoreSelectMenu
+          ariaLabel="更多筛选"
+          title="分组查看"
+          selectedKey={memberFilter}
+          onSelect={(k) => setMemberFilter(k as 'all' | 'friend' | 'ai')}
+          items={[
+            { key: 'all', label: '全部成员', icon: ListFilter },
+            { key: 'friend', label: '好友', icon: User },
+            { key: 'ai', label: 'AI 智能体', icon: Bot },
+          ]}
+        />
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input
@@ -422,7 +449,7 @@ export function GroupManagePanel() {
         </button>
       </div>
       {/* 加成员表单（AI/好友两类；2026-11-23 用户令：位于搜索框下方、成员列表上方） */}
-      <div className="px-4 pb-2">
+      <div ref={addFormRef} className="px-4 pb-2">
         <AddAgentSection
           show={showAddAgent}
           onToggle={() => setShowAddAgent(!showAddAgent)}
@@ -433,10 +460,13 @@ export function GroupManagePanel() {
       </div>
       {/* 成员行（好友在前智能体在后；搜索=按名过滤两列真源）——列表区内滚，与公告 1:1 */}
       <div className="flex-1 min-h-0 overflow-y-auto">
+      {memberFilter !== 'ai' && (
       <UserMemberList
         users={allUsers.filter((u: any) => { const q = memberSearch.trim().toLowerCase(); return !q || (u.name || '').toLowerCase().includes(q); })}
         ownerUserId={(selectedGroup as any).owner_user_id}
       />
+      )}
+      {memberFilter !== 'friend' && (
       <AgentMemberList
         agents={allAgents.filter((a) => { const q = memberSearch.trim().toLowerCase(); return !q || (a.name || '').toLowerCase().includes(q); })}
         editingAgent={editingAgent}
@@ -451,6 +481,7 @@ export function GroupManagePanel() {
         onSaveEdit={saveEditAgent}
         onDelete={deleteAgent}
       />
+      )}
       {/* 能力档案·综合排名（2026-11-23 复核：数据=系统自动评分+Agent互评，随任务积累=有意义，用户令恢复） */}
       <div className="px-4 pb-4">
         <AgentLeaderboard />
