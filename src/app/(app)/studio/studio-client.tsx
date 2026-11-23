@@ -5,7 +5,7 @@
 // M2：服务端项目 CRUD（/api/studio），localStorage 草稿=编辑中的防丢缓冲
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  GrapesEditor, createRoot, deserializeProject, serializeProject,
+  GrapesEditor, createRoot, deserializeProject, exportHtml, serializeProject,
 } from '@opensoulmate/openface';
 import type { StudioNode } from '@opensoulmate/openface';
 import { getApiBaseUrl, getToken } from '@/lib/api-client';
@@ -117,6 +117,25 @@ export function StudioClient() {
     } catch { /* 删除失败静默 */ }
   };
 
+  // 导出为插件前端（M3）：HTML+工程+manifest 落 ~/.openmate/plugins/，宿主 StudioFrame 渲染
+  const [exportMsg, setExportMsg] = useState('');
+  const exportPlugin = async () => {
+    if (!rootRef.current) return;
+    try {
+      const html = exportHtml(rootRef.current, title);
+      const r = await fetch(`${getApiBaseUrl()}/api/studio/export-plugin`, {
+        method: 'POST', headers: apiHeaders(),
+        body: JSON.stringify({ name: title, root: rootRef.current, html }),
+      });
+      if (r.ok) {
+        const out = await r.json();
+        setExportMsg(`已导出插件 ${out.plugin_id}（动作: ${(out.actions || []).join('/') || '无'}）`);
+      } else {
+        setExportMsg(`导出失败 (${r.status})`);
+      }
+    } catch { setExportMsg('导出失败（网络）'); }
+  };
+
   const newProject = () => {
     setProjectId(null);
     setRoot(createRoot());
@@ -145,6 +164,11 @@ export function StudioClient() {
         </select>
         <button data-studio-new className="rounded border border-border/60 px-2.5 py-1 text-xs hover:bg-accent/50" onClick={newProject}>新建</button>
         <button
+          data-studio-export-plugin
+          className="rounded border border-primary/50 px-2.5 py-1 text-xs text-primary hover:bg-primary/10"
+          onClick={exportPlugin}
+        >导出为插件</button>
+        <button
           data-studio-save
           className="rounded bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
           onClick={saveProject}
@@ -155,6 +179,7 @@ export function StudioClient() {
           onClick={deleteProject}
         >删除</button>
         <div className="flex-1" />
+        {exportMsg && <span data-studio-export-msg className="text-[10px] text-primary">{exportMsg}</span>}
         {dirty && <span className="text-[10px] text-amber-400">未保存</span>}
         {saved && <span className="text-[10px] text-muted-foreground">已保存 {saved}</span>}
       </div>
