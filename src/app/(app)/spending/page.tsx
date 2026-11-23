@@ -118,31 +118,15 @@ export default function SpendingPage() {
     return () => setPageSidebar(null);
   }, [agentGroups, agentFilter, expanded, selectedSession, setPageSidebar]);
 
-  /* ── 右列（workspace prop）：各 Agent 花费柱状图常驻（2026-11-23 用户令）+选中会话详情 ── */
-  const maxCost = Math.max(...agentGroups.map(g => g.cost), 0.0001);
-  const pageDetail = (
+  /* ── 右列（workspace prop）：选中会话详情 ── */
+  const pageDetail = selectedSession ? (
     <RightPanel
-      title={selectedSession ? selectedSession.sessionName || selectedSession.sessionId : '各 Agent 花费'}
-      subtitle={selectedSession ? '会话花销详情' : '按 Agent 汇总（每 agent 一类）'}
+      title={selectedSession.sessionName || selectedSession.sessionId}
+      subtitle="会话花销详情"
       icon={<Wallet className="w-4 h-4 text-primary" />}
       onClose={() => setSelectedSession(null)}
     >
-      {/* 柱状图：每个 agent 一根柱（右侧，2026-11-23 用户令） */}
-      <div className="p-3">
-        <div className="flex items-end gap-2 h-44">
-          {agentGroups.map(g => {
-            const hpx = Math.max(6, Math.round(g.cost / maxCost * 136));
-            return (
-              <div key={g.name} className="flex flex-col items-center justify-end gap-1.5 flex-1 min-w-0 h-full" title={`${g.name} $${g.cost.toFixed(4)}`}>
-                <span className="text-[10px] text-yellow-500 font-medium">${g.cost.toFixed(2)}</span>
-                <div className="w-full bg-yellow-500/70 rounded-t" style={{ height: `${hpx}px` }} />
-                <span className="text-[10px] text-muted-foreground truncate w-full text-center">{g.name}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      {selectedSession && (
+      {true && (
         <div className="space-y-2 p-3 border-t border-border/50">
           {[
             { label: 'Agent', value: agentOf(selectedSession) },
@@ -161,7 +145,7 @@ export default function SpendingPage() {
         </div>
       )}
     </RightPanel>
-  );
+  ) : null;
 
   return (
     <PageLayout
@@ -184,6 +168,26 @@ export default function SpendingPage() {
         <SummaryCard icon={<TrendingUp className="w-5 h-5 text-green-500" />} label="输入Token" value={formatTokens(totalInput)} />
         <SummaryCard icon={<Zap className="w-5 h-5 text-purple-500" />} label="输出Token" value={formatTokens(totalOutput)} />
       </div>
+
+      {/* 各 Agent 花费柱状图（主区域大幅，2026-11-23 用户令：图表放主区） */}
+      {agentGroups.length > 0 && (
+        <div className="rounded-xl border border-border p-5">
+          <div className="text-sm font-semibold mb-4">各 Agent 花费</div>
+          <div className="flex items-end gap-4 h-64">
+            {agentGroups.map(g => {
+              const max = Math.max(...agentGroups.map(x => x.cost), 0.0001);
+              const hpx = Math.max(8, Math.round(g.cost / max * 200));
+              return (
+                <div key={g.name} className="flex flex-col items-center justify-end gap-2 flex-1 min-w-0 h-full" title={`${g.name} $${g.cost.toFixed(4)}`}>
+                  <span className="text-xs text-yellow-500 font-semibold">${g.cost.toFixed(2)}</span>
+                  <div className="w-full bg-yellow-500/70 rounded-t" style={{ height: `${hpx}px` }} />
+                  <span className="text-xs text-muted-foreground truncate w-full text-center">{g.name}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Per-session table */}
       <div className="rounded-xl border border-border overflow-hidden">
