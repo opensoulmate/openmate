@@ -19,12 +19,44 @@ export default function SpendingPage() {
   // 图表维度（2026-11-23 用户令：用户/Agent/模型多维统计）
   const [dimension, setDimension] = useState<'agent' | 'user' | 'model'>('agent');
   const [serverStats, setServerStats] = useState<{ key: string; cost: number }[]>([]);
+  // 真源优先（2026-11-23）：服务端 usage_records 聚合成会话行（用户/agent 归属真值），本地记录仅兜底
+  const [serverRows, setServerRows] = useState<(SessionSpending & { credits: number })[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetch(`${getApiBaseUrl()}/api/usage/records?limit=500&scope=all`, {
+      headers: { Authorization: `Bearer ${getToken() || ''}` },
+    })
+      .then(r => r.json())
+      .then(d => {
+        if (!alive) return;
+        const agg = new Map<string, SessionSpending & { credits: number }>();
+        for (const x of (d.items || []) as any[]) {
+          const k = x.session_id || x.request_id;
+          const t = agg.get(k) ?? (agg.set(k, {
+            sessionId: k, sessionName: x.session_name || k, userId: x.user_id || '',
+            agentName: x.agent_name || '', agentLogo: x.agent_logo || '', model: x.model_name || '',
+            messageCount: 0, totalInputTokens: 0, totalOutputTokens: 0,
+            totalCost: 0, credits: 0, lastUpdated: (x.request_time || 0) * 1000,
+          } as SessionSpending & { credits: number }), agg.get(k)!);
+          t.messageCount += 1;
+          t.totalInputTokens += x.prompt_tokens || 0;
+          t.totalOutputTokens += x.completion_tokens || 0;
+          t.totalCost += x.total_cost || 0;
+          t.credits += x.credits || 0;
+          t.lastUpdated = Math.max(t.lastUpdated, (x.request_time || 0) * 1000);
+        }
+        setServerRows([...agg.values()]);
+      })
+      .catch(() => { if (alive) setServerRows([]); });
+    return () => { alive = false; };
+  }, []);
   // 从稳定的 sessionSpending 引用派生排序列表；不能在选择器里调 getAllSpending()——
   // 它每次返回新数组，zustand v5 下会让 useSyncExternalStore 无限重渲染（Maximum update depth exceeded）
-  const allSpending = useMemo(
-    () => Object.values(sessionSpending).sort((a, b) => b.lastUpdated - a.lastUpdated),
-    [sessionSpending]
-  );
+  const allSpending = useMemo(() => {
+    const server = new Map(serverRows.map(r => [r.sessionId, r]));
+    const local = Object.values(sessionSpending).filter(s => !server.has(s.sessionId));
+    return [...server.values(), ...local].sort((a, b) => b.lastUpdated - a.lastUpdated);
+  }, [sessionSpending, serverRows]);
 
   /* 会话→Agent 归属：①记账时落定的 agentName（真源）②侧栏树反查（旧数据）③会话名兜底 */
   const lookup = useMemo(() => {
@@ -77,6 +109,7 @@ export default function SpendingPage() {
     : serverStats.map(x => ({ key: x.key, cost: x.cost, logo: null, icon: null }));
 
   const totalCost = allSpending.reduce((sum, s) => sum + s.totalCost, 0);
+  const totalCredits = allSpending.reduce((sum, s) => sum + ((s as any).credits || 0), 0);
   const totalMessages = allSpending.reduce((sum, s) => sum + s.messageCount, 0);
   const totalInput = allSpending.reduce((sum, s) => sum + s.totalInputTokens, 0);
   const totalOutput = allSpending.reduce((sum, s) => sum + s.totalOutputTokens, 0);
@@ -167,6 +200,9 @@ export default function SpendingPage() {
         <div className="space-y-2 p-3 border-t border-border/50">
           {[
             { label: 'Agent', value: agentOf(selectedSession).name },
+            { label: '用户', value: selectedSession.userId || '-' },
+            { label: '模型', value: (selectedSession as any).model || '-' },
+            { label: 'Credits', value: (selectedSession as any).credits ? Math.round((selectedSession as any).credits).toLocaleString() : '-' },
             { label: '会话ID', value: selectedSession.sessionId },
             { label: 'AI回复数', value: selectedSession.messageCount },
             { label: '输入Token', value: selectedSession.totalInputTokens.toLocaleString() },
@@ -199,8 +235,9 @@ export default function SpendingPage() {
       <div className="px-3 lg:px-6 py-4 lg:py-6 h-full overflow-y-auto space-y-6">
 
       {/* Summary cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <SummaryCard icon={<DollarSign className="w-5 h-5 text-yellow-500" />} label="总花费" value={`$${totalCost.toFixed(4)}`} />
+        <SummaryCard icon={<Wallet className="w-5 h-5 text-orange-500" />} label="Credits 消耗" value={formatTokens(totalCredits)} />
         <SummaryCard icon={<MessageSquare className="w-5 h-5 text-blue-500" />} label="AI回复数" value={totalMessages.toLocaleString()} />
         <SummaryCard icon={<TrendingUp className="w-5 h-5 text-green-500" />} label="输入Token" value={formatTokens(totalInput)} />
         <SummaryCard icon={<Zap className="w-5 h-5 text-purple-500" />} label="输出Token" value={formatTokens(totalOutput)} />
@@ -246,9 +283,12 @@ export default function SpendingPage() {
           <thead>
             <tr className="bg-muted/50 text-left">
               <th className="px-4 py-2.5 font-medium text-muted-foreground">会话</th>
+              <th className="px-4 py-2.5 font-medium text-muted-foreground">用户</th>
+              <th className="px-4 py-2.5 font-medium text-muted-foreground">Agent</th>
               <th className="px-4 py-2.5 font-medium text-muted-foreground text-right">回复数</th>
               <th className="px-4 py-2.5 font-medium text-muted-foreground text-right">输入Token</th>
               <th className="px-4 py-2.5 font-medium text-muted-foreground text-right">输出Token</th>
+              <th className="px-4 py-2.5 font-medium text-muted-foreground text-right">Credits</th>
               <th className="px-4 py-2.5 font-medium text-muted-foreground text-right">花费</th>
               <th className="px-4 py-2.5 font-medium text-muted-foreground text-right">最后更新</th>
             </tr>
@@ -256,7 +296,7 @@ export default function SpendingPage() {
           <tbody>
             {allSpending.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground text-sm">
+                <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground text-sm">
                   暂无花销记录，开始聊天后自动统计
                 </td>
               </tr>
@@ -264,9 +304,17 @@ export default function SpendingPage() {
               allSpending.map((s) => (
                 <tr key={s.sessionId} onClick={() => setSelectedSession(s)} className={`border-t border-border/50 transition-colors cursor-pointer ${selectedSession?.sessionId === s.sessionId ? 'bg-primary/10' : 'hover:bg-muted/20'}`}>
                   <td className="px-4 py-2.5 font-mono text-xs truncate max-w-48">{titleOf(s)}</td>
+                  <td className="px-4 py-2.5 text-xs text-cyan-400 truncate max-w-28">{s.userId || '-'}</td>
+                  <td className="px-4 py-2.5">
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <SuperAvatar src={agentOf(s).logo || agentOf(s).icon || null} alt={agentOf(s).name} size={18} fallback={<span className="text-xs">·</span>} />
+                      <span className="text-xs truncate">{agentOf(s).name}</span>
+                    </span>
+                  </td>
                   <td className="px-4 py-2.5 text-right">{s.messageCount}</td>
                   <td className="px-4 py-2.5 text-right text-green-400">{s.totalInputTokens.toLocaleString()}</td>
                   <td className="px-4 py-2.5 text-right text-purple-400">{s.totalOutputTokens.toLocaleString()}</td>
+                  <td className="px-4 py-2.5 text-right text-orange-400 text-xs">{(s as any).credits ? Math.round((s as any).credits).toLocaleString() : '-'}</td>
                   <td className="px-4 py-2.5 text-right text-yellow-500 font-medium">${s.totalCost.toFixed(4)}</td>
                   <td className="px-4 py-2.5 text-right text-muted-foreground text-xs">{new Date(s.lastUpdated).toLocaleString('zh-CN', { fractionalSecondDigits: 3 })}</td>
                 </tr>
