@@ -19,4 +19,7 @@ export const BLOCKS: BlockDef[] = [
   { type: 'input', label: '输入框', hint: '表单输入' },
   { type: 'divider', label: '分割线', hint: '水平分隔' },
   { type: 'spacer', label: '留白', hint: '垂直间距' },
+  { type: 'list', label: '列表', hint: '数据件：吃 {{items}}' },
+  { type: 'table', label: '表格', hint: '数据件：吃 {{rows}}' },
+  { type: 'chart', label: '柱图', hint: '数据件：吃 {{series}}' },
 ];

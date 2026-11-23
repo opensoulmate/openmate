@@ -3,7 +3,7 @@
 // OpenForge 工作台（OpenMate /studio）——插件前端可视化生产线
 // openface 管「编辑器长什么样」，这里管「用它干什么活」：项目管理 + 持久化 + 导出
 // M2：服务端项目 CRUD（/api/studio），localStorage 草稿=编辑中的防丢缓冲
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ForgeEditor, createRoot, deserializeProject, exportHtml, serializeProject,
 } from '@opensoulmate/openface';
@@ -33,6 +33,9 @@ export function StudioClient() {
   const [genMsg, setGenMsg] = useState('');
   const [pluginProjects, setPluginProjects] = useState<{ id: string; name: string }[]>([]);
   const [loadPluginId, setLoadPluginId] = useState('');
+  const [workflows, setWorkflows] = useState<{ id: string; name: string }[]>([]);
+  const [exportedPluginId, setExportedPluginId] = useState('');
+  const [backendMsg, setBackendMsg] = useState('');
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rootRef = useRef<StudioNode | null>(null);
   rootRef.current = root;
@@ -42,6 +45,17 @@ export function StudioClient() {
       const r = await fetch(`${getApiBaseUrl()}/api/studio/projects`, { headers: apiHeaders() });
       if (r.ok) setProjects(await r.json());
     } catch { /* 列表拉取失败不阻塞编辑 */ }
+  }, []);
+
+  const refreshWorkflows = useCallback(async () => {
+    try {
+      const r = await fetch(`${getApiBaseUrl()}/api/workflow/tasks`, { headers: apiHeaders() });
+      if (r.ok) {
+        const data = await r.json();
+        const list: any[] = Array.isArray(data) ? data : (data && data.tasks) || [];
+        setWorkflows(list.map((t: any) => ({ id: String(t.id), name: t.name || t.title || String(t.id) })));
+      }
+    } catch { /* 工作流拉取失败不阻塞编辑 */ }
   }, []);
 
   const refreshPluginProjects = useCallback(async () => {
@@ -68,7 +82,8 @@ export function StudioClient() {
     setReady(true);
     refreshProjects();
     refreshPluginProjects();
-  }, [refreshProjects, refreshPluginProjects]);
+    refreshWorkflows();
+  }, [refreshProjects, refreshPluginProjects, refreshWorkflows]);
 
   const onChange = (r: StudioNode) => {
     setRoot(r); // rootRef/root 跟上最新树（saveProject 拿到真树，2026-11-23 假绿根修）
@@ -136,17 +151,52 @@ export function StudioClient() {
     if (!rootRef.current) return;
     try {
       const html = exportHtml(rootRef.current, title);
+      // 动作绑定可视化（终局2）：树上 props.workflow → manifest action_bindings（免手配）
+      const bindings: Record<string, { task_id: string }> = {};
+      const walkBind = (n: any) => {
+        if (n?.props?.action && n?.props?.workflow) bindings[n.props.action] = { task_id: String(n.props.workflow) };
+        (n?.children || []).forEach(walkBind);
+      };
+      walkBind(rootRef.current);
       const r = await fetch(`${getApiBaseUrl()}/api/studio/export-plugin`, {
         method: 'POST', headers: apiHeaders(),
-        body: JSON.stringify({ name: title, root: rootRef.current, html }),
+        body: JSON.stringify({ name: title, root: rootRef.current, html, action_bindings: bindings }),
       });
       if (r.ok) {
         const out = await r.json();
+        setExportedPluginId(out.plugin_id || '');
         setExportMsg(`已导出插件 ${out.plugin_id}（动作: ${(out.actions || []).join('/') || '无'}）`);
       } else {
         setExportMsg(`导出失败 (${r.status})`);
       }
     } catch { setExportMsg('导出失败（网络）'); }
+  };
+
+  // 动作名联想：当前树已有动作（终局2）
+  const actionOptions = useMemo(() => {
+    const out: string[] = [];
+    const walk = (n: any) => { if (n?.props?.action) out.push(String(n.props.action)); (n?.children || []).forEach(walk); };
+    if (root) walk(root);
+    return Array.from(new Set(out)).slice(0, 50) as string[];
+  }, [root]);
+
+  // AI 生成后端逻辑（终局4）：动作端点从 echo 桩→按意图写 backend.py，写完热挂载即生效
+  const generateBackend = async () => {
+    if (!exportedPluginId) return;
+    setBackendMsg('生成中…');
+    try {
+      const r = await fetch(`${getApiBaseUrl()}/api/studio/generate-backend`, {
+        method: 'POST', headers: apiHeaders(),
+        body: JSON.stringify({ plugin_id: exportedPluginId, intent: prompt.trim() }),
+      });
+      if (r.ok) {
+        const out = await r.json();
+        setBackendMsg(`动作逻辑已生成并热挂载（${(out.actions || []).join('/') || '无动作'}）`);
+      } else {
+        const d: any = await r.json().catch(() => ({}));
+        setBackendMsg(`生成失败：${d.detail || r.status}`);
+      }
+    } catch { setBackendMsg('生成失败（网络）'); }
   };
 
   // M5 所想即所见：文本→组件树（后端 LLM 生成）→落画布→手动微调
@@ -219,6 +269,13 @@ export function StudioClient() {
           onClick={exportPlugin}
         >导出为插件</button>
         <button
+          data-studio-gen-backend
+          className="rounded border border-primary/50 px-2.5 py-1 text-xs text-primary hover:bg-primary/10 disabled:opacity-40"
+          disabled={!exportedPluginId}
+          onClick={generateBackend}
+          title="按意图为导出插件生成动作后端逻辑并热挂载"
+        >AI 生成动作逻辑</button>
+        <button
           data-studio-save
           className="rounded bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
           onClick={saveProject}
@@ -270,6 +327,8 @@ export function StudioClient() {
             value={root}
             onChange={onChange}
             projectTitle={title}
+            actionOptions={actionOptions}
+            workflows={workflows}
             labels={{
               blocks: '组件', layers: '图层', content: '内容', style: '样式',
               action: '动作名',

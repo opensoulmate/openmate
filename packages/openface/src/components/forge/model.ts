@@ -4,7 +4,8 @@
 export type StudioNodeType =
   | 'container' | 'row' | 'col' | 'card'
   | 'heading' | 'text' | 'button' | 'image'
-  | 'input' | 'divider' | 'spacer';
+  | 'input' | 'divider' | 'spacer'
+  | 'list' | 'table' | 'chart';
 
 export interface StudioNode {
   id: string;
@@ -44,6 +45,9 @@ const DEFAULT_STYLES: Record<StudioNodeType, Record<string, string>> = {
   },
   divider: { border: 'none', borderTop: '1px solid rgba(255,255,255,0.12)', margin: '8px 0' },
   spacer: { height: '24px' },
+  list: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '8px', minHeight: '48px' },
+  table: { width: '100%', borderCollapse: 'collapse', fontSize: '13px' },
+  chart: { display: 'flex', alignItems: 'flex-end', gap: '8px', padding: '8px', minHeight: '120px' },
 };
 
 const DEFAULT_PROPS: Record<StudioNodeType, Record<string, string>> = {
@@ -58,6 +62,10 @@ const DEFAULT_PROPS: Record<StudioNodeType, Record<string, string>> = {
   input: { placeholder: '请输入…' },
   divider: {},
   spacer: {},
+  // 数据绑定件（终局3）：吃 {{变量}}，运行时 set-data 水合；columns 为表头
+  list: { items: '{{items}}' },
+  table: { columns: '名称,状态', rows: '{{rows}}' },
+  chart: { series: '{{series}}', unit: '' },
 };
 
 /** 可含子节点的类型（画布渲染时允许 drop 进入） */

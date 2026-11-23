@@ -96,10 +96,14 @@ const STYLE_FIELDS: Array<{ key: string; label: string; kind?: 'color' | 'number
   { key: 'gap', label: '间距' },
 ];
 
-export function StylePanel({ node, onPatch, labels }: {
+export function StylePanel({ node, onPatch, labels, actionOptions, workflows }: {
   node: StudioNode | null;
   onPatch: (id: string, patch: { styles?: Record<string, string>; props?: Record<string, string> }) => void;
   labels: StudioLabels;
+  /** 已知动作名（联想）：datalist 提示，仍可自由输入 */
+  actionOptions?: string[];
+  /** 可绑定工作流（终局2 动作绑定可视化）：下拉替代手配 manifest action_bindings */
+  workflows?: { id: string; name: string }[];
 }) {
   if (!node) return <div className="p-3 text-xs text-muted-foreground">选中画布中的元素以编辑</div>;
   return (
@@ -125,10 +129,33 @@ export function StylePanel({ node, onPatch, labels }: {
         <Field label="占位提示"><TextInput value={node.props.placeholder || ''} onChange={v => onPatch(node.id, { props: { placeholder: v } })} /></Field>
       )}
 
-      {/* 动作绑定（按钮/卡片/图片/输入框等皆可挂） */}
+      {/* 动作绑定（按钮/卡片/图片/输入框等皆可挂）+ 可视化绑定（终局2） */}
       <Field label={labels.action} hint={labels.actionHint}>
-        <TextInput value={node.props.action || ''} onChange={v => onPatch(node.id, { props: { action: v } })} placeholder="如 submit-form / call-workflow" />
+        <input
+          className="w-full rounded border border-border/60 bg-background/60 px-2 py-1.5 text-xs"
+          value={node.props.action || ''}
+          placeholder="如 submit-form / call-workflow"
+          list="forge-action-options"
+          onChange={e => onPatch(node.id, { props: { action: e.target.value } })}
+        />
+        {(actionOptions || []).length > 0 && (
+          <datalist id="forge-action-options">
+            {(actionOptions || []).map(a => <option key={a} value={a} />)}
+          </datalist>
+        )}
       </Field>
+      {node.props.action && (workflows || []).length > 0 && (
+        <Field label="绑定目标" hint="选工作流=触发任务（导出写入 action_bindings）；默认=插件动作端点">
+          <select
+            className="w-full rounded border border-border/60 bg-background/60 px-2 py-1.5 text-xs"
+            value={node.props.workflow || ''}
+            onChange={e => onPatch(node.id, { props: { workflow: e.target.value } })}
+          >
+            <option value="">插件动作端点（默认）</option>
+            {(workflows || []).map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+          </select>
+        </Field>
+      )}
 
       {/* 样式区 */}
       <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{labels.style}</div>

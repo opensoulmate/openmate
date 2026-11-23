@@ -19,6 +19,10 @@ export interface ForgeEditorProps {
   onChange?: (root: StudioNode) => void;
   labels?: Partial<StudioLabels>;
   projectTitle?: string;
+  /** 动作名联想（datalist） */
+  actionOptions?: string[];
+  /** 可绑定工作流（终局2 动作绑定可视化） */
+  workflows?: { id: string; name: string }[];
 }
 
 interface EditorState {
@@ -64,7 +68,7 @@ function reducer(state: EditorState, action: Action): EditorState {
   }
 }
 
-export function ForgeEditor({ value, onChange, labels, projectTitle }: ForgeEditorProps) {
+export function ForgeEditor({ value, onChange, labels, projectTitle, actionOptions, workflows }: ForgeEditorProps) {
   const L: StudioLabels = { ...DEFAULT_LABELS, ...(labels || {}) } as StudioLabels;
   const [state, dispatch] = useReducer(reducer, undefined, (): EditorState => ({
     root: value || createRoot(), selectedId: null, hoverId: null, past: [], future: [],
@@ -184,7 +188,7 @@ export function ForgeEditor({ value, onChange, labels, projectTitle }: ForgeEdit
 
       {/* 右列：样式/动作 */}
       <div className="w-64 shrink-0 overflow-y-auto border-l border-border/60">
-        <StylePanel node={selectedNode} onPatch={patchSel} labels={L} />
+        <StylePanel node={selectedNode} onPatch={patchSel} labels={L} actionOptions={actionOptions} workflows={workflows} />
       </div>
     </div>
   );

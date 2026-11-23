@@ -57,6 +57,45 @@ export function Canvas({ root, selectedId, hoverId, onSelect, onHover, onDropBlo
         placeholder: n.props.placeholder || '', readOnly: true,
       });
     }
+    // 数据绑定件（终局3）：静态示例预览 + data-forge-bind 运行时水合锚点
+    if (n.type === 'list') {
+      const rows = [{ label: '示例项 A', value: '42' }, { label: '示例项 B', value: '17' }];
+      return React.createElement('div', {
+        key: n.id, style, ...handlers, ...actionAttr,
+        'data-forge-bind': `list:${n.props.items || '{{items}}'}`,
+      }, ...rows.map((r, i) => React.createElement('div', {
+        key: i,
+        style: { display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid rgba(255,255,255,0.08)' },
+      }, r.label, React.createElement('span', null, r.value))));
+    }
+    if (n.type === 'table') {
+      const cols = (n.props.columns || '名称,状态').split(',').map(s => s.trim()).filter(Boolean);
+      const cell: React.CSSProperties = { border: '1px solid rgba(255,255,255,0.12)', padding: '4px 8px', textAlign: 'left' };
+      return React.createElement('table', {
+        key: n.id, style: { ...style, borderCollapse: 'collapse', width: (n.styles.width as string) || '100%' }, ...handlers,
+        'data-forge-bind': `table:${n.props.rows || '{{rows}}'}`,
+        'data-forge-cols': cols.join(','),
+      },
+        React.createElement('thead', null, React.createElement('tr', null,
+          ...cols.map((c, i) => React.createElement('th', { key: i, style: { ...cell, color: '#f8f8f2', fontWeight: '600' } }, c)))),
+        React.createElement('tbody', null,
+          ...[0, 1].map(ri => React.createElement('tr', { key: ri },
+            ...cols.map((_, ci) => React.createElement('td', { key: ci, style: { ...cell, color: '#c8c8d0' } }, `值${ci + 1}`))))),
+      );
+    }
+    if (n.type === 'chart') {
+      const series = [{ label: '一', value: 60 }, { label: '二', value: 90 }, { label: '三', value: 40 }];
+      return React.createElement('div', {
+        key: n.id,
+        style: { ...style, display: 'flex', alignItems: 'flex-end', gap: '8px' } as React.CSSProperties, ...handlers, ...actionAttr,
+        'data-forge-bind': `chart:${n.props.series || '{{series}}'}`,
+      }, ...series.map((s, i) => React.createElement('div', {
+        key: i, style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', flex: '1', minWidth: '24px' },
+      },
+        React.createElement('div', { style: { width: '100%', height: `${s.value}%`, minHeight: '4px', background: 'rgba(189,147,249,0.7)', borderRadius: '4px 4px 0 0' } }),
+        React.createElement('span', { style: { fontSize: '10px', color: '#c8c8d0' } }, s.label),
+      )));
+    }
     const inner: React.ReactNode[] = n.children.length
       ? n.children.map(renderNode)
       : [n.props.text || (n.type === 'spacer' ? '' : '')];
