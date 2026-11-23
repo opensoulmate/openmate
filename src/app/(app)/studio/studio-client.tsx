@@ -28,6 +28,11 @@ export function StudioClient() {
   const [projects, setProjects] = useState<ProjectMeta[]>([]);
   const [saved, setSaved] = useState<string>('');
   const [dirty, setDirty] = useState(false);
+  // M5 所想即所见 + 闭环（2026-11-23 用户令「全部实现」）
+  const [prompt, setPrompt] = useState('');
+  const [genMsg, setGenMsg] = useState('');
+  const [pluginProjects, setPluginProjects] = useState<{ id: string; name: string }[]>([]);
+  const [loadPluginId, setLoadPluginId] = useState('');
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rootRef = useRef<StudioNode | null>(null);
   rootRef.current = root;
@@ -36,6 +41,13 @@ export function StudioClient() {
     try {
       const r = await fetch(`${getApiBaseUrl()}/api/studio/projects`, { headers: apiHeaders() });
       if (r.ok) setProjects(await r.json());
+    } catch { /* 列表拉取失败不阻塞编辑 */ }
+  }, []);
+
+  const refreshPluginProjects = useCallback(async () => {
+    try {
+      const r = await fetch(`${getApiBaseUrl()}/api/studio/plugin-projects`, { headers: apiHeaders() });
+      if (r.ok) setPluginProjects(await r.json());
     } catch { /* 列表拉取失败不阻塞编辑 */ }
   }, []);
 
@@ -55,7 +67,8 @@ export function StudioClient() {
     }
     setReady(true);
     refreshProjects();
-  }, [refreshProjects]);
+    refreshPluginProjects();
+  }, [refreshProjects, refreshPluginProjects]);
 
   const onChange = (r: StudioNode) => {
     setRoot(r); // rootRef/root 跟上最新树（saveProject 拿到真树，2026-11-23 假绿根修）
@@ -136,6 +149,43 @@ export function StudioClient() {
     } catch { setExportMsg('导出失败（网络）'); }
   };
 
+  // M5 所想即所见：文本→组件树（后端 LLM 生成）→落画布→手动微调
+  const generateTree = async () => {
+    const p = prompt.trim();
+    if (p.length < 3) return;
+    setGenMsg('生成中…');
+    try {
+      const r = await fetch(`${getApiBaseUrl()}/api/studio/generate`, {
+        method: 'POST', headers: apiHeaders(), body: JSON.stringify({ prompt: p }),
+      });
+      if (r.ok) {
+        const out = await r.json();
+        setRoot(out.root as StudioNode);
+        if (out.name) setTitle(out.name);
+        setGenMsg('已生成，可拖拽微调');
+      } else {
+        const d: any = await r.json().catch(() => ({}));
+        setGenMsg(`生成失败：${d.detail || r.status}`);
+      }
+    } catch { setGenMsg('生成失败（网络）'); }
+  };
+
+  // 闭环（终局5）：已安装插件工程（ui/project.json）载回画布→改→重发布
+  const loadFromPlugin = async () => {
+    if (!loadPluginId) return;
+    try {
+      const r = await fetch(`${getApiBaseUrl()}/api/studio/plugin-project/${loadPluginId}`, { headers: apiHeaders() });
+      if (r.ok) {
+        const doc = await r.json();
+        setRoot(doc.root as StudioNode);
+        if (doc.name) setTitle(doc.name);
+        setGenMsg(`已载回 ${loadPluginId}`);
+      } else {
+        setGenMsg(`载回失败 (${r.status})`);
+      }
+    } catch { setGenMsg('载回失败（网络）'); }
+  };
+
   const newProject = () => {
     setProjectId(null);
     setRoot(createRoot());
@@ -182,6 +232,37 @@ export function StudioClient() {
         {exportMsg && <span data-studio-export-msg className="text-[10px] text-primary">{exportMsg}</span>}
         {dirty && <span className="text-[10px] text-amber-400">未保存</span>}
         {saved && <span className="text-[10px] text-muted-foreground">已保存 {saved}</span>}
+      </div>
+      {/* M5 所想即所见 + 闭环（2026-11-23 用户令「全部实现」）：描述生成 / 载回已导出插件 */}
+      <div className="flex items-center gap-2 border-b border-border/60 px-4 py-1.5">
+        <input
+          data-studio-prompt
+          className="flex-1 rounded border border-border/60 bg-background/60 px-2 py-1 text-xs"
+          placeholder="描述你要的插件页面，回车生成（所想即所见）…"
+          value={prompt}
+          onChange={e => setPrompt(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter') generateTree(); }}
+        />
+        <button
+          data-studio-generate
+          className="rounded bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
+          onClick={generateTree}
+        >生成</button>
+        <select
+          data-studio-load-plugin
+          className="w-44 rounded border border-border/60 bg-background/60 px-2 py-1 text-xs"
+          value={loadPluginId}
+          onChange={e => setLoadPluginId(e.target.value)}
+        >
+          <option value="">— 载回已导出插件 —</option>
+          {pluginProjects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+        <button
+          data-studio-load-btn
+          className="rounded border border-border/60 px-2.5 py-1 text-xs hover:bg-accent/50"
+          onClick={loadFromPlugin}
+        >载回</button>
+        {genMsg && <span data-studio-gen-msg className="text-[10px] text-primary">{genMsg}</span>}
       </div>
       <div className="min-h-0 flex-1">
         {ready && root && (
