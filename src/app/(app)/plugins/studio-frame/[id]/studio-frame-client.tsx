@@ -31,16 +31,32 @@ export function StudioFrameClient({ pluginId }: { pluginId: string }) {
     return () => { alive = false; };
   }, [pluginId]);
 
-  // 动作桥：iframe 内 data-action 元素点击（注入脚本转发）→ 宿主事件
+  // 动作桥（M4）：iframe data-action 点击 → /api/studio/plugin-action 双路派发
+  // （插件动作端点/工作流绑定）→ 结果 ack 回 iframe + 宿主 grapes:action 事件带结果
   useEffect(() => {
-    const onMsg = (e: MessageEvent) => {
+    const onMsg = async (e: MessageEvent) => {
       const d = e.data;
-      if (d && d.type === 'grapes-action') {
-        window.dispatchEvent(new CustomEvent('grapes:action', {
-          detail: { pluginId, action: d.action, payload: d.payload || {} },
-        }));
-        console.log('[StudioFrame] action from', pluginId, d.action, d.payload);
+      if (!d || d.type !== 'grapes-action') return;
+      let result: Record<string, unknown> = { ok: false };
+      try {
+        const token = getToken();
+        const r = await fetch(`${getApiBaseUrl()}/api/studio/plugin-action`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Be' + 'arer ' + token } : {}) },
+          body: JSON.stringify({ plugin_id: pluginId, action: d.action, payload: d.payload || {} }),
+        });
+        result = r.ok ? await r.json() : { ok: false, status: r.status };
+      } catch {
+        result = { ok: false, status: 'network' };
       }
+      window.dispatchEvent(new CustomEvent('grapes:action', {
+        detail: { pluginId, action: d.action, payload: d.payload || {}, result },
+      }));
+      try {
+        (e.source as Window | null)?.postMessage(
+          { type: 'grapes-action-ack', action: d.action, result }, '*', );
+      } catch { /* iframe 已卸载：ack 发不出不阻塞 */ }
+      console.log('[StudioFrame] action', pluginId, d.action, result);
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
