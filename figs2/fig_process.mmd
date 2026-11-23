@@ -1,0 +1,11 @@
+flowchart TB
+  subgraph R1[前三个阶段]
+    direction LR
+    A[准备阶段<br/>第1-2周] --> B[启动阶段<br/>第3周] --> C[实施阶段<br/>第4-8周]
+  end
+  subgraph R2[后两个阶段]
+    direction LR
+    D[考核阶段<br/>第9周] --> E[总结阶段<br/>第10周]
+  end
+  R1 --> R2
+  R2 -.持续改进.-> R1

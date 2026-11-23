@@ -1,0 +1,32 @@
+{
+  "agent": "qwen",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=qwen-2f80e2f2b9d9",
+      "evidence": {
+        "route": "qwen"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=1, first_token=48.21404242515564, stop=endTurn, err=None",
+      "evidence": {
+        "reply_head": "26+16 = 42"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "fail",
+      "detail": "长回复轮 agent_message_chunk 数=1, 首token延迟=78.88600277900696",
+      "evidence": {
+        "chunks": 1,
+        "reply_head": "I'm sorry, I'm having trouble fetching the bridge. Please provide the name of th"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 1
+}

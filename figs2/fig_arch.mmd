@@ -1,0 +1,18 @@
+flowchart TB
+  subgraph L1[目标层]
+    direction LR
+    A1[知识目标] ~~~ A2[技能目标] ~~~ A3[素养目标]
+  end
+  subgraph L2[内容层]
+    direction LR
+    B1[基础模块] ~~~ B2[操作模块] ~~~ B3[管理模块] ~~~ B4[进阶模块]
+  end
+  subgraph L3[对象层]
+    direction LR
+    C1[系统管理员] ~~~ C2[业务骨干] ~~~ C3[普通用户] ~~~ C4[新员工]
+  end
+  subgraph L4[支撑层]
+    direction LR
+    D1[师资队伍] ~~~ D2[实训环境] ~~~ D3[制度保障] ~~~ D4[知识库]
+  end
+  L1 --> L2 --> L3 --> L4

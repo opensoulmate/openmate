@@ -1,0 +1,30 @@
+{
+  "agent": "ollama",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=ollama-6610b0a0a502",
+      "evidence": {
+        "route": "ollama"
+      }
+    },
+    {
+      "name": "concurrency 并发会话不串答",
+      "status": "fail",
+      "detail": "A回复含A-canary=True 含B-canary=False | B回复含B-canary=False 含A-canary=False",
+      "evidence": {
+        "reply_a": "\n\nAPPLEC-ollama",
+        "reply_b": "\n\n请提供更多信息或具体需求，我会尽力帮助你。"
+      }
+    },
+    {
+      "name": "degrade 错误降级",
+      "status": "fail",
+      "detail": "杀掉子进程=[785958] → TimeoutError: recv静默超时(240s); 已收updates=[]",
+      "evidence": {}
+    }
+  ],
+  "finished": true,
+  "bad": 2
+}

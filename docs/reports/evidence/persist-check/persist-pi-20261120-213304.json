@@ -1,0 +1,18 @@
+{
+  "agent": "pi",
+  "ts": "20261120-213248",
+  "steps": {
+    "new_sid": "01a1f928-ead2-775c-bcaa-1f6b686ae770",
+    "turn_a_ok": true,
+    "load_ok": true,
+    "turn_b_ok": true,
+    "messages_http": 200,
+    "msg_count": 3,
+    "user_a_readback": true,
+    "user_b_readback": true,
+    "assistant_rows": 1,
+    "session_row": true,
+    "agent_tag": true
+  },
+  "pass": true
+}

@@ -1,0 +1,433 @@
+{
+ "/mcp": [
+  {
+   "w": 6,
+   "h": 6,
+   "rad": 10,
+   "circle": true,
+   "cls": "h-1.5 w-1.5 rounded-md bg-green-400",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 6,
+   "h": 6,
+   "rad": 10,
+   "circle": true,
+   "cls": "h-1.5 w-1.5 rounded-md bg-green-400 shrink-0",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 6,
+   "h": 6,
+   "rad": 10,
+   "circle": true,
+   "cls": "h-1.5 w-1.5 rounded-md bg-green-400 shrink-0",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 6,
+   "h": 6,
+   "rad": 10,
+   "circle": true,
+   "cls": "h-1.5 w-1.5 rounded-md bg-green-400 shrink-0",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 6,
+   "h": 6,
+   "rad": 10,
+   "circle": true,
+   "cls": "h-1.5 w-1.5 rounded-md bg-green-400 shrink-0",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 6,
+   "h": 6,
+   "rad": 10,
+   "circle": true,
+   "cls": "h-1.5 w-1.5 rounded-md bg-green-400 shrink-0",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 6,
+   "h": 6,
+   "rad": 10,
+   "circle": true,
+   "cls": "h-1.5 w-1.5 rounded-md bg-green-400",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 6,
+   "h": 6,
+   "rad": 10,
+   "circle": true,
+   "cls": "h-1.5 w-1.5 rounded-md bg-green-400",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 6,
+   "h": 6,
+   "rad": 10,
+   "circle": true,
+   "cls": "h-1.5 w-1.5 rounded-md bg-green-400",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 6,
+   "h": 6,
+   "rad": 10,
+   "circle": true,
+   "cls": "h-1.5 w-1.5 rounded-md bg-green-400",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 6,
+   "h": 6,
+   "rad": 10,
+   "circle": true,
+   "cls": "h-1.5 w-1.5 rounded-md bg-green-400",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 6,
+   "h": 6,
+   "rad": 10,
+   "circle": true,
+   "cls": "h-1.5 w-1.5 rounded-md bg-green-400",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 20,
+   "h": 20,
+   "rad": 10,
+   "circle": true,
+   "cls": "shrink-0 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-70 group-active:opacity-70 hover:!opa",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 32,
+   "h": 32,
+   "rad": 50,
+   "circle": true,
+   "cls": "flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground trans",
+   "tag": "button",
+   "text": "E"
+  }
+ ],
+ "/chat": [
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 17,
+   "h": 17,
+   "rad": 10,
+   "circle": true,
+   "cls": "opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary transiti",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 20,
+   "h": 20,
+   "rad": 10,
+   "circle": true,
+   "cls": "absolute left-1/2 -translate-x-1/2 -top-[9px] z-10 p-0.5 rounded-md bg-background border border-border hover:bg-muted/50",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 36,
+   "h": 7,
+   "rad": 10,
+   "circle": false,
+   "cls": "absolute left-0 pl-1 lg:pl-1.5 justify-start flex items-center w-full outline-none rounded-md focus-visible:ring-1 focus",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 36,
+   "h": 7,
+   "rad": 10,
+   "circle": false,
+   "cls": "absolute left-0 pl-1 lg:pl-1.5 justify-start flex items-center w-full outline-none rounded-md focus-visible:ring-1 focus",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 36,
+   "h": 7,
+   "rad": 10,
+   "circle": false,
+   "cls": "absolute right-0 pr-1 lg:pr-1.5 justify-end flex items-center w-full outline-none rounded-md focus-visible:ring-1 focus-",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 36,
+   "h": 7,
+   "rad": 10,
+   "circle": false,
+   "cls": "absolute right-0 pr-1 lg:pr-1.5 justify-end flex items-center w-full outline-none rounded-md focus-visible:ring-1 focus-",
+   "tag": "button",
+   "text": ""
+  },
+  {
+   "w": 20,
+   "h": 20,
+   "rad": 10,
+   "circle": true,
+   "cls": "shrink-0 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-70 group-active:opacity-70 hover:!opa",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 32,
+   "h": 32,
+   "rad": 50,
+   "circle": true,
+   "cls": "flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground trans",
+   "tag": "button",
+   "text": "E"
+  },
+  {
+   "w": 14,
+   "h": 14,
+   "rad": 10,
+   "circle": true,
+   "cls": "absolute -top-1.5 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-md bg-red-500 text-white t",
+   "tag": "span",
+   "text": "1"
+  }
+ ],
+ "/settings": [
+  {
+   "w": 32,
+   "h": 32,
+   "rad": 16,
+   "circle": true,
+   "cls": "flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10",
+   "tag": "div",
+   "text": ""
+  },
+  {
+   "w": 14,
+   "h": 14,
+   "rad": 10,
+   "circle": true,
+   "cls": "inline-block h-3.5 w-3.5 rounded-md bg-white transition-transform shadow-sm translate-x-[18px]",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 20,
+   "h": 20,
+   "rad": 10,
+   "circle": true,
+   "cls": "shrink-0 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-70 group-active:opacity-70 hover:!opa",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 32,
+   "h": 32,
+   "rad": 50,
+   "circle": true,
+   "cls": "flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground trans",
+   "tag": "button",
+   "text": "E"
+  }
+ ],
+ "/monitoring": [
+  {
+   "w": 68,
+   "h": 33,
+   "rad": 16,
+   "circle": false,
+   "cls": "px-3 py-2 text-xs font-medium rounded-lg transition-colors border-current text-orange-500",
+   "tag": "button",
+   "text": "概览"
+  },
+  {
+   "w": 68,
+   "h": 33,
+   "rad": 16,
+   "circle": false,
+   "cls": "px-3 py-2 text-xs font-medium rounded-lg transition-colors text-muted-foreground hover:bg-muted hover:text-foreground",
+   "tag": "button",
+   "text": "系统"
+  },
+  {
+   "w": 92,
+   "h": 33,
+   "rad": 16,
+   "circle": false,
+   "cls": "px-3 py-2 text-xs font-medium rounded-lg transition-colors text-muted-foreground hover:bg-muted hover:text-foreground",
+   "tag": "button",
+   "text": "基准测试"
+  },
+  {
+   "w": 68,
+   "h": 33,
+   "rad": 16,
+   "circle": false,
+   "cls": "px-3 py-2 text-xs font-medium rounded-lg transition-colors text-muted-foreground hover:bg-muted hover:text-foreground",
+   "tag": "button",
+   "text": "活动"
+  },
+  {
+   "w": 115,
+   "h": 33,
+   "rad": 16,
+   "circle": false,
+   "cls": "px-3 py-2 text-xs font-medium rounded-lg transition-colors text-muted-foreground hover:bg-muted hover:text-foreground",
+   "tag": "button",
+   "text": "Agent 与任务"
+  },
+  {
+   "w": 68,
+   "h": 33,
+   "rad": 16,
+   "circle": false,
+   "cls": "px-3 py-2 text-xs font-medium rounded-lg transition-colors text-muted-foreground hover:bg-muted hover:text-foreground",
+   "tag": "button",
+   "text": "架构"
+  },
+  {
+   "w": 20,
+   "h": 20,
+   "rad": 10,
+   "circle": true,
+   "cls": "shrink-0 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-70 group-active:opacity-70 hover:!opa",
+   "tag": "span",
+   "text": ""
+  },
+  {
+   "w": 32,
+   "h": 32,
+   "rad": 50,
+   "circle": true,
+   "cls": "flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground trans",
+   "tag": "button",
+   "text": "E"
+  }
+ ]
+}

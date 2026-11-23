@@ -1,0 +1,18 @@
+{
+  "agent": "soulmate",
+  "ts": "20261120-210217",
+  "steps": {
+    "new_sid": "om-2ce7d21cd833",
+    "turn_a_ok": true,
+    "load_ok": true,
+    "turn_b_ok": true,
+    "messages_http": 200,
+    "msg_count": 4,
+    "user_a_readback": true,
+    "user_b_readback": true,
+    "assistant_rows": 2,
+    "session_row": true,
+    "agent_tag": false
+  },
+  "pass": false
+}

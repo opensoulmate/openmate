@@ -1,0 +1,18 @@
+{
+  "agent": "claude-code",
+  "ts": "20261120-213226",
+  "steps": {
+    "new_sid": "7a612277-24b6-4fd7-bb7e-5f78399abebc",
+    "turn_a_ok": true,
+    "load_ok": true,
+    "turn_b_ok": true,
+    "messages_http": 200,
+    "msg_count": 3,
+    "user_a_readback": true,
+    "user_b_readback": true,
+    "assistant_rows": 1,
+    "session_row": true,
+    "agent_tag": true
+  },
+  "pass": true
+}

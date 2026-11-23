@@ -1,0 +1,30 @@
+id: approval-chain
+name: 人工审批链
+version: 1
+triggers:
+- type: manual
+nodes:
+- id: submit
+  type: action
+  actions:
+  - type: notify
+    channel: in-app
+    message: 人工审批链：已提交，进入审批链
+- id: approve-l1
+  type: human
+  task: 一级审批：审批单（同意/驳回 + 意见）
+  user: 张三
+  form: 审批单（同意/驳回 + 意见）
+- id: approve-l2
+  type: human
+  task: 二级审批：审批单（同意/驳回 + 意见）
+  user: 李四
+  form: 审批单（同意/驳回 + 意见）
+- id: finish
+  type: action
+  actions:
+  - type: notify
+    channel: in-app
+    message: 人工审批链：审批链全部通过
+observability:
+  retain_runs: 30

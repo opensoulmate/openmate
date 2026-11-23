@@ -1,0 +1,13 @@
+digraph G {
+  rankdir=TB; bgcolor="white";
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=13, margin="0.25,0.12"];
+  edge [color="#5B7BB4", arrowsize=0.8];
+  A [label="协同系统培训体系", fillcolor="#2E5C8A", fontcolor="white", fontsize=16, penwidth=0];
+  B [label="管理层培训\n数字化协同理念与决策支持", fillcolor="#DCE6F1"];
+  C [label="系统管理员培训\n系统配置与运维保障能力", fillcolor="#DCE6F1"];
+  D [label="业务骨干培训\n应用深化与流程梳理能力", fillcolor="#DCE6F1"];
+  E [label="全员普及培训\n基础操作与规范应用能力", fillcolor="#DCE6F1"];
+  F [label="考核评估 · 认证 · 持续优化", fillcolor="#F4B183", fontsize=14];
+  A -> B; A -> C; A -> D; A -> E;
+  B -> F; C -> F; D -> F; E -> F;
+}

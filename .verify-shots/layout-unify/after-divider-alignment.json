@@ -1,0 +1,50 @@
+{
+ "sidebarBg": {
+  "backgroundColor": "rgb(33, 34, 44)"
+ },
+ "leftRootBg": {
+  "backgroundColor": "rgb(45, 47, 61)"
+ },
+ "leftSearchRow": {
+  "x": 0,
+  "y": 48,
+  "width": 255,
+  "height": 48,
+  "top": 48,
+  "right": 255,
+  "bottom": 96,
+  "left": 0
+ },
+ "leftSearchDivider": {
+  "borderBottomWidth": "1px",
+  "borderBottomColor": "rgb(68, 71, 90)"
+ },
+ "rightTitleRow": {
+  "x": 1113,
+  "y": 48,
+  "width": 399,
+  "height": 48,
+  "top": 48,
+  "right": 1512,
+  "bottom": 96,
+  "left": 1113
+ },
+ "rightTitleDivider": {
+  "borderBottomWidth": "1px",
+  "borderBottomColor": "rgb(68, 71, 90)"
+ },
+ "mainBannerRow": {
+  "x": 0,
+  "y": 48,
+  "width": 255,
+  "height": 48,
+  "top": 48,
+  "right": 255,
+  "bottom": 96,
+  "left": 0
+ },
+ "mainBannerDivider": {
+  "borderBottomWidth": "1px",
+  "borderBottomColor": "rgb(68, 71, 90)"
+ }
+}

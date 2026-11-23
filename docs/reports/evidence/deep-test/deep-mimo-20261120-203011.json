@@ -1,0 +1,32 @@
+{
+  "agent": "mimo",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=ses_e071067feffedVJFL2hsWqHmKD",
+      "evidence": {
+        "route": "mimo"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=1, first_token=6.417874097824097, stop=end_turn, err=None",
+      "evidence": {
+        "reply_head": "42"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "pass",
+      "detail": "长回复轮 agent_message_chunk 数=4, 首token延迟=5.589564085006714",
+      "evidence": {
+        "chunks": 4,
+        "reply_head": "1、2、3、4、5、6、7、8、9、10、11、12"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 0
+}

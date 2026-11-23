@@ -2,6 +2,7 @@
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getApiBaseUrl, getToken } from '@/lib/api-client';
+import { useRouter } from 'next/navigation';
 import { useSidebar } from '@/components/ui/sidebar';
 import { useAppStore } from '@/stores/app-store';
 // 任务看板组件已随面板家族移至 right-panel-family 引用（AIGroupsTaskBoard 不再本文件引用）
@@ -45,7 +46,7 @@ function getAgentAvatarColor(index: number) {
 
 // 裙摆边缘钮路径（复刻 SkirtTabs genTabPath 几何：TOP_R=12 圆角 + SKIRT=10 下摆外翻）
 // 横向 tab 生成后旋转 -90° 贴到竖直面板边缘：圆角朝外、下摆沿边缘翻出
-export default function AIGroupsClient() {
+export default function AIGroupsClient({ bare }: { bare?: boolean } = {}) {
   const { t } = useTranslation();
   const { toggleSidebar, open: sidebarOpen } = useSidebar();
   const toggleRightPanel = useAppStore((s) => s.toggleRightPanel);
@@ -94,6 +95,9 @@ export default function AIGroupsClient() {
   const setRightPanelView = useAppStore((s) => s.setRightPanelView);
   const tasksPanelOpen = rightPanelOpenState && rightPanelView === 'tasks';
   const showGroupPanel = rightPanelOpenState && rightPanelView === 'groupManage';
+  // 群组管理=标准整页（2026-11-23 用户令：按标准布局来，openface 三栏整页，禁弹层）：
+  // 入口 router.push 整页路由（规范 28-UI-v1.0 §3.3），不再开右列面板。
+  const router = useRouter();
   const [editDraft, setEditDraft] = useState(''); // 修改消息草稿（注入 SmartPrompt）
   const [sendReady, setSendReady] = useState(false); // 输入框是否有内容（发送钮可用态）
   const [replyMode, setReplyMode] = useState<'plan' | 'act'>('act'); // 接话模式：act=自动自由接话，plan=定点@接话（真后端 reply_mode）
@@ -194,7 +198,7 @@ export default function AIGroupsClient() {
     <div className="flex flex-1 flex-col min-h-0 relative">
       {/* ===== 聊天头部：群组名称 + WS 连接状态 ===== */}
       {/* topbar：内容恒宽（按钮点击位置不动）；下边线随面板缩短，分类折叠钮随线平移居中 */}
-      <div className="flex flex-col shrink-0">
+      {!bare && (<div className="flex flex-col shrink-0">
       <div className="h-12 flex items-center px-2 lg:px-4 justify-between shrink-0">
         <div className="flex items-center gap-2">
           {/* 侧边栏切换按钮 */}
@@ -243,7 +247,7 @@ export default function AIGroupsClient() {
           )}
           {/* 群组管理按钮（任务看板同款：图标+计数+高亮） */}
           {selectedGroup && (
-            <button onClick={(e) => { e.stopPropagation(); setRightPanelView(showGroupPanel ? null : 'groupManage'); }}
+            <button onClick={(e) => { e.stopPropagation(); if (selectedGroup) router.push(`/ai-groups/manage?group=${selectedGroup.id}`); }}
               className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${showGroupPanel ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="群组设置"
               title="群组管理">
@@ -268,7 +272,7 @@ export default function AIGroupsClient() {
         onToggleExpanded={() => setShowViewTabs(!showViewTabs)}
         toggleTitle={showViewTabs ? '收起视图切换' : '展开视图切换'}
       />
-      </div>
+      </div>)}
 
       {/* ===== 主区域：消息流 + 看板式侧栏（平移展开带动画） ===== */}
       <div className="flex flex-1 min-h-0">

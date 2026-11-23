@@ -1,0 +1,12 @@
+flowchart TB
+  subgraph R1[课程设计]
+    direction LR
+    A[培训目标拆解] --> B[课程大纲设计] --> C[课件讲义开发] --> D[实操案例设计]
+  end
+  subgraph R2[评审与发布]
+    direction LR
+    E[内部试讲评审] --> F{平均分≥85?}
+    F -- 否 --> G[按评审意见修订] --> E
+    F -- 是 --> H[定稿版本管理] --> I[课程资源发布]
+  end
+  R1 --> R2

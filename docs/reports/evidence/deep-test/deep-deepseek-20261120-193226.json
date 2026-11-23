@@ -1,0 +1,41 @@
+{
+  "agent": "deepseek",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=ollama-66c04416191d",
+      "evidence": {
+        "route": "deepseek"
+      }
+    },
+    {
+      "name": "interrupt 中断恢复",
+      "status": "partial",
+      "detail": "cancel已发=True 提前停止=False (stop=endTurn, 回复字数=435) 恢复轮='\\n\\n恢复可用'",
+      "evidence": {
+        "cancel": {
+          "sent_after_s": 34.09549808502197,
+          "resp_id": 12
+        }
+      }
+    },
+    {
+      "name": "concurrency 并发会话不串答",
+      "status": "pass",
+      "detail": "A回复含A-canary=True 含B-canary=False | B回复含B-canary=True 含A-canary=False",
+      "evidence": {
+        "reply_a": "\n\nAPPLEC-deepseek",
+        "reply_b": "\n\nBANANAC-deepseek"
+      }
+    },
+    {
+      "name": "degrade 错误降级",
+      "status": "fail",
+      "detail": "杀掉子进程=[784078] → TimeoutError: recv静默超时(240s); 已收updates=[]",
+      "evidence": {}
+    }
+  ],
+  "finished": true,
+  "bad": 2
+}

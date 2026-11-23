@@ -1,0 +1,51 @@
+id: daily-publish-check
+name: 每日公众号发布检查与漏发提醒
+version: 1
+triggers:
+- type: cron
+  cron: 0 20 * * *
+- type: manual
+nodes:
+- id: reconcile-publish
+  type: tool
+  retry:
+    max: 2
+    backoff: exponential
+    base_seconds: 30.0
+  timeout_seconds: 180.0
+  tool: publish-guard__reconcile
+- id: check-missing
+  type: decision
+  retry:
+    max: 0
+    base_seconds: 0.0
+  timeout_seconds: 10.0
+  on_error: goto:finish
+  when: $.reconcile-publish.missing_count > 0 || $.reconcile-publish.missed_count
+    > 0 || $.reconcile-publish.unpublished_count > 0
+  then: remind-missing
+  else: finish
+- id: remind-missing
+  type: action
+  retry:
+    max: 1
+    base_seconds: 5.0
+  timeout_seconds: 30.0
+  on_error: skip
+  actions:
+  - type: notify
+    channel: in-app
+    message: ⚠️ 公众号发布对账发现漏发/异常：$.reconcile-publish.summary。请尽快补发或确认草稿与封面状态。
+- id: finish
+  type: action
+  retry:
+    max: 1
+    base_seconds: 5.0
+  timeout_seconds: 30.0
+  on_error: skip
+  actions:
+  - type: notify
+    channel: in-app
+    message: ✅ 每日公众号发布检查完成：$.reconcile-publish.summary
+observability:
+  retain_runs: 30

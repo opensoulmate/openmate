@@ -1,0 +1,9 @@
+digraph G {
+  rankdir=LR; bgcolor="white";
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=13, fillcolor="#DCE6F1", margin="0.22,0.12"];
+  edge [color="#5B7BB4", arrowsize=0.8];
+  A [label="需求调研"]; B [label="计划制定"]; C [label="资源准备"]; D [label="培训实施", fillcolor="#F4B183"];
+  E [label="考核评估"]; F [label="跟踪辅导"]; G [label="优化迭代"];
+  A -> B -> C -> D -> E -> F -> G;
+  G -> A [label="持续改进", style=dashed, fontcolor="#C00000", color="#C00000"];
+}

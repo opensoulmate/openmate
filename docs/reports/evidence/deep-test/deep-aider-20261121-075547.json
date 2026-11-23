@@ -1,0 +1,32 @@
+{
+  "agent": "aider",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=aider-e7113924ca4c",
+      "evidence": {
+        "route": "aider"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=1, first_token=9.115924596786499, stop=endTurn, err=None",
+      "evidence": {
+        "reply_head": "Aider v0.86.2\nModel: openai/mimo-v2.6-pro with whole edit format\nGit repo: .git with 2 files\nRepo-map: disabled\n\n\n\nThe u"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "fail",
+      "detail": "长回复轮 agent_message_chunk 数=1, 首token延迟=7.5878684520721436",
+      "evidence": {
+        "chunks": 1,
+        "reply_head": "Aider v0.86.2\nModel: openai/mimo-v2.6-pro with whole edit format\nGit repo: .git "
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 1
+}

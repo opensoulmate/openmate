@@ -1,0 +1,24 @@
+{
+  "agent": "openclaw",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=d3b1c8e6-b91e-4cff-b2bf-8621edb01ee5",
+      "evidence": {
+        "route": "openclaw"
+      }
+    },
+    {
+      "name": "file-read 文件读取",
+      "status": "pass",
+      "detail": "回复含文件内 nonce=True err=None",
+      "evidence": {
+        "nonce": "READ-openclaw-1795175541",
+        "reply_head": "READ-openclaw-1795175541"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 0
+}

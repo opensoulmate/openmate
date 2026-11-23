@@ -36,6 +36,7 @@ import { DmChatView, type DmSessionLike } from '@/components/dm-chat-view';
 import { isDmSessionId } from '@/lib/dm-api';
 import AIGroupsClient from '@/app/(app)/ai-groups/ai-groups-client';
 import { useAIGroupsStore } from '@/stores/ai-groups-store';
+import { useRouter } from 'next/navigation';
 
 const getApiUrl = () => getApiBaseUrl();
 const getWsUrl = () => getApiUrl().replace('http', 'ws');
@@ -1418,6 +1419,8 @@ export function ChatClient() {
   // 三按钮合并列（检查点/任务看板/群组设置，用户令「合并到一起，三个按钮点击哪个显示哪个」）——
   // 本地弹出态（默认隐藏/点击向左滑入/与 rightpanel 互斥单开）；宽=256 与左栏对称
   const [boardView, setBoardView] = useState<'checkpoints' | 'tasks' | 'groupManage' | 'files' | null>(null);
+  // 群组管理=标准整页（2026-11-23 用户令：按标准布局来，禁弹层）：入口 router.push 整页路由
+  const router = useRouter();
   const showCheckpoints = boardView === 'checkpoints'; // 顶栏书签计数/TopbarLine 缩线沿用
   const setShowCheckpoints = useCallback((next: boolean) => setBoardView(next ? 'checkpoints' : null), []);
   // 思考过程/工具调用显示开关，默认显示，状态持久化到 localStorage
@@ -2391,14 +2394,9 @@ export function ChatClient() {
   }, []);
   const isGroupView = hasGroupDeepLink || (!!selectedGroup && !activeSessionIdForView);
 
-  if (isGroupView) {
-    // 群组会话自带顶栏（[任务看板][群组管理][工作区] 同簇）+消息流+输入条（功能零删减）
-    return (
-      <div className="flex flex-1 min-h-0">
-        <AIGroupsClient />
-      </div>
-    );
-  }
+  // 群视图=同壳换内容（2026-11-23 布局标准用户令「错误的是点击完分组之后」根修）：
+  // 不再早退换自建布局（那会甩掉③检查点列/标准顶栏=四栏丢），群内容（AIGroupsClient bare）
+  // 嵌进下方标准模板的消息流位——①②③④ 与会话视图同壳同栏。
 
   return (
     <>
@@ -2432,7 +2430,7 @@ export function ChatClient() {
                   onClick={startEditTitle}
                   title={selectedSession?.id ? '点击重命名' : undefined}
                 >
-                  {(() => { const fallbackTitle = messages.find(m => m.role === 'user')?.parts?.find((p: any) => p.type === 'text')?.text?.slice(0, 30) || ''; return storeSessionName || selectedSession?.name || selectedSession?.title || fallbackTitle || (selectedAgent || storeAgentName ? `${selectedAgent?.name || storeAgentName} ${t('chat.newSession')}` : t('chat.newChat')); })()}
+                  {(() => { const fallbackTitle = messages.find(m => m.role === 'user')?.parts?.find((p: any) => p.type === 'text')?.text?.slice(0, 30) || ''; return (isGroupView ? selectedGroup?.name : undefined) || storeSessionName || selectedSession?.name || selectedSession?.title || fallbackTitle || (selectedAgent || storeAgentName ? `${selectedAgent?.name || storeAgentName} ${t('chat.newSession')}` : t('chat.newChat')); })()}
                 </span>
               )}
             </div>
@@ -2454,7 +2452,7 @@ export function ChatClient() {
               <ListChecks className="w-4 h-4" />
             </button>
             <button
-              onClick={(e) => { e.stopPropagation(); const next = boardView !== 'groupManage'; setBoardView(next ? 'groupManage' : null); if (next) { setRightPanelView(null); if (isMobile && sidebarOpen) toggleSidebar(); } }}
+              onClick={(e) => { e.stopPropagation(); const gid = (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('group') : null) || useAIGroupsStore.getState().selectedGroup?.id; if (gid) router.push(`/ai-groups/manage?group=${gid}`); }}
               className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${boardView === 'groupManage' ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="切换群组设置"
               title="群组设置">
@@ -2494,7 +2492,9 @@ export function ChatClient() {
 
 
         {/* DM 聊天窗（dm:<uuid>）：消息链复用 MessageBubble 同款气泡、WS 实时收发、已读回执 */}
-        {isDmSessionId(selectedSession?.id) && selectedSession ? (
+        {isGroupView ? (
+          <AIGroupsClient bare />
+        ) : isDmSessionId(selectedSession?.id) && selectedSession ? (
           <DmChatView key={selectedSession.id} session={selectedSession as unknown as DmSessionLike} />
         ) : (<>
         {/* Messages */}

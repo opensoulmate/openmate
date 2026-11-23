@@ -1,0 +1,54 @@
+{
+ "aside": {
+  "x": 1112,
+  "y": 48,
+  "width": 400,
+  "height": 804,
+  "top": 48,
+  "right": 1512,
+  "bottom": 852,
+  "left": 1112
+ },
+ "asideCls": "relative z-20 flex shrink-0 flex-col overflow-hidden border-l border-border bg-b",
+ "shellRootCls": "flex h-full min-h-0 flex-col bg-card",
+ "titleRow": {
+  "x": 1113,
+  "y": 48,
+  "width": 399,
+  "height": 48,
+  "top": 48,
+  "right": 1512,
+  "bottom": 96,
+  "left": 1113
+ },
+ "titleRowCls": "flex h-12 shrink-0 items-center gap-1.5 border-b border-border px-3",
+ "titleRowText": "选择ACP协议 | 架构决策 | 2026-09-05",
+ "panelBg": {
+  "backgroundColor": "rgb(45, 47, 61)"
+ },
+ "searchRow": {
+  "x": -256,
+  "y": 48,
+  "width": 255,
+  "height": 48,
+  "top": 48,
+  "right": -1,
+  "bottom": 96,
+  "left": -256
+ },
+ "searchRowBorder": {
+  "borderBottomWidth": "1px",
+  "borderBottomColor": "rgb(68, 71, 90)",
+  "backgroundColor": "rgba(0, 0, 0, 0)"
+ },
+ "bannerRow": {
+  "x": 0,
+  "y": 0,
+  "width": 1512,
+  "height": 48,
+  "top": 0,
+  "right": 1512,
+  "bottom": 48,
+  "left": 0
+ }
+}

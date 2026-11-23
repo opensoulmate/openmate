@@ -1,0 +1,83 @@
+id: weekly-release-reconciliation
+name: 每周发布对账审批流程
+version: 1
+triggers:
+- type: cron
+  cron: 0 9 * * 1
+- type: manual
+nodes:
+- id: collect-release-data
+  type: human
+  retry:
+    max: 1
+    base_seconds: 60.0
+  timeout_seconds: 3600.0
+  task: 提交本周发布对账所需的源数据：本周发布清单（版本号、发布时间、变更项、影响范围）、计费/账务流水、上期未结差异。交付物要求：数据齐全、口径一致、可逐条对账。
+  role: 发布负责人
+  form: 交付表单：发布清单明细表、账务流水明细、上期遗留差异说明、数据口径备注
+  timeout_hours: 24.0
+- id: auto-reconcile
+  type: agent
+  retry:
+    max: 2
+    backoff: exponential
+    base_seconds: 30.0
+  timeout_seconds: 2400.0
+  task: 对提交的发布清单与账务流水做逐条对账：核对版本、发布时间、金额、条目数量是否一致，标记差异项并给出差异原因初判（数据缺失/口径不一致/计费错误/漏发漏账）。输出差异明细清单与整体对账结论。
+  role: 财务对账专员
+  timeout_hours: 4.0
+  budget:
+    max_tokens: 20000
+    max_cost_usd: 2.0
+    max_duration_seconds: 1200
+- id: confirm-diff
+  type: human
+  retry:
+    max: 1
+    base_seconds: 60.0
+  timeout_seconds: 7200.0
+  task: 复核自动对账结果：确认差异项是否属实，补充每条差异的处理建议（当期修正/挂账下期/无需处理），驳回则退回重新对账。交付物要求：差异确认表与处理建议完整。
+  role: 发布负责人
+  form: 交付表单：差异确认结论（逐条通过/驳回）、处理建议、备注
+  timeout_hours: 48.0
+  review: true
+- id: approval-gate
+  type: approval
+  retry:
+    max: 1
+    base_seconds: 60.0
+  timeout_seconds: 1800.0
+  form: 审批表单：本期对账结论（通过/不通过）、差异处理意见（批准修正方案/要求重新对账）、审批备注
+- id: check-approval
+  type: decision
+  retry:
+    max: 1
+    base_seconds: 5.0
+  timeout_seconds: 60.0
+  when: $.approval-gate.approved == true
+  then: finish
+  else: remind-fix
+- id: remind-fix
+  type: action
+  retry:
+    max: 2
+    base_seconds: 10.0
+  timeout_seconds: 120.0
+  on_error: skip
+  actions:
+  - type: notify
+    channel: in-app
+    message: 本周发布对账审批未通过，请按审批意见重新核对并补充材料后再次提交审批。
+- id: finish
+  type: action
+  retry:
+    max: 2
+    base_seconds: 10.0
+  timeout_seconds: 120.0
+  on_error: skip
+  actions:
+  - type: notify
+    channel: in-app
+    message: 本周发布对账审批流程已完成，对账结果与审批记录已归档，下周同一时间自动开启下一期对账。
+observability:
+  retain_runs: 30

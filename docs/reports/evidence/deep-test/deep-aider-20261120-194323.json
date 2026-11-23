@@ -1,0 +1,30 @@
+{
+  "agent": "aider",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=aider-7ec4b950e38f",
+      "evidence": {
+        "route": "aider"
+      }
+    },
+    {
+      "name": "concurrency 并发会话不串答",
+      "status": "fail",
+      "detail": "A回复含A-canary=False 含B-canary=False | B回复含B-canary=True 含A-canary=False",
+      "evidence": {
+        "reply_a": "────────────────────────────────────────────────────────────────────────────────\nAider v0.86.2\nModel",
+        "reply_b": "────────────────────────────────────────────────────────────────────────────────\nAider v0.86.2\nModel"
+      }
+    },
+    {
+      "name": "degrade 错误降级",
+      "status": "fail",
+      "detail": "杀掉子进程=[787150] → TimeoutError: recv静默超时(240s); 已收updates=[]",
+      "evidence": {}
+    }
+  ],
+  "finished": true,
+  "bad": 2
+}

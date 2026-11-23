@@ -1,0 +1,11 @@
+flowchart TB
+  subgraph R1[计划与执行]
+    direction LR
+    P[Plan 计划<br/>制定年度培训计划<br/>明确目标与资源] --> D[Do 执行<br/>按计划组织培训<br/>过程记录与跟踪]
+  end
+  subgraph R2[检查与改进]
+    direction LR
+    C[Check 检查<br/>效果评估分析<br/>满意度与考核统计] --> A[Act 改进<br/>问题整改落实<br/>优化下一轮计划]
+  end
+  R1 --> R2
+  R2 -.持续改进·进入下一循环.-> R1

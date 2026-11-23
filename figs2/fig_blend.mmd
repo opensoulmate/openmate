@@ -1,0 +1,12 @@
+flowchart TB
+  M[混合式培训模式<br/>线上+线下+实战+带教]
+  subgraph R1[线上与线下]
+    direction LR
+    A[线上学习<br/>微课·直播·在线测验] ~~~ B[线下集中<br/>理论授课·实操演练]
+  end
+  subgraph R2[实战与带教]
+    direction LR
+    C[实战训练<br/>真实场景沙盘演练] ~~~ D[导师带教<br/>一对一带教·在岗辅导]
+  end
+  M --> R1
+  M --> R2

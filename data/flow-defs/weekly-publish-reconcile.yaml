@@ -1,0 +1,63 @@
+id: weekly-publish-reconcile
+name: Weekly Publish Reconciliation
+version: 1
+triggers:
+- type: cron
+  cron: 0 9 * * 1
+- type: manual
+nodes:
+- id: weekly-reconcile
+  type: tool
+  retry:
+    max: 2
+    backoff: exponential
+    base_seconds: 30.0
+  timeout_seconds: 900.0
+  tool: publish-guard__reconcile
+- id: approve-reconcile
+  type: approval
+  retry:
+    max: 1
+    base_seconds: 5.0
+  timeout_seconds: 3600.0
+  form: 'Review last week''s publish reconciliation summary (ledger vs actual publish
+    status): confirm missed posts, missing covers, backlog of drafts awaiting confirmation,
+    and platform inconsistencies. Approve to send the weekly summary, or reject to
+    hold it.'
+- id: check-issues
+  type: decision
+  retry:
+    max: 1
+    base_seconds: 5.0
+  timeout_seconds: 60.0
+  on_error: goto:notify-done
+  when: $.weekly-reconcile.issues_count > 0
+  then: notify-issues
+  else: notify-done
+- id: notify-issues
+  type: action
+  retry:
+    max: 2
+    base_seconds: 10.0
+  timeout_seconds: 120.0
+  actions:
+  - type: notify
+    channel: in-app
+    message: 'Weekly publish reconciliation (approved) found issues needing follow-up:
+      $.weekly-reconcile.issues_count item(s) — check missed posts, missing covers,
+      draft backlog, and platform inconsistencies in the reconciliation report. Please
+      sync to WeChat for visibility.'
+- id: notify-done
+  type: action
+  retry:
+    max: 2
+    base_seconds: 10.0
+  timeout_seconds: 120.0
+  actions:
+  - type: notify
+    channel: in-app
+    message: 'Weekly publish reconciliation for last week is complete and approved:
+      publish ledger matches actual publish status, no issues flagged. Please sync
+      to WeChat for visibility.'
+observability:
+  retain_runs: 30

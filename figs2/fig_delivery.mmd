@@ -1,0 +1,12 @@
+flowchart TB
+  subgraph R1[交付与理论教学]
+    direction LR
+    A[培训环境验收] --> B[学员签到注册] --> C[理论课程教学] --> D[随堂测验]
+  end
+  subgraph R2[实操与闭环]
+    direction LR
+    E[实操演练指导] --> F{合格率≥90%?}
+    F -- 否 --> G[针对性补训] --> E
+    F -- 是 --> H[培训交付确认] --> I[资料归档]
+  end
+  R1 --> R2

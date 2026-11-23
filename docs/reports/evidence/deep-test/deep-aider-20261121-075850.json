@@ -1,0 +1,32 @@
+{
+  "agent": "aider",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=aider-cb60cc0f1bae",
+      "evidence": {
+        "route": "aider"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=1, first_token=5.117835760116577, stop=endTurn, err=None",
+      "evidence": {
+        "reply_head": "The user is asking a math question and wants only the number as the answer.\n\n\n42"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "fail",
+      "detail": "长回复轮 agent_message_chunk 数=1, 首token延迟=15.5442214012146",
+      "evidence": {
+        "chunks": 1,
+        "reply_head": "The user is asking me to count from 1 to 12, separated by 、, and only output \nth"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 1
+}

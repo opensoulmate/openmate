@@ -1,0 +1,22 @@
+{
+ "sidebarVisible": -256,
+ "sidebarBg": {
+  "backgroundColor": "rgb(33, 34, 44)"
+ },
+ "searchRowRect": {
+  "x": -256,
+  "y": 48,
+  "width": 255,
+  "height": 48,
+  "top": 48,
+  "right": -1,
+  "bottom": 96,
+  "left": -256
+ },
+ "searchRowBorder": {
+  "borderBottomWidth": "1px",
+  "borderBottomColor": "rgb(68, 71, 90)"
+ },
+ "unifiedPanelBg": null,
+ "unifiedPanelBorder": null
+}

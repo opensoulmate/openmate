@@ -1,0 +1,18 @@
+{
+  "agent": "codex",
+  "ts": "20261120-213207",
+  "steps": {
+    "new_sid": "01a1f928-4894-7063-8f03-5251ee608a3b",
+    "turn_a_ok": true,
+    "load_ok": true,
+    "turn_b_ok": true,
+    "messages_http": 200,
+    "msg_count": 3,
+    "user_a_readback": true,
+    "user_b_readback": true,
+    "assistant_rows": 1,
+    "session_row": true,
+    "agent_tag": true
+  },
+  "pass": true
+}

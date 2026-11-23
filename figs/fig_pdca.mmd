@@ -1,0 +1,17 @@
+flowchart LR
+    subgraph P[Plan 计划]
+        P1[制定年度培训计划] --> P2[分解季度月度任务]
+    end
+    subgraph D[Do 执行]
+        D1[按计划组织实施] --> D2[过程记录与考勤]
+    end
+    subgraph C[Check 检查]
+        C1[学员满意度调查] --> C2[考核通过率统计] --> C3[工作绩效跟踪]
+    end
+    subgraph A[Act 改进]
+        A1[问题诊断与归因] --> A2[优化课程与方式] --> A3[修订下期计划]
+    end
+    P2 --> D1
+    D2 --> C1
+    C3 --> A1
+    A3 --> P1

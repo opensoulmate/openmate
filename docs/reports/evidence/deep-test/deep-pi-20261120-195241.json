@@ -1,0 +1,21 @@
+{
+  "agent": "pi",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=01a1f8cd-45d6-7232-8820-c2c6aef407f9",
+      "evidence": {
+        "route": "pi"
+      }
+    },
+    {
+      "name": "degrade 错误降级",
+      "status": "fail",
+      "detail": "杀掉子进程=[790286, 790326] → TimeoutError: recv静默超时(240s); 已收updates=['agent_message_chunk', 'usage_update', 'available_commands_update', 'usage_update', 'available_commands_update']",
+      "evidence": {}
+    }
+  ],
+  "finished": true,
+  "bad": 1
+}

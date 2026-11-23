@@ -1,0 +1,32 @@
+{
+  "agent": "copilot",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=copilot-7073a77250f1",
+      "evidence": {
+        "route": "copilot"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=1, first_token=6.752973556518555, stop=endTurn, err=None",
+      "evidence": {
+        "reply_head": "42"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "fail",
+      "detail": "长回复轮 agent_message_chunk 数=1, 首token延迟=3.7253353595733643",
+      "evidence": {
+        "chunks": 1,
+        "reply_head": "1、2、3、4、5、6、7、8、9、10、11、12"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 1
+}

@@ -1,0 +1,13 @@
+flowchart TB
+  subgraph R1[考核实施]
+    direction LR
+    A[学员完成培训] --> B[理论考试] --> C{是否合格?}
+    C -- 否 --> D[补训·补考] --> B
+  end
+  subgraph R2[认证归档]
+    direction LR
+    E[实操考核] --> F{是否合格?}
+    F -- 否 --> G[补训后重考] --> E
+    F -- 是 --> H[成绩合成<br/>理论40%+实操60%] --> I[颁发证书·归档]
+  end
+  R1 -- 合格进入实操考核 --> R2

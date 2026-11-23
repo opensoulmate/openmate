@@ -1,0 +1,101 @@
+id: weekly-release-recon-approval
+name: 每周发布对账审批流程
+version: 1
+triggers:
+- type: cron
+  cron: 0 9 * * 1
+- type: manual
+nodes:
+- id: gather-recon-data
+  type: agent
+  retry:
+    max: 2
+    backoff: exponential
+    base_seconds: 60.0
+  timeout_seconds: 1800.0
+  task: 汇总本周全部发布记录（版本号、发布时间、变更内容）及对应的业务与财务对账数据，输出结构化对账底稿，字段包含 release_list、recon_records、total_amount、data_source_note。
+  user: 用户
+  timeout_hours: 24.0
+  budget:
+    max_tokens: 20000
+    max_cost_usd: 3
+    max_duration_seconds: 1800
+- id: verify-recon
+  type: agent
+  retry:
+    max: 2
+    backoff: exponential
+    base_seconds: 60.0
+  timeout_seconds: 1800.0
+  task: 基于上游对账底稿执行自动核验：逐条比对发布记录与对账记录是否一致，输出 result.mismatch_count（差异数量）、result.findings（差异明细列表）、result.summary（核验结论）。
+  user: 用户
+  timeout_hours: 24.0
+  budget:
+    max_tokens: 16000
+    max_cost_usd: 2.5
+    max_duration_seconds: 1500
+  package: compact
+- id: check-mismatch
+  type: decision
+  retry:
+    max: 0
+    base_seconds: 0.0
+  timeout_seconds: 30.0
+  when: $.verify-recon.result.mismatch_count > 0
+  then: manual-review
+  else: approval-gate
+- id: manual-review
+  type: human
+  retry:
+    max: 0
+    base_seconds: 0.0
+  timeout_seconds: 600.0
+  task: 人工核查本周发布对账差异：逐条确认 $.verify-recon.result.findings 中的差异原因（数据延迟/漏记/错记/需冲正），并给出处理意见，交付差异处理结论。
+  user: 用户
+  form: 差异明细确认表：差异项、原因分类、处理意见、是否需要冲正、备注
+  review: true
+- id: jump-to-approval
+  type: decision
+  retry:
+    max: 0
+    base_seconds: 0.0
+  timeout_seconds: 30.0
+  when: 'true'
+  then: approval-gate
+  else: approval-gate
+- id: approval-gate
+  type: approval
+  retry:
+    max: 0
+    base_seconds: 0.0
+  timeout_seconds: 600.0
+  form: 每周发布对账审批表：核验结论、差异数量、差异处理意见（如有）、审批结论（通过/驳回）、审批备注
+- id: archive-summary
+  type: agent
+  retry:
+    max: 2
+    base_seconds: 30.0
+  timeout_seconds: 1800.0
+  on_error: skip
+  task: 根据本周对账底稿、核验结论与审批结果，生成本周发布对账归档记录，包含周次、发布清单、对账结论、差异处理情况、审批结果与后续跟进项。
+  user: 用户
+  timeout_hours: 12.0
+  on_timeout: skip
+  budget:
+    max_tokens: 10000
+    max_cost_usd: 1.5
+    max_duration_seconds: 900
+  package: compact
+- id: finish-notify
+  type: action
+  retry:
+    max: 1
+    base_seconds: 10.0
+  timeout_seconds: 120.0
+  on_error: skip
+  actions:
+  - type: notify
+    channel: in-app
+    message: 本周发布对账流程已完成：核验差异数量见 $.verify-recon.result.mismatch_count，审批与归档记录已生成，请归档留存。
+observability:
+  retain_runs: 30

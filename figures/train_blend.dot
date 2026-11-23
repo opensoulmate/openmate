@@ -1,0 +1,11 @@
+digraph G {
+  rankdir=TB; bgcolor="white";
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=13, margin="0.25,0.12"];
+  edge [color="#5B7BB4", arrowsize=0.8];
+  A [label="混合式培训模式", fillcolor="#2E5C8A", fontcolor="white", fontsize=16, penwidth=0];
+  B [label="线上学习\n视频课程 · 在线知识库 · 直播答疑", fillcolor="#DCE6F1"];
+  C [label="线下集中培训\n集中面授 · 专题工作坊", fillcolor="#E2EFDA"];
+  D [label="实战演练\n上机实操 · 场景模拟 · 沙盘演练", fillcolor="#FCE4D6"];
+  E [label="在岗辅导\n一对一带教 · 传帮带 · 问题速答群", fillcolor="#FFF2CC"];
+  A -> B; A -> C; A -> D; A -> E;
+}

@@ -1,0 +1,3952 @@
+[
+ {
+  "route": "/admin",
+  "files": [
+   "admin/admin-client.tsx",
+   "admin/page.tsx",
+   "admin/tabs/enterprise-tab.tsx",
+   "admin/tabs/permission-tab.tsx",
+   "admin/tabs/soma-tab.tsx",
+   "admin/tabs/system-tab.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "admin/tabs/enterprise-tab.tsx",
+    "line": 418,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-8 h-8 rounded-full bg-blue-600/20 flex items-center justify-center text-blue-400 text-xs lg:text-sm font-medium\">"
+   },
+   {
+    "file": "admin/tabs/enterprise-tab.tsx",
+    "line": 428,
+    "kind": "rounded-full",
+    "text": "<span key={j} className=\"px-2 py-0.5 bg-blue-900/30 text-blue-300 text-xs rounded-full border border-blue-800/50\">"
+   },
+   {
+    "file": "admin/tabs/enterprise-tab.tsx",
+    "line": 481,
+    "kind": "rounded-full",
+    "text": "<span key={j} className=\"px-2 py-0.5 bg-muted text-muted-foreground text-xs rounded-full\">{perm}</span>"
+   },
+   {
+    "file": "admin/tabs/enterprise-tab.tsx",
+    "line": 525,
+    "kind": "rounded-full",
+    "text": "<span className={`px-2 py-0.5 text-xs rounded-full ${"
+   },
+   {
+    "file": "admin/tabs/permission-tab.tsx",
+    "line": 258,
+    "kind": "rounded-full",
+    "text": "<span className={`px-2 py-0.5 rounded-full text-xs border ${effectColor(p.effect)}`}>{p.effect}</span>"
+   },
+   {
+    "file": "admin/tabs/soma-tab.tsx",
+    "line": 235,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-cyan-500/10 px-1.5 lg:px-2 py-0.5 text-[10px] lg:text-xs font-medium text-cyan-500 shrink-0\">"
+   },
+   {
+    "file": "admin/tabs/soma-tab.tsx",
+    "line": 457,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-xs font-medium px-2 py-0.5 rounded-full\","
+   }
+  ],
+  "counts": {
+   "rounded-full": 7,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/ai-engine",
+  "files": [
+   "ai-engine/ai-engine-client.tsx",
+   "ai-engine/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": true,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "ai-engine/ai-engine-client.tsx",
+    "line": 59,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500\">"
+   },
+   {
+    "file": "ai-engine/ai-engine-client.tsx",
+    "line": 63,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500\">"
+   },
+   {
+    "file": "ai-engine/ai-engine-client.tsx",
+    "line": 108,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-2 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "ai-engine/ai-engine-client.tsx",
+    "line": 109,
+    "kind": "rounded-full",
+    "text": "<div className={cn(\"h-full rounded-full transition-all\", color)} style={{ width: `${Math.min(percent, 100)}%` }} />"
+   },
+   {
+    "file": "ai-engine/ai-engine-client.tsx",
+    "line": 283,
+    "kind": "rounded-full",
+    "text": "<span className=\"ml-2 inline-flex items-center gap-1 rounded-full bg-yellow-500/10 px-2 py-0.5 text-[10px] font-medium text-yellow-500\">"
+   },
+   {
+    "file": "ai-engine/ai-engine-client.tsx",
+    "line": 313,
+    "kind": "rounded-full",
+    "text": "<div className=\"mt-1 h-1.5 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "ai-engine/ai-engine-client.tsx",
+    "line": 314,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-full rounded-full bg-primary/60\" style={{ width: `${data.percent}%` }} />"
+   }
+  ],
+  "counts": {
+   "rounded-full": 7,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/ai-groups",
+  "files": [
+   "ai-groups/ai-groups-client.tsx",
+   "ai-groups/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "ai-groups/ai-groups-client.tsx",
+    "line": 220,
+    "kind": "rounded-full",
+    "text": "<span className=\"animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75\"></span>"
+   },
+   {
+    "file": "ai-groups/ai-groups-client.tsx",
+    "line": 221,
+    "kind": "rounded-full",
+    "text": "<span className=\"relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500\"></span>"
+   },
+   {
+    "file": "ai-groups/ai-groups-client.tsx",
+    "line": 227,
+    "kind": "rounded-full",
+    "text": "<span className=\"flex h-2.5 w-2.5 rounded-full bg-red-500\"></span>"
+   },
+   {
+    "file": "ai-groups/ai-groups-client.tsx",
+    "line": 322,
+    "kind": "rounded-full",
+    "text": "<div className=\"bg-muted/50 rounded-full px-3 py-1\">"
+   },
+   {
+    "file": "ai-groups/ai-groups-client.tsx",
+    "line": 373,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center\">"
+   }
+  ],
+  "counts": {
+   "rounded-full": 5,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/bidding",
+  "files": [
+   "bidding/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": false,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/body-map",
+  "files": [
+   "body-map/body-map-client.tsx",
+   "body-map/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "body-map/body-map-client.tsx",
+    "line": 543,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary\">"
+   },
+   {
+    "file": "body-map/body-map-client.tsx",
+    "line": 547,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500\">"
+   },
+   {
+    "file": "body-map/body-map-client.tsx",
+    "line": 566,
+    "kind": "rounded-full",
+    "text": "<div className={cn(\"w-1.5 h-1.5 rounded-full\", autoRefresh ? \"bg-green-500 animate-pulse\" : \"bg-muted-foreground\")} />"
+   },
+   {
+    "file": "body-map/body-map-client.tsx",
+    "line": 698,
+    "kind": "rounded-full",
+    "text": "<div className=\"pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-muted-foreground/70 bg-background/60 rounded-full px-"
+   },
+   {
+    "file": "body-map/body-map-client.tsx",
+    "line": 793,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-2.5 h-2.5 rounded-full\" style={{ backgroundColor: colors.fill }} />"
+   },
+   {
+    "file": "body-map/body-map-client.tsx",
+    "line": 817,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500\">"
+   },
+   {
+    "file": "body-map/body-map-client.tsx",
+    "line": 821,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500\">"
+   },
+   {
+    "file": "body-map/body-map-client.tsx",
+    "line": 825,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground\">"
+   }
+  ],
+  "counts": {
+   "rounded-full": 8,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/capture",
+  "files": [
+   "capture/capture-client.tsx",
+   "capture/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "capture/capture-client.tsx",
+    "line": 38,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-500\">"
+   },
+   {
+    "file": "capture/capture-client.tsx",
+    "line": 42,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-[10px] font-medium text-purple-500\">"
+   },
+   {
+    "file": "capture/capture-client.tsx",
+    "line": 55,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium\", colors[status] || \"bg-muted-foreground/10 text-"
+   }
+  ],
+  "counts": {
+   "rounded-full": 3,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/changelog",
+  "files": [
+   "changelog/changelog-client.tsx",
+   "changelog/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "changelog/changelog-client.tsx",
+    "line": 156,
+    "kind": "rounded-full",
+    "text": "<span className={`text-xs px-2 py-0.5 rounded-full ${"
+   },
+   {
+    "file": "changelog/changelog-client.tsx",
+    "line": 270,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-xs px-2 py-0.5 rounded-full\","
+   },
+   {
+    "file": "changelog/changelog-client.tsx",
+    "line": 387,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary\">"
+   }
+  ],
+  "counts": {
+   "rounded-full": 3,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/chat",
+  "files": [
+   "chat/chat-client.tsx",
+   "chat/page.tsx",
+   "chat/progressive-render.ts",
+   "chat/user-message.ts"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "chat/chat-client.tsx",
+    "line": 2560,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center\"><Bot className=\"w-4 h-4 text-primary\" /></div>"
+   },
+   {
+    "file": "chat/chat-client.tsx",
+    "line": 2568,
+    "kind": "rounded-full",
+    "text": "className=\"sticky bottom-2 left-1/2 -translate-x-1/2 flex items-center justify-center w-8 h-8 rounded-full bg-background border border-border shadow-m"
+   },
+   {
+    "file": "chat/chat-client.tsx",
+    "line": 2435,
+    "kind": "glass",
+    "text": "<div className=\"mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden\">"
+   },
+   {
+    "file": "chat/chat-client.tsx",
+    "line": 2485,
+    "kind": "glass",
+    "text": "{p.type === 'file' && <div className=\"mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden\">"
+   }
+  ],
+  "counts": {
+   "rounded-full": 2,
+   "gradient": 0,
+   "glass": 2
+  }
+ },
+ {
+  "route": "/cortex",
+  "files": [
+   "cortex/cortex-client.tsx",
+   "cortex/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 494,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary\">"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 500,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[11px] font-medium\", PRIORITY_LABEL[task.priority]?.color)}>"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 570,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex h-6 w-6 items-center justify-center rounded-full bg-current/10 text-xs font-bold\">"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 649,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary\">"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 671,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-2 w-24 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 673,
+    "kind": "rounded-full",
+    "text": "className=\"h-full rounded-full bg-primary transition-all\""
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 792,
+    "kind": "rounded-full",
+    "text": "<span key={i} className=\"inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary\">"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 853,
+    "kind": "rounded-full",
+    "text": "<span key={i} className=\"inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-500\">"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 935,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary\">"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 985,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary\">"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 1060,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-xs font-bold\", GRADE_COLORS[singleScore.grade] || \"bg-muted text-foreground\")}>"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 1070,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-2 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 1072,
+    "kind": "rounded-full",
+    "text": "className=\"h-full rounded-full bg-primary transition-all\""
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 1137,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-2 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 1138,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-full rounded-full bg-primary transition-all\" style={{ width: `${(avg / 10) * 100}%` }} />"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 1185,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary\">"
+   },
+   {
+    "file": "cortex/cortex-client.tsx",
+    "line": 1202,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px] font-bold\", GRADE_COLORS[item.grade] || \"bg-muted text-foreground\")}>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 17,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/cron",
+  "files": [
+   "cron/calendar-views.tsx",
+   "cron/clock-face.tsx",
+   "cron/cron-calendar.tsx",
+   "cron/cron-client.tsx",
+   "cron/page.tsx",
+   "cron/week-schedule.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "cron/calendar-views.tsx",
+    "line": 279,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-2.5 h-2.5 rounded-full bg-red-500 -ml-1\" />"
+   },
+   {
+    "file": "cron/cron-client.tsx",
+    "line": 188,
+    "kind": "rounded-full",
+    "text": "<span className={cn('w-2 h-2 rounded-full shrink-0', isActive ? 'bg-green-500' : 'bg-amber-500')} />"
+   },
+   {
+    "file": "cron/cron-client.tsx",
+    "line": 306,
+    "kind": "rounded-full",
+    "text": "<span className=\"w-2 h-2 rounded-full bg-green-500\" />"
+   },
+   {
+    "file": "cron/cron-client.tsx",
+    "line": 310,
+    "kind": "rounded-full",
+    "text": "<span className=\"w-2 h-2 rounded-full bg-amber-500\" />"
+   },
+   {
+    "file": "cron/week-schedule.tsx",
+    "line": 161,
+    "kind": "rounded-full",
+    "text": "'text-sm font-medium inline-flex items-center justify-center w-7 h-7 rounded-full',"
+   },
+   {
+    "file": "cron/week-schedule.tsx",
+    "line": 200,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-2 h-2 rounded-full bg-red-500 -ml-1\" />"
+   }
+  ],
+  "counts": {
+   "rounded-full": 6,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/dashboard",
+  "files": [
+   "dashboard/dashboard-client.tsx",
+   "dashboard/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "dashboard/dashboard-client.tsx",
+    "line": 234,
+    "kind": "rounded-full",
+    "text": "\"w-2 h-2 rounded-full shrink-0\","
+   },
+   {
+    "file": "dashboard/dashboard-client.tsx",
+    "line": 247,
+    "kind": "rounded-full",
+    "text": "<span className=\"w-2 h-2 rounded-full bg-emerald-500\" />"
+   },
+   {
+    "file": "dashboard/dashboard-client.tsx",
+    "line": 251,
+    "kind": "rounded-full",
+    "text": "<span className=\"w-2 h-2 rounded-full bg-red-500\" />"
+   }
+  ],
+  "counts": {
+   "rounded-full": 3,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/dev-specs",
+  "files": [
+   "dev-specs/dev-specs-client.tsx",
+   "dev-specs/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": true,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": true,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "dev-specs/dev-specs-client.tsx",
+    "line": 107,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground\">{specs.length} 项规范</span>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 1,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/devlog",
+  "files": [
+   "devlog/devlog-client.tsx",
+   "devlog/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": true,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": true,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "devlog/devlog-client.tsx",
+    "line": 112,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground\">{logs.length} 条记录</span>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 1,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/discovery",
+  "files": [
+   "discovery/discovery-client.tsx",
+   "discovery/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/docs",
+  "files": [
+   "docs/docs-client.tsx",
+   "docs/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": true,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "docs/docs-client.tsx",
+    "line": 182,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground\">"
+   },
+   {
+    "file": "docs/docs-client.tsx",
+    "line": 185,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground\">"
+   }
+  ],
+  "counts": {
+   "rounded-full": 2,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/download",
+  "files": [
+   "download/download-client.tsx",
+   "download/engine-target-select.tsx",
+   "download/new-download-dialog.tsx",
+   "download/page.tsx",
+   "download/torrent-search-panel.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "download/download-client.tsx",
+    "line": 75,
+    "kind": "rounded-full",
+    "text": "<span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full shrink-0 ${isLocal ? 'bg-sky-500/10 text-sky-500' : 'bg-violet"
+   },
+   {
+    "file": "download/download-client.tsx",
+    "line": 134,
+    "kind": "rounded-full",
+    "text": "<span className={`text-[10px] px-1.5 py-0.5 rounded-full ${item.selected ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'}`}>{item.co"
+   },
+   {
+    "file": "download/download-client.tsx",
+    "line": 233,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-1.5 bg-muted rounded-full overflow-hidden max-w-md\">"
+   },
+   {
+    "file": "download/download-client.tsx",
+    "line": 235,
+    "kind": "rounded-full",
+    "text": "className={`h-full rounded-full transition-all duration-500 ${task.status === 'paused' ? 'bg-yellow-500' : 'bg-primary'}`}"
+   },
+   {
+    "file": "download/download-client.tsx",
+    "line": 312,
+    "kind": "rounded-full",
+    "text": "<span className={`text-[10px] px-1.5 py-0.5 rounded-full ${tab === key ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{count}</s"
+   },
+   {
+    "file": "download/torrent-search-panel.tsx",
+    "line": 15,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 shrink-0\">"
+   }
+  ],
+  "counts": {
+   "rounded-full": 6,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/echo",
+  "files": [
+   "echo/echo-client.tsx",
+   "echo/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "echo/echo-client.tsx",
+    "line": 247,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-[10px] px-1.5 py-0.5 rounded-full\", categoryColor(selectedTemplate.category))}>"
+   },
+   {
+    "file": "echo/echo-client.tsx",
+    "line": 455,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-[10px] px-1.5 py-0.5 rounded-full\", categoryColor(tpl.category))}>"
+   },
+   {
+    "file": "echo/echo-client.tsx",
+    "line": 571,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-[10px] px-1.5 py-0.5 rounded-full\","
+   }
+  ],
+  "counts": {
+   "rounded-full": 3,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/evolution",
+  "files": [
+   "evolution/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "evolution/page.tsx",
+    "line": 326,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-[10px] text-muted-foreground border border-border rounded-full px-2 py-0.5\">{formatTime(task.startTime)}</span>"
+   },
+   {
+    "file": "evolution/page.tsx",
+    "line": 327,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-[10px] text-muted-foreground border border-border rounded-full px-2 py-0.5\">{formatDuration(ms)}</span>"
+   },
+   {
+    "file": "evolution/page.tsx",
+    "line": 328,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-[10px] text-muted-foreground border border-border rounded-full px-2 py-0.5\">{task.steps.length} 步骤</span>"
+   },
+   {
+    "file": "evolution/page.tsx",
+    "line": 332,
+    "kind": "rounded-full",
+    "text": "<span key={s} className=\"text-[10px] px-1.5 py-0.5 rounded-full\" style={{ color: STAGE_COLORS[s] || \"#93a0b4\", background: `${STAGE_COLORS[s] || \"#6b7"
+   },
+   {
+    "file": "evolution/page.tsx",
+    "line": 340,
+    "kind": "rounded-full",
+    "text": "<span className=\"w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-[9px] font-bold mt-0.5\" style={{ background: `${STAGE_COLORS[s.st"
+   },
+   {
+    "file": "evolution/page.tsx",
+    "line": 454,
+    "kind": "rounded-full",
+    "text": "<span className={`text-[9px] px-1.5 py-0.5 rounded-full ${isPrimary ? \"bg-blue-500/15 text-blue-400\" : isSolo ? \"bg-yellow-500/15 text-yellow-400\" : \""
+   },
+   {
+    "file": "evolution/page.tsx",
+    "line": 455,
+    "kind": "rounded-full",
+    "text": "<span className={`ml-auto w-2 h-2 rounded-full ${strand.running ? \"bg-green-500\" : \"bg-muted-foreground/30\"}`} />"
+   },
+   {
+    "file": "evolution/page.tsx",
+    "line": 502,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-1 rounded-full bg-muted overflow-hidden mt-1\">"
+   },
+   {
+    "file": "evolution/page.tsx",
+    "line": 503,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-full bg-primary rounded-full transition-all\" style={{ width: `${Math.round(goal.progress * 100)}%` }} />"
+   },
+   {
+    "file": "evolution/page.tsx",
+    "line": 587,
+    "kind": "rounded-full",
+    "text": "<span className=\"w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse\" /> SSE实时流 · {cycles.length} 个周期"
+   },
+   {
+    "file": "evolution/page.tsx",
+    "line": 822,
+    "kind": "rounded-full",
+    "text": "<i className=\"w-1.5 h-1.5 rounded-full inline-block\" style={{ background: x.c }} />{x.l}"
+   },
+   {
+    "file": "evolution/page.tsx",
+    "line": 841,
+    "kind": "rounded-full",
+    "text": "<i className=\"w-1.5 h-1.5 rounded-full inline-block\" style={{ background: x.c }} />{x.l}"
+   }
+  ],
+  "counts": {
+   "rounded-full": 12,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/gene",
+  "files": [
+   "gene/gene-client.tsx",
+   "gene/page.tsx",
+   "gene/skill-display.ts",
+   "gene/skill-list-url.ts"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "gene/gene-client.tsx",
+    "line": 468,
+    "kind": "rounded-full",
+    "text": "className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${"
+   },
+   {
+    "file": "gene/gene-client.tsx",
+    "line": 482,
+    "kind": "rounded-full",
+    "text": "className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${"
+   }
+  ],
+  "counts": {
+   "rounded-full": 2,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/gland",
+  "files": [
+   "gland/gland-client.tsx",
+   "gland/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "gland/gland-client.tsx",
+    "line": 246,
+    "kind": "rounded-full",
+    "text": "<div className={cn(\"w-2.5 h-2.5 rounded-full\", p.enabled ? \"bg-green-500\" : \"bg-red-400\")} />"
+   },
+   {
+    "file": "gland/gland-client.tsx",
+    "line": 372,
+    "kind": "rounded-full",
+    "text": "<div className={cn(\"w-3 h-3 rounded-full\", p.enabled ? \"bg-green-500\" : \"bg-red-400\")} />"
+   },
+   {
+    "file": "gland/gland-client.tsx",
+    "line": 482,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-full h-1.5 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "gland/gland-client.tsx",
+    "line": 483,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-full rounded-full bg-violet-500 transition-all\" style={{ width: `${pct}%` }} />"
+   }
+  ],
+  "counts": {
+   "rounded-full": 4,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/graph",
+  "files": [
+   "graph/graph-client.tsx",
+   "graph/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "graph/graph-client.tsx",
+    "line": 39,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-xs px-2 py-0.5 rounded-full\" style={{ background: (COLORS[entityType(entity)] || COLORS.default) + '20', color: COLORS[entityTyp"
+   },
+   {
+    "file": "graph/graph-client.tsx",
+    "line": 434,
+    "kind": "rounded-full",
+    "text": "<span className=\"w-2.5 h-2.5 rounded-full shrink-0\" style={{ backgroundColor: COLORS[entityType(e)] || COLORS.default }} />"
+   }
+  ],
+  "counts": {
+   "rounded-full": 2,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/healer",
+  "files": [
+   "healer/healer-client.tsx",
+   "healer/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": true,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "healer/healer-client.tsx",
+    "line": 322,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-xs font-medium\","
+   },
+   {
+    "file": "healer/healer-client.tsx",
+    "line": 458,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-2 bg-muted rounded-full overflow-hidden\">"
+   },
+   {
+    "file": "healer/healer-client.tsx",
+    "line": 459,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-full bg-red-500/60 rounded-full\""
+   }
+  ],
+  "counts": {
+   "rounded-full": 3,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/heredity",
+  "files": [
+   "heredity/heredity-client.tsx",
+   "heredity/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "heredity/heredity-client.tsx",
+    "line": 219,
+    "kind": "rounded-full",
+    "text": "<span key={dep} className=\"rounded-full bg-teal-500/10 px-3 py-1 text-xs text-teal-600\">"
+   },
+   {
+    "file": "heredity/heredity-client.tsx",
+    "line": 233,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px]\", STATUS_COLORS[v.status] || \"bg-muted\")}>"
+   },
+   {
+    "file": "heredity/heredity-client.tsx",
+    "line": 263,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-muted px-1.5 lg:px-2 py-0.5 text-[10px] lg:text-xs text-muted-foreground shrink-0\">"
+   },
+   {
+    "file": "heredity/heredity-client.tsx",
+    "line": 326,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px]\", STATUS_COLORS[c.status] || \"bg-muted\")}>"
+   },
+   {
+    "file": "heredity/heredity-client.tsx",
+    "line": 388,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px]\", STATUS_COLORS[m.status] || \"bg-muted\")}>"
+   },
+   {
+    "file": "heredity/heredity-client.tsx",
+    "line": 395,
+    "kind": "rounded-full",
+    "text": "{m.dry_run && <span className=\"rounded-full bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-600\">试运行</span>}"
+   },
+   {
+    "file": "heredity/heredity-client.tsx",
+    "line": 446,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-1.5 py-0.5 text-[10px]\", STATUS_COLORS[entry.change_type] || \"bg-muted\")}>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 7,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/hippo",
+  "files": [
+   "hippo/hippo-client.tsx",
+   "hippo/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "hippo/hippo-client.tsx",
+    "line": 338,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-16 h-1.5 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "hippo/hippo-client.tsx",
+    "line": 339,
+    "kind": "rounded-full",
+    "text": "<div className={cn(\"h-full rounded-full\", retentionBar(m.retention))}"
+   },
+   {
+    "file": "hippo/hippo-client.tsx",
+    "line": 357,
+    "kind": "rounded-full",
+    "text": "<span key={tag} className=\"inline-block rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] text-indigo-500\">"
+   },
+   {
+    "file": "hippo/hippo-client.tsx",
+    "line": 513,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-32 h-2 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "hippo/hippo-client.tsx",
+    "line": 514,
+    "kind": "rounded-full",
+    "text": "<div className={cn(\"h-full rounded-full\", retentionBar(simResult.retention))}"
+   }
+  ],
+  "counts": {
+   "rounded-full": 5,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/immune",
+  "files": [
+   "immune/immune-client.tsx",
+   "immune/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/intelligence",
+  "files": [
+   "intelligence/intelligence-client.tsx",
+   "intelligence/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": true,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/knowledge",
+  "files": [
+   "knowledge/import-panel.tsx",
+   "knowledge/knowledge-client.tsx",
+   "knowledge/page.tsx",
+   "knowledge/tabs/sharing-tab.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "knowledge/import-panel.tsx",
+    "line": 120,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500\">"
+   },
+   {
+    "file": "knowledge/import-panel.tsx",
+    "line": 124,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-[10px] px-1.5 py-0.5 rounded-full\", tone.color, tone.bg)}>"
+   },
+   {
+    "file": "knowledge/import-panel.tsx",
+    "line": 338,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-[9px] px-1.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500\">"
+   },
+   {
+    "file": "knowledge/knowledge-client.tsx",
+    "line": 459,
+    "kind": "rounded-full",
+    "text": "<span className={cn('w-2 h-2 rounded-full shrink-0', cfg.dot)} />"
+   },
+   {
+    "file": "knowledge/knowledge-client.tsx",
+    "line": 687,
+    "kind": "rounded-full",
+    "text": "<span className=\"ml-1.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-yellow-500/15 text-yellow-600 text-[10px] font-s"
+   },
+   {
+    "file": "knowledge/knowledge-client.tsx",
+    "line": 961,
+    "kind": "rounded-full",
+    "text": "'px-2 py-0.5 rounded-full text-xs border',"
+   },
+   {
+    "file": "knowledge/tabs/sharing-tab.tsx",
+    "line": 150,
+    "kind": "rounded-full",
+    "text": "<span className={`px-2 py-0.5 rounded-full text-xs border ${statusColor(req.status)}`}>{req.status}</span>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 7,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/knowledge-requests",
+  "files": [
+   "knowledge-requests/knowledge-requests-client.tsx",
+   "knowledge-requests/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "knowledge-requests/knowledge-requests-client.tsx",
+    "line": 113,
+    "kind": "rounded-full",
+    "text": "<span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${statusColor(r.status)}`}>{r.status}</span>"
+   },
+   {
+    "file": "knowledge-requests/knowledge-requests-client.tsx",
+    "line": 135,
+    "kind": "rounded-full",
+    "text": "<span className={`px-2 py-0.5 rounded-full text-xs border ${statusColor(selectedRequest.status)}`}>{selectedRequest.status}</span>"
+   },
+   {
+    "file": "knowledge-requests/knowledge-requests-client.tsx",
+    "line": 225,
+    "kind": "rounded-full",
+    "text": "<span className={`px-2 py-0.5 rounded-full text-xs border ${statusColor(req.status)}`}>{req.status}</span>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 3,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/learn",
+  "files": [
+   "learn/learn-client.tsx",
+   "learn/learning-charts.tsx",
+   "learn/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "learn/learn-client.tsx",
+    "line": 343,
+    "kind": "rounded-full",
+    "text": "<span className={cn('w-2 h-2 rounded-full shrink-0', cfg.dot)} />"
+   },
+   {
+    "file": "learn/learn-client.tsx",
+    "line": 351,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-1 w-full overflow-hidden rounded-full bg-muted\">"
+   },
+   {
+    "file": "learn/learn-client.tsx",
+    "line": 352,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-full rounded-full bg-primary transition-all\" style={{ width: `${prog}%` }} />"
+   },
+   {
+    "file": "learn/learn-client.tsx",
+    "line": 435,
+    "kind": "rounded-full",
+    "text": "<span className=\"flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-border text-[10px]\">"
+   },
+   {
+    "file": "learn/learn-client.tsx",
+    "line": 473,
+    "kind": "rounded-full",
+    "text": "<span key={tag} className=\"rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground\">"
+   },
+   {
+    "file": "learn/learn-client.tsx",
+    "line": 538,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-1.5 w-full overflow-hidden rounded-full bg-muted\">"
+   },
+   {
+    "file": "learn/learn-client.tsx",
+    "line": 539,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-full rounded-full bg-primary transition-all\" style={{ width: `${prog}%` }} />"
+   },
+   {
+    "file": "learn/learn-client.tsx",
+    "line": 646,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-2 w-full overflow-hidden rounded-full bg-muted\">"
+   },
+   {
+    "file": "learn/learn-client.tsx",
+    "line": 647,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-full rounded-full bg-primary transition-all\" style={{ width: `${progress}%` }} />"
+   },
+   {
+    "file": "learn/learn-client.tsx",
+    "line": 815,
+    "kind": "rounded-full",
+    "text": "<span key={tag} className=\"rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-700\">{tag}</span>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 10,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/limb",
+  "files": [
+   "limb/limb-client.tsx",
+   "limb/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "limb/limb-client.tsx",
+    "line": 352,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-1.5 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "limb/limb-client.tsx",
+    "line": 353,
+    "kind": "rounded-full",
+    "text": "<div className={cn(\"h-full rounded-full transition-all\","
+   },
+   {
+    "file": "limb/limb-client.tsx",
+    "line": 383,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-orange-500/10 px-2 py-0.5 text-[10px] text-orange-500 font-medium\">"
+   },
+   {
+    "file": "limb/limb-client.tsx",
+    "line": 393,
+    "kind": "rounded-full",
+    "text": "<span key={tag} className=\"rounded-full bg-muted px-2 py-0.5 text-[10px]\">{tag}</span>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 4,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/link",
+  "files": [
+   "link/link-client.tsx",
+   "link/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/marketplace",
+  "files": [
+   "marketplace/marketplace-client.tsx",
+   "marketplace/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "marketplace/marketplace-client.tsx",
+    "line": 433,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"ml-1 rounded-full px-1.5 py-0.5 text-[10px]\", active ? \"bg-primary/20\" : \"bg-muted\")}>{count}</span>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 1,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/marrow",
+  "files": [
+   "marrow/marrow-client.tsx",
+   "marrow/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/mcp",
+  "files": [
+   "mcp/mcp-client.tsx",
+   "mcp/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": true,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "mcp/mcp-client.tsx",
+    "line": 284,
+    "kind": "rounded-full",
+    "text": "<span className=\"flex items-center gap-1 rounded-full bg-green-500/10 px-2 py-0.5 text-[10px] text-green-400\">"
+   },
+   {
+    "file": "mcp/mcp-client.tsx",
+    "line": 285,
+    "kind": "rounded-full",
+    "text": "<span className=\"h-1.5 w-1.5 rounded-full bg-green-400\" />{stats.connected}"
+   },
+   {
+    "file": "mcp/mcp-client.tsx",
+    "line": 287,
+    "kind": "rounded-full",
+    "text": "<span className=\"flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground\">"
+   },
+   {
+    "file": "mcp/mcp-client.tsx",
+    "line": 314,
+    "kind": "rounded-full",
+    "text": "<span className=\"h-1.5 w-1.5 rounded-full bg-green-400 shrink-0\" />"
+   },
+   {
+    "file": "mcp/mcp-client.tsx",
+    "line": 316,
+    "kind": "rounded-full",
+    "text": "<span className=\"h-1.5 w-1.5 rounded-full bg-muted-foreground/30 shrink-0\" />"
+   },
+   {
+    "file": "mcp/mcp-client.tsx",
+    "line": 460,
+    "kind": "rounded-full",
+    "text": "<span className=\"flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-1 text-xs text-green-400\">"
+   },
+   {
+    "file": "mcp/mcp-client.tsx",
+    "line": 461,
+    "kind": "rounded-full",
+    "text": "<span className=\"h-1.5 w-1.5 rounded-full bg-green-400\" />{stats.connected} {t(\"mcp.connectedBadge\") || \"Connected\"}"
+   },
+   {
+    "file": "mcp/mcp-client.tsx",
+    "line": 463,
+    "kind": "rounded-full",
+    "text": "<span className=\"flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground\">"
+   },
+   {
+    "file": "mcp/mcp-client.tsx",
+    "line": 556,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground\">{server.transport}</span>"
+   },
+   {
+    "file": "mcp/mcp-client.tsx",
+    "line": 559,
+    "kind": "rounded-full",
+    "text": "<span className=\"h-1.5 w-1.5 rounded-full bg-green-400\" /> {t(\"mcp.connectedBadge\") || \"Connected\"}"
+   },
+   {
+    "file": "mcp/mcp-client.tsx",
+    "line": 565,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-400\">{t(\"mcp.disabledBadge\") || \"Disabled\"}</span>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 11,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/metrics",
+  "files": [
+   "metrics/metrics-client.tsx",
+   "metrics/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "metrics/metrics-client.tsx",
+    "line": 183,
+    "kind": "rounded-full",
+    "text": "<div className=\"animate-spin rounded-full h-8 w-8 border-b-2 border-primary\" />"
+   },
+   {
+    "file": "metrics/metrics-client.tsx",
+    "line": 309,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-full bg-muted rounded-full h-2.5 mb-2\">"
+   },
+   {
+    "file": "metrics/metrics-client.tsx",
+    "line": 311,
+    "kind": "rounded-full",
+    "text": "className={`h-2.5 rounded-full ${"
+   },
+   {
+    "file": "metrics/metrics-client.tsx",
+    "line": 335,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-full bg-muted rounded-full h-2.5 mb-2\">"
+   },
+   {
+    "file": "metrics/metrics-client.tsx",
+    "line": 337,
+    "kind": "rounded-full",
+    "text": "className={`h-2.5 rounded-full ${"
+   }
+  ],
+  "counts": {
+   "rounded-full": 5,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/mind",
+  "files": [
+   "mind/mind-client.tsx",
+   "mind/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "mind/mind-client.tsx",
+    "line": 233,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-2 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "mind/mind-client.tsx",
+    "line": 234,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-full rounded-full bg-violet-500 transition-all\""
+   },
+   {
+    "file": "mind/mind-client.tsx",
+    "line": 264,
+    "kind": "rounded-full",
+    "text": "<span key={i} className=\"rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600\">"
+   },
+   {
+    "file": "mind/mind-client.tsx",
+    "line": 309,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600\">{t(\"mind.current\")}</span>"
+   },
+   {
+    "file": "mind/mind-client.tsx",
+    "line": 314,
+    "kind": "rounded-full",
+    "text": "<span key={trait} className=\"rounded-full bg-muted px-2 py-0.5 text-[10px]\">{trait}</span>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 5,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/mirror",
+  "files": [
+   "mirror/mirror-client.tsx",
+   "mirror/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "mirror/mirror-client.tsx",
+    "line": 267,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-xs px-2 py-0.5 rounded-full\","
+   },
+   {
+    "file": "mirror/mirror-client.tsx",
+    "line": 456,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-[10px] px-1.5 py-0.5 rounded-full ml-auto\", categoryColor(tpl.category))}>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 2,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/monitoring",
+  "files": [
+   "monitoring/monitoring-client.tsx",
+   "monitoring/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 534,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500\">"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 538,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500\">"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 553,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-2 w-full rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 554,
+    "kind": "rounded-full",
+    "text": "<div className={cn('h-full rounded-full transition-all duration-500', barColor)} style={{ width: `${pct}%` }} />"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 565,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-1.5 w-16 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 566,
+    "kind": "rounded-full",
+    "text": "<div className={cn('h-full rounded-full transition-all', color)} style={{ width: `${width}%` }} />"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1160,
+    "kind": "rounded-full",
+    "text": "<span className={cn('w-2 h-2 rounded-full shrink-0', organ.status === 'ok' ? 'bg-emerald-500' : 'bg-red-500')} />"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1204,
+    "kind": "rounded-full",
+    "text": "<span className={cn('w-2 h-2 rounded-full shrink-0', o.healthy ? 'bg-emerald-500' : 'bg-red-500')} />"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1221,
+    "kind": "rounded-full",
+    "text": "<div className={cn('w-1.5 h-1.5 rounded-full', autoRefreshMetrics ? 'bg-green-500 animate-pulse' : 'bg-muted-foreground')} />"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1252,
+    "kind": "rounded-full",
+    "text": "<span className={cn('w-2 h-2 rounded-full shrink-0', selectedOrgans.has(target.organ) ? 'bg-primary' : 'bg-muted-foreground/30')} />"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1330,
+    "kind": "rounded-full",
+    "text": "<div className={cn('w-1.5 h-1.5 rounded-full', autoRefreshActivity ? 'bg-green-500 animate-pulse' : 'bg-muted-foreground')} />"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1516,
+    "kind": "rounded-full",
+    "text": "<span className={`ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ${ollama?.online ? 'text-emerald-500 bg-emera"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1517,
+    "kind": "rounded-full",
+    "text": "<span className={`w-1.5 h-1.5 rounded-full ${ollama?.online ? 'bg-emerald-500' : 'bg-red-500'}`} />"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1579,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground\">{organ.key}</span>"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1630,
+    "kind": "rounded-full",
+    "text": "<div className=\"animate-spin rounded-full h-8 w-8 border-b-2 border-primary\" />"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1699,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-full bg-muted rounded-full h-2.5 mb-2\">"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1700,
+    "kind": "rounded-full",
+    "text": "<div className={cn('h-2.5 rounded-full', memUsedPercent > 90 ? 'bg-red-500' : memUsedPercent > 70 ? 'bg-yellow-500' : 'bg-green-500')} style={{ width:"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1709,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-full bg-muted rounded-full h-2.5 mb-2\">"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1710,
+    "kind": "rounded-full",
+    "text": "<div className={cn('h-2.5 rounded-full', diskUsedPercent > 90 ? 'bg-red-500' : diskUsedPercent > 70 ? 'bg-yellow-500' : 'bg-green-500')} style={{ widt"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1918,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-5 rounded-full bg-muted/50 overflow-hidden\">"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1919,
+    "kind": "rounded-full",
+    "text": "<div className={cn('h-full rounded-full transition-all', getLatencyBg(r.latency.avg_ms))} style={{ width: `${Math.max(pct, 1)}%` }} />"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1969,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-6 rounded-full bg-muted/50 overflow-hidden\">"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 1970,
+    "kind": "rounded-full",
+    "text": "<div className={cn('h-full rounded-full transition-all', getLatencyBg(item.avg_ms))} style={{ width: `${Math.max(pct, 1)}%` }} />"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 2093,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500\">"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 2176,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-500\">"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 2179,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500\">"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 2183,
+    "kind": "rounded-full",
+    "text": "<span className=\"w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse\" />"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 2495,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-1.5 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "monitoring/monitoring-client.tsx",
+    "line": 2497,
+    "kind": "rounded-full",
+    "text": "className=\"h-full bg-amber-500/70 rounded-full\""
+   }
+  ],
+  "counts": {
+   "rounded-full": 29,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/nerve",
+  "files": [
+   "nerve/nerve-client.tsx",
+   "nerve/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "nerve/nerve-client.tsx",
+    "line": 300,
+    "kind": "rounded-full",
+    "text": "className=\"px-3 py-1.5 rounded-full text-xs font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors\""
+   },
+   {
+    "file": "nerve/nerve-client.tsx",
+    "line": 587,
+    "kind": "rounded-full",
+    "text": "<div className={`w-2.5 h-2.5 rounded-full ${node.status === \"online\" ? \"bg-green-500\" : \"bg-muted-foreground/40\"}`} />"
+   }
+  ],
+  "counts": {
+   "rounded-full": 2,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/nest",
+  "files": [
+   "nest/nest-client.tsx",
+   "nest/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "nest/nest-client.tsx",
+    "line": 256,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px] font-medium\", tierColor(selected.tier))}>"
+   },
+   {
+    "file": "nest/nest-client.tsx",
+    "line": 362,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px] font-medium\", tierColor(tenant.tier))}>"
+   },
+   {
+    "file": "nest/nest-client.tsx",
+    "line": 372,
+    "kind": "rounded-full",
+    "text": "<span key={tag} className=\"rounded-full bg-rose-500/10 px-1.5 py-0.5 text-rose-500\">{tag}</span>"
+   },
+   {
+    "file": "nest/nest-client.tsx",
+    "line": 384,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-1 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "nest/nest-client.tsx",
+    "line": 385,
+    "kind": "rounded-full",
+    "text": "<div className={cn(\"h-full rounded-full\","
+   }
+  ],
+  "counts": {
+   "rounded-full": 5,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/notifications",
+  "files": [
+   "notifications/notification-charts.tsx",
+   "notifications/notifications-client.tsx",
+   "notifications/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "notifications/notifications-client.tsx",
+    "line": 205,
+    "kind": "rounded-full",
+    "text": "'text-[11px] px-1.5 py-0.5 rounded-full shrink-0',"
+   },
+   {
+    "file": "notifications/notifications-client.tsx",
+    "line": 321,
+    "kind": "rounded-full",
+    "text": "<span className=\"absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 lg:w-5 lg:h-5 flex items-center justify"
+   },
+   {
+    "file": "notifications/notifications-client.tsx",
+    "line": 364,
+    "kind": "rounded-full",
+    "text": "className=\"shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border border-border bg-card hover:bg-accent text-muted-foreground "
+   },
+   {
+    "file": "notifications/notifications-client.tsx",
+    "line": 372,
+    "kind": "rounded-full",
+    "text": "className=\"shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border border-border bg-card hover:bg-red-900/20 text-muted-foregro"
+   },
+   {
+    "file": "notifications/notifications-client.tsx",
+    "line": 380,
+    "kind": "rounded-full",
+    "text": "className=\"shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border border-border bg-card hover:bg-accent text-muted-foreground "
+   },
+   {
+    "file": "notifications/notifications-client.tsx",
+    "line": 432,
+    "kind": "rounded-full",
+    "text": "<span className={cn('block w-2 h-2 rounded-full', meta.dot)} />"
+   }
+  ],
+  "counts": {
+   "rounded-full": 6,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/onboarding",
+  "files": [
+   "onboarding/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": false,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/permission",
+  "files": [
+   "permission/page.tsx",
+   "permission/permission-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": true,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "permission/permission-client.tsx",
+    "line": 256,
+    "kind": "rounded-full",
+    "text": "<span className={`px-2 py-0.5 rounded-full text-xs border ${effectColor(p.effect)}`}>{p.effect}</span>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 1,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/pipeline",
+  "files": [
+   "pipeline/page.tsx",
+   "pipeline/pipeline-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "pipeline/pipeline-client.tsx",
+    "line": 380,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-[10px] px-1.5 py-0.5 rounded-full\", cfg.color, cfg.bg)}>"
+   },
+   {
+    "file": "pipeline/pipeline-client.tsx",
+    "line": 462,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-[10px] px-1.5 py-0.5 rounded-full\", stepCfg.color, stepCfg.bg)}>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 2,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/plugins",
+  "files": [
+   "plugins/page.tsx",
+   "plugins/plugins-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "plugins/plugins-client.tsx",
+    "line": 116,
+    "kind": "rounded-full",
+    "text": "\"inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium\","
+   },
+   {
+    "file": "plugins/plugins-client.tsx",
+    "line": 136,
+    "kind": "rounded-full",
+    "text": "\"inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium\","
+   },
+   {
+    "file": "plugins/plugins-client.tsx",
+    "line": 428,
+    "kind": "rounded-full",
+    "text": "<span className=\"h-1.5 w-1.5 rounded-full bg-green-400 shrink-0\" />"
+   },
+   {
+    "file": "plugins/plugins-client.tsx",
+    "line": 430,
+    "kind": "rounded-full",
+    "text": "<span className=\"h-1.5 w-1.5 rounded-full bg-muted-foreground/30 shrink-0\" />"
+   },
+   {
+    "file": "plugins/plugins-client.tsx",
+    "line": 610,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive mb-4\">"
+   }
+  ],
+  "counts": {
+   "rounded-full": 5,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/pulse",
+  "files": [
+   "pulse/page.tsx",
+   "pulse/pulse-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "pulse/pulse-client.tsx",
+    "line": 137,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px]\","
+   },
+   {
+    "file": "pulse/pulse-client.tsx",
+    "line": 191,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground shrink-0\">"
+   },
+   {
+    "file": "pulse/pulse-client.tsx",
+    "line": 195,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] text-red-500 shrink-0\">critical</span>"
+   },
+   {
+    "file": "pulse/pulse-client.tsx",
+    "line": 204,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5\","
+   },
+   {
+    "file": "pulse/pulse-client.tsx",
+    "line": 296,
+    "kind": "rounded-full",
+    "text": "<span key={st} className=\"rounded-full bg-red-500/10 px-3 py-1 text-xs text-red-600\">"
+   },
+   {
+    "file": "pulse/pulse-client.tsx",
+    "line": 306,
+    "kind": "rounded-full",
+    "text": "<span className=\"ml-2 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground\">{t.kind}</span>"
+   },
+   {
+    "file": "pulse/pulse-client.tsx",
+    "line": 312,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px] shrink-0\","
+   }
+  ],
+  "counts": {
+   "rounded-full": 7,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/reflex",
+  "files": [
+   "reflex/page.tsx",
+   "reflex/reflex-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "reflex/reflex-client.tsx",
+    "line": 175,
+    "kind": "rounded-full",
+    "text": "{!r.enabled && <span className=\"ml-2 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground\">停用</span>}"
+   },
+   {
+    "file": "reflex/reflex-client.tsx",
+    "line": 182,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px]\", CIRCUIT_COLORS[r.circuit] || \"bg-muted\")}>"
+   },
+   {
+    "file": "reflex/reflex-client.tsx",
+    "line": 228,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-yellow-500/10 px-2 py-0.5 text-[10px] text-yellow-600 font-mono\">{e.kind}</span>"
+   },
+   {
+    "file": "reflex/reflex-client.tsx",
+    "line": 231,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px]\", VERDICT_COLORS[e.verdict] || \"bg-muted\")}>"
+   },
+   {
+    "file": "reflex/reflex-client.tsx",
+    "line": 260,
+    "kind": "rounded-full",
+    "text": "<span key={kind} className=\"rounded-full bg-yellow-500/10 px-3 py-1 text-xs text-yellow-600\">"
+   }
+  ],
+  "counts": {
+   "rounded-full": 5,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/registry",
+  "files": [
+   "registry/page.tsx",
+   "registry/registry-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": true,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "registry/registry-client.tsx",
+    "line": 295,
+    "kind": "rounded-full",
+    "text": "\"flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium\","
+   },
+   {
+    "file": "registry/registry-client.tsx",
+    "line": 306,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full border px-2 py-0.5 text-[10px]\", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>"
+   },
+   {
+    "file": "registry/registry-client.tsx",
+    "line": 309,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full border px-2 py-0.5 text-[10px]\", PHASE_COLORS[comp.phase] || \"border-border text-muted-foreground\")}>"
+   },
+   {
+    "file": "registry/registry-client.tsx",
+    "line": 312,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground\">"
+   },
+   {
+    "file": "registry/registry-client.tsx",
+    "line": 376,
+    "kind": "rounded-full",
+    "text": "\"flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium\","
+   },
+   {
+    "file": "registry/registry-client.tsx",
+    "line": 381,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full border px-2 py-0.5 text-[10px]\", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>"
+   },
+   {
+    "file": "registry/registry-client.tsx",
+    "line": 384,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full border px-2 py-0.5 text-[10px]\", PHASE_COLORS[comp.phase] || \"border-border text-muted-foreground\")}>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 7,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/search",
+  "files": [
+   "search/page.tsx",
+   "search/search-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "search/search-client.tsx",
+    "line": 170,
+    "kind": "rounded-full",
+    "text": "<span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${getSourceStyle(selectedResult.source || selectedResult.type || \"default\")}`}>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 1,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/sense",
+  "files": [
+   "sense/page.tsx",
+   "sense/sense-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "sense/sense-client.tsx",
+    "line": 264,
+    "kind": "rounded-full",
+    "text": "<div className={`w-2.5 h-2.5 rounded-full ${eng.available ? \"bg-green-500\" : \"bg-muted-foreground/40\"}`} />"
+   }
+  ],
+  "counts": {
+   "rounded-full": 1,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/settings",
+  "files": [
+   "settings/page.tsx",
+   "settings/settings-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "settings/settings-client.tsx",
+    "line": 1083,
+    "kind": "rounded-full",
+    "text": "<div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${STATUS_DOT[st] || \"bg-gray-300\"}`} />"
+   },
+   {
+    "file": "settings/settings-client.tsx",
+    "line": 1596,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex h-10 w-10 items-center justify-center rounded-full bg-primary text-xs lg:text-sm font-medium text-primary-foreground\">"
+   },
+   {
+    "file": "settings/settings-client.tsx",
+    "line": 1648,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-block h-1.5 w-1.5 rounded-full bg-emerald-500\" />"
+   },
+   {
+    "file": "settings/settings-client.tsx",
+    "line": 1757,
+    "kind": "rounded-full",
+    "text": "\"relative inline-flex h-5 w-9 items-center rounded-full transition-colors\","
+   },
+   {
+    "file": "settings/settings-client.tsx",
+    "line": 1762,
+    "kind": "rounded-full",
+    "text": "\"inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform\","
+   }
+  ],
+  "counts": {
+   "rounded-full": 5,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/skills",
+  "files": [
+   "skills/page.tsx",
+   "skills/skills-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/soma",
+  "files": [
+   "soma/page.tsx",
+   "soma/soma-connector-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "soma/soma-connector-client.tsx",
+    "line": 452,
+    "kind": "rounded-full",
+    "text": "<span key={cap} className=\"rounded-full bg-cyan-500/10 px-3 py-1 text-xs text-cyan-600\">"
+   },
+   {
+    "file": "soma/soma-connector-client.tsx",
+    "line": 505,
+    "kind": "rounded-full",
+    "text": "<span key={cap} className=\"rounded-full bg-cyan-500/10 px-3 py-1 text-xs text-cyan-600\">"
+   },
+   {
+    "file": "soma/soma-connector-client.tsx",
+    "line": 571,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-xs font-medium px-2 py-0.5 rounded-full\","
+   },
+   {
+    "file": "soma/soma-connector-client.tsx",
+    "line": 696,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-cyan-500/10 px-2 py-0.5 text-xs text-cyan-600\">{record.data_type}</span>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 4,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/soma-admin",
+  "files": [
+   "soma-admin/page.tsx",
+   "soma-admin/soma-admin-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": true,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "soma-admin/soma-admin-client.tsx",
+    "line": 452,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-xs font-medium px-2 py-0.5 rounded-full\","
+   }
+  ],
+  "counts": {
+   "rounded-full": 1,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/soul",
+  "files": [
+   "soul/page.tsx",
+   "soul/soul-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "soul/soul-client.tsx",
+    "line": 351,
+    "kind": "rounded-full",
+    "text": "<span key={tag} className=\"rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600\">{tag}</span>"
+   },
+   {
+    "file": "soul/soul-client.tsx",
+    "line": 467,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"text-xs font-medium px-2 py-0.5 rounded-full\","
+   },
+   {
+    "file": "soul/soul-client.tsx",
+    "line": 477,
+    "kind": "rounded-full",
+    "text": "<span key={cap} className=\"rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-600\">{cap}</span>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 3,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/spending",
+  "files": [
+   "spending/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/system",
+  "files": [
+   "system/page.tsx",
+   "system/system-client.tsx",
+   "system/tabs/overview-tab.tsx",
+   "system/tabs/registry-tab.tsx",
+   "system/tabs/topology-tab.tsx",
+   "system/tabs/trajectory-tab.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "system/tabs/overview-tab.tsx",
+    "line": 57,
+    "kind": "rounded-full",
+    "text": "return <span className=\"inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500\"><CheckCircle c"
+   },
+   {
+    "file": "system/tabs/overview-tab.tsx",
+    "line": 60,
+    "kind": "rounded-full",
+    "text": "return <span className=\"inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500\"><AlertTriangle cla"
+   },
+   {
+    "file": "system/tabs/overview-tab.tsx",
+    "line": 62,
+    "kind": "rounded-full",
+    "text": "return <span className=\"inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-500\"><XCircle className=\"h-"
+   },
+   {
+    "file": "system/tabs/overview-tab.tsx",
+    "line": 80,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-2 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "system/tabs/overview-tab.tsx",
+    "line": 82,
+    "kind": "rounded-full",
+    "text": "className={cn(\"h-full rounded-full transition-all\", pct > 90 ? \"bg-red-500\" : pct > 70 ? \"bg-amber-500\" : \"bg-emerald-500\")}"
+   },
+   {
+    "file": "system/tabs/registry-tab.tsx",
+    "line": 259,
+    "kind": "rounded-full",
+    "text": "\"flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium\","
+   },
+   {
+    "file": "system/tabs/registry-tab.tsx",
+    "line": 274,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full border px-2 py-0.5 text-[10px]\", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>"
+   },
+   {
+    "file": "system/tabs/registry-tab.tsx",
+    "line": 277,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full border px-2 py-0.5 text-[10px]\", PHASE_COLORS[comp.phase] || \"border-border text-muted-foreground\")}>"
+   },
+   {
+    "file": "system/tabs/registry-tab.tsx",
+    "line": 280,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground\">"
+   },
+   {
+    "file": "system/tabs/registry-tab.tsx",
+    "line": 343,
+    "kind": "rounded-full",
+    "text": "\"flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium\","
+   },
+   {
+    "file": "system/tabs/registry-tab.tsx",
+    "line": 350,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full border px-2 py-0.5 text-[10px]\", CATEGORY_COLORS[comp.category]?.border, CATEGORY_COLORS[comp.category]?.text)}>"
+   },
+   {
+    "file": "system/tabs/registry-tab.tsx",
+    "line": 353,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full border px-2 py-0.5 text-[10px]\", PHASE_COLORS[comp.phase] || \"border-border text-muted-foreground\")}>"
+   },
+   {
+    "file": "system/tabs/topology-tab.tsx",
+    "line": 53,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500\">"
+   },
+   {
+    "file": "system/tabs/topology-tab.tsx",
+    "line": 60,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500\">"
+   },
+   {
+    "file": "system/tabs/topology-tab.tsx",
+    "line": 66,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-500\">"
+   },
+   {
+    "file": "system/tabs/topology-tab.tsx",
+    "line": 145,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-violet-500/10 px-2 py-0.5 text-xs font-medium text-violet-500\">"
+   },
+   {
+    "file": "system/tabs/topology-tab.tsx",
+    "line": 222,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px] font-medium\", colors.bg, colors.text)}>"
+   },
+   {
+    "file": "system/tabs/topology-tab.tsx",
+    "line": 249,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-500\">"
+   },
+   {
+    "file": "system/tabs/topology-tab.tsx",
+    "line": 278,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-1.5 py-0.5 text-[9px] capitalize\", colors.bg, colors.text)}>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 19,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/tags",
+  "files": [
+   "tags/page.tsx",
+   "tags/tags-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "tags/tags-client.tsx",
+    "line": 142,
+    "kind": "rounded-full",
+    "text": "<span className=\"w-2.5 h-2.5 rounded-full shrink-0\" style={{ backgroundColor: tagColor }} />"
+   },
+   {
+    "file": "tags/tags-client.tsx",
+    "line": 177,
+    "kind": "rounded-full",
+    "text": "<span className=\"w-3 h-3 rounded-full\" style={{ backgroundColor: selectedTag.color || \"#6366f1\" }} />"
+   },
+   {
+    "file": "tags/tags-client.tsx",
+    "line": 351,
+    "kind": "rounded-full",
+    "text": "className=\"w-3 h-3 rounded-full shrink-0 ring-2 ring-offset-1 ring-offset-card\""
+   }
+  ],
+  "counts": {
+   "rounded-full": 3,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/tasks",
+  "files": [
+   "tasks/page.tsx",
+   "tasks/tasks-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "tasks/tasks-client.tsx",
+    "line": 525,
+    "kind": "rounded-full",
+    "text": "className={`w-2 h-2 rounded-full ${p.state === \"hard_stop\" ? \"bg-red-500\" : p.state === \"warning\" ? \"bg-amber-500\" : \"bg-emerald-500\"}`}"
+   }
+  ],
+  "counts": {
+   "rounded-full": 1,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/timeline",
+  "files": [
+   "timeline/page.tsx",
+   "timeline/timeline-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "timeline/timeline-client.tsx",
+    "line": 365,
+    "kind": "rounded-full",
+    "text": "<span className=\"w-1.5 h-1.5 rounded-full bg-primary\" />"
+   },
+   {
+    "file": "timeline/timeline-client.tsx",
+    "line": 472,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full\">{date}</span>"
+   },
+   {
+    "file": "timeline/timeline-client.tsx",
+    "line": 485,
+    "kind": "rounded-full",
+    "text": "className=\"absolute -left-[31px] top-2 w-3 h-3 rounded-full border-2 border-background\""
+   },
+   {
+    "file": "timeline/timeline-client.tsx",
+    "line": 502,
+    "kind": "rounded-full",
+    "text": "<span className=\"text-[10px] px-1.5 py-0.5 rounded-full\" style={{ backgroundColor: color + \"20\", color }}>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 4,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/topology",
+  "files": [
+   "topology/page.tsx",
+   "topology/topology-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": true,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "topology/topology-client.tsx",
+    "line": 54,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500\">"
+   },
+   {
+    "file": "topology/topology-client.tsx",
+    "line": 61,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500\">"
+   },
+   {
+    "file": "topology/topology-client.tsx",
+    "line": 67,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-500\">"
+   },
+   {
+    "file": "topology/topology-client.tsx",
+    "line": 222,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px] font-medium\", colors.bg, colors.text)}>"
+   },
+   {
+    "file": "topology/topology-client.tsx",
+    "line": 249,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-500\">"
+   },
+   {
+    "file": "topology/topology-client.tsx",
+    "line": 278,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-1.5 py-0.5 text-[9px] capitalize\", colors.bg, colors.text)}>"
+   }
+  ],
+  "counts": {
+   "rounded-full": 6,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/trajectory",
+  "files": [
+   "trajectory/cross-search-view.tsx",
+   "trajectory/cross-search.ts",
+   "trajectory/evolution-timeline.tsx",
+   "trajectory/page.tsx",
+   "trajectory/span-tree-view.tsx",
+   "trajectory/span-tree.ts",
+   "trajectory/trajectory-client.tsx",
+   "trajectory/trajectory-shared.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": true,
+   "RightPanel": true,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/vein",
+  "files": [
+   "vein/page.tsx",
+   "vein/vein-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "vein/vein-client.tsx",
+    "line": 223,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary font-medium\">"
+   },
+   {
+    "file": "vein/vein-client.tsx",
+    "line": 269,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-500 font-medium\">"
+   },
+   {
+    "file": "vein/vein-client.tsx",
+    "line": 701,
+    "kind": "rounded-full",
+    "text": "<span className=\"shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary\">"
+   },
+   {
+    "file": "vein/vein-client.tsx",
+    "line": 1080,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-1.5 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "vein/vein-client.tsx",
+    "line": 1082,
+    "kind": "rounded-full",
+    "text": "className=\"h-full bg-blue-500 rounded-full transition-all\""
+   },
+   {
+    "file": "vein/vein-client.tsx",
+    "line": 1359,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-3 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "vein/vein-client.tsx",
+    "line": 1362,
+    "kind": "rounded-full",
+    "text": "\"h-full rounded-full transition-all\","
+   },
+   {
+    "file": "vein/vein-client.tsx",
+    "line": 1429,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-2 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "vein/vein-client.tsx",
+    "line": 1431,
+    "kind": "rounded-full",
+    "text": "className=\"h-full bg-amber-500 rounded-full\""
+   }
+  ],
+  "counts": {
+   "rounded-full": 9,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/vision",
+  "files": [
+   "vision/page.tsx",
+   "vision/vision-canvas.tsx",
+   "vision/vision-client.tsx",
+   "vision/vision-workspace.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "vision/vision-client.tsx",
+    "line": 24,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500\">"
+   },
+   {
+    "file": "vision/vision-client.tsx",
+    "line": 28,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500\">"
+   },
+   {
+    "file": "vision/vision-workspace.tsx",
+    "line": 227,
+    "kind": "rounded-full",
+    "text": "<span className=\"shrink-0 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-medium text-indigo-500\">"
+   },
+   {
+    "file": "vision/vision-workspace.tsx",
+    "line": 242,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium text-indigo-500\">"
+   }
+  ],
+  "counts": {
+   "rounded-full": 4,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/vital",
+  "files": [
+   "vital/page.tsx",
+   "vital/vital-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "vital/vital-client.tsx",
+    "line": 109,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-2 rounded-full bg-muted/50 overflow-hidden\">"
+   },
+   {
+    "file": "vital/vital-client.tsx",
+    "line": 111,
+    "kind": "rounded-full",
+    "text": "className={cn(\"h-full rounded-full transition-all duration-700 ease-out\", colorClass)}"
+   },
+   {
+    "file": "vital/vital-client.tsx",
+    "line": 314,
+    "kind": "rounded-full",
+    "text": "<span className=\"ml-1 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-500\">"
+   },
+   {
+    "file": "vital/vital-client.tsx",
+    "line": 427,
+    "kind": "rounded-full",
+    "text": "\"ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider\","
+   },
+   {
+    "file": "vital/vital-client.tsx",
+    "line": 580,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-red-500\">"
+   },
+   {
+    "file": "vital/vital-client.tsx",
+    "line": 616,
+    "kind": "rounded-full",
+    "text": "\"rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase\","
+   },
+   {
+    "file": "vital/vital-client.tsx",
+    "line": 625,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-500\">"
+   },
+   {
+    "file": "vital/vital-client.tsx",
+    "line": 860,
+    "kind": "rounded-full",
+    "text": "<div className=\"w-3 h-0.5 rounded-full\" style={{ backgroundColor: s.color }} />"
+   }
+  ],
+  "counts": {
+   "rounded-full": 8,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/voice",
+  "files": [
+   "voice/page.tsx",
+   "voice/voice-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "voice/voice-client.tsx",
+    "line": 74,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500\">"
+   },
+   {
+    "file": "voice/voice-client.tsx",
+    "line": 78,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-500\">"
+   },
+   {
+    "file": "voice/voice-client.tsx",
+    "line": 341,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500\">"
+   },
+   {
+    "file": "voice/voice-client.tsx",
+    "line": 398,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500\">"
+   },
+   {
+    "file": "voice/voice-client.tsx",
+    "line": 526,
+    "kind": "rounded-full",
+    "text": "className=\"inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-500\""
+   },
+   {
+    "file": "voice/voice-client.tsx",
+    "line": 548,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-500\">"
+   },
+   {
+    "file": "voice/voice-client.tsx",
+    "line": 560,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-blue-500/10 px-1.5 py-0.5 text-[9px] text-blue-500\">"
+   },
+   {
+    "file": "voice/voice-client.tsx",
+    "line": 567,
+    "kind": "rounded-full",
+    "text": "<span className=\"rounded-full bg-muted px-2 py-0.5 text-[10px] font-mono text-muted-foreground\">"
+   }
+  ],
+  "counts": {
+   "rounded-full": 8,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/will",
+  "files": [
+   "will/flow-api.ts",
+   "will/flow-graph.tsx",
+   "will/flow-studio.tsx",
+   "will/page.tsx",
+   "will/will-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "will/will-client.tsx",
+    "line": 741,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"w-2 h-2 rounded-full shrink-0\", color.dot)} />"
+   },
+   {
+    "file": "will/will-client.tsx",
+    "line": 765,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px] font-medium\","
+   },
+   {
+    "file": "will/will-client.tsx",
+    "line": 917,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"w-2 h-2 rounded-full\", color.dot)} />"
+   },
+   {
+    "file": "will/will-client.tsx",
+    "line": 923,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-2 py-0.5 text-[10px] font-medium\","
+   },
+   {
+    "file": "will/will-client.tsx",
+    "line": 1015,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"w-1.5 h-1.5 rounded-full\", c.dot)} />"
+   },
+   {
+    "file": "will/will-client.tsx",
+    "line": 1018,
+    "kind": "rounded-full",
+    "text": "<span className={cn(\"rounded-full px-1.5 py-0.5 text-[10px]\","
+   }
+  ],
+  "counts": {
+   "rounded-full": 6,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/workflow",
+  "files": [
+   "workflow/page.tsx",
+   "workflow/workflow-client.tsx",
+   "workflow/components/node-config-panel.tsx",
+   "workflow/components/node-palette.tsx",
+   "workflow/components/workflow-edges.tsx",
+   "workflow/components/workflow-execution-panel.tsx",
+   "workflow/components/workflow-minimap.tsx",
+   "workflow/components/workflow-nodes.tsx",
+   "workflow/components/workflow-toolbar.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": true
+  },
+  "violations": [
+   {
+    "file": "workflow/components/workflow-execution-panel.tsx",
+    "line": 100,
+    "kind": "rounded-full",
+    "text": "<span className=\"flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-medium\">"
+   },
+   {
+    "file": "workflow/components/workflow-toolbar.tsx",
+    "line": 196,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-block h-2 w-2 rounded-full bg-success\" />"
+   },
+   {
+    "file": "workflow/components/workflow-toolbar.tsx",
+    "line": 198,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-block h-2 w-2 rounded-full bg-destructive\" />"
+   },
+   {
+    "file": "workflow/components/workflow-toolbar.tsx",
+    "line": 200,
+    "kind": "rounded-full",
+    "text": "<span className=\"inline-block h-2 w-2 rounded-full bg-warning\" />"
+   }
+  ],
+  "counts": {
+   "rounded-full": 4,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/workspace",
+  "files": [
+   "workspace/page.tsx",
+   "workspace/workspace-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": true,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/cron/[id]",
+  "files": [
+   "cron/[id]/cron-detail-client.tsx",
+   "cron/[id]/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "cron/[id]/cron-detail-client.tsx",
+    "line": 180,
+    "kind": "rounded-full",
+    "text": "<span className={`px-2 py-0.5 rounded-full text-xs font-medium ${"
+   },
+   {
+    "file": "cron/[id]/cron-detail-client.tsx",
+    "line": 337,
+    "kind": "rounded-full",
+    "text": "<span className={`w-2 h-2 rounded-full ${"
+   }
+  ],
+  "counts": {
+   "rounded-full": 2,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/learn/[id]",
+  "files": [
+   "learn/[id]/course-client.tsx",
+   "learn/[id]/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": false,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "learn/[id]/course-client.tsx",
+    "line": 212,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-1.5 w-full overflow-hidden rounded-full bg-muted\">"
+   },
+   {
+    "file": "learn/[id]/course-client.tsx",
+    "line": 214,
+    "kind": "rounded-full",
+    "text": "className=\"h-full rounded-full bg-primary transition-all\""
+   },
+   {
+    "file": "learn/[id]/course-client.tsx",
+    "line": 252,
+    "kind": "rounded-full",
+    "text": "<div className=\"h-1.5 w-full overflow-hidden rounded-full bg-muted\">"
+   },
+   {
+    "file": "learn/[id]/course-client.tsx",
+    "line": 254,
+    "kind": "rounded-full",
+    "text": "className=\"h-full rounded-full bg-primary transition-all\""
+   },
+   {
+    "file": "learn/[id]/course-client.tsx",
+    "line": 335,
+    "kind": "rounded-full",
+    "text": "<span className=\"flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border text-[10px]\">"
+   },
+   {
+    "file": "learn/[id]/course-client.tsx",
+    "line": 378,
+    "kind": "rounded-full",
+    "text": "className=\"rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground\""
+   }
+  ],
+  "counts": {
+   "rounded-full": 6,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/learn/create",
+  "files": [
+   "learn/create/create-course-client.tsx",
+   "learn/create/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": false,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "learn/create/create-course-client.tsx",
+    "line": 253,
+    "kind": "rounded-full",
+    "text": "className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${"
+   },
+   {
+    "file": "learn/create/create-course-client.tsx",
+    "line": 284,
+    "kind": "rounded-full",
+    "text": "className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${"
+   },
+   {
+    "file": "learn/create/create-course-client.tsx",
+    "line": 359,
+    "kind": "rounded-full",
+    "text": "className=\"inline-flex items-center gap-0.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground\""
+   }
+  ],
+  "counts": {
+   "rounded-full": 3,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/plugins/[plugin]",
+  "files": [
+   "plugins/[plugin]/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": false,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/plugins/bookmarks",
+  "files": [
+   "plugins/bookmarks/bookmarks-client.tsx",
+   "plugins/bookmarks/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "plugins/bookmarks/bookmarks-client.tsx",
+    "line": 410,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 bg-muted rounded-full h-2\">"
+   },
+   {
+    "file": "plugins/bookmarks/bookmarks-client.tsx",
+    "line": 411,
+    "kind": "rounded-full",
+    "text": "<div className=\"bg-violet-500 rounded-full h-2 transition-all\" style={{ width: `${Math.min(100, (d.count / (stats.top_domains[0]?.count || 1)) * 100)}"
+   },
+   {
+    "file": "plugins/bookmarks/bookmarks-client.tsx",
+    "line": 586,
+    "kind": "rounded-full",
+    "text": "className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs transition ${"
+   }
+  ],
+  "counts": {
+   "rounded-full": 3,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/plugins/daily-digest",
+  "files": [
+   "plugins/daily-digest/daily-digest-client.tsx",
+   "plugins/daily-digest/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": false,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "plugins/daily-digest/daily-digest-client.tsx",
+    "line": 231,
+    "kind": "rounded-full",
+    "text": "<div className=\"mt-3 w-full h-2 bg-muted/30 rounded-full overflow-hidden\">"
+   },
+   {
+    "file": "plugins/daily-digest/daily-digest-client.tsx",
+    "line": 233,
+    "kind": "rounded-full",
+    "text": "className={cn('h-full rounded-full transition-all duration-1000', score >= 80 ? 'bg-emerald-500' : score >= 60 ? 'bg-amber-500' : 'bg-red-500')}"
+   },
+   {
+    "file": "plugins/daily-digest/daily-digest-client.tsx",
+    "line": 350,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-4 bg-muted/20 rounded-full overflow-hidden\">"
+   },
+   {
+    "file": "plugins/daily-digest/daily-digest-client.tsx",
+    "line": 352,
+    "kind": "rounded-full",
+    "text": "className=\"h-full bg-violet-500 rounded-full\""
+   },
+   {
+    "file": "plugins/daily-digest/daily-digest-client.tsx",
+    "line": 375,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-4 bg-muted/20 rounded-full overflow-hidden\">"
+   },
+   {
+    "file": "plugins/daily-digest/daily-digest-client.tsx",
+    "line": 377,
+    "kind": "rounded-full",
+    "text": "className=\"h-full bg-cyan-500 rounded-full\""
+   }
+  ],
+  "counts": {
+   "rounded-full": 6,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/plugins/pomodoro",
+  "files": [
+   "plugins/pomodoro/page.tsx",
+   "plugins/pomodoro/pomodoro-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": false,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/plugins/quick-notes",
+  "files": [
+   "plugins/quick-notes/page.tsx",
+   "plugins/quick-notes/quick-notes-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/plugins/smart-calc",
+  "files": [
+   "plugins/smart-calc/page.tsx",
+   "plugins/smart-calc/smart-calc-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": false,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/plugins/snippets",
+  "files": [
+   "plugins/snippets/page.tsx",
+   "plugins/snippets/snippets-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "plugins/snippets/snippets-client.tsx",
+    "line": 470,
+    "kind": "rounded-full",
+    "text": "<span key={tag} className=\"flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary\">"
+   }
+  ],
+  "counts": {
+   "rounded-full": 1,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/plugins/system-doctor",
+  "files": [
+   "plugins/system-doctor/page.tsx",
+   "plugins/system-doctor/system-doctor-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": false,
+   "workspace_slot": false
+  },
+  "violations": [
+   {
+    "file": "plugins/system-doctor/system-doctor-client.tsx",
+    "line": 174,
+    "kind": "rounded-full",
+    "text": "'rounded-full border px-2.5 py-0.5 text-xs lg:text-sm font-bold',"
+   },
+   {
+    "file": "plugins/system-doctor/system-doctor-client.tsx",
+    "line": 234,
+    "kind": "rounded-full",
+    "text": "<div className=\"mt-2 h-1.5 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "plugins/system-doctor/system-doctor-client.tsx",
+    "line": 237,
+    "kind": "rounded-full",
+    "text": "'h-full rounded-full transition-all',"
+   },
+   {
+    "file": "plugins/system-doctor/system-doctor-client.tsx",
+    "line": 421,
+    "kind": "rounded-full",
+    "text": "<div className=\"flex-1 h-2 rounded-full bg-muted overflow-hidden\">"
+   },
+   {
+    "file": "plugins/system-doctor/system-doctor-client.tsx",
+    "line": 423,
+    "kind": "rounded-full",
+    "text": "className=\"h-full rounded-full bg-blue-500\""
+   }
+  ],
+  "counts": {
+   "rounded-full": 5,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/workspace/[id]",
+  "files": [
+   "workspace/[id]/page.tsx",
+   "workspace/[id]/workspace-detail-client.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": true,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ },
+ {
+  "route": "/plugins/[plugin]/[page]",
+  "files": [
+   "plugins/[plugin]/[page]/page.tsx"
+  ],
+  "framework": {
+   "PageLayout": false,
+   "MainPanel": false,
+   "LeftPanel": false,
+   "RightPanel": false,
+   "MainHeader": false,
+   "banner_title": false,
+   "workspace_slot": false
+  },
+  "violations": [],
+  "counts": {
+   "rounded-full": 0,
+   "gradient": 0,
+   "glass": 0
+  }
+ }
+]

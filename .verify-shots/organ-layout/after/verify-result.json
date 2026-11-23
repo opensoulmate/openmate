@@ -1,0 +1,148 @@
+{
+ "ok": [
+  "hippo",
+  "reflex",
+  "heredity",
+  "pulse",
+  "nest",
+  "limb",
+  "voice",
+  "mind",
+  "soma",
+  "body-map",
+  "vision"
+ ],
+ "fail": {},
+ "geom": {
+  "heredity": {
+   "left": [
+    {
+     "w": 256,
+     "cls": "group peer text-sidebar-foreground"
+    },
+    {
+     "w": 256,
+     "cls": "absolute inset-y-0 z-30 h-full w-(--sidebar-width) transition-[left,ri"
+    },
+    {
+     "w": 255,
+     "cls": "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsib"
+    },
+    {
+     "w": 255,
+     "cls": "flex flex-col h-full min-w-0 bg-background"
+    },
+    {
+     "w": 255,
+     "cls": "flex flex-col gap-3 py-1"
+    },
+    {
+     "w": 255,
+     "cls": ""
+    }
+   ],
+   "right": [
+    {
+     "w": 256,
+     "cls": "relative z-20 flex shrink-0 flex-col overflow-hidden border-l border-b"
+    }
+   ],
+   "titleRows": []
+  },
+  "nest": {
+   "left": [
+    {
+     "w": 256,
+     "cls": "group peer text-sidebar-foreground"
+    },
+    {
+     "w": 256,
+     "cls": "absolute inset-y-0 z-30 h-full w-(--sidebar-width) transition-[left,ri"
+    },
+    {
+     "w": 255,
+     "cls": "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsib"
+    },
+    {
+     "w": 255,
+     "cls": "flex flex-col h-full min-w-0 bg-background"
+    },
+    {
+     "w": 255,
+     "cls": "flex flex-col gap-3 py-1"
+    },
+    {
+     "w": 255,
+     "cls": ""
+    }
+   ],
+   "right": [],
+   "titleRows": []
+  },
+  "limb": {
+   "left": [
+    {
+     "w": 256,
+     "cls": "group peer text-sidebar-foreground"
+    },
+    {
+     "w": 256,
+     "cls": "absolute inset-y-0 z-30 h-full w-(--sidebar-width) transition-[left,ri"
+    },
+    {
+     "w": 255,
+     "cls": "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsib"
+    },
+    {
+     "w": 255,
+     "cls": "flex flex-col h-full min-w-0 bg-background"
+    },
+    {
+     "w": 255,
+     "cls": "flex flex-col gap-3 py-1"
+    },
+    {
+     "w": 255,
+     "cls": ""
+    }
+   ],
+   "right": [],
+   "titleRows": []
+  },
+  "body-map": {
+   "left": [
+    {
+     "w": 256,
+     "cls": "group peer text-sidebar-foreground"
+    },
+    {
+     "w": 256,
+     "cls": "absolute inset-y-0 z-30 h-full w-(--sidebar-width) transition-[left,ri"
+    },
+    {
+     "w": 255,
+     "cls": "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsib"
+    },
+    {
+     "w": 255,
+     "cls": "flex flex-col h-full min-w-0 bg-background"
+    },
+    {
+     "w": 255,
+     "cls": "flex flex-col gap-3 py-1"
+    },
+    {
+     "w": 255,
+     "cls": ""
+    }
+   ],
+   "right": [
+    {
+     "w": 256,
+     "cls": "lg:w-[16rem] w-full shrink-0 border-l border-border flex flex-col"
+    }
+   ],
+   "titleRows": []
+  }
+ }
+}

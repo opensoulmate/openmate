@@ -1,0 +1,6 @@
+{
+ "paused": {
+  "publish-guard": false,
+  "invoice-reimburse": false
+ }
+}

@@ -1,0 +1,18 @@
+{
+  "agent": "deepseek",
+  "ts": "20261120-213304",
+  "steps": {
+    "new_sid": "ollama-8cfde3431a39",
+    "turn_a_ok": true,
+    "load_ok": false,
+    "turn_b_ok": true,
+    "messages_http": 200,
+    "msg_count": 3,
+    "user_a_readback": true,
+    "user_b_readback": true,
+    "assistant_rows": 1,
+    "session_row": true,
+    "agent_tag": true
+  },
+  "pass": true
+}

@@ -1,0 +1,30 @@
+{
+  "agent": "opencode",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=ses_e0744c39fffeyPwi8tw7nxTR1j",
+      "evidence": {
+        "route": "opencode"
+      }
+    },
+    {
+      "name": "skill 技能加载",
+      "status": "fail",
+      "detail": "回复含技能内 nonce=False err=None",
+      "evidence": {
+        "nonce": "DEEPPROBE-opencode-1795174382",
+        "reply_head": "DEEPPROBE-opencode-1795169324"
+      }
+    },
+    {
+      "name": "degrade 错误降级",
+      "status": "fail",
+      "detail": "杀掉子进程=[784277] → TimeoutError: recv静默超时(240s); 已收updates=['user_message_chunk', 'agent_thought_chunk', 'tool_call', 'tool_call_update', 'agent_message_chunk', 'available_commands_update']",
+      "evidence": {}
+    }
+  ],
+  "finished": true,
+  "bad": 2
+}

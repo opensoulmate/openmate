@@ -1,0 +1,102 @@
+id: weekly-release-reconciliation-approval
+name: 每周发布对账审批流程
+version: 1
+triggers:
+- type: cron
+  cron: 0 9 * * 1
+- type: manual
+nodes:
+- id: collect-release-records
+  type: human
+  retry:
+    max: 1
+    base_seconds: 60.0
+  timeout_seconds: 86400.0
+  task: 整理本周所有发布记录与对应财务/业务账目数据，形成对账底稿。交付物要求：发布清单（含日期、版本、负责人、金额或计费项）、账目流水清单、双方数据来源说明，供后续核对使用。
+  role: 发布管理员
+  form: 交付表单：1) 发布记录明细（表格）；2) 账目明细（表格）；3) 数据来源与统计口径说明；4) 已知异常备注。
+  timeout_hours: 24.0
+- id: reconcile-records
+  type: agent
+  retry:
+    max: 2
+    backoff: exponential
+    base_seconds: 30.0
+  timeout_seconds: 43200.0
+  task: 对上游交付的发布记录与账目明细做逐项核对：比对数量、金额、时间与归属方，识别缺失、重复、错配项。输出交付物字段：consistent（整体是否一致，布尔）、diffs（差异清单数组，每项含差异类型/发布项/账目项/差额/建议处理方式）、summary（核对结论摘要）。
+  user: 用户
+  timeout_hours: 12.0
+  budget:
+    max_tokens: 60000
+    max_cost_usd: 5
+    max_duration_seconds: 3600
+- id: diff-check
+  type: decision
+  retry:
+    max: 1
+    base_seconds: 5.0
+  timeout_seconds: 60.0
+  when: $.reconcile-records.consistent == true
+  then: approval-gate
+  else: fix-diff
+- id: fix-diff
+  type: human
+  retry:
+    max: 1
+    base_seconds: 60.0
+  timeout_seconds: 172800.0
+  task: 根据核对差异清单逐项修正：补齐缺失记录、剔除重复项、修正错配归属与金额，直到发布记录与账目完全一致。交付物要求：修正后的发布记录明细、修正后的账目明细、逐条差异的处理说明（已修复/无法修复及原因）。
+  user: 用户
+  form: 交付表单：1) 修正后发布记录明细；2) 修正后账目明细；3) 差异处理说明（逐条）；4) 是否全部闭环（是/否）。
+  timeout_hours: 48.0
+- id: re-reconcile-jump
+  type: decision
+  retry:
+    max: 1
+    base_seconds: 5.0
+  timeout_seconds: 60.0
+  when: 'true'
+  then: reconcile-records
+  else: reconcile-records
+- id: approval-gate
+  type: approval
+  retry:
+    max: 1
+    base_seconds: 60.0
+  timeout_seconds: 259200.0
+  form: 审批表单：1) 本周发布对账结论（一致/附差异说明）；2) 核对摘要（$.reconcile-records.summary）；3) 审批意见（通过/驳回）；4)
+    驳回时需填写原因与整改要求。
+- id: archive-signoff
+  type: human
+  retry:
+    max: 1
+    base_seconds: 60.0
+  timeout_seconds: 86400.0
+  on_error: skip
+  task: 审批通过后完成归档收尾：确认对账底稿、核对结论与审批意见已归档留存，作为本周发布对账的正式记录。交付物要求：归档位置说明、归档确认结论。
+  role: 财务负责人
+  form: 交付表单：1) 归档位置/编号；2) 归档内容清单；3) 归档确认（是/否）。
+  timeout_hours: 24.0
+  on_timeout: skip
+- id: to-finish
+  type: decision
+  retry:
+    max: 1
+    base_seconds: 5.0
+  timeout_seconds: 60.0
+  on_error: goto:finish
+  when: 'true'
+  then: finish
+  else: finish
+- id: finish
+  type: action
+  retry:
+    max: 2
+    base_seconds: 10.0
+  timeout_seconds: 120.0
+  actions:
+  - type: notify
+    channel: in-app
+    message: 本周发布对账审批流程已完成：核对结论已生成、审批已闭环、归档已确认，本轮例行对账结束。
+observability:
+  retain_runs: 30

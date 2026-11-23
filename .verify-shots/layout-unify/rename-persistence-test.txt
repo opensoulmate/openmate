@@ -1,0 +1,6 @@
+会话重命名持久化验收（saveTitle Bearer 修复真点加验，2026-11-21 10:4x，prod :3000 新构建）
+1. /chat 展开 Open Interpreter → 选中会话 "Untitled" (2026/11/21 10:12) —— 真点
+2. 点标题（title=点击重命名）→ 输入 "e2e改名验收01" → 真实 Enter 键（CDP Input.dispatchKeyEvent）
+3. 整页刷新 /chat → 会话树显示 "e2e改名验收01"（重命名仍在）—— UI 判据 PASS
+4. 服务端真源：GET /api/sessions (Bearer token) 200，id=interpre... name="e2e改名验收01" —— 落库判据 PASS
+结论：PASS（一月来首次改名保存成功并跨刷新持久）
