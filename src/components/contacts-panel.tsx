@@ -62,7 +62,7 @@ export function ContactsSectionHeader({ label, count, expanded, onToggle }: {
   return (
     <button
       onClick={onToggle}
-      className="flex w-full items-center gap-1.5 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+      className="flex w-full items-center gap-1.5 px-3 h-12 text-xs transition-colors hover:bg-muted/50"
     >
       {expanded ? <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" /> : <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" />}
       <span className="flex-1 text-left font-medium text-foreground/90">{label}</span>
