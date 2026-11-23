@@ -649,7 +649,7 @@ export function SettingsClient() {
   function handleLogout() {
     clearUser();
     clearAutoLogin(); // 显式登出=关自动登录（401 过期接管不走这里，自动登录仍可救过期）
-    localStorage.removeItem("openmate-api-url");
+    // 服务器地址是用户配置不是会话状态：登出绝不抹掉（与 bottom-nav 同原则，2026-11-23 根修）
     window.location.href = "/login";
   }
 

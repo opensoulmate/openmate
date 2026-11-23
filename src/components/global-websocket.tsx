@@ -56,7 +56,8 @@ export function GlobalWebSocket() {
       }
 
       const apiBase = getApiBaseUrl();
-      const wsUrl = apiBase.replace(/^http/, 'ws') + `/ws?token=${token}`;
+      // ws_chat 真实端点（2026-11-23 根修：旧 /ws 端点已废弃=403 死循环假红灯）
+      const wsUrl = apiBase.replace(/^http/, 'ws') + `/api/ws/chat?token=${token}`;
 
       try {
         const ws = new WebSocket(wsUrl);

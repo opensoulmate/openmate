@@ -762,7 +762,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   function handleLogout() {
     localStorage.removeItem("openmate-token");
-    localStorage.removeItem("openmate-api-url");
+    localStorage.removeItem("openmate-user-id");
+    localStorage.removeItem("openmate-username");
+    // 服务器地址是用户配置不是会话状态：登出绝不抹掉（与 bottom-nav 同原则，2026-11-23 根修）
     window.location.href = "/login";
   }
 
