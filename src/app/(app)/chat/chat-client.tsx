@@ -627,6 +627,31 @@ function useAcpWebSocket(params: {
               output: tokenUsage.output,
               cost: calculateCost(tokenUsage),
             });
+            // 双写后端用量流水（token 计费 v1，2026-11-23 用户设计）：request_id 幂等+估算口径标记
+            try {
+              const st = useAppStore.getState();
+              let ag: any = null;
+              for (const a of (st.sidebarAgents as any[]) || []) {
+                if ((a.sessions || []).some((x: any) => x.id === sid)) { ag = a; break; }
+              }
+              const ss = (ag?.sessions || []).find((x: any) => x.id === sid);
+              void fetch(`${getApiBaseUrl()}/api/usage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken() || ''}` },
+                body: JSON.stringify({
+                  request_id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `${sid}-${Date.now()}`,
+                  user_id: getUserId() || undefined,
+                  agent_id: ag?.id, agent_name: ag?.name, agent_logo: ag?.logo || ag?.icon || undefined,
+                  session_id: sid, session_name: ss?.title || undefined,
+                  call_scene: 'chat', source: 'openmate-ui', is_stream: true,
+                  usage_source: 'estimate', status: 'success', finish_reason: 'stop',
+                  request_time: (Date.now() - 1000) / 1000, response_time: Date.now() / 1000,
+                  prompt_tokens: tokenUsage.input, completion_tokens: tokenUsage.output,
+                  total_tokens: tokenUsage.input + tokenUsage.output,
+                  total_cost: calculateCost(tokenUsage), real_cost: calculateCost(tokenUsage),
+                }),
+              }).catch(() => { /* 流水投递失败不影响聊天 */ });
+            } catch { /* 同上 */ }
           }, 0);
         }
         // 会话完成时：标记所有思考块为已完成，清除流式标记

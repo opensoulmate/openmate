@@ -216,6 +216,8 @@ export interface SessionSpending {
   agentId?: string;
   agentName?: string;
   agentLogo?: string;
+  userId?: string;
+  model?: string;
   totalInputTokens: number;
   totalOutputTokens: number;
   totalCost: number;
@@ -1003,6 +1005,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const updated: SessionSpending = {
         ...existing,
         sessionId,
+        userId: existing.userId || (typeof window !== 'undefined' ? localStorage.getItem('openmate-user-id') || undefined : undefined),
         agentId,
         agentName,
         agentLogo,

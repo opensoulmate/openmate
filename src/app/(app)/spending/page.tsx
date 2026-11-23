@@ -5,6 +5,7 @@ import { useAppStore, type SessionSpending } from '@/stores/app-store';
 import { DollarSign, TrendingUp, MessageSquare, Zap, Trash2, Wallet, ChevronRight } from 'lucide-react';
 import { PageLayout } from '@/components/page-layout';
 import { SuperAvatar } from '@/components/ui/super-ellipse';
+import { getApiBaseUrl, getToken } from '@/lib/api-client';
 import { LeftPanel } from '@/components/left-panel';
 import { RightPanel } from '@opensoulmate/openface';
 
@@ -15,6 +16,9 @@ export default function SpendingPage() {
   const [selectedSession, setSelectedSession] = useState<SessionSpending | null>(null);
   const [agentFilter, setAgentFilter] = useState('');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  // 图表维度（2026-11-23 用户令：用户/Agent/模型多维统计）
+  const [dimension, setDimension] = useState<'agent' | 'user' | 'model'>('agent');
+  const [serverStats, setServerStats] = useState<{ key: string; cost: number }[]>([]);
   // 从稳定的 sessionSpending 引用派生排序列表；不能在选择器里调 getAllSpending()——
   // 它每次返回新数组，zustand v5 下会让 useSyncExternalStore 无限重渲染（Maximum update depth exceeded）
   const allSpending = useMemo(
@@ -55,6 +59,22 @@ export default function SpendingPage() {
       .map(x => ({ ...x, cost: x.rows.reduce((n, r) => n + r.totalCost, 0) }))
       .sort((a, b) => b.cost - a.cost);
   }, [allSpending, agentOf]);
+
+  useEffect(() => {
+    if (dimension === 'agent') return;
+    let alive = true;
+    fetch(`${getApiBaseUrl()}/api/usage/stats?group_by=${dimension}&scope=all`, {
+      headers: { Authorization: `Bearer ${getToken() || ''}` },
+    })
+      .then(r => r.json())
+      .then(d => { if (alive) setServerStats((d.items || []).map((x: any) => ({ key: x.key, cost: x.cost }))); })
+      .catch(() => { if (alive) setServerStats([]); });
+    return () => { alive = false; };
+  }, [dimension]);
+
+  const chartData = dimension === 'agent'
+    ? agentGroups.map(g => ({ key: g.name, cost: g.cost, logo: g.logo, icon: g.icon }))
+    : serverStats.map(x => ({ key: x.key, cost: x.cost, logo: null, icon: null }));
 
   const totalCost = allSpending.reduce((sum, s) => sum + s.totalCost, 0);
   const totalMessages = allSpending.reduce((sum, s) => sum + s.messageCount, 0);
@@ -186,20 +206,33 @@ export default function SpendingPage() {
         <SummaryCard icon={<Zap className="w-5 h-5 text-purple-500" />} label="输出Token" value={formatTokens(totalOutput)} />
       </div>
 
-      {/* 各 Agent 花费柱状图（主区域大幅，2026-11-23 用户令：图表放主区） */}
-      {agentGroups.length > 0 && (
+      {/* 花费柱状图（主区域大幅；维度可切 Agent/用户/模型，2026-11-23 用户令） */}
+      {chartData.length > 0 && (
         <div className="rounded-xl border border-border p-5">
-          <div className="text-sm font-semibold mb-4">各 Agent 花费</div>
+          <div className="flex items-center gap-3 mb-4">
+            <div className="text-sm font-semibold">花费统计</div>
+            <div className="flex items-center gap-1 rounded-lg bg-muted/50 p-0.5">
+              {([['agent', '按 Agent'], ['user', '按用户'], ['model', '按模型']] as const).map(([k, label]) => (
+                <button
+                  key={k}
+                  onClick={() => setDimension(k)}
+                  className={`px-2.5 py-1 rounded-md text-xs transition-colors ${dimension === k ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:bg-muted'}`}
+                >{label}</button>
+              ))}
+            </div>
+          </div>
           <div className="flex items-end gap-4 h-64">
-            {agentGroups.map(g => {
-              const max = Math.max(...agentGroups.map(x => x.cost), 0.0001);
+            {chartData.map(g => {
+              const max = Math.max(...chartData.map(x => x.cost), 0.0001);
               const hpx = Math.max(8, Math.round(g.cost / max * 200));
               return (
-                <div key={g.name} className="flex flex-col items-center justify-end gap-2 flex-1 min-w-0 h-full" title={`${g.name} $${g.cost.toFixed(4)}`}>
+                <div key={g.key} className="flex flex-col items-center justify-end gap-2 flex-1 min-w-0 h-full" title={`${g.key} $${g.cost.toFixed(4)}`}>
                   <span className="text-xs text-yellow-500 font-semibold">${g.cost.toFixed(2)}</span>
                   <div className="w-full bg-yellow-500/70 rounded-t" style={{ height: `${hpx}px` }} />
-                  <SuperAvatar src={g.logo || g.icon || null} alt={g.name} size={20} fallback={<span className="text-sm">{g.icon || '·'}</span>} />
-                  <span className="text-xs text-muted-foreground truncate w-full text-center">{g.name}</span>
+                  {dimension === 'agent' && (
+                    <SuperAvatar src={g.logo || g.icon || null} alt={g.key} size={20} fallback={<span className="text-sm">{g.icon || '·'}</span>} />
+                  )}
+                  <span className="text-xs text-muted-foreground truncate w-full text-center">{g.key}</span>
                 </div>
               );
             })}
