@@ -247,7 +247,7 @@ export default function AIGroupsClient({ bare }: { bare?: boolean } = {}) {
           )}
           {/* 群组管理按钮（任务看板同款：图标+计数+高亮） */}
           {selectedGroup && (
-            <button onClick={(e) => { e.stopPropagation(); if (selectedGroup) router.push(`/ai-groups/manage?group=${selectedGroup.id}`); }}
+            <button onClick={(e) => { e.stopPropagation(); const next = !showGroupPanel; setRightPanelView(next ? 'groupManage' : null); if (next) setRightPanelOpen(true); }}
               className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${showGroupPanel ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="群组设置"
               title="群组管理">

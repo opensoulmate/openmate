@@ -2452,7 +2452,7 @@ export function ChatClient() {
               <ListChecks className="w-4 h-4" />
             </button>
             <button
-              onClick={(e) => { e.stopPropagation(); const gid = (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('group') : null) || useAIGroupsStore.getState().selectedGroup?.id; if (gid) router.push(`/ai-groups/manage?group=${gid}`); }}
+              onClick={(e) => { e.stopPropagation(); const next = boardView !== 'groupManage'; setBoardView(next ? 'groupManage' : null); if (next) { setRightPanelView(null); if (isMobile && sidebarOpen) toggleSidebar(); } }}
               className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${boardView === 'groupManage' ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="切换群组设置"
               title="群组设置">
