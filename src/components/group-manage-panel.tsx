@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAIGroupsStore, type AgentRole } from '@/stores/ai-groups-store';
 import { getApiBaseUrl, getToken } from '@/lib/api-client';
+import { SuperAvatar } from '@/components/ui/super-ellipse';
 
 const ROLE_ICONS: Record<string, any> = { advisor: Shield, executor: Zap, verifier: Bot, human: User };
 const ROLE_COLORS: Record<string, string> = { advisor: 'text-yellow-400', executor: 'text-blue-400', verifier: 'text-green-400', human: 'text-purple-400' };
@@ -53,9 +54,7 @@ function AgentMemberList({
               isEditing ? 'bg-primary/5' : 'hover:bg-muted/50'
             }`}>
               {/* Agent 头像 */}
-              <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${getAgentAvatarColor(i)}`}>
-                <Icon className="w-4 h-4" />
-              </div>
+              <SuperAvatar size={36} bg={getAgentAvatarColor(i)} src={(a as any).logo || (a as any).icon || null} fallback={<Icon className="w-4 h-4" />} />
 
               {/* Agent 信息（普通模式 vs 编辑模式） */}
               {isEditing ? (
@@ -227,13 +226,7 @@ function AddAgentSection({
    const choices = availableAgents.filter((a) => !(selectedGroup?.agents || []).some((m) => m.name === a.name));
    return (
     <div className="space-y-2">
-      {/* 展开/收起按钮 */}
-      <button onClick={onToggle}
-        className="w-full flex items-center justify-center gap-2 p-2 rounded-lg border border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-colors text-xs text-muted-foreground hover:text-primary">
-        <Plus className="w-4 h-4" />
-        {show ? '收起' : '添加新 Agent'}
-      </button>
-
+      {/* 展开按钮已改头行 +号（2026-11-23 用户令：类似左侧搜索框右边的加号）——此处只留表单 */}
       {/* 添加表单 */}
       {show && (
         <div className="p-3 rounded-lg border border-border bg-muted/30 space-y-2">
@@ -343,21 +336,40 @@ export function GroupManagePanel() {
   const allAgents = selectedGroup.agents || [];
   const allUsers = (selectedGroup as any).users || [];
   return (
-    <div className="flex-1 overflow-y-auto">
-      {/* ── 群公告（标题行+正文；chevron=编辑公告） ── */}
+    <div className="flex-1 min-h-0 flex flex-col">
+      {/* ── 群公告（1:1 占比上半——2026-11-23 用户令「高度占比 1:1」） ── */}
+      <div className="flex-1 min-h-0 overflow-y-auto">
       <AnnouncementSection
         groupId={selectedGroup.id}
         text={selectedGroup.description || ''}
         onSaved={() => selectGroup(selectedGroup)}
       />
-      {/* ── 分隔带（参考图：全宽浅灰横条） ── */}
-      <div className="h-2 w-full bg-muted/60" />
-      {/* ── 群聊成员（标题+计数+搜索） ── */}
-      <div className="flex items-center justify-between px-4 pt-3 pb-1">
-        <div className="flex items-baseline gap-1.5">
-          <h4 className="text-sm font-semibold">群聊成员</h4>
-          <span className="text-xs text-muted-foreground">{allAgents.length + allUsers.length}</span>
-        </div>
+      </div>
+      {/* ── 群聊成员（1:1 占比下半；标题+搜索同一行——点放大镜行内换搜索框、藏「群聊成员」字） ── */}
+      <div className="flex-1 min-h-0 flex flex-col border-t border-border">
+      <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-1">
+        {showMemberSearch ? (
+          <input
+            value={memberSearch}
+            onChange={(e) => setMemberSearch(e.target.value)}
+            placeholder="搜索成员…"
+            autoFocus
+            className="flex-1 min-w-0 px-2 py-1 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary/50"
+          />
+        ) : (
+          <div className="flex items-baseline gap-1.5">
+            <h4 className="text-sm font-semibold">群聊成员</h4>
+            <span className="text-xs text-muted-foreground">{allAgents.length + allUsers.length}</span>
+          </div>
+        )}
+        <button
+          onClick={() => setShowAddAgent(!showAddAgent)}
+          aria-label="添加成员"
+          title="添加成员"
+          className={`p-1 rounded-md border border-border transition-colors ${showAddAgent ? 'text-primary border-primary/40' : 'text-muted-foreground hover:text-foreground'} hover:bg-muted`}
+        >
+          <Plus className="w-3.5 h-3.5" />
+        </button>
         <button
           onClick={() => setShowMemberSearch((v) => !v)}
           aria-label="搜索成员"
@@ -366,18 +378,8 @@ export function GroupManagePanel() {
           <Search className="w-3.5 h-3.5" />
         </button>
       </div>
-      {showMemberSearch && (
-        <div className="px-4 pb-1">
-          <input
-            value={memberSearch}
-            onChange={(e) => setMemberSearch(e.target.value)}
-            placeholder="搜索成员…"
-            autoFocus
-            className="w-full px-2.5 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary/50"
-          />
-        </div>
-      )}
-      {/* 成员行（好友在前智能体在后；搜索=按名过滤两列真源） */}
+      {/* 成员行（好友在前智能体在后；搜索=按名过滤两列真源）——列表区内滚，与公告 1:1 */}
+      <div className="flex-1 min-h-0 overflow-y-auto">
       <UserMemberList
         users={allUsers.filter((u: any) => !memberSearch.trim() || (u.name || '').includes(memberSearch.trim()))}
         ownerUserId={(selectedGroup as any).owner_user_id}
@@ -404,6 +406,12 @@ export function GroupManagePanel() {
           onChange={setNewAgent}
           onAdd={addAgent}
         />
+      </div>
+      {/* 能力档案·综合排名（2026-11-23 复核：数据=系统自动评分+Agent互评，随任务积累=有意义，用户令恢复） */}
+      <div className="px-4 pb-4">
+        <AgentLeaderboard />
+      </div>
+      </div>
       </div>
     </div>
   );
@@ -473,9 +481,7 @@ function UserMemberList({ users, ownerUserId }: { users: { user_id: string; name
     <div>
       {users.map((u, i) => (
         <div key={u.user_id} className="flex items-center gap-3 px-4 py-2 hover:bg-muted/50 transition-colors">
-          <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${AGENT_AVATAR_COLORS[(i + 3) % AGENT_AVATAR_COLORS.length]}`}>
-            <User className="w-4 h-4" />
-          </div>
+          <SuperAvatar size={36} bg={AGENT_AVATAR_COLORS[(i + 3) % AGENT_AVATAR_COLORS.length]} src={(u as any).avatar || null} fallback={<User className="w-4 h-4" />} />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="text-sm truncate">{u.name}</span>
