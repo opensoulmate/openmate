@@ -250,7 +250,6 @@ function AddAgentSection({
             ))}
           </div>
           {mode === 'ai' ? (<>
-          <p className="text-[11px] text-muted-foreground">成员=系统接入的 AI Agent，选择入组</p>
           <select value={agent.name}
             onChange={e => {
               const picked = availableAgents.find((a) => (a.agent_id || a.name) === e.target.value);
@@ -276,7 +275,6 @@ function AddAgentSection({
             添加
           </button>
           </>) : (<>
-          <p className="text-[11px] text-muted-foreground">成员=用户目录中的好友，选择入组</p>
           <select value={friendPick}
             onChange={e => { setFriendPick(e.target.value); setAddErr(''); }}
             className="w-full px-2 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary">
