@@ -1,9 +1,10 @@
 'use client';
 
-import { Fragment, useMemo, useState, useEffect } from 'react';
+import { Fragment, useCallback, useMemo, useState, useEffect } from 'react';
 import { useAppStore, type SessionSpending } from '@/stores/app-store';
 import { DollarSign, TrendingUp, MessageSquare, Zap, Trash2, Wallet, ChevronRight } from 'lucide-react';
 import { PageLayout } from '@/components/page-layout';
+import { SuperAvatar } from '@/components/ui/super-ellipse';
 import { LeftPanel } from '@/components/left-panel';
 import { RightPanel } from '@opensoulmate/openface';
 
@@ -21,22 +22,37 @@ export default function SpendingPage() {
     [sessionSpending]
   );
 
-  /* 会话→Agent 归属（2026-11-23 用户令：开销按 agent 分组）：侧栏会话树反查 */
-  const agentOf = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const a of sidebarAgents) for (const s of a.sessions || []) m.set(s.id, a.name);
-    return (s: SessionSpending) => m.get(s.sessionId) || s.sessionName || s.sessionId;
+  /* 会话→Agent 归属：①记账时落定的 agentName（真源）②侧栏树反查（旧数据）③会话名兜底 */
+  const lookup = useMemo(() => {
+    const m = new Map<string, { name: string; logo?: string | null; icon?: string | null; title?: string }>();
+    const byName = new Map<string, { logo?: string | null; icon?: string | null }>();
+    for (const a of sidebarAgents) {
+      byName.set(a.name, { logo: (a as any).logo || null, icon: (a as any).icon || null });
+      for (const s of a.sessions || []) {
+        m.set(s.id, { name: a.name, logo: (a as any).logo || null, icon: (a as any).icon || null, title: s.title });
+      }
+    }
+    return { m, byName };
   }, [sidebarAgents]);
+  // useCallback 稳引用：agentGroups/侧栏 effect 依赖它，不稳定会无限重渲染
+  const agentOf = useCallback((s: SessionSpending) => {
+    if (s.agentName) {
+      const a = lookup.byName.get(s.agentName);
+      return { name: s.agentName, logo: s.agentLogo || a?.logo || null, icon: a?.icon || null };
+    }
+    return lookup.m.get(s.sessionId) || { name: s.sessionName || s.sessionId, logo: null, icon: null };
+  }, [lookup]);
+  const titleOf = (s: SessionSpending) => s.sessionName || lookup.m.get(s.sessionId)?.title || s.sessionId;
 
   const agentGroups = useMemo(() => {
-    const g = new Map<string, SessionSpending[]>();
+    const g = new Map<string, { name: string; logo?: string | null; icon?: string | null; rows: SessionSpending[] }>();
     for (const s of allSpending) {
-      const k = agentOf(s);
-      if (!g.has(k)) g.set(k, []);
-      g.get(k)!.push(s);
+      const a = agentOf(s);
+      if (!g.has(a.name)) g.set(a.name, { ...a, rows: [] });
+      g.get(a.name)!.rows.push(s);
     }
-    return [...g.entries()]
-      .map(([name, rows]) => ({ name, rows, cost: rows.reduce((n, r) => n + r.totalCost, 0) }))
+    return [...g.values()]
+      .map(x => ({ ...x, cost: x.rows.reduce((n, r) => n + r.totalCost, 0) }))
       .sort((a, b) => b.cost - a.cost);
   }, [allSpending, agentOf]);
 
@@ -70,7 +86,7 @@ export default function SpendingPage() {
       >
         <div className="flex items-center gap-1.5 min-w-0 h-full">
           <Wallet className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
-          <span className="text-xs font-medium truncate flex-1">{s.sessionName || s.sessionId}</span>
+          <span className="text-xs font-medium truncate flex-1">{titleOf(s)}</span>
           <span className="text-[10px] text-yellow-500 shrink-0">${s.totalCost.toFixed(4)}</span>
         </div>
       </button>
@@ -102,6 +118,7 @@ export default function SpendingPage() {
                       className="flex items-center gap-1.5 h-12 px-3 w-full text-left hover:bg-muted/40 rounded-lg transition-colors"
                     >
                       <ChevronRight className={`w-3.5 h-3.5 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`} />
+                      <SuperAvatar src={g.logo || g.icon || null} alt={g.name} size={20} fallback={<span className="text-sm">{g.icon || '·'}</span>} />
                       <span className="text-xs font-semibold text-muted-foreground truncate flex-1">{g.name}</span>
                       <span className="text-[10px] text-muted-foreground shrink-0">{g.rows.length} 会话</span>
                       <span className="text-[10px] text-yellow-500 font-medium shrink-0 ml-1.5">${g.cost.toFixed(4)}</span>
@@ -121,7 +138,7 @@ export default function SpendingPage() {
   /* ── 右列（workspace prop）：选中会话详情 ── */
   const pageDetail = selectedSession ? (
     <RightPanel
-      title={selectedSession.sessionName || selectedSession.sessionId}
+      title={selectedSession ? titleOf(selectedSession) : ''}
       subtitle="会话花销详情"
       icon={<Wallet className="w-4 h-4 text-primary" />}
       onClose={() => setSelectedSession(null)}
@@ -129,7 +146,7 @@ export default function SpendingPage() {
       {true && (
         <div className="space-y-2 p-3 border-t border-border/50">
           {[
-            { label: 'Agent', value: agentOf(selectedSession) },
+            { label: 'Agent', value: agentOf(selectedSession).name },
             { label: '会话ID', value: selectedSession.sessionId },
             { label: 'AI回复数', value: selectedSession.messageCount },
             { label: '输入Token', value: selectedSession.totalInputTokens.toLocaleString() },
@@ -181,6 +198,7 @@ export default function SpendingPage() {
                 <div key={g.name} className="flex flex-col items-center justify-end gap-2 flex-1 min-w-0 h-full" title={`${g.name} $${g.cost.toFixed(4)}`}>
                   <span className="text-xs text-yellow-500 font-semibold">${g.cost.toFixed(2)}</span>
                   <div className="w-full bg-yellow-500/70 rounded-t" style={{ height: `${hpx}px` }} />
+                  <SuperAvatar src={g.logo || g.icon || null} alt={g.name} size={20} fallback={<span className="text-sm">{g.icon || '·'}</span>} />
                   <span className="text-xs text-muted-foreground truncate w-full text-center">{g.name}</span>
                 </div>
               );
@@ -212,7 +230,7 @@ export default function SpendingPage() {
             ) : (
               allSpending.map((s) => (
                 <tr key={s.sessionId} onClick={() => setSelectedSession(s)} className={`border-t border-border/50 transition-colors cursor-pointer ${selectedSession?.sessionId === s.sessionId ? 'bg-primary/10' : 'hover:bg-muted/20'}`}>
-                  <td className="px-4 py-2.5 font-mono text-xs truncate max-w-48">{s.sessionName || s.sessionId}</td>
+                  <td className="px-4 py-2.5 font-mono text-xs truncate max-w-48">{titleOf(s)}</td>
                   <td className="px-4 py-2.5 text-right">{s.messageCount}</td>
                   <td className="px-4 py-2.5 text-right text-green-400">{s.totalInputTokens.toLocaleString()}</td>
                   <td className="px-4 py-2.5 text-right text-purple-400">{s.totalOutputTokens.toLocaleString()}</td>

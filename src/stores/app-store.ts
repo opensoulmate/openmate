@@ -212,6 +212,10 @@ export interface GroupChatMessage {
 export interface SessionSpending {
   sessionId: string;
   sessionName?: string;
+  /** 归属 agent（记账时落定，2026-11-23 用户令：每个对话属于哪个 agent 清清楚楚） */
+  agentId?: string;
+  agentName?: string;
+  agentLogo?: string;
   totalInputTokens: number;
   totalOutputTokens: number;
   totalCost: number;
@@ -984,9 +988,25 @@ export const useAppStore = create<AppState>((set, get) => ({
         messageCount: 0,
         lastUpdated: 0,
       };
+      // 归属 agent+会话名在记账时落定（不再事后猜）
+      let { agentId, agentName, agentLogo, sessionName } = existing;
+      if (!agentName) {
+        for (const a of (s.sidebarAgents as any[]) || []) {
+          const ss = (a.sessions || []).find((x: any) => x.id === sessionId);
+          if (ss) {
+            agentId = a.id; agentName = a.name; agentLogo = a.logo || a.icon || undefined;
+            sessionName = sessionName || ss.title;
+            break;
+          }
+        }
+      }
       const updated: SessionSpending = {
         ...existing,
         sessionId,
+        agentId,
+        agentName,
+        agentLogo,
+        sessionName,
         totalInputTokens: existing.totalInputTokens + tokens.input,
         totalOutputTokens: existing.totalOutputTokens + tokens.output,
         totalCost: existing.totalCost + tokens.cost,
