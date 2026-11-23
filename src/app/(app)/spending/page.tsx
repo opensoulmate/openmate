@@ -9,14 +9,35 @@ import { RightPanel } from '@opensoulmate/openface';
 
 export default function SpendingPage() {
   const sessionSpending = useAppStore((s) => s.sessionSpending);
+  const sidebarAgents = useAppStore((s) => s.sidebarAgents);
   const setPageSidebar = useAppStore((s) => s.setPageSidebar);
   const [selectedSession, setSelectedSession] = useState<SessionSpending | null>(null);
+  const [agentFilter, setAgentFilter] = useState('');
   // 从稳定的 sessionSpending 引用派生排序列表；不能在选择器里调 getAllSpending()——
   // 它每次返回新数组，zustand v5 下会让 useSyncExternalStore 无限重渲染（Maximum update depth exceeded）
   const allSpending = useMemo(
     () => Object.values(sessionSpending).sort((a, b) => b.lastUpdated - a.lastUpdated),
     [sessionSpending]
   );
+
+  /* 会话→Agent 归属（2026-11-23 用户令：开销按 agent 分组）：侧栏会话树反查 */
+  const agentOf = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const a of sidebarAgents) for (const s of a.sessions || []) m.set(s.id, a.name);
+    return (s: SessionSpending) => m.get(s.sessionId) || '未归类';
+  }, [sidebarAgents]);
+
+  const agentGroups = useMemo(() => {
+    const g = new Map<string, SessionSpending[]>();
+    for (const s of allSpending) {
+      const k = agentOf(s);
+      if (!g.has(k)) g.set(k, []);
+      g.get(k)!.push(s);
+    }
+    return [...g.entries()]
+      .map(([name, rows]) => ({ name, rows, cost: rows.reduce((n, r) => n + r.totalCost, 0) }))
+      .sort((a, b) => b.cost - a.cost);
+  }, [allSpending, agentOf]);
 
   const totalCost = allSpending.reduce((sum, s) => sum + s.totalCost, 0);
   const totalMessages = allSpending.reduce((sum, s) => sum + s.messageCount, 0);
@@ -30,40 +51,63 @@ export default function SpendingPage() {
     }
   };
 
-  /* ── 注册左侧sidebar（LeftPanel）：会话清单（标准三区·左栏） ── */
+  /* ── 注册左侧sidebar（LeftPanel）：会话清单按 Agent 分组（2026-11-23 用户令） ── */
   useEffect(() => {
+    const q = '';
+    const visible = agentFilter
+      ? agentGroups.filter(g => g.name === agentFilter)
+      : agentGroups;
+    const renderRow = (s: SessionSpending) => (
+      <button
+        key={s.sessionId}
+        onClick={() => setSelectedSession(s)}
+        className={`w-full text-left px-3 h-12 overflow-hidden rounded-lg transition-colors ${
+          selectedSession?.sessionId === s.sessionId
+            ? 'bg-primary/10 text-primary'
+            : 'hover:bg-muted/50'
+        }`}
+      >
+        <div className="flex items-center gap-1.5 min-w-0 h-full">
+          <Wallet className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+          <span className="text-xs font-medium truncate flex-1">{s.sessionName || s.sessionId}</span>
+          <span className="text-[10px] text-yellow-500 shrink-0">${s.totalCost.toFixed(4)}</span>
+        </div>
+      </button>
+    );
     setPageSidebar(
       <LeftPanel
-        items={allSpending}
-        filter={(s: SessionSpending, q: string) =>
-          (s.sessionName || s.sessionId).toLowerCase().includes(q)
-        }
         placeholder="搜索会话..."
-        renderItem={(s: SessionSpending) => (
-          <button
-            key={s.sessionId}
-            onClick={() => setSelectedSession(s)}
-            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
-              selectedSession?.sessionId === s.sessionId
-                ? 'bg-primary/10 text-primary'
-                : 'hover:bg-muted/50'
-            }`}
-          >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Wallet className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
-              <span className="text-xs font-medium truncate flex-1">{s.sessionName || s.sessionId}</span>
+        moreItems={[
+          { key: '__all__', label: '全部智能体', selected: !agentFilter, onClick: () => setAgentFilter('') },
+          ...agentGroups.map(g => ({ key: g.name, label: g.name, selected: agentFilter === g.name, onClick: () => setAgentFilter(g.name) })),
+        ]}
+        renderContent={(query: string) => {
+          const qq = (query || q).toLowerCase();
+          const groups = visible
+            .map(g => ({ ...g, rows: g.rows.filter(s => (s.sessionName || s.sessionId).toLowerCase().includes(qq)) }))
+            .filter(g => g.rows.length > 0);
+          if (groups.length === 0) {
+            return <div className="flex flex-col items-center justify-center h-24 text-muted-foreground"><Wallet className="w-6 h-6 mb-2 opacity-40" /><p className="text-xs">暂无花销记录</p></div>;
+          }
+          return (
+            <div>
+              {groups.map(g => (
+                <div key={g.name}>
+                  {/* 分组行与全站同标 h-12 */}
+                  <div className="flex items-center justify-between h-12 px-3 text-xs font-semibold text-muted-foreground">
+                    <span className="truncate">{g.name}</span>
+                    <span className="text-yellow-500 font-medium shrink-0 ml-2">${g.cost.toFixed(4)}</span>
+                  </div>
+                  {g.rows.map(renderRow)}
+                </div>
+              ))}
             </div>
-            <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-[10px] text-muted-foreground">{s.messageCount} 条</span>
-              <span className="text-[10px] text-yellow-500">${s.totalCost.toFixed(4)}</span>
-            </div>
-          </button>
-        )}
-        emptyState={<div className="flex flex-col items-center justify-center h-24 text-muted-foreground"><Wallet className="w-6 h-6 mb-2 opacity-40" /><p className="text-xs">暂无花销记录</p></div>}
+          );
+        }}
       />
     );
     return () => setPageSidebar(null);
-  }, [allSpending, selectedSession, setPageSidebar]);
+  }, [agentGroups, agentFilter, selectedSession, setPageSidebar]);
 
   /* ── 页内 detail 右列（workspace prop）：选中会话详情 ── */
   const pageDetail = selectedSession ? (
@@ -75,6 +119,7 @@ export default function SpendingPage() {
     >
       <div className="space-y-2 p-3">
         {[
+          { label: 'Agent', value: agentOf(selectedSession) },
           { label: '会话ID', value: selectedSession.sessionId },
           { label: 'AI回复数', value: selectedSession.messageCount },
           { label: '输入Token', value: selectedSession.totalInputTokens.toLocaleString() },
@@ -118,6 +163,7 @@ export default function SpendingPage() {
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-muted/50 text-left">
+              <th className="px-4 py-2.5 font-medium text-muted-foreground">Agent</th>
               <th className="px-4 py-2.5 font-medium text-muted-foreground">会话</th>
               <th className="px-4 py-2.5 font-medium text-muted-foreground text-right">回复数</th>
               <th className="px-4 py-2.5 font-medium text-muted-foreground text-right">输入Token</th>
@@ -129,13 +175,14 @@ export default function SpendingPage() {
           <tbody>
             {allSpending.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground text-sm">
+                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground text-sm">
                   暂无花销记录，开始聊天后自动统计
                 </td>
               </tr>
             ) : (
               allSpending.map((s) => (
                 <tr key={s.sessionId} onClick={() => setSelectedSession(s)} className={`border-t border-border/50 transition-colors cursor-pointer ${selectedSession?.sessionId === s.sessionId ? 'bg-primary/10' : 'hover:bg-muted/20'}`}>
+                  <td className="px-4 py-2.5 text-xs shrink-0">{agentOf(s)}</td>
                   <td className="px-4 py-2.5 font-mono text-xs truncate max-w-48">{s.sessionName || s.sessionId}</td>
                   <td className="px-4 py-2.5 text-right">{s.messageCount}</td>
                   <td className="px-4 py-2.5 text-right text-green-400">{s.totalInputTokens.toLocaleString()}</td>
