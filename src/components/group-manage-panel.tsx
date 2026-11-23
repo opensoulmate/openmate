@@ -221,15 +221,34 @@ function AddAgentSection({
   }) {
    const availableAgents = useAIGroupsStore((s) => s.availableAgents);
    const fetchAvailableAgents = useAIGroupsStore((s) => s.fetchAvailableAgents);
+   const availableUsers = useAIGroupsStore((s) => s.availableUsers);
+   const fetchAvailableUsers = useAIGroupsStore((s) => s.fetchAvailableUsers);
+   const addGroupUser = useAIGroupsStore((s) => s.addGroupUser);
    const selectedGroup = useAIGroupsStore((s) => s.selectedGroup);
-   useEffect(() => { if (show) fetchAvailableAgents(); }, [show, fetchAvailableAgents]);
+   // 两类切换（2026-11-23 用户令：加成员分 AI / 好友）
+   const [mode, setMode] = useState<'ai' | 'friend'>('ai');
+   const [friendPick, setFriendPick] = useState('');
+   const [addErr, setAddErr] = useState('');
+   useEffect(() => { if (show) { fetchAvailableAgents(); fetchAvailableUsers(); } }, [show, fetchAvailableAgents, fetchAvailableUsers]);
    const choices = availableAgents.filter((a) => !(selectedGroup?.agents || []).some((m) => m.name === a.name));
+   const existingUserIds = (((selectedGroup as any)?.users || []) as any[]).map((u) => u.user_id);
+   const friendChoices = ((availableUsers || []) as any[]).filter((u) => !existingUserIds.includes(u.id || u.user_id));
    return (
     <div className="space-y-2">
       {/* 展开按钮已改头行 +号（2026-11-23 用户令：类似左侧搜索框右边的加号）——此处只留表单 */}
       {/* 添加表单 */}
       {show && (
         <div className="p-3 rounded-lg border border-border bg-muted/30 space-y-2">
+          {/* AI / 好友 两类切换 */}
+          <div className="flex gap-1 p-0.5 rounded-lg bg-muted/50 border border-border">
+            {(['ai', 'friend'] as const).map((m) => (
+              <button key={m} type="button" onClick={() => { setMode(m); setAddErr(''); }}
+                className={`flex-1 px-2 py-1 rounded-md text-xs transition-colors ${mode === m ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                {m === 'ai' ? 'AI 智能体' : '好友'}
+              </button>
+            ))}
+          </div>
+          {mode === 'ai' ? (<>
           <p className="text-[11px] text-muted-foreground">成员=系统接入的 AI Agent，选择入组</p>
           <select value={agent.name}
             onChange={e => {
@@ -255,6 +274,31 @@ function AddAgentSection({
             className="w-full px-3 py-1.5 bg-primary text-primary-foreground rounded text-xs font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
             添加
           </button>
+          </>) : (<>
+          <p className="text-[11px] text-muted-foreground">成员=用户目录中的好友，选择入组</p>
+          <select value={friendPick}
+            onChange={e => { setFriendPick(e.target.value); setAddErr(''); }}
+            className="w-full px-2 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary">
+            <option value="">选择好友…</option>
+            {friendChoices.map((u) => (
+              <option key={u.id || u.user_id} value={u.id || u.user_id}>{u.nickname || u.name || u.id || u.user_id}</option>
+            ))}
+          </select>
+          <button
+            onClick={() => {
+              const u = friendChoices.find((x) => (x.id || x.user_id) === friendPick);
+              if (!friendPick) return;
+              setAddErr('');
+              Promise.resolve(addGroupUser(friendPick, (u?.nickname || u?.name || '') as string))
+                .then(() => setFriendPick(''))
+                .catch((e) => setAddErr(e?.message || '添加失败'));
+            }}
+            disabled={!friendPick}
+            className="w-full px-3 py-1.5 bg-primary text-primary-foreground rounded text-xs font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors">
+            添加
+          </button>
+          </>)}
+          {addErr && <p className="text-[11px] text-red-500">{addErr}</p>}
         </div>
       )}
     </div>
@@ -347,34 +391,54 @@ export function GroupManagePanel() {
       </div>
       {/* ── 群聊成员（1:1 占比下半；标题+搜索同一行——点放大镜行内换搜索框、藏「群聊成员」字） ── */}
       <div className="flex-1 min-h-0 flex flex-col border-t border-border">
-      {/* 头行=搜索框（默认占位「群聊成员 N」，输入即过滤）+ 右侧圆形加号=添加群成员（2026-11-23 用户令设计） */}
-      <div className="flex items-center gap-2 px-4 pt-3 pb-1">
-        <div className="flex-1 flex items-center gap-1.5 px-2.5 py-1.5 bg-background border border-border rounded-lg focus-within:ring-1 focus-within:ring-primary/50">
-          <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+      {/* 头行=统一标准搜索行（LeftPanel 同款同圆角：胶囊 rounded-md bg-muted/50 + 加号圆钮 h-7 w-7 rounded-full；
+          焦点=外层胶囊边框高亮；2026-11-23 用户令「与左侧会话搜索框一致=按标准设计」） */}
+      <div className="px-4 pt-3 pb-1 flex items-center gap-1.5">
+        <div className="relative flex-1 min-w-0">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input
+            type="text"
             value={memberSearch}
             onChange={(e) => setMemberSearch(e.target.value)}
             placeholder={`群聊成员 ${allAgents.length + allUsers.length}`}
-            className="flex-1 min-w-0 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
+            className="w-full pl-8 pr-8 py-1.5 text-xs bg-muted/50 rounded-md border border-border focus:border-primary/50 focus:outline-none transition-colors"
           />
+          {memberSearch && (
+            <button
+              onClick={() => setMemberSearch('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <XIcon className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
         <button
           onClick={() => setShowAddAgent(!showAddAgent)}
           aria-label="添加成员"
           title="添加群成员"
-          className={`shrink-0 w-7 h-7 rounded-full border flex items-center justify-center transition-colors ${showAddAgent ? 'border-primary/50 text-primary bg-primary/10' : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+          className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${showAddAgent ? 'bg-primary/25 text-primary' : 'bg-primary/15 text-primary hover:bg-primary/25'}`}
         >
           <Plus className="w-3.5 h-3.5" />
         </button>
       </div>
+      {/* 加成员表单（AI/好友两类；2026-11-23 用户令：位于搜索框下方、成员列表上方） */}
+      <div className="px-4 pb-2">
+        <AddAgentSection
+          show={showAddAgent}
+          onToggle={() => setShowAddAgent(!showAddAgent)}
+          agent={newAgent}
+          onChange={setNewAgent}
+          onAdd={addAgent}
+        />
+      </div>
       {/* 成员行（好友在前智能体在后；搜索=按名过滤两列真源）——列表区内滚，与公告 1:1 */}
       <div className="flex-1 min-h-0 overflow-y-auto">
       <UserMemberList
-        users={allUsers.filter((u: any) => !memberSearch.trim() || (u.name || '').includes(memberSearch.trim()))}
+        users={allUsers.filter((u: any) => { const q = memberSearch.trim().toLowerCase(); return !q || (u.name || '').toLowerCase().includes(q); })}
         ownerUserId={(selectedGroup as any).owner_user_id}
       />
       <AgentMemberList
-        agents={allAgents.filter((a) => !memberSearch.trim() || (a.name || '').includes(memberSearch.trim()))}
+        agents={allAgents.filter((a) => { const q = memberSearch.trim().toLowerCase(); return !q || (a.name || '').toLowerCase().includes(q); })}
         editingAgent={editingAgent}
         editName={editName}
         editRole={editRole}
@@ -387,15 +451,6 @@ export function GroupManagePanel() {
         onSaveEdit={saveEditAgent}
         onDelete={deleteAgent}
       />
-      <div className="p-4">
-        <AddAgentSection
-          show={showAddAgent}
-          onToggle={() => setShowAddAgent(!showAddAgent)}
-          agent={newAgent}
-          onChange={setNewAgent}
-          onAdd={addAgent}
-        />
-      </div>
       {/* 能力档案·综合排名（2026-11-23 复核：数据=系统自动评分+Agent互评，随任务积累=有意义，用户令恢复） */}
       <div className="px-4 pb-4">
         <AgentLeaderboard />

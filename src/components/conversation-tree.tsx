@@ -186,7 +186,7 @@ export function ConversationTree({
   const renderAgentBlock = (agent: AgentInfo) => (
           <div key={agent.id}>
             {/* Agent header */}
-            <div className={`flex items-center justify-between px-2 py-2 lg:py-1.5 hover:bg-muted/50 active:bg-muted/70 group touch-manipulation${agent.needsCredentials ? ' opacity-60' : ''}`}>
+            <div className={`flex items-center justify-between px-2 py-2 lg:py-1.5 min-h-[48px] hover:bg-muted/50 active:bg-muted/70 group touch-manipulation${agent.needsCredentials ? ' opacity-60' : ''}`}>
               <button onClick={() => onToggleAgent(agent.id)} className="flex items-center gap-1.5 flex-1 min-w-0">
                 {agent.expanded
                   ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
@@ -233,7 +233,7 @@ export function ConversationTree({
               agent.sourceGroups.map(group => (
                 <div key={group.source}>
                   <button onClick={() => onToggleSourceGroup(agent.id, group.source)}
-                    className="w-full flex items-center gap-1.5 pl-6 pr-3 py-2 lg:py-1.5 hover:bg-muted/40 active:bg-muted/60 touch-manipulation transition-colors">
+                    className="w-full flex items-center gap-1.5 pl-6 pr-3 py-2 lg:py-1.5 min-h-[48px] hover:bg-muted/40 active:bg-muted/60 touch-manipulation transition-colors">
                     {group.expanded
                       ? <ChevronDown className="w-3 h-3 text-muted-foreground shrink-0" />
                       : <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0" />}
@@ -261,7 +261,7 @@ export function ConversationTree({
                         onClick={(e) => { e.stopPropagation(); onSelectSession(session, agent); }}
                         onKeyDown={(e) => { if (e.key === 'Enter') onSelectSession(session, agent); }}
                         className={cn(
-                          "group w-full text-left pl-8 lg:pl-12 pr-3 py-2.5 lg:py-2 hover:bg-muted/80 active:bg-muted transition-colors cursor-pointer touch-manipulation",
+                          "group w-full text-left pl-8 lg:pl-12 pr-3 py-2.5 lg:py-2 min-h-[48px] hover:bg-muted/80 active:bg-muted transition-colors cursor-pointer touch-manipulation",
                           isActive && "bg-primary/12 text-primary"
                         )}>
                         <div className="flex items-center gap-1.5">
@@ -309,7 +309,7 @@ export function ConversationTree({
                     onClick={(e) => { e.stopPropagation(); onSelectSession(session, agent); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') onSelectSession(session, agent); }}
                     className={cn(
-                      "group w-full text-left pl-8 pr-3 py-2.5 lg:py-2 hover:bg-muted/80 active:bg-muted transition-colors cursor-pointer touch-manipulation",
+                      "group w-full text-left pl-8 pr-3 py-2.5 lg:py-2 min-h-[48px] hover:bg-muted/80 active:bg-muted transition-colors cursor-pointer touch-manipulation",
                       isActive && "bg-primary/12 text-primary"
                     )}>
                     <div className="flex items-center gap-1.5">

@@ -275,6 +275,7 @@ interface AIGroupsState {
   startEditAgent: (agent: AgentRole) => void;
   saveEditAgent: (agentId: string) => Promise<void>;
   fetchAgentProfile: (agentId: string) => Promise<void>;
+  addGroupUser: (userId: string, name: string) => Promise<void>;
   /** 提交任务评分（任务评审）→ POST /{gid}/tasks/{tid}/score */
   submitScore: (taskId: string, scorerAgentId: string, score: number, reason: string, capability: string) => Promise<any>;
   /** 共识单：读取/保存（status='locked'=达成一致，事先约定生效） */
@@ -839,6 +840,21 @@ export const useAIGroupsStore = create<AIGroupsState>((set, get) => ({
       body: JSON.stringify(agent),
     });
     set({ newAgent: { name: '', role: 'executor', model: 'claude-sonnet' }, showAddAgent: false });
+    get().selectGroup(selectedGroup);
+  },
+
+  addGroupUser: async (userId: string, name: string) => {
+    const { selectedGroup } = get();
+    if (!selectedGroup || !userId) return;
+    // POST /{group_id}/users 独立端点添加好友（后端按群型校验：AI 群禁人）
+    const res = await fetch(`${getApiBaseUrl()}/api/ai-groups/${selectedGroup.id}/users`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ user_id: userId, name }),
+    });
+    if (!res.ok) {
+      const detail = (await res.json().catch(() => ({}))).detail || '添加好友失败';
+      throw new Error(detail);
+    }
     get().selectGroup(selectedGroup);
   },
 

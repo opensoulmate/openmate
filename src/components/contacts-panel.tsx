@@ -151,7 +151,7 @@ export function ContactListFriends({
             tabIndex={0}
             onClick={() => onSelectDm(s)}
             onKeyDown={e => { if (e.key === 'Enter') onSelectDm(s); }}
-            className={`flex items-center gap-2 px-3 py-2 cursor-pointer transition-colors touch-manipulation hover:bg-muted/80 active:bg-muted ${isActive ? 'bg-primary/12 text-primary' : ''}`}
+            className={`flex items-center gap-2 px-3 py-2 min-h-[48px] cursor-pointer transition-colors touch-manipulation hover:bg-muted/80 active:bg-muted ${isActive ? 'bg-primary/12 text-primary' : ''}`}
           >
             <SuperAvatar src={s.avatar} alt={s.name || ''} size={28} fallback={<span className="text-xs">{(s.name || '?').slice(0, 1)}</span>} />
             <div className="min-w-0 flex-1">
@@ -176,7 +176,7 @@ export function ContactListFriends({
           tabIndex={0}
           onClick={() => { setPickedId(u.id); Promise.resolve(onStartDm(u)).finally(() => setPickedId(null)); }}
           onKeyDown={e => { if (e.key === 'Enter') { setPickedId(u.id); Promise.resolve(onStartDm(u)).finally(() => setPickedId(null)); } }}
-          className="flex items-center gap-2 px-3 py-2 hover:bg-muted/80 active:bg-muted cursor-pointer transition-colors touch-manipulation"
+          className="flex items-center gap-2 px-3 py-2 min-h-[48px] hover:bg-muted/80 active:bg-muted cursor-pointer transition-colors touch-manipulation"
         >
           <SuperAvatar src={u.avatar || undefined} alt={u.nickname} size={28} fallback={<span className="text-xs">{(u.nickname || '?').slice(0, 1)}</span>} />
           <span className="text-xs truncate flex-1">{u.nickname}</span>
@@ -227,7 +227,7 @@ export function ContactListGroups({ search, unreadOnly, onSelectGroup, activeGro
           tabIndex={0}
           onClick={() => { markSeen(g.id); onSelectGroup(g); }}
           onKeyDown={e => { if (e.key === 'Enter') { markSeen(g.id); onSelectGroup(g); } }}
-          className={`group flex items-center gap-2 px-3 py-2 cursor-pointer transition-colors touch-manipulation hover:bg-muted/80 active:bg-muted ${activeGroupId === g.id ? 'bg-primary/12 text-primary' : ''}`}
+          className={`group flex items-center gap-2 px-3 py-2 min-h-[48px] cursor-pointer transition-colors touch-manipulation hover:bg-muted/80 active:bg-muted ${activeGroupId === g.id ? 'bg-primary/12 text-primary' : ''}`}
         >
           <div className="w-7 h-7 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
             {(g as any).group_type === 'ai' ? <Bot className="w-3.5 h-3.5 text-primary" />
