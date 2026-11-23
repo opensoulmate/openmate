@@ -39,7 +39,7 @@ export function ContactsTabs({ active, onChange, unread }: {
             key={key}
             onClick={() => onChange(key)}
             aria-label={`${label}列`}
-            className={`flex flex-1 items-center justify-center gap-1 py-1.5 rounded-lg text-xs transition-colors ${
+            className={`flex flex-1 items-center justify-center gap-1 h-4 rounded-none text-xs transition-colors ${
               active === key ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
