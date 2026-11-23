@@ -278,7 +278,7 @@ export function GroupManagePanel() {
   const [editRole, setEditRole] = useState('');
   const [editModel, setEditModel] = useState('');
   // 成员搜索（标准布局群聊成员区右上放大镜=真过滤两列成员）
-  const [showMemberSearch, setShowMemberSearch] = useState(false);
+  // showMemberSearch 撤（2026-11-23 头行改搜索框设计后不再需要切换态）
   const [memberSearch, setMemberSearch] = useState('');
 
   const startEditAgent = (agent: AgentRole) => {
@@ -347,35 +347,24 @@ export function GroupManagePanel() {
       </div>
       {/* ── 群聊成员（1:1 占比下半；标题+搜索同一行——点放大镜行内换搜索框、藏「群聊成员」字） ── */}
       <div className="flex-1 min-h-0 flex flex-col border-t border-border">
-      <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-1">
-        {showMemberSearch ? (
+      {/* 头行=搜索框（默认占位「群聊成员 N」，输入即过滤）+ 右侧圆形加号=添加群成员（2026-11-23 用户令设计） */}
+      <div className="flex items-center gap-2 px-4 pt-3 pb-1">
+        <div className="flex-1 flex items-center gap-1.5 px-2.5 py-1.5 bg-background border border-border rounded-lg focus-within:ring-1 focus-within:ring-primary/50">
+          <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
           <input
             value={memberSearch}
             onChange={(e) => setMemberSearch(e.target.value)}
-            placeholder="搜索成员…"
-            autoFocus
-            className="flex-1 min-w-0 px-2 py-1 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary/50"
+            placeholder={`群聊成员 ${allAgents.length + allUsers.length}`}
+            className="flex-1 min-w-0 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
           />
-        ) : (
-          <div className="flex items-baseline gap-1.5">
-            <h4 className="text-sm font-semibold">群聊成员</h4>
-            <span className="text-xs text-muted-foreground">{allAgents.length + allUsers.length}</span>
-          </div>
-        )}
+        </div>
         <button
           onClick={() => setShowAddAgent(!showAddAgent)}
           aria-label="添加成员"
-          title="添加成员"
-          className={`p-1 rounded-md border border-border transition-colors ${showAddAgent ? 'text-primary border-primary/40' : 'text-muted-foreground hover:text-foreground'} hover:bg-muted`}
+          title="添加群成员"
+          className={`shrink-0 w-7 h-7 rounded-full border flex items-center justify-center transition-colors ${showAddAgent ? 'border-primary/50 text-primary bg-primary/10' : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'}`}
         >
           <Plus className="w-3.5 h-3.5" />
-        </button>
-        <button
-          onClick={() => setShowMemberSearch((v) => !v)}
-          aria-label="搜索成员"
-          className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-        >
-          <Search className="w-3.5 h-3.5" />
         </button>
       </div>
       {/* 成员行（好友在前智能体在后；搜索=按名过滤两列真源）——列表区内滚，与公告 1:1 */}
