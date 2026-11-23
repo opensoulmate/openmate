@@ -31,23 +31,24 @@ export function ContactsTabs({ active, onChange, unread }: {
     { key: 'groups', label: '群组', icon: Users },
   ];
   return (
-    <div className="flex shrink-0 px-2 pt-1.5">
-      {/* 下划线指示条（2026-11-23 用户拍板 A 款：零容器零胶囊，与搜索框不撞形） */}
-      <div className="flex w-full">
-        {tabs.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            onClick={() => onChange(key)}
-            aria-label={`${label}列`}
-            className={`relative flex flex-1 items-center justify-center gap-1 pb-2.5 pt-1.5 text-xs transition-colors ${
-              active === key ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {/* 未读=图标闪动（不搞数量徽标）；闪动带色才明显：未读红=徽标体系同语义色 */}
-            <Icon className={`h-3.5 w-3.5 ${(unread?.[key] || 0) > 0 ? 'om-badge-flash text-red-500' : ''}`} />
-            {label}
-            {active === key && <span className="absolute bottom-0 left-[22%] right-[22%] h-[2.5px] rounded-full bg-primary" />}
-          </button>
+    <div className="flex shrink-0 gap-1 px-2 py-2">
+      {/* 竖分隔线+选中浮底（2026-11-23 用户拍板 1 款：分隔线保留，选中格浅主色底+主色字） */}
+      <div className="flex w-full gap-2 px-1">
+        {tabs.map(({ key, label, icon: Icon }, i) => (
+          <div key={key} className="flex flex-1 items-center">
+            {i > 0 && <div className="mx-1 h-4 w-px shrink-0 bg-[var(--color-border,var(--border))]" />}
+            <button
+              onClick={() => onChange(key)}
+              aria-label={`${label}列`}
+              className={`flex flex-1 items-center justify-center gap-1 py-1.5 rounded-lg text-xs transition-colors ${
+                active === key ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {/* 未读=图标闪动（不搞数量徽标）；闪动带色才明显：未读红=徽标体系同语义色 */}
+              <Icon className={`h-3.5 w-3.5 ${(unread?.[key] || 0) > 0 ? 'om-badge-flash text-red-500' : ''}`} />
+              {label}
+            </button>
+          </div>
         ))}
       </div>
     </div>
