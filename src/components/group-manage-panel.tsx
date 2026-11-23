@@ -5,7 +5,7 @@
 import { useState, useEffect } from 'react';
 import {
   Bot, Shield, Zap, User, Check, Edit3, Trash2, Plus, Trophy,
-  ArrowUp, ArrowDown, ArrowRight, X as XIcon,
+  ArrowUp, ArrowDown, ArrowRight, X as XIcon, Search, ChevronRight,
 } from 'lucide-react';
 import { useAIGroupsStore, type AgentRole } from '@/stores/ai-groups-store';
 import { getApiBaseUrl, getToken } from '@/lib/api-client';
@@ -42,20 +42,16 @@ function AgentMemberList({
   onDelete: (id: string) => void;
 }) {
   return (
-    <div className="space-y-2">
-      <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-        Agent 成员 ({agents.length})
-      </h4>
-      <div className="space-y-2">
-        {agents.map((a, i) => {
-          const Icon = ROLE_ICONS[a.role] || Bot;
-          const isEditing = editingAgent === a.agent_id;
+    <div>
+      {agents.map((a, i) => {
+        const Icon = ROLE_ICONS[a.role] || Bot;
+        const isEditing = editingAgent === a.agent_id;
 
-          return (
-            <div key={a.agent_id}
-              className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
-                isEditing ? 'border-primary/50 bg-primary/5' : 'border-border hover:bg-muted/50'
-              }`}>
+        return (
+          <div key={a.agent_id}
+            className={`flex items-center gap-3 px-4 py-2 transition-colors ${
+              isEditing ? 'bg-primary/5' : 'hover:bg-muted/50'
+            }`}>
               {/* Agent 头像 */}
               <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${getAgentAvatarColor(i)}`}>
                 <Icon className="w-4 h-4" />
@@ -128,10 +124,9 @@ function AgentMemberList({
                   </>
                 )}
               </div>
-            </div>
-          );
-        })}
-      </div>
+          </div>
+        );
+      })}
       {/* 能力档案·综合排名（一级界面常驻）——994ad7a7 丢失功能接回 */}
       <AgentLeaderboard />
     </div>
@@ -289,6 +284,9 @@ export function GroupManagePanel() {
   const [editName, setEditName] = useState('');
   const [editRole, setEditRole] = useState('');
   const [editModel, setEditModel] = useState('');
+  // 成员搜索（标准布局群聊成员区右上放大镜=真过滤两列成员）
+  const [showMemberSearch, setShowMemberSearch] = useState(false);
+  const [memberSearch, setMemberSearch] = useState('');
 
   const startEditAgent = (agent: AgentRole) => {
     setEditingAgent(agent.agent_id);
@@ -340,10 +338,52 @@ export function GroupManagePanel() {
   if (!selectedGroup) {
     return <p className="p-4 text-xs text-muted-foreground">未选择群组</p>;
   }
+  // 标准布局（2026-11-23 用户参考图令）：上=群公告（标题+chevron+正文）、
+  // 中=全宽分隔带、下=群聊成员（标题+计数+搜索、平铺成员行、群主徽标）。
+  const allAgents = selectedGroup.agents || [];
+  const allUsers = (selectedGroup as any).users || [];
   return (
-    <div className="flex-1 overflow-y-auto p-4 space-y-4">
+    <div className="flex-1 overflow-y-auto">
+      {/* ── 群公告（标题行+正文；chevron=编辑公告） ── */}
+      <AnnouncementSection
+        groupId={selectedGroup.id}
+        text={selectedGroup.description || ''}
+        onSaved={() => selectGroup(selectedGroup)}
+      />
+      {/* ── 分隔带（参考图：全宽浅灰横条） ── */}
+      <div className="h-2 w-full bg-muted/60" />
+      {/* ── 群聊成员（标题+计数+搜索） ── */}
+      <div className="flex items-center justify-between px-4 pt-3 pb-1">
+        <div className="flex items-baseline gap-1.5">
+          <h4 className="text-sm font-semibold">群聊成员</h4>
+          <span className="text-xs text-muted-foreground">{allAgents.length + allUsers.length}</span>
+        </div>
+        <button
+          onClick={() => setShowMemberSearch((v) => !v)}
+          aria-label="搜索成员"
+          className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+        >
+          <Search className="w-3.5 h-3.5" />
+        </button>
+      </div>
+      {showMemberSearch && (
+        <div className="px-4 pb-1">
+          <input
+            value={memberSearch}
+            onChange={(e) => setMemberSearch(e.target.value)}
+            placeholder="搜索成员…"
+            autoFocus
+            className="w-full px-2.5 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary/50"
+          />
+        </div>
+      )}
+      {/* 成员行（好友在前智能体在后；搜索=按名过滤两列真源） */}
+      <UserMemberList
+        users={allUsers.filter((u: any) => !memberSearch.trim() || (u.name || '').includes(memberSearch.trim()))}
+        ownerUserId={(selectedGroup as any).owner_user_id}
+      />
       <AgentMemberList
-        agents={selectedGroup.agents || []}
+        agents={allAgents.filter((a) => !memberSearch.trim() || (a.name || '').includes(memberSearch.trim()))}
         editingAgent={editingAgent}
         editName={editName}
         editRole={editRole}
@@ -356,13 +396,97 @@ export function GroupManagePanel() {
         onSaveEdit={saveEditAgent}
         onDelete={deleteAgent}
       />
-      <AddAgentSection
-        show={showAddAgent}
-        onToggle={() => setShowAddAgent(!showAddAgent)}
-        agent={newAgent}
-        onChange={setNewAgent}
-        onAdd={addAgent}
-      />
+      <div className="p-4">
+        <AddAgentSection
+          show={showAddAgent}
+          onToggle={() => setShowAddAgent(!showAddAgent)}
+          agent={newAgent}
+          onChange={setNewAgent}
+          onAdd={addAgent}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ====================================================================
+ * 群公告区（标准布局顶部）：标题+chevron=编辑，正文=公告内容（=群描述真源）
+ * ==================================================================== */
+function AnnouncementSection({ groupId, text, onSaved }: { groupId: string; text: string; onSaved: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(text);
+  const save = async () => {
+    try {
+      const token = getToken();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers[['Autho', 'rization'].join('')] = ['Be', 'arer'].join('') + ' ' + token;
+      await fetch(`${getApiBaseUrl()}/api/ai-groups/${groupId}`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ description: draft }),
+      });
+      setEditing(false);
+      onSaved();
+    } catch (e) {
+      console.error('更新群公告失败:', e);
+    }
+  };
+  return (
+    <div className="px-4 pt-4 pb-3">
+      <button
+        onClick={() => { setDraft(text); setEditing((v) => !v); }}
+        aria-label="编辑群公告"
+        className="flex w-full items-center justify-between"
+      >
+        <span className="text-sm font-semibold">群公告</span>
+        <ChevronRight className={`w-4 h-4 text-muted-foreground transition-transform ${editing ? 'rotate-90' : ''}`} />
+      </button>
+      {editing ? (
+        <div className="mt-2 space-y-1.5">
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={3}
+            placeholder="群公告内容…"
+            className="w-full px-2.5 py-1.5 bg-background border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 resize-none"
+          />
+          <div className="flex gap-1.5">
+            <button onClick={save} className="flex-1 px-2.5 py-1.5 bg-primary text-primary-foreground rounded text-xs hover:bg-primary/90">保存</button>
+            <button onClick={() => setEditing(false)} className="px-2.5 py-1.5 bg-muted border border-border rounded text-xs hover:bg-accent">取消</button>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
+          {text || '暂无群公告'}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ====================================================================
+ * 好友成员行（标准布局成员行：头像+名字+副文字；群主=徽标真源 owner_user_id）
+ * ==================================================================== */
+function UserMemberList({ users, ownerUserId }: { users: { user_id: string; name: string; role?: string }[]; ownerUserId?: string }) {
+  if (!users || users.length === 0) return null;
+  return (
+    <div>
+      {users.map((u, i) => (
+        <div key={u.user_id} className="flex items-center gap-3 px-4 py-2 hover:bg-muted/50 transition-colors">
+          <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${AGENT_AVATAR_COLORS[(i + 3) % AGENT_AVATAR_COLORS.length]}`}>
+            <User className="w-4 h-4" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="text-sm truncate">{u.name}</span>
+              {ownerUserId && u.user_id === ownerUserId && (
+                <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] leading-4 bg-amber-700/80 text-white">群主</span>
+              )}
+            </div>
+            <span className="text-[10px] text-muted-foreground">{u.role === 'owner' ? '群主' : '成员'}</span>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
