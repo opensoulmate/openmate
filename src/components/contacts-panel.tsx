@@ -9,43 +9,41 @@ import {
   Check, Edit3, Trash2,
 } from 'lucide-react';
 import { SuperAvatar } from '@/components/ui/super-ellipse';
+import { SkirtTabs } from '@/components/skirt-tabs';
 import { useAppStore } from '@/stores/app-store';
 import { useAIGroupsStore } from '@/stores/ai-groups-store';
 import { searchUsersDirectory, type DmUser } from '@/lib/dm-api';
 
 export type ContactsTab = 'friends' | 'ai' | 'groups';
 
-/** 三切换列（QQ 通讯录顶部分段形态：圆角容器+选中抬升+主题色文本；
- *  未读=图标闪动（2026-11-22 用户令：数量已在对话按钮和列表，不重复出徽标）） */
+/** 三切换列=真 SkirtTabs 裙摆件（2026-11-23 用户令「类似裙摆按钮那种样式」+
+ *  「三者中间加竖条分隔线」）：与右侧工作区裙摆 tab 同一套曲线/分隔线/选中描边
+ *  （公共件复用非仿样式）；alwaysDividers=三者间竖条全显（紧邻选中项也保留）。
+ *  未读=图标闪动照旧（2026-11-22 用户令：数量已在对话按钮和列表，不重复出徽标）） */
 export function ContactsTabs({ active, onChange, unread }: {
   active: ContactsTab;
   onChange: (t: ContactsTab) => void;
   unread?: Partial<Record<ContactsTab, number>>;
 }) {
-  const tabs: { key: ContactsTab; label: string; icon: any }[] = [
-    { key: 'friends', label: '好友', icon: User },
-    { key: 'ai', label: 'AI', icon: Bot },
-    { key: 'groups', label: '群组', icon: Users },
+  const tabs: { key: ContactsTab; label: string; Icon: any }[] = [
+    { key: 'friends', label: '好友', Icon: User },
+    { key: 'ai', label: 'AI', Icon: Bot },
+    { key: 'groups', label: '群组', Icon: Users },
   ];
   return (
-    <div className="flex shrink-0 gap-1 px-2 py-2">
-      <div className="flex w-full gap-2 px-1">
-        {tabs.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            onClick={() => onChange(key)}
-            aria-label={`${label}列`}
-            className={`flex flex-1 items-center justify-center gap-1 py-1.5 text-xs transition-colors ${
-              active === key ? 'text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {/* 2026-11-22 用户令：不搞数量徽标（对话按钮+列表已有），图标本身闪动即可；
-                闪动要带颜色才明显（用户令）：未读红=与徽标体系同一语义色 */}
-            <Icon className={`h-3.5 w-3.5 ${(unread?.[key] || 0) > 0 ? 'om-badge-flash text-red-500' : ''}`} />
-            {label}
-          </button>
-        ))}
-      </div>
+    <div className="flex shrink-0 flex-col px-1 pt-1">
+      <SkirtTabs
+        tabs={tabs.map(({ key, label, Icon }) => ({
+          id: key,
+          title: label,
+          icon: <Icon className={`h-3.5 w-3.5 ${(unread?.[key] || 0) > 0 ? 'om-badge-flash text-red-500' : ''}`} />,
+        }))}
+        activeTabId={active}
+        onTabChange={(id: string) => onChange(id as ContactsTab)}
+        alwaysDividers
+        dividerColor="var(--color-border, var(--border))"
+        className="w-full"
+      />
     </div>
   );
 }

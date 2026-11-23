@@ -56,6 +56,8 @@ export interface SkirtTabsProps {
   maxWidth?: number;
   /** Divider color between non-active tabs */
   dividerColor?: string;
+  /** 三者间竖条分隔线全显（含紧邻选中项的间隙；默认 false=沿用裙摆原行为，工作区不受影响） */
+  alwaysDividers?: boolean;
   className?: string;
 }
 
@@ -71,6 +73,7 @@ export function SkirtTabs({
   dividerColor = 'var(--color-border, var(--border, #333))',
   extraRight = 0,
   tabHeight = 36,
+  alwaysDividers = false,
   minWidth = 140,
   maxWidth = 240,
   className,
@@ -150,7 +153,7 @@ export function SkirtTabs({
         {tabs.map((tab, index) => {
           const isActive = tab.id === activeTabId;
           const nextTab = tabs[index + 1];
-          const showDivider = !isActive && nextTab && nextTab.id !== activeTabId;
+          const showDivider = !!nextTab && (alwaysDividers || (!isActive && nextTab.id !== activeTabId));
           return (
             <Fragment key={tab.id}>
             <button
