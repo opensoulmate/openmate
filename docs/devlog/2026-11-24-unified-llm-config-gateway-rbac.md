@@ -30,10 +30,14 @@
 ## 3. key 配置 RBAC 门（管理员才能设置）
 
 - 背景：企业部署 key 必须只在服务端；`POST /api/llm/config` 原本无鉴权=谁都能改 key。
-- 落地：复用既有 Casbin/RBAC（`src/services/permission.check_permission`，rbac_with_domains）——
-  新权限点 `llm_config:manage`（p, admin, default, llm_config, manage），门 `_require_llm_admin`。
-- 门面：`POST /api/llm/config|models|test`、gateway token 管理（create/list/disable）全 require；
-  `GET /api/llm/config` 登录可见、非管理员强制脱敏。
+- 落地（修正记录：首版自造了 `_require_llm_admin` 判定入口=重复开发，用户指正后**删掉换回既有
+  `require_role("admin")`**（middleware/auth，agent.py/agent_proxy.py 现役同款），自造的
+  llm_config 权限点一并撤销——一个体系一个判定入口，不再造新机制）。
+- 门面：`POST /api/llm/config|models|test`、gateway token 管理（create/list/disable）全
+  `Depends(require_role("admin"))`；`GET /api/llm/config` 登录可见、非管理员强制脱敏
+  （`role_at_least` 同口径）。
+- 教训：**动权限/鉴权前必查开发记录（15-RBAC 规范+enterprise.py+middleware/auth 现役机制），
+  禁自造判定入口**。
 - 前端：settings/soul 的 llm config fetches 补 Authorization 头（get_current_user 口径）。
 - 防锁门：climbing 提权 admin（users 表 + Casbin g 行双侧）。
 - 实测：user POST→403 Permission denied: llm_config:manage；admin GET 真 key 可见/user 全脱敏；
