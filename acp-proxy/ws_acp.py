@@ -118,6 +118,51 @@ def _inject_cred_env(env: dict) -> dict:
     return env
 
 
+# 配置文件型 provider 渲染（2026-11-24 统一配置收尾）：qwen/interpreter/dsh 的
+# provider 地址在各自配置文件里——启动前按中央配置（设置页真源）重写，
+# 只在值变化时落盘（不空转磨损）；key 全走 envKey 间接引用，文件永不含密钥。
+def _provision_config_files(agent_id: str) -> None:
+    try:
+        from utils.llm_config import resolve_llm_config
+
+        base = (resolve_llm_config(include_mimo_overrides=False).get("base_url") or "").strip()
+        if not base:
+            return
+        if agent_id == "qwen":
+            import json
+
+            p = os.path.join(_USER_HOME, ".qwen", "settings.json")
+            if not os.path.exists(p):
+                return
+            data = json.load(open(p))
+            changed = False
+            for provs in (data.get("modelProviders") or {}).values():
+                for entry in provs if isinstance(provs, list) else []:
+                    if entry.get("envKey") == "XIAOMI_API_KEY" and entry.get("baseUrl") != base:
+                        entry["baseUrl"] = base
+                        changed = True
+            if changed:
+                json.dump(data, open(p, "w"), indent=2, ensure_ascii=False)
+        elif agent_id == "interpreter":
+            p = os.path.join(_USER_HOME, ".openinterpreter", "config.toml")
+            if not os.path.exists(p):
+                return
+            txt = open(p).read()
+            new = re.sub(r'(?m)^(base_url\s*=\s*)"[^"]*"', rf'\g<1>"{base}"', txt)
+            if new != txt:
+                open(p, "w").write(new)
+        elif agent_id == "deepseek-harness":
+            p = os.path.join(_USER_HOME, ".dsh", "profiles", "acp", "cordis.patch.yml")
+            if not os.path.exists(p):
+                return
+            txt = open(p).read()
+            new = re.sub(r"(?m)^(\s*baseURL:\s*)\S+", rf"\g<1>{base}", txt)
+            if new != txt:
+                open(p, "w").write(new)
+    except Exception as e:  # noqa: BLE001 — 渲染失败不阻塞 spawn，agent 用旧配置如实跑
+        logger.warning(f"[ACP] config file provision skipped for {agent_id}: {e}")
+
+
 # 路由级大脑 env 推导（2026-11-21 copilot 原生 ACP 换装）：值含密钥，不能进
 # route["env"] 静态字典（不硬编码、不落 git）——按 brain_env 标记运行时从已注入
 # 凭据推导，语义与 cli_acp._profile_env copilot 分支（官方 BYOK）一致。
@@ -677,6 +722,8 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                     pass
         entry["subs"].add(client_ws)
         logger.info(f"[ACP] reattach: 会话已有后台子进程 (pid={proc.pid}), 接回观察窗")
+    if not reattached:
+        _provision_config_files(agent_id)  # 统一配置：配置文件跟随中央 provider 地址
     try:
         if reattached:
             logger.info(f"[ACP] reuse detached subprocess (pid={proc.pid})")
