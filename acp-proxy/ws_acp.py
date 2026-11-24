@@ -69,6 +69,38 @@ os.environ["PATH"] = ":".join(_EXTRA_BIN_DIRS + [os.environ.get("PATH", "")]).rs
 # 大脑=GEMINI_API_KEY/GOOGLE_API_KEY（Google 后端）——白名单随子进程注入，缺则
 # gemini 子进程如实报 auth 错，绝不假成功。
 def _inject_cred_env(env: dict) -> dict:
+    """统一大模型配置注入（2026-11-24 用户令"设置统一配置所有 agent"）。
+
+    设置页 LLM 配置=唯一真源（保存即同步 opensoul/.env+acp-proxy/.env），
+    resolve_llm_config() 读出后一次注入各家协议别名：
+      OpenAI 口（aider/copilot/通用）  OPENAI_API_BASE/OPENAI_API_KEY/OPENAI_MODEL
+      mimo 口（qwen/interpreter/dsh/pi 的 envKey 引用）XIAOMI_*/MIMO_API_KEY
+      Anthropic 口（claude-code 统一 key）ANTHROPIC_BASE_URL/ANTHROPIC_API_KEY
+      Gemini 口（gemini-gw 鉴权）GEMINI_API_KEY/GOOGLE_API_KEY
+    gland 口径 ~/.hermes/.env 降为兜底（setdefault 不覆盖真源）。
+    key 不进日志；解析失败不阻塞 spawn，子进程如实报错。"""
+    try:
+        from utils.llm_config import resolve_llm_config
+
+        cfg = resolve_llm_config(include_mimo_overrides=False)
+        key = (cfg.get("api_key") or "").strip()
+        base = (cfg.get("base_url") or "").strip()
+        model = (cfg.get("model") or "").strip()
+        if key:
+            for alias in ("OPENAI_API_KEY", "XIAOMI_API_KEY",
+                          "XIAOMI_TOKEN_PLAN_CN_API_KEY", "MIMO_API_KEY",
+                          "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
+                env.setdefault(alias, key)
+        if base:
+            env.setdefault("OPENAI_API_BASE", base)
+            env.setdefault("XIAOMI_BASE_URL", base)
+            # Anthropic 口：小米官方 /anthropic 面（去掉 /v1 后缀挂 /anthropic）
+            env.setdefault("ANTHROPIC_BASE_URL", base.rstrip("/").removesuffix("/v1") + "/anthropic")
+        if model:
+            env.setdefault("OPENAI_MODEL", model)
+            env.setdefault("ANTHROPIC_MODEL", model)
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"[ACP] unified llm env inject skipped: {e}")
     try:
         want = ("XIAOMI_API_KEY", "XIAOMI_BASE_URL", "GEMINI_API_KEY", "GOOGLE_API_KEY")
         found = {}
@@ -78,17 +110,9 @@ def _inject_cred_env(env: dict) -> dict:
                 for k in want:
                     if line.startswith(k + "="):
                         found[k] = line.split("=", 1)[1].strip().strip('"').strip("'")
-        if found.get("XIAOMI_API_KEY"):
-            env.setdefault("XIAOMI_API_KEY", found["XIAOMI_API_KEY"])
-            # pi 内置 provider 的 Token Plan(China) 凭据变量名（providers.md 口径）
-            env.setdefault("XIAOMI_TOKEN_PLAN_CN_API_KEY", found["XIAOMI_API_KEY"])
-            # 小米官方文档示例变量名别名
-            env.setdefault("MIMO_API_KEY", found["XIAOMI_API_KEY"])
-        if found.get("XIAOMI_BASE_URL"):
-            env.setdefault("XIAOMI_BASE_URL", found["XIAOMI_BASE_URL"])
-        for _gk in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
-            if found.get(_gk):
-                env.setdefault(_gk, found[_gk])
+        for k, v in found.items():
+            if v:
+                env.setdefault(k, v)
     except Exception as e:  # noqa: BLE001 — 凭据加载失败不阻塞 spawn，子进程如实报错
         logger.warning(f"[ACP] cred env inject skipped: {e}")
     return env

@@ -88,11 +88,18 @@ def _profile_env(profile: str, env: dict) -> dict:
     qwen/gemini 分支无 env 接线（qwen 挂 settings.json，gemini 走 gemini-gw）。
     凭据取 gland 口径 XIAOMI_API_KEY，不硬编码。"""
     if profile == "aider":
-        # litellm openai/ 前缀走 OPENAI_API_BASE/OPENAI_API_KEY（凭据同 gland 口径）
-        key = os.environ.get("XIAOMI_API_KEY", "")
+        # litellm openai/ 前缀走 OPENAI_API_BASE/OPENAI_API_KEY——
+        # 统一真源（2026-11-24）：设置页 LLM 配置（resolve_llm_config），gland 口径兜底
+        try:
+            from utils.llm_config import resolve_llm_config
+            cfg = resolve_llm_config(include_mimo_overrides=False)
+        except Exception:
+            cfg = {}
+        key = (cfg.get("api_key") or os.environ.get("XIAOMI_API_KEY", "")).strip()
+        base = (cfg.get("base_url") or os.environ.get(
+            "XIAOMI_BASE_URL", "https://token-plan-cn.xiaomimimo.com/v1")).strip()
         if key:
-            env["OPENAI_API_BASE"] = os.environ.get(
-                "XIAOMI_BASE_URL", "https://token-plan-cn.xiaomimimo.com/v1")
+            env["OPENAI_API_BASE"] = base
             env["OPENAI_API_KEY"] = key
     return env
 
@@ -108,7 +115,13 @@ def _build_cmd(profile: str, prompt: str) -> list[str]:
         # repo-map 分析（聊天用途，省启动分钟级开销）；--no-analytics 防网络阻塞；
         # --no-pretty 去 TUI 横幅/THINKING 区（──── 横线污染气泡根修 2026-11-21）；
         # --chat-language 中文（aider 默认系统提示写死 "Reply in English."，中文用户被拒说中文）
-        model = os.environ.get("CLI_ACP_AIDER_MODEL", "openai/mimo-v2.6-pro")
+        # 模型也走统一真源：设置页 LLM_MODEL > CLI_ACP_AIDER_MODEL 覆写 > 默认
+        try:
+            from utils.llm_config import resolve_llm_config
+            _m = (resolve_llm_config(include_mimo_overrides=False).get("model") or "").strip()
+        except Exception:
+            _m = ""
+        model = os.environ.get("CLI_ACP_AIDER_MODEL") or (f"openai/{_m}" if _m else "openai/mimo-v2.6-pro")
         return [bin_, "--yes-always", "--no-auto-commits", "--no-stream",
                 "--no-check-update", "--no-gitignore", "--no-show-model-warnings",
                 "--no-analytics", "--no-pretty", "--chat-language", "Chinese",
