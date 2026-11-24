@@ -387,7 +387,7 @@ export function SettingsClient() {
         }
         // Load LLM config (api_key, model)
         try {
-          const llmRes = await fetch(`${apiBase}/api/llm/config`);
+          const llmRes = await fetch(`${apiBase}/api/llm/config`, { headers: { Authorization: `Bearer ${getToken() || ""}` } });
           if (llmRes.ok) {
             const llmData = await llmRes.json();
             // Detect provider from base_url
@@ -562,7 +562,7 @@ export function SettingsClient() {
         try {
           await fetch(`${apiBase}/api/llm/config`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken() || ""}` },
             body: JSON.stringify({
               provider: settings.llmProvider,
               variant: activeApiVariant,

@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
-import { getApiBaseUrl } from "@/lib/api-client";
+import { getApiBaseUrl, getToken } from "@/lib/api-client";
 import {
   Brain, RefreshCw, Activity, Settings, BookOpen, Network,
   Server, CheckCircle, XCircle, AlertTriangle, Cpu, Zap,
@@ -111,7 +111,7 @@ export default function SoulClient() {
     try {
       const [healthRes, configRes] = await Promise.all([
         fetch(`${apiBase}/api/llm/health`).then(r => r.json()).catch(() => null),
-        fetch(`${apiBase}/api/llm/config`).then(r => r.json()).catch(() => null),
+        fetch(`${apiBase}/api/llm/config`, { headers: { Authorization: `Bearer ${getToken() || ""}` } }).then(r => r.json()).catch(() => null),
       ]);
       setLlmHealth(healthRes);
       setLlmConfig(configRes);
