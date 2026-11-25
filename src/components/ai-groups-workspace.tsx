@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Bot,
-  ChevronDown, ChevronRight, Clock,
+  Clock,
   ListChecks, Activity, RotateCcw, Loader2, RefreshCw, X, AlertTriangle,
   Award,
 } from 'lucide-react';
@@ -43,13 +43,23 @@ export function AIGroupsTaskBoard() {
   const tasksLoading = useAIGroupsStore((s) => s.tasksLoading);
   const fetchTasks = useAIGroupsStore((s) => s.fetchTasks);
   const timelineTaskId = useAIGroupsStore((s) => s.timelineTaskId);
-  // 下半「执行过程」目标标签：主任务=goal，子任务=阶段名（同 SubtaskRow 口径）
+  const openTaskTimeline = useAIGroupsStore((s) => s.openTaskTimeline);
+  // 归属任务+时间线标签：执行过程面板=该任务的阶段行（规划/执行/验证/审查）+时间线+评审
+  let ownerTask: AITask | null = null;
   let timelineLabel = '';
   for (const t of tasks) {
-    if (t.id === timelineTaskId) { timelineLabel = '主任务'; break; }
+    if (t.id === timelineTaskId) { ownerTask = t; timelineLabel = '主任务'; break; }
     const st = (t.subtasks || []).find((s) => s.id === timelineTaskId);
-    if (st) { timelineLabel = `${getSubtaskStage(st.goal)}子任务`; break; }
+    if (st) { ownerTask = t; timelineLabel = `${getSubtaskStage(st.goal)}子任务`; break; }
   }
+  // 首次有任务时自动选中（面板一开即有内容）；此后选中/清空听用户的，不再自动跳
+  const autoSelectedRef = useRef(false);
+  useEffect(() => {
+    if (!autoSelectedRef.current && !timelineTaskId && tasks.length > 0) {
+      autoSelectedRef.current = true;
+      openTaskTimeline(tasks[0].id);
+    }
+  }, [timelineTaskId, tasks, openTaskTimeline]);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -86,17 +96,23 @@ export function AIGroupsTaskBoard() {
       )}
       </div>
       {/* ── 下：执行过程（群组设置同款 1:1 下半，border-t 分隔）——
-          卡内「执行过程」按钮选中目标（主任务/子任务），时间线统一在此面板 ── */}
+          2026-11-25 用户令：规划/执行/验证/审查阶段行就是执行过程，随时间线一并在此 ── */}
       <div className="flex-1 min-h-0 flex flex-col border-t border-border">
-        {timelineTaskId ? (
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2">
+        {ownerTask ? (
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2 space-y-1">
+            {(ownerTask.subtasks || []).length === 0 ? (
+              <p className="text-[10px] text-muted-foreground px-1">暂无子任务</p>
+            ) : (
+              (ownerTask.subtasks || []).map((st) => <SubtaskRow key={st.id} subtask={st} />)
+            )}
             <TaskExecutionTimeline targetLabel={timelineLabel || '执行过程'} />
+            <TaskReviewPanel task={ownerTask} />
           </div>
         ) : (
           <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-muted-foreground">
             <Activity className="w-8 h-8 mb-2 opacity-40" />
             <p className="text-xs">暂无执行过程</p>
-            <p className="text-[10px] mt-1">点任务卡上的「执行过程」查看时间线</p>
+            <p className="text-[10px] mt-1">点任务卡查看该任务的执行过程</p>
           </div>
         )}
       </div>
@@ -106,13 +122,11 @@ export function AIGroupsTaskBoard() {
 
 /** 单个任务卡：卡头可展开子任务行，可打开「执行过程」时间线 */
 function TaskCard({ task }: { task: AITask }) {
-  const [expanded, setExpanded] = useState(true);
   const timelineTaskId = useAIGroupsStore((s) => s.timelineTaskId);
   const openTaskTimeline = useAIGroupsStore((s) => s.openTaskTimeline);
-  const closeTaskTimeline = useAIGroupsStore((s) => s.closeTaskTimeline);
   const taskConsensus = useAIGroupsStore((s) => s.taskConsensus[task.id]);
   const fetchTaskConsensus = useAIGroupsStore((s) => s.fetchTaskConsensus);
-  useEffect(() => { if (expanded) fetchTaskConsensus(task.id); }, [expanded, task.id, fetchTaskConsensus]);
+  useEffect(() => { fetchTaskConsensus(task.id); }, [task.id, fetchTaskConsensus]);
 
   const statusCfg = TASK_STATUS_CONFIG[task.status] || TASK_STATUS_CONFIG.pending;
   // S1 阶段徽章（临时工作小组七阶段）：集思广益 → 执行中 → 成果评审 → 已正式发布
@@ -120,13 +134,9 @@ function TaskCard({ task }: { task: AITask }) {
     : (task.status === 'completed' || task.status === 'reviewing') ? { label: '成果评审', cls: 'bg-purple-500/15 text-purple-400' }
     : (task.status === 'executing' || task.status === 'assigned' || taskConsensus?.status === 'locked') ? { label: '执行中', cls: 'bg-blue-500/15 text-blue-400' }
     : { label: '集思广益', cls: 'bg-amber-500/15 text-amber-500' };
-  // 时间线面板归属判定：主任务 id 或其任一子任务 id
+  // 下半「执行过程」归属判定：主任务 id 或其任一子任务 id——点卡=选中，下半显示其执行过程
   const isTimelineOpen =
     timelineTaskId === task.id || (task.subtasks || []).some((st) => st.id === timelineTaskId);
-  const toggleTimeline = () => {
-    if (isTimelineOpen) closeTaskTimeline();
-    else openTaskTimeline(task.id);
-  };
 
   return (
     <div>
@@ -137,10 +147,10 @@ function TaskCard({ task }: { task: AITask }) {
           疑似卡死（10分钟无事件）
         </div>
       )}
-      {/* 任务卡头 */}
+      {/* 任务卡头（点卡=选中，下半显示该任务的执行过程；选中=纯背景填充） */}
       <div
-        className="flex items-start gap-3 px-4 py-2 cursor-pointer hover:bg-muted/50 transition-colors"
-        onClick={() => setExpanded(!expanded)}
+        className={`flex items-start gap-3 px-4 py-2 cursor-pointer transition-colors ${isTimelineOpen ? 'bg-primary/15' : 'hover:bg-muted/50'}`}
+        onClick={() => openTaskTimeline(task.id)}
       >
         <div className="h-9 w-9 rounded-md bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
           <ListChecks className="w-3.5 h-3.5 text-primary" />
@@ -173,9 +183,9 @@ function TaskCard({ task }: { task: AITask }) {
             )}
           </div>
         </div>
-        {/* 执行过程开关 */}
+        {/* 执行过程按钮（与点卡同效：选中本任务，下半显示执行过程） */}
         <button
-          onClick={(e) => { e.stopPropagation(); toggleTimeline(); }}
+          onClick={(e) => { e.stopPropagation(); openTaskTimeline(task.id); }}
           title="执行过程"
           className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] transition-colors shrink-0 ${
             isTimelineOpen
@@ -186,25 +196,8 @@ function TaskCard({ task }: { task: AITask }) {
           <Activity className="w-3 h-3" />
           执行过程
         </button>
-        {expanded ? (
-          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-1" />
-        ) : (
-          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-1" />
-        )}
       </div>
 
-      {/* 子任务行 + 任务评审（执行过程时间线已上移面板下半） */}
-      {expanded && (
-        <div className="px-4 pb-2 space-y-1">
-          {(task.subtasks || []).length === 0 ? (
-            <p className="text-[10px] text-muted-foreground px-1">暂无子任务</p>
-          ) : (
-            (task.subtasks || []).map((st) => <SubtaskRow key={st.id} subtask={st} />)
-          )}
-          {/* 任务评审（一级界面常驻）——994ad7a7 丢失功能接回 */}
-          <TaskReviewPanel task={task} />
-        </div>
-      )}
     </div>
   );
 }
@@ -361,7 +354,6 @@ function SubtaskRow({ subtask }: { subtask: AISubTask }) {
   const retryTask = useAIGroupsStore((s) => s.retryTask);
   const timelineTaskId = useAIGroupsStore((s) => s.timelineTaskId);
   const openTaskTimeline = useAIGroupsStore((s) => s.openTaskTimeline);
-  const closeTaskTimeline = useAIGroupsStore((s) => s.closeTaskTimeline);
 
   const statusCfg = TASK_STATUS_CONFIG[subtask.status] || TASK_STATUS_CONFIG.pending;
   const stage = getSubtaskStage(subtask.goal);
@@ -395,7 +387,7 @@ function SubtaskRow({ subtask }: { subtask: AISubTask }) {
         </div>
         {/* 执行过程按钮（该子任务自己的时间线） */}
         <button
-          onClick={() => (isTimelineOpen ? closeTaskTimeline() : openTaskTimeline(subtask.id))}
+          onClick={() => openTaskTimeline(subtask.id)}
           title="执行过程"
           className={`p-1.5 rounded transition-colors shrink-0 ${
             isTimelineOpen ? 'bg-primary/20 text-primary' : 'hover:bg-muted text-muted-foreground'
