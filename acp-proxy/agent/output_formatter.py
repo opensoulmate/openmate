@@ -27,43 +27,41 @@ class OutputFormatter:
         self._stats = {"total_formatted": 0, "by_type": {}}
 
     def format(self, raw_output: str) -> FormattedOutput:
-        """自动检测并格式化输出"""
+        """自动检测输出类型——**只分类，永不改写内容**（content 恒等于原文）。
+
+        2026-11-25 根修「历史≠直播」：旧版 code 分支把整段回复替换成第一个代码块
+        的内文（用户直播里看到"分析正文+架构图+结论"，落库被砍成只剩图），且一切
+        落库前改写都违反「所想即所见、所见即所得」——流式已推给用户的原文必须一字
+        不动进库。美化（JSON缩进/抽代码内文）同样禁做：类型标签只供展示层/统计用。
+        """
         self._stats["total_formatted"] += 1
 
         if not raw_output or not raw_output.strip():
             return FormattedOutput(content_type="text", content="")
 
-        # 检测JSON
-        if self._looks_like_json(raw_output):
-            return self._format_json(raw_output)
+        def _typed(kind: str, language: str = "") -> FormattedOutput:
+            self._stats["by_type"][kind] = self._stats["by_type"].get(kind, 0) + 1
+            return FormattedOutput(content_type=kind, content=raw_output, language=language)
 
-        # 检测代码块
+        # 检测JSON（只分类；不 pretty-print——历史必须与直播逐字一致）
+        if self._looks_like_json(raw_output):
+            return _typed("json", "json")
+
+        # 检测代码块（只分类；绝不抽内文、绝不丢围栏——围栏是渲染语义）
         code_match = re.search(r'```(\w*)\n(.*?)```', raw_output, re.DOTALL)
         if code_match:
-            lang = code_match.group(1) or "text"
-            return FormattedOutput(
-                content_type="code",
-                content=code_match.group(2).strip(),
-                language=lang,
-            )
+            return _typed("code", code_match.group(1) or "text")
 
         # 检测Mermaid
         if "graph " in raw_output or "sequenceDiagram" in raw_output or "flowchart" in raw_output:
-            return FormattedOutput(
-                content_type="mermaid",
-                content=raw_output.strip(),
-            )
+            return _typed("mermaid")
 
         # 检测表格
         if self._looks_like_table(raw_output):
-            return FormattedOutput(
-                content_type="table",
-                content=raw_output.strip(),
-            )
+            return _typed("table")
 
         # 默认markdown
-        self._stats["by_type"]["markdown"] = self._stats["by_type"].get("markdown", 0) + 1
-        return FormattedOutput(content_type="markdown", content=raw_output)
+        return _typed("markdown")
 
     def _looks_like_json(self, text: str) -> bool:
         text = text.strip()
@@ -75,18 +73,7 @@ class OutputFormatter:
                 return False
         return False
 
-    def _format_json(self, text: str) -> FormattedOutput:
-        try:
-            data = json.loads(text)
-            pretty = json.dumps(data, indent=2, ensure_ascii=False)
-            self._stats["by_type"]["json"] = self._stats["by_type"].get("json", 0) + 1
-            return FormattedOutput(
-                content_type="json",
-                content=pretty,
-                language="json",
-            )
-        except json.JSONDecodeError:
-            return FormattedOutput(content_type="text", content=text)
+    # （2026-11-25 删除 _format_json：pretty-print=落库前改写=历史≠直播）
 
     def _looks_like_table(self, text: str) -> bool:
         lines = text.strip().split("\n")

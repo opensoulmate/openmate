@@ -287,6 +287,17 @@ def test_conversation_triage_member_adjust_then_dispatch(db, fake_http):
     assert [m for m in members if m["agent_id"] == "claude"][0]["role"] == "verifier"
 
 
+def test_choice_reply_letters_and_numbers():
+    """2026-11-25 选项制：A/B/C 与 1/2/3 裸回复=拍板，长文本绝不受字母误判。"""
+    for raw, want in [("A", "auto"), ("a", "auto"), ("1", "auto"), ("自动", "auto"),
+                      ("B", "adjust"), ("b", "adjust"), ("2", "adjust"),
+                      ("C", "decline"), ("c", "decline"), ("3", "decline")]:
+        assert core._choice_reply(raw) == want, f"{raw!r} -> {want}"
+    # 长文本含字母/关键词不受误判（字母只做精确匹配）
+    assert core._choice_reply("A/B 对比一下这两种方案的优劣") is None
+    assert core._choice_reply("帮我画一下系统的架构图吧") is None
+
+
 def test_conversation_triage_decline_stays_in_chat(db, fake_http):
     out = asyncio.run(core.conversation_triage(
         "调研对比 Notion 和 Obsidian 的优劣并给出选型方案", session_id="s-44",

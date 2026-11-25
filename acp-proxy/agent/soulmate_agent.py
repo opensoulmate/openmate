@@ -282,6 +282,9 @@ class SoulMateAgent:
         # 前端（跨proxy实例可见性，dev-reports 11:11遗留#3），普通回合行不标记
         # （子进程自己流式推送，relay不推防重复）
         self._turn_origin: dict[str, str] = {}
+        # 消息时间戳单一真源（2026-11-25 时间同源根修）：会话内当前消息的
+        # "开始显示时刻"，一次定格——直播气泡与历史落库同用此值
+        self._msg_ts: dict[str, float] = {}
         # 会话级provenance（jobs.source同款"产生侧标注"）：session_id→source，
         # new_session经 _meta.source 绑定（如"test"）；会话内所有落库行的metadata
         # 带session_source——ExperienceCollector据此跳过测试会话，测试探针不再
@@ -695,6 +698,41 @@ class SoulMateAgent:
         except Exception as e:
             logger.warning(f"ensure session row failed (non-fatal): {e}")
 
+    @staticmethod
+    def _valid_client_ts(value, now: float | None = None) -> float | None:
+        """_meta.client_ts 合法性闸（发端时钟）：epoch秒、合理窗口内才收；
+        不合法=回落 None（服务端收件时刻），绝不让坏时钟污染时间线。"""
+        try:
+            ts = float(value)
+        except (TypeError, ValueError):
+            return None
+        if ts <= 0:
+            return None
+        now = now if now is not None else time.time()
+        if (now - 7 * 86400) < ts < (now + 300):
+            return ts
+        return None
+
+    def _msg_stamp(self, session_id: str) -> float:
+        """消息时间戳单一真源（2026-11-25 时间同源根修）：本条消息开始显示的
+        时刻——落库与直播气泡同用此值（旧病灶：库=写库时刻，进度行节流落盘
+        比直播晚1s+，历史时间"差一点"）。首次取用即定格。"""
+        ts = self._msg_ts.get(session_id)
+        if ts is None:
+            ts = time.time()
+            self._msg_ts[session_id] = ts
+        return ts
+
+    def _text_update(self, session_id: str, text: str):
+        """文本推送随帧带消息时间戳（_meta.ts=epoch秒，定格于_msg_stamp）：
+        客户端气泡创建时刻=落库时刻，直播与历史同源。"""
+        upd = acp.update_agent_message_text(text)
+        try:
+            upd = upd.model_copy(update={"field_meta": {"ts": self._msg_stamp(session_id)}})
+        except Exception:  # noqa: BLE001 — 时间戳缺失不阻断推送
+            pass
+        return upd
+
     def _save_message(
         self,
         session_id: str,
@@ -702,12 +740,17 @@ class SoulMateAgent:
         content: str,
         attachments: str | None = None,
         metadata: str | None = None,
+        ts: float | None = None,
     ) -> int | None:
-        """保存消息到 agent_messages 表（attachments为JSON字符串：附件元数据列表；
+        """保存消息到 agent_messages 表（attachments为JSON字符串：附件元数据列表，
         metadata为JSON字符串：kilocode #9记忆marker等消息级合成part元数据）
+        ts=消息时间戳（epoch秒，缺省_now=写入时刻；2026-11-25 起 assistant/user
+        行由调用方传 _msg_stamp/_meta.client_ts，历史与直播同源）
 
         返回新消息行id（search_chat_history boundary锚点）；失败返回None。
         """
+        if ts is None and role == "assistant":
+            ts = self._msg_stamp(session_id)
         try:
             db = self._get_db()
             # 懒注册+归属盖章（2026-11-17）：首条消息即落 agent_sessions 行并盖
@@ -737,18 +780,18 @@ class SoulMateAgent:
                 "SELECT id FROM agent_messages WHERE session_id = ? ORDER BY id DESC LIMIT 1",
                 (session_id,),
             ).fetchone()
-            _cur = db.execute(
-                "INSERT INTO agent_messages (session_id, role, content, timestamp, attachments, parent_message_id, metadata) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (
-                    session_id,
-                    role,
-                    content,
-                    time.time(),
-                    attachments,
-                    _last_row["id"] if _last_row else None,
-                    metadata,
-                ),
-            )
+            _cur =                db.execute(
+                    "INSERT INTO agent_messages (session_id, role, content, timestamp, attachments, parent_message_id, metadata) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        session_id,
+                        role,
+                        content,
+                        ts if ts is not None else time.time(),
+                        attachments,
+                        _last_row["id"] if _last_row else None,
+                        metadata,
+                    ),
+                )
             _new_id = _cur.lastrowid
             # 更新会话的 message_count 和 last_activity_at
             db.execute(
@@ -777,7 +820,7 @@ class SoulMateAgent:
         if self._client:
             await self._client.session_update(
                 session_id=session_id,
-                update=acp.update_agent_message_text(display),
+                update=self._text_update(session_id, display),
             )
         if isinstance(session, dict) and isinstance(session.get("messages"), list):
             session["messages"].append({"role": "assistant", "content": display})
@@ -958,7 +1001,7 @@ class SoulMateAgent:
         try:
             await self._client.session_update(
                 session_id=session_id,
-                update=acp.update_agent_message_text(text),
+                update=self._text_update(session_id, text),
             )
         except Exception as e:
             logger.debug(f"[notify] send failed for {session_id}: {e}")
@@ -1259,7 +1302,7 @@ class SoulMateAgent:
             if self._client is not None and res.get("action") == "committed":
                 await self._client.session_update(
                     session_id=session_id,
-                    update=acp.update_agent_message_text(
+                    update=self._text_update(session_id, 
                         f"📦 步骤{idx + 1}已提交: {res.get('sha', '')}（{files[0]}）\n"
                     ),
                 )
@@ -5444,7 +5487,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                                 if self._client is not None:
                                     await self._client.session_update(
                                         session_id=session_id,
-                                        update=acp.update_agent_message_text(_og_tail),
+                                        update=self._text_update(session_id, _og_tail),
                                     )
                                     self._streamed_flags[session_id] = True
                             stop_note = f"\n\n🛑 [循环检测强制停止] {loop_result.message}"
@@ -5452,7 +5495,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                             if self._client is not None:
                                 await self._client.session_update(
                                     session_id=session_id,
-                                    update=acp.update_agent_message_text(stop_note),
+                                    update=self._text_update(session_id, stop_note),
                                 )
                                 self._streamed_flags[session_id] = True
                             activity.mark_idle()
@@ -5548,7 +5591,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                                 if self._client is not None:
                                     await self._client.session_update(
                                         session_id=session_id,
-                                        update=acp.update_agent_message_text(_ig_tail),
+                                        update=self._text_update(session_id, _ig_tail),
                                     )
                                     self._streamed_flags[session_id] = True
                             block_note = f"\n\n🛡️ [注入审计终止] {infection_verdict.message}"
@@ -5556,7 +5599,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                             if self._client is not None:
                                 await self._client.session_update(
                                     session_id=session_id,
-                                    update=acp.update_agent_message_text(block_note),
+                                    update=self._text_update(session_id, block_note),
                                 )
                                 self._streamed_flags[session_id] = True
                             activity.mark_idle()
@@ -6585,7 +6628,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                             if self._client is not None:
                                 await self._client.session_update(
                                     session_id=session_id,
-                                    update=acp.update_agent_message_text(safe_text),
+                                    update=self._text_update(session_id, safe_text),
                                 )
                                 self._streamed_flags[session_id] = True
 
@@ -6618,7 +6661,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                         if self._client is not None:
                             await self._client.session_update(
                                 session_id=session_id,
-                                update=acp.update_agent_message_text(_nb_safe),
+                                update=self._text_update(session_id, _nb_safe),
                             )
                             self._streamed_flags[session_id] = True
             if _round_narr_text:
@@ -6639,7 +6682,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 if self._client is not None:
                     await self._client.session_update(
                         session_id=session_id,
-                        update=acp.update_agent_message_text(_round_tail),
+                        update=self._text_update(session_id, _round_tail),
                     )
                     self._streamed_flags[session_id] = True
             # round级span收口（本round的LLM文本+工具执行批，挂在llm段span下）
@@ -6666,7 +6709,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                     if self._client is not None:
                         await self._client.session_update(
                             session_id=session_id,
-                            update=acp.update_agent_message_text(_budget_note),
+                            update=self._text_update(session_id, _budget_note),
                         )
                         self._streamed_flags[session_id] = True
                     logger.warning(
@@ -6687,7 +6730,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 if self._client is not None:
                     await self._client.session_update(
                         session_id=session_id,
-                        update=acp.update_agent_message_text(_tc_note),
+                        update=self._text_update(session_id, _tc_note),
                     )
                     self._streamed_flags[session_id] = True
                 logger.info(
@@ -6741,7 +6784,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                     if self._client is not None:
                         await self._client.session_update(
                             session_id=session_id,
-                            update=acp.update_agent_message_text(wrap_note),
+                            update=self._text_update(session_id, wrap_note),
                         )
                         self._streamed_flags[session_id] = True
                     break
@@ -6754,7 +6797,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
             if self._client is not None:
                 await self._client.session_update(
                     session_id=session_id,
-                    update=acp.update_agent_message_text(_og_tail),
+                    update=self._text_update(session_id, _og_tail),
                 )
                 self._streamed_flags[session_id] = True
         if redactor.findings:
@@ -7115,6 +7158,10 @@ You can send files to the user natively: to deliver a file, write a brief confir
         Writer Fencing: 同一session同时只有一个prompt在处理，后来的排队等待。
         """
         logger.info(f"[prompt] CALLED! session={session_id}, parts={len(prompt)}")
+        # 2026-11-25 时间同源：本条用户消息的"显示时刻"=客户端发出时刻
+        # （_meta.client_ts，epoch秒，acp router把_meta展开进kwargs，_prompt_inner
+        # 落库时收取）；随后assistant消息时间由 _msg_stamp 首块定格
+        self._msg_ts.pop(session_id, None)
         # ⚡Reflex 反射层·用户动作事件源：即时捕获（abort 文本自动路由 steering
         # 语义；零 LLM 快速路径，never-raise）
         try:
@@ -7450,9 +7497,12 @@ You can send files to the user natively: to deliver a file, write a brief confir
             session_id, message_id=message_id or "", user_text_len=len(user_text)
         )
         session["messages"].append({"role": "user", "content": user_text})
+        # 2026-11-25 时间同源：用户消息时间=客户端发出时刻（合法窗口内），坏钟回落
+        _client_ts = self._valid_client_ts(kwargs.get("client_ts"))
         _user_msg_id = self._save_message(
             session_id, "user", user_text,
             attachments=json.dumps(attachments_meta, ensure_ascii=False) if attachments_meta else None,
+            ts=_client_ts,
         )
         # kilocode boundary（recall active()）：本回合首条用户消息id——
         # search_chat_history不搜不读它及之后的内容（防搜到自己正在说的话）
@@ -7878,7 +7928,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 step_list = "\n".join([f"  {i+1}. {s.description}" for i, s in enumerate(plan.subtasks)])
                 await self._client.session_update(
                     session_id=session_id,
-                    update=acp.update_agent_message_text(f"📋 任务拆解：\n{step_list}\n\n开始执行...\n"),
+                    update=self._text_update(session_id, f"📋 任务拆解：\n{step_list}\n\n开始执行...\n"),
                 )
 
             all_results = []
@@ -7907,7 +7957,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 if self._client is not None:
                     await self._client.session_update(
                         session_id=session_id,
-                        update=acp.update_agent_message_text(f"\n🔧 步骤 {idx+1}/{len(plan.subtasks)}: {step.description}\n"),
+                        update=self._text_update(session_id, f"\n🔧 步骤 {idx+1}/{len(plan.subtasks)}: {step.description}\n"),
                     )
 
                 # 用 LLM+工具执行当前子任务，注入前面步骤的结果
@@ -8126,7 +8176,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
             if self._client is not None:
                 await self._client.session_update(
                     session_id=session_id,
-                    update=acp.update_agent_message_text(full_response),
+                    update=self._text_update(session_id, full_response),
                 )
         else:
             # 简单任务：直接调用 LLM（原有逻辑）
@@ -8193,7 +8243,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 if self._client is not None:
                     await self._client.session_update(
                         session_id=session_id,
-                        update=acp.update_agent_message_text(full_response),
+                        update=self._text_update(session_id, full_response),
                     )
 
         # ── P2基础设施：检查点保存 ────────────────────────
@@ -8207,11 +8257,12 @@ You can send files to the user natively: to deliver a file, write a brief confir
 
         # ── P2后置处理：输出验证+格式化+摘要+知识蒸馏+缓存 ────
         try:
-            # 1. 输出格式化（JSON美化、表格识别）
+            # 1. 输出类型识别（2026-11-25 起只分类不改写：format.content 恒=原文，
+            #    禁止落库前替换正文——旧版"格式化"把直播过的回复砍成代码块才入库，
+            #    制造了「历史≠直播」。类型仅供展示层/统计。）
             formatted = self._output_formatter.format(full_response)
-            if formatted.content_type != "text" and formatted.content != full_response:
-                full_response = formatted.content
-                logger.info(f"[output-fmt] 输出已格式化: {formatted.content_type}")
+            if formatted.content_type not in ("text", "markdown"):
+                logger.info(f"[output-fmt] 输出类型: {formatted.content_type}")
 
             # 2. 语义缓存存储（只缓存高质量回复；结局走turn_outcome_success
             # 单一真源——含"error/错误"字样但非失败的回复同样值得缓存）
@@ -8668,7 +8719,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
             try:
                 await self._client.session_update(
                     session_id=session_id,
-                    update=acp.update_agent_message_text(full_response),
+                    update=self._text_update(session_id, full_response),
                 )
                 logger.info(f"[ACP] final push ({len(full_response)} chars)")
             except Exception as e:
@@ -8781,7 +8832,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
         if self._client is not None:
             await self._client.session_update(
                 session_id=session_id,
-                update=acp.update_agent_message_text(json.dumps(payload)),
+                update=self._text_update(session_id, json.dumps(payload)),
             )
         try:
             self._save_message(

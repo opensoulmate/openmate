@@ -584,6 +584,14 @@ def _choice_reply(text: str) -> str | None:
     t = (text or "").strip().lower()
     if not t:
         return None
+    # 字母/数字裸回复（2026-11-25 用户定稿：选项 A/B/C/D，回复字母即可）——
+    # 精确匹配优先，绝不做子串（防"a/b/c"误吞长文本）
+    if t in ("a", "1"):
+        return "auto"
+    if t in ("b", "2"):
+        return "adjust"
+    if t in ("c", "3"):
+        return "decline"
     decline_kw = ("不用", "算了", "不转", "取消", "自己来", "我自己", "不用了", "不必")
     adjust_kw = ("调整", "改一下", "换人", "成员", "角色", "我想换", "自定义", "手动")
     auto_kw = ("自动", "按建议", "同意", "可以", "好的", "好啊", "转吧", "建吧",
@@ -632,17 +640,20 @@ def conversation_notice(rec: dict[str, Any], proposal: list | None = None) -> st
     kind = "群组" if rec["track"] == "group" else "流程化"
 
     if status == "proposed":
+        # 2026-11-25 用户定稿：选择题一律选项 A/B/C/D——能点选的界面点选，
+        # 微信等文本面回复字母即可（禁逼用户打长字）
         return (
             f"🤝 这事适合{kind}协作。你想怎么办？\n"
-            f"1. 按建议自动{('建群' if rec['track'] == 'group' else '起流程')}（默认，回复 1 或\"自动\"即可）\n"
-            "2. 我先给出建议成员和分工，你调整后再开始（回复 2 或\"调整\"）\n"
-            "3. 不转了，我自己在会话里办（回复 3 或\"不用\"）"
+            f"A. 按建议自动{('建群' if rec['track'] == 'group' else '起流程')}（默认）\n"
+            "B. 调整成员和分工\n"
+            "C. 不转了，我自己在会话里办\n"
+            "（回复字母即可，也可以直接说）"
         )
     if status == "members_proposed":
         lines = ["📋 建议成员与分工如下："]
         for m in (proposal or []):
             lines.append(f"· {m['name']}（{ROLE_CN.get(m['role'], m['role'])}）：{m.get('duty', '')}")
-        lines.append("回复\"按建议\"直接开始，或告诉我怎么调（如\"把 mimo 换成 claude\"）。")
+        lines.append("A. 按这份名单直接开始  B. 要换人（直接说，如\"把 mimo 换成 claude\"）")
         return "\n".join(lines)
 
     if rec["track"] == "group":

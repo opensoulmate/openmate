@@ -1,0 +1,43 @@
+# 2026-11-25 「历史≠直播」根修：输出格式化器禁改写 + 消息时间戳同源 + 字母选项制
+
+用户报障两连：①查看历史信息和当时显示的内容不一致（正文被砍成只剩图）；
+②历史时间与直播时间差一点（22:02:38.046 vs 22:02:39.176）。
+全局铁律（用户定稿）：**一条消息只有一个时间戳，实时和历史同源同显；所见即所得。**
+
+## 病灶①：落库前输出改写（内容被砍）
+
+- 模型流式输出"分析正文+架构图+结论"（406 chunk 全推给客户端=直播完整）
+- 收尾 `output_formatter.format()` 的 code 分支把**整段回复替换成第一个代码块内文**
+  （散文+图+结论→只剩图 370 字）才落库 → 历史残稿
+- 语义缓存同样存了残稿（相似提问会重放残稿）——已换全文
+- 根修：format() **只分类永不改写**（content 恒=原文；JSON 不再缩进美化、代码不抽内文）；
+  消费方不再替换正文；回归测试 tests/test_output_formatter.py 锁契约
+- 数据修复：agent_messages id=7801 从三源拼回全文 1769 字（轨迹行前500字节级精确+
+  SQLite页残片前440字+日志LLM片段全文；正文逐字有据，段落空行/缩进按行文惯例复原，
+  metadata 留 restored_2026_11_25 审计注记）
+
+## 病灶②：时间戳=写库时刻≠显示时刻
+
+- 直播气泡时间=客户端收首块建气泡（本地钟）；历史=DB timestamp=进度行节流首次落库
+  （写库钟，晚1s+）→ 两面两个钟
+- 根修（同源契约）：
+  - `_msg_stamp()` 一次定格消息起始时刻；assistant 行落库 timestamp=定格值
+  - 随帧下发 `_meta.ts`（ACP 标准 _meta 扩展），客户端气泡创建即用服务端值
+  - 用户消息收 `_meta.client_ts`（发端时刻，合法窗口7天~未来5分钟，坏钟回落服务端收件时刻）
+  - 群组/任务/流程消息本就是服务端一行真源两面同读，天然合规
+- 回归 tests/test_message_timestamps.py（4例，当场抓反过一次窗口判断）
+- **e2e 真实链路逐帧对表 PASS**（ts_sync_probe.py：真WS→真LLM→真入库，
+  用户行=发端client_ts 精确、助手行=随帧_meta.ts 精确；冒烟会话已清理）
+
+## 附：字母选项制（2026-11-25 用户定稿）
+
+选择题一律选项 A/B/C/D：能点选的界面点选、微信等文本面回复字母，禁逼打字。
+task_triage 选择卡 A/B/C（长文本含字母绝不误判，新增回归）、
+flow_notify 审批/催办「A.批准 B.驳回 C.稍后再催」、
+flow_api 新增 POST /flows/approvals/letter 字母裁决端点（已实测 C=A/B 路由同源）。
+
+## 涉及文件
+
+agent/output_formatter.py（只分类）、agent/soulmate_agent.py（_msg_stamp/_text_update/
+_valid_client_ts/_save_message(ts=)）、chat-client.tsx（_meta.client_ts、气泡用 _meta.ts）、
+tests/test_output_formatter.py、tests/test_message_timestamps.py、ts_sync_probe.py

@@ -120,14 +120,17 @@ def build_message(kind: str, run: Any, *, node: str = "", detail: str = "") -> s
                 f"实例 {rid} · /will 可一键重试/回放")
     if kind == KIND_WAITING:
         form = detail or node or "审批"
+        # 2026-11-25 用户定稿：审批=选项 A/B/C/D，回复字母即可（不逼用户打字/跳页面）
         return (f"⏳ 流程「{name}」等你审批\n"
                 f"事项：{form}\n"
-                f"到 OpenMate /will（或 /tasks 收发台）批准/驳回\n"
+                f"选项：A. 批准  B. 驳回  C. 稍后再催\n"
+                f"（回复字母即可，或到 OpenMate /will 操作）\n"
                 f"实例 {rid}")
     if kind == KIND_URGE:
         return (f"⏰ 催办：流程「{name}」仍在等你审批\n"
                 f"事项：{detail or node or '审批'}\n"
-                f"已等待较久，尽快处理：OpenMate /will\n"
+                f"选项：A. 批准  B. 驳回  C. 稍后再催\n"
+                f"（回复字母即可，或到 OpenMate /will 操作）\n"
                 f"实例 {rid}")
     return f"流程「{name}」{kind} · 实例 {rid}"
 

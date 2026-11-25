@@ -14,6 +14,8 @@
 - GET  /flows/runs/{run_id}            实例详情（节点状态/重试/耗时/错误归一/通知送达）
 - GET  /flows/runs/{run_id}/log        实例事件日志（节点日志时间线）
 - POST /flows/runs/{run_id}/approval   人工审批闸（approve | reject）
+- POST /flows/approvals/letter        字母裁决（A=批准 B=驳回 C=稍后再催；run_id
+                                      缺省=最近待审批实例，微信回复字母走这条）
 - POST /flows/runs/{run_id}/replay     回放（同触发/输入重跑，链回 replay_of）
 - POST /flows/runs/{run_id}/retry      失败可修：从失败节点原地续跑（同实例）
 - POST /flows/events                   事件触发（emit-event 动作/外部系统）
@@ -44,6 +46,12 @@ class ApprovalRequest(PydanticBaseModel):
     decision: str                    # approve | reject
     decided_by: str = "用户"
     note: str = ""
+
+
+class LetterRequest(PydanticBaseModel):
+    letter: str                      # A=批准 B=驳回 C=稍后再催（2026-11-25 选项制）
+    run_id: str = ""                 # 缺省=唯一/最近挂起的 waiting-approval 实例
+    by: str = "用户"                  # 裁决人留痕
 
 
 class ReplayRequest(PydanticBaseModel):
@@ -237,6 +245,36 @@ def build_flow_router(engine: FlowEngine | None = None) -> APIRouter:
         try:
             run = await engine.resolve_approval(
                 run_id, req.decision, decided_by=req.decided_by, note=req.note)
+        except FlowRunError as e:
+            raise HTTPException(status_code=409, detail=str(e))
+        return engine.run_summary(run)
+
+    @router.post("/approvals/letter")
+    async def approval_letter(req: LetterRequest) -> dict[str, Any]:
+        """字母裁决（2026-11-25 用户定稿：选项 A/B/C/D，回复字母即可，禁逼打字）。
+        A=批准 B=驳回 C=稍后再催（C=仅确认收到，催办稍后自来）。
+        run_id 缺省=唯一待审批实例；多个待办取最近挂起的（=最近一封通知的实例）。"""
+        letter = (req.letter or "").strip().lower()
+        decision = {"a": "approve", "b": "reject"}.get(letter)
+        rid = (req.run_id or "").strip()
+        if not rid:
+            waiting = engine.store.list_runs(status="waiting-approval", limit=20)
+            waiting.sort(
+                key=lambda r: getattr(r, "updated_at", 0) or getattr(r, "created_at", 0),
+                reverse=True)
+            if waiting:
+                rid = waiting[0].run_id
+        if letter == "c":
+            return {"ok": True, "action": "snooze", "run_id": rid,
+                    "note": "稍后再催（未裁决，催办会再来）"}
+        if decision is None:
+            raise HTTPException(status_code=400, detail=f"无效选项: {req.letter!r}（A/B/C）")
+        if not rid:
+            raise HTTPException(status_code=404, detail="无待审批实例")
+        try:
+            run = await engine.resolve_approval(
+                rid, decision, decided_by=req.by or "用户",
+                note=f"字母裁决 {letter.upper()}")
         except FlowRunError as e:
             raise HTTPException(status_code=409, detail=str(e))
         return engine.run_summary(run)

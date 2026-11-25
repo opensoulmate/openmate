@@ -486,14 +486,18 @@ function useAcpWebSocket(params: {
       jsonrpc: '2.0',
       id,
       method: 'session/prompt',
-      params: { sessionId: sid, messageId, prompt: promptParts },
+      params: { sessionId: sid, messageId, prompt: promptParts,
+                _meta: { client_ts: Date.now() / 1000 } },
     }));
     // 不再用 setTimeout 删除 pending——等响应回来再处理
   }, [getSessionState]);
 
   // ── Common message handlers (shared by session.event and session/update) ──
   // Handle incremental agent message chunk: append to streaming message or create new one
-  const handleAgentChunk = useCallback((targetSessionId: string, text: string) => {
+  const handleAgentChunk = useCallback((targetSessionId: string, text: string, ts?: number) => {
+    // 2026-11-25 时间同源：气泡创建时刻=服务端消息起始时刻（_meta.ts，epoch秒），
+    // 直播与历史同显一值（旧病灶：直播=本地收包时刻、历史=写库时刻，两者对不上）
+    const msgTime = ts ? new Date(ts * 1000) : new Date();
     // 检测 choice 类型的结构化消息
     try {
       const parsed = JSON.parse(text);
@@ -503,7 +507,7 @@ function useAcpWebSocket(params: {
             id: Date.now().toString(),
             role: 'agent',
             parts: [{ type: 'choice', text: parsed.text, choices: parsed.choices, questions: parsed.questions }],
-            timestamp: new Date(),
+            timestamp: msgTime,
           }];
         });
         return;
@@ -517,7 +521,7 @@ function useAcpWebSocket(params: {
         return [...prev.slice(0, -1), { ...last, parts: [{ type: 'text', text: (last.parts[0]?.text || '') + text }] }];
       }
       // Create new streaming message
-      return [...prev, { id: Date.now().toString(), role: 'agent', parts: [{ type: 'text', text }], timestamp: new Date(), source: 'streaming' }];
+      return [...prev, { id: Date.now().toString(), role: 'agent', parts: [{ type: 'text', text }], timestamp: msgTime, source: 'streaming' }];
     });
   }, [updateSessionMessages]);
 
@@ -1060,8 +1064,8 @@ function useAcpWebSocket(params: {
             if (sessionUpdate === 'agent_message_chunk') {
               const text = update.content?.text as string | undefined;
               if (text) {
-                // Use common handler for incremental chunks
-                handleAgentChunk(updateSessionId, text);
+                // Use common handler for incremental chunks（_meta.ts=服务端消息时刻）
+                handleAgentChunk(updateSessionId, text, (update as { _meta?: { ts?: number } })._meta?.ts);
                 // Track unread for non-active sessions
                 incrementUnread(updateSessionId, text);
               }
