@@ -64,6 +64,17 @@ UI 提取器 `MEDIA:(\S+)` 把整段粘连文本吞成文件名（截到第一�
 已知扩展名处收口（负向断言防目录穿越），node 实测三例（干净/裸路径粘连/MEDIA粘连）全过。
 遗留：旁白混流本身是 narration_splitter 分类缺口（fail-safe 归正文），另行收敛。
 
+## 补4：任务看板=群组设置同款样式 + 上看板/下执行过程
+
+用户令：任务看板样式与群组设置一致，布局=上半任务看板、下半执行过程。
+依据=群组设置（GroupManagePanel）既有结构语言：1:1 上下分区（flex-1 + border-t）、
+标准头行（px-4 pt-3 pb-1 + h-7 w-7 rounded-full 圆钮）、行语言（px-4 py-2 +
+hover:bg-muted/50、无边框、36px 图块对齐 SuperAvatar 行节奏）。
+改动：AIGroupsTaskBoard 分上下两半（卡列表区/执行过程时间线区）；卡内两处内联
+时间线（主任务/子任务）上移至下半统一面板（卡上「执行过程」按钮改为选中下半目标）；
+去卡边框、行距对齐、刷新钮改标准圆钮、去说明性 helper 文案；组件体零删减
+（TaskReviewPanel/重试/卡死黄条全保留）。
+
 ## 涉及文件
 
 agent/output_formatter.py（只分类）、agent/soulmate_agent.py（_msg_stamp/_text_update/

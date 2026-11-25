@@ -36,23 +36,35 @@ function getSubtaskStage(goal: string): string {
   return m ? m[1] : '子任务';
 }
 
-/** 任务卡列表：含子任务级重试按钮 + 执行过程时间线面板 */
+/** 任务卡列表：含子任务级重试按钮 + 执行过程时间线面板
+ * 2026-11-25 用户令：样式与群组设置一致，布局=上任务看板/下执行过程（同款 1:1 分区） */
 export function AIGroupsTaskBoard() {
   const tasks = useAIGroupsStore((s) => s.tasks);
   const tasksLoading = useAIGroupsStore((s) => s.tasksLoading);
   const fetchTasks = useAIGroupsStore((s) => s.fetchTasks);
+  const timelineTaskId = useAIGroupsStore((s) => s.timelineTaskId);
+  // 下半「执行过程」目标标签：主任务=goal，子任务=阶段名（同 SubtaskRow 口径）
+  let timelineLabel = '';
+  for (const t of tasks) {
+    if (t.id === timelineTaskId) { timelineLabel = '主任务'; break; }
+    const st = (t.subtasks || []).find((s) => s.id === timelineTaskId);
+    if (st) { timelineLabel = `${getSubtaskStage(st.goal)}子任务`; break; }
+  }
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      {/* 刷新行 */}
-      <div className="flex items-center justify-between px-3 py-1.5">
-        <span className="text-[10px] text-muted-foreground">任务卡 · 子任务可单独重跑</span>
+    <div className="flex-1 min-h-0 flex flex-col">
+      {/* ── 上：任务看板（群组设置同款 1:1 上半，卡列表区内滚） ── */}
+      <div className="flex-1 min-h-0 overflow-y-auto">
+      {/* 头行=标准行（群组设置同款 px-4 pt-3 pb-1；标准圆钮 h-7 w-7 rounded-full） */}
+      <div className="px-4 pt-3 pb-1 flex items-center gap-1.5">
+        <span className="flex-1 min-w-0 truncate text-xs font-medium">任务看板 {tasks.length}</span>
         <button
           onClick={() => fetchTasks()}
+          aria-label="刷新任务列表"
           title="刷新任务列表"
-          className="p-1 rounded hover:bg-muted text-muted-foreground transition-colors"
+          className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary hover:bg-primary/25 transition-colors"
         >
-          {tasksLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+          {tasksLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
         </button>
       </div>
       {tasksLoading && tasks.length === 0 ? (
@@ -72,6 +84,22 @@ export function AIGroupsTaskBoard() {
           ))}
         </div>
       )}
+      </div>
+      {/* ── 下：执行过程（群组设置同款 1:1 下半，border-t 分隔）——
+          卡内「执行过程」按钮选中目标（主任务/子任务），时间线统一在此面板 ── */}
+      <div className="flex-1 min-h-0 flex flex-col border-t border-border">
+        {timelineTaskId ? (
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2">
+            <TaskExecutionTimeline targetLabel={timelineLabel || '执行过程'} />
+          </div>
+        ) : (
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-muted-foreground">
+            <Activity className="w-8 h-8 mb-2 opacity-40" />
+            <p className="text-xs">暂无执行过程</p>
+            <p className="text-[10px] mt-1">点任务卡上的「执行过程」查看时间线</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -101,7 +129,7 @@ function TaskCard({ task }: { task: AITask }) {
   };
 
   return (
-    <div className="border-b border-border/30">
+    <div>
       {/* 卡死黄条：执行中但 >10 分钟无事件，仅提醒不杀任务 */}
       {task.stalled && (
         <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/15 text-amber-500 text-[10px] border-b border-amber-500/20">
@@ -111,10 +139,10 @@ function TaskCard({ task }: { task: AITask }) {
       )}
       {/* 任务卡头 */}
       <div
-        className="flex items-start gap-2 px-3 py-2.5 cursor-pointer hover:bg-muted/50 transition-colors"
+        className="flex items-start gap-3 px-4 py-2 cursor-pointer hover:bg-muted/50 transition-colors"
         onClick={() => setExpanded(!expanded)}
       >
-        <div className="w-7 h-7 rounded bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+        <div className="h-9 w-9 rounded-md bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
           <ListChecks className="w-3.5 h-3.5 text-primary" />
         </div>
         <div className="flex-1 min-w-0">
@@ -165,15 +193,14 @@ function TaskCard({ task }: { task: AITask }) {
         )}
       </div>
 
-      {/* 子任务行 + 主任务时间线 */}
+      {/* 子任务行 + 任务评审（执行过程时间线已上移面板下半） */}
       {expanded && (
-        <div className="px-3 pb-3 space-y-1">
+        <div className="px-4 pb-2 space-y-1">
           {(task.subtasks || []).length === 0 ? (
             <p className="text-[10px] text-muted-foreground px-1">暂无子任务</p>
           ) : (
             (task.subtasks || []).map((st) => <SubtaskRow key={st.id} subtask={st} />)
           )}
-          {timelineTaskId === task.id && <TaskExecutionTimeline targetLabel="主任务" />}
           {/* 任务评审（一级界面常驻）——994ad7a7 丢失功能接回 */}
           <TaskReviewPanel task={task} />
         </div>
@@ -391,12 +418,6 @@ function SubtaskRow({ subtask }: { subtask: AISubTask }) {
           {retrying ? '重试中…' : isFailed ? '一键重试' : '重试'}
         </button>
       </div>
-      {/* 子任务的执行过程时间线 */}
-      {isTimelineOpen && (
-        <div className="px-2.5 pb-2.5">
-          <TaskExecutionTimeline targetLabel={`${stage}子任务`} />
-        </div>
-      )}
     </div>
   );
 }
