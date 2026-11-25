@@ -44,6 +44,8 @@ export function AIGroupsTaskBoard() {
   const fetchTasks = useAIGroupsStore((s) => s.fetchTasks);
   const timelineTaskId = useAIGroupsStore((s) => s.timelineTaskId);
   const openTaskTimeline = useAIGroupsStore((s) => s.openTaskTimeline);
+  const closeTaskTimeline = useAIGroupsStore((s) => s.closeTaskTimeline);
+  const wsConnected = useAIGroupsStore((s) => s.wsConnected);
   // 归属任务+时间线标签：执行过程面板=该任务的阶段行（规划/执行/验证/审查）+时间线+评审
   let ownerTask: AITask | null = null;
   let timelineLabel = '';
@@ -98,8 +100,40 @@ export function AIGroupsTaskBoard() {
       {/* ── 下：执行过程（群组设置同款 1:1 下半，border-t 分隔）——
           2026-11-25 用户令：规划/执行/验证/审查阶段行就是执行过程，随时间线一并在此 ── */}
       <div className="flex-1 min-h-0 flex flex-col border-t border-border">
+        {/* 面板头=唯一「执行过程」（2026-11-25 用户令：卡上按钮下移合并，全板只留一处） */}
+        <div className="px-4 pt-3 pb-1 flex items-center gap-1.5">
+          <Activity className="w-3.5 h-3.5 text-primary" />
+          <span className="text-xs font-medium">执行过程</span>
+          {timelineLabel && <span className="text-[10px] text-muted-foreground truncate">— {timelineLabel}</span>}
+          {wsConnected && (
+            <span className="flex items-center gap-1 text-[10px] text-green-500">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
+              </span>
+              实时
+            </span>
+          )}
+          <div className="flex-1" />
+          <button
+            onClick={() => timelineTaskId && openTaskTimeline(timelineTaskId)}
+            aria-label="刷新事件"
+            title="刷新"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary hover:bg-primary/25 transition-colors"
+          >
+            <RefreshCw className="w-3 h-3" />
+          </button>
+          <button
+            onClick={closeTaskTimeline}
+            aria-label="清空执行过程"
+            title="清空"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </div>
         {ownerTask ? (
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2 space-y-1">
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-2 space-y-1">
             {(ownerTask.subtasks || []).length === 0 ? (
               <p className="text-[10px] text-muted-foreground px-1">暂无子任务</p>
             ) : (
@@ -183,19 +217,6 @@ function TaskCard({ task }: { task: AITask }) {
             )}
           </div>
         </div>
-        {/* 执行过程按钮（与点卡同效：选中本任务，下半显示执行过程） */}
-        <button
-          onClick={(e) => { e.stopPropagation(); openTaskTimeline(task.id); }}
-          title="执行过程"
-          className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] transition-colors shrink-0 ${
-            isTimelineOpen
-              ? 'bg-primary/20 text-primary'
-              : 'bg-muted hover:bg-muted/80 text-muted-foreground'
-          }`}
-        >
-          <Activity className="w-3 h-3" />
-          执行过程
-        </button>
       </div>
 
     </div>
@@ -416,12 +437,8 @@ function SubtaskRow({ subtask }: { subtask: AISubTask }) {
 
 /** 执行过程时间线面板：历史事件 + WebSocket task_progress 实时追加 */
 function TaskExecutionTimeline({ targetLabel }: { targetLabel: string }) {
-  const timelineTaskId = useAIGroupsStore((s) => s.timelineTaskId);
   const timelineEvents = useAIGroupsStore((s) => s.timelineEvents);
   const timelineLoading = useAIGroupsStore((s) => s.timelineLoading);
-  const openTaskTimeline = useAIGroupsStore((s) => s.openTaskTimeline);
-  const closeTaskTimeline = useAIGroupsStore((s) => s.closeTaskTimeline);
-  const wsConnected = useAIGroupsStore((s) => s.wsConnected);
   const listRef = useRef<HTMLDivElement>(null);
 
   // 滚动到底部（新事件到达 / 打字机增量时调用）
@@ -435,40 +452,10 @@ function TaskExecutionTimeline({ targetLabel }: { targetLabel: string }) {
   }, [timelineEvents]);
 
   return (
-    <div className="rounded-lg border border-border bg-muted/20 overflow-hidden">
-      {/* 时间线面板头 */}
-      <div className="flex items-center gap-1.5 px-2.5 py-2 border-b border-border/50">
-        <Activity className="w-3.5 h-3.5 text-primary" />
-        <span className="text-[11px] font-medium">执行过程</span>
-        <span className="text-[10px] text-muted-foreground">— {targetLabel}</span>
-        {/* 实时连接指示 */}
-        {wsConnected && (
-          <span className="flex items-center gap-1 text-[10px] text-green-500">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
-            </span>
-            实时
-          </span>
-        )}
-        <div className="flex-1" />
-        {/* 刷新历史事件 */}
-        <button
-          onClick={() => timelineTaskId && openTaskTimeline(timelineTaskId)}
-          title="刷新"
-          className="p-1 rounded hover:bg-muted text-muted-foreground transition-colors"
-        >
-          <RefreshCw className="w-3 h-3" />
-        </button>
-        {/* 关闭面板 */}
-        <button
-          onClick={closeTaskTimeline}
-          title="关闭"
-          className="p-1 rounded hover:bg-muted text-muted-foreground transition-colors"
-        >
-          <X className="w-3 h-3" />
-        </button>
-      </div>
+    <div>
+      {/* 事件时间线（2026-11-25 正名：面板头已叫执行过程，此处=事件流本体，不再重复标题） */}
+      <p className="text-[10px] text-muted-foreground px-1 pt-1">事件时间线 — {targetLabel}</p>
+      <div className="rounded-lg border border-border bg-muted/20 overflow-hidden">
       {/* 事件流 */}
       <div ref={listRef} className="max-h-64 overflow-y-auto">
         {timelineLoading ? (
@@ -489,6 +476,7 @@ function TaskExecutionTimeline({ targetLabel }: { targetLabel: string }) {
             />
           ))
         )}
+      </div>
       </div>
     </div>
   );
