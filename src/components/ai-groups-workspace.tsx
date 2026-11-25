@@ -38,7 +38,7 @@ function getSubtaskStage(goal: string): string {
 
 /** 任务卡列表：含子任务级重试按钮 + 执行过程时间线面板
  * 2026-11-25 用户令：样式与群组设置一致，布局=上任务看板/下执行过程（同款 1:1 分区） */
-export function AIGroupsTaskBoard() {
+export function AIGroupsTaskBoard({ headerExtra }: { headerExtra?: React.ReactNode } = {}) {
   const tasks = useAIGroupsStore((s) => s.tasks);
   const tasksLoading = useAIGroupsStore((s) => s.tasksLoading);
   const timelineTaskId = useAIGroupsStore((s) => s.timelineTaskId);
@@ -65,9 +65,11 @@ export function AIGroupsTaskBoard() {
     <div className="flex-1 min-h-0 flex flex-col">
       {/* ── 上：任务看板（群组设置同款 1:1 上半，卡列表区内滚） ── */}
       <div className="flex-1 min-h-0 overflow-y-auto">
-      {/* 头行=标准行（2026-11-25 用户令：只留标题——不带计数、不带刷新钮，列表随 WS 实时更） */}
-      <div className="px-4 pt-3 pb-1">
-        <span className="text-xs font-medium">任务看板</span>
+      {/* 头行=能力档案·综合排名同款（图标+标题一行）；字号=群公告同款 text-sm font-semibold */}
+      <div className="px-4 pt-4 pb-2 flex items-center gap-1.5">
+        <ListChecks className="w-3.5 h-3.5 text-primary" />
+        <span className="text-sm font-semibold">任务看板</span>
+        {headerExtra}
       </div>
       {tasksLoading && tasks.length === 0 ? (
         <div className="flex items-center justify-center py-10">
@@ -90,10 +92,10 @@ export function AIGroupsTaskBoard() {
       {/* ── 下：执行过程（群组设置同款 1:1 下半，border-t 分隔）——
           2026-11-25 用户令：规划/执行/验证/审查阶段行就是执行过程，随时间线一并在此 ── */}
       <div className="flex-1 min-h-0 flex flex-col border-t border-border">
-        {/* 面板头=唯一「执行过程」（2026-11-25 用户令：不带注释后缀、不带刷新/清空——默认即实时） */}
-        <div className="px-4 pt-3 pb-1 flex items-center gap-1.5">
+        {/* 面板头=唯一「执行过程」（图标+群公告字号；不带注释后缀/刷新/清空——默认即实时） */}
+        <div className="px-4 pt-4 pb-2 flex items-center gap-1.5">
           <Activity className="w-3.5 h-3.5 text-primary" />
-          <span className="text-xs font-medium">执行过程</span>
+          <span className="text-sm font-semibold">执行过程</span>
           {wsConnected && (
             <span className="flex items-center gap-1 text-[10px] text-green-500">
               <span className="relative flex h-1.5 w-1.5">
@@ -158,9 +160,6 @@ function TaskCard({ task }: { task: AITask }) {
         className={`flex items-start gap-3 px-4 py-2 cursor-pointer transition-colors ${isTimelineOpen ? 'bg-primary/15' : 'hover:bg-muted/50'}`}
         onClick={() => openTaskTimeline(task.id)}
       >
-        <div className="h-9 w-9 rounded-md bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-          <ListChecks className="w-3.5 h-3.5 text-primary" />
-        </div>
         <div className="flex-1 min-w-0">
           <p className="text-xs font-medium break-words">{task.goal}</p>
           <div className="flex items-center gap-1.5 mt-1 flex-wrap">

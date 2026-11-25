@@ -90,12 +90,10 @@ export function RightPanelFamily({
       <BoardPanel
         open
         fullWidth
-        icon={<ListChecks className="w-3.5 h-3.5 text-primary" />}
-        title="任务看板"
-        count={`${tasks.length} 个任务`}
+        hideHeader
         extra={closeBtn}
       >
-        <AIGroupsTaskBoard />
+        <AIGroupsTaskBoard headerExtra={closeBtn} />
       </BoardPanel>
     );
   }
