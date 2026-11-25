@@ -713,14 +713,23 @@ class SoulMateAgent:
             return ts
         return None
 
+    def _msg_ts_map(self) -> dict[str, float]:
+        """消息时间戳定格表（用时即建：裸实例构造面——测试工厂 __new__ 绕过
+        __init__——无需预置属性，状态生命周期自洽）"""
+        m = self.__dict__.get("_msg_ts")
+        if m is None:
+            m = {}
+            self._msg_ts = m
+        return m
+
     def _msg_stamp(self, session_id: str) -> float:
         """消息时间戳单一真源（2026-11-25 时间同源根修）：本条消息开始显示的
         时刻——落库与直播气泡同用此值（旧病灶：库=写库时刻，进度行节流落盘
         比直播晚1s+，历史时间"差一点"）。首次取用即定格。"""
-        ts = self._msg_ts.get(session_id)
+        ts = self._msg_ts_map().get(session_id)
         if ts is None:
             ts = time.time()
-            self._msg_ts[session_id] = ts
+            self._msg_ts_map()[session_id] = ts
         return ts
 
     def _text_update(self, session_id: str, text: str):
@@ -7166,7 +7175,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
         # 2026-11-25 时间同源：本条用户消息的"显示时刻"=客户端发出时刻
         # （_meta.client_ts，epoch秒，acp router把_meta展开进kwargs，_prompt_inner
         # 落库时收取）；随后assistant消息时间由 _msg_stamp 首块定格
-        self._msg_ts.pop(session_id, None)
+        self._msg_ts_map().pop(session_id, None)
         # ⚡Reflex 反射层·用户动作事件源：即时捕获（abort 文本自动路由 steering
         # 语义；零 LLM 快速路径，never-raise）
         try:
