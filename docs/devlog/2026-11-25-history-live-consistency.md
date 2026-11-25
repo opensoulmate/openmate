@@ -45,6 +45,15 @@ flow_api 新增 POST /flows/approvals/letter 字母裁决端点（已实测 C=A/
 esbuild 实测三例）。chat-client 流式+历史两条路径同解，LLM 提问卡行为不变。
 群组页现无此类选项卡场景，出现时接同款解析器。
 
+## 补2：选项制全量落地（用户："所有选择性问题都应该是菜单式的"）
+
+- 模型侧铁律入 _build_base_system_prompt「重要规则」首条：选择题一律 A/B/C/D 字母卡
+  （首行问句+选项行），优先 clarify/ask_user 交互卡；禁「回复「1」」逼字问法。
+  出字母卡→聊天界面自动渲染可点菜单（letter-card 解析器），文字渠道回字母同路由。
+- 产品卡出口盘点：task_triage/flow_notify 全部 A/B/C 格式 ✓；「回复「N」」旧式卡
+  只在微信 cron 机器人（文本面，本就字母作答），应用面无此形态。
+- 群组回合复用同一人设（ACP session/prompt 同一 prompt）✓ 无需另改。
+
 ## 涉及文件
 
 agent/output_formatter.py（只分类）、agent/soulmate_agent.py（_msg_stamp/_text_update/
