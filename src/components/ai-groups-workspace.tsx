@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Bot,
   Clock,
-  ListChecks, Activity, RotateCcw, Loader2, RefreshCw, X, AlertTriangle,
+  ListChecks, Activity, RotateCcw, Loader2, X, AlertTriangle,
   Award,
 } from 'lucide-react';
 import { useAIGroupsStore, type AITask, type AISubTask, type TaskEvent } from '@/stores/ai-groups-store';
@@ -41,10 +41,8 @@ function getSubtaskStage(goal: string): string {
 export function AIGroupsTaskBoard() {
   const tasks = useAIGroupsStore((s) => s.tasks);
   const tasksLoading = useAIGroupsStore((s) => s.tasksLoading);
-  const fetchTasks = useAIGroupsStore((s) => s.fetchTasks);
   const timelineTaskId = useAIGroupsStore((s) => s.timelineTaskId);
   const openTaskTimeline = useAIGroupsStore((s) => s.openTaskTimeline);
-  const closeTaskTimeline = useAIGroupsStore((s) => s.closeTaskTimeline);
   const wsConnected = useAIGroupsStore((s) => s.wsConnected);
   // 归属任务+时间线标签：执行过程面板=该任务的阶段行（规划/执行/验证/审查）+时间线+评审
   let ownerTask: AITask | null = null;
@@ -67,17 +65,9 @@ export function AIGroupsTaskBoard() {
     <div className="flex-1 min-h-0 flex flex-col">
       {/* ── 上：任务看板（群组设置同款 1:1 上半，卡列表区内滚） ── */}
       <div className="flex-1 min-h-0 overflow-y-auto">
-      {/* 头行=标准行（群组设置同款 px-4 pt-3 pb-1；标准圆钮 h-7 w-7 rounded-full） */}
-      <div className="px-4 pt-3 pb-1 flex items-center gap-1.5">
-        <span className="flex-1 min-w-0 truncate text-xs font-medium">任务看板 {tasks.length}</span>
-        <button
-          onClick={() => fetchTasks()}
-          aria-label="刷新任务列表"
-          title="刷新任务列表"
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary hover:bg-primary/25 transition-colors"
-        >
-          {tasksLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-        </button>
+      {/* 头行=标准行（2026-11-25 用户令：只留标题——不带计数、不带刷新钮，列表随 WS 实时更） */}
+      <div className="px-4 pt-3 pb-1">
+        <span className="text-xs font-medium">任务看板</span>
       </div>
       {tasksLoading && tasks.length === 0 ? (
         <div className="flex items-center justify-center py-10">
@@ -100,11 +90,10 @@ export function AIGroupsTaskBoard() {
       {/* ── 下：执行过程（群组设置同款 1:1 下半，border-t 分隔）——
           2026-11-25 用户令：规划/执行/验证/审查阶段行就是执行过程，随时间线一并在此 ── */}
       <div className="flex-1 min-h-0 flex flex-col border-t border-border">
-        {/* 面板头=唯一「执行过程」（2026-11-25 用户令：卡上按钮下移合并，全板只留一处） */}
+        {/* 面板头=唯一「执行过程」（2026-11-25 用户令：不带注释后缀、不带刷新/清空——默认即实时） */}
         <div className="px-4 pt-3 pb-1 flex items-center gap-1.5">
           <Activity className="w-3.5 h-3.5 text-primary" />
           <span className="text-xs font-medium">执行过程</span>
-          {timelineLabel && <span className="text-[10px] text-muted-foreground truncate">— {timelineLabel}</span>}
           {wsConnected && (
             <span className="flex items-center gap-1 text-[10px] text-green-500">
               <span className="relative flex h-1.5 w-1.5">
@@ -114,23 +103,6 @@ export function AIGroupsTaskBoard() {
               实时
             </span>
           )}
-          <div className="flex-1" />
-          <button
-            onClick={() => timelineTaskId && openTaskTimeline(timelineTaskId)}
-            aria-label="刷新事件"
-            title="刷新"
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary hover:bg-primary/25 transition-colors"
-          >
-            <RefreshCw className="w-3 h-3" />
-          </button>
-          <button
-            onClick={closeTaskTimeline}
-            aria-label="清空执行过程"
-            title="清空"
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
-          >
-            <X className="w-3 h-3" />
-          </button>
         </div>
         {ownerTask ? (
           <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-2 space-y-1">
@@ -454,7 +426,7 @@ function TaskExecutionTimeline({ targetLabel }: { targetLabel: string }) {
   return (
     <div>
       {/* 事件时间线（2026-11-25 正名：面板头已叫执行过程，此处=事件流本体，不再重复标题） */}
-      <p className="text-[10px] text-muted-foreground px-1 pt-1">事件时间线 — {targetLabel}</p>
+      <p className="text-[10px] text-muted-foreground px-1 pt-1">事件时间线</p>
       <div className="rounded-lg border border-border bg-muted/20 overflow-hidden">
       {/* 事件流 */}
       <div ref={listRef} className="max-h-64 overflow-y-auto">
@@ -511,11 +483,13 @@ function useTypewriter(text: string, enabled: boolean, onTick?: () => void) {
 /** 单条时间线事件行：时间 + 事件类型徽章 + 内容（output/stderr 用小字号灰底 monospace） */
 function TimelineEventRow({ event, isLatest, onGrow }: { event: TaskEvent; isLatest?: boolean; onGrow?: () => void }) {
   const cfg = EVENT_TYPE_CONFIG[event.event_type] || EVENT_TYPE_CONFIG.output;
-  const isCodeLine = event.event_type === 'output' || event.event_type === 'stderr';
+  const isCodeLine = event.event_type === 'stderr';
+  // 2026-11-25 用户令：output/agent_reply 的正文=聊天里说过的具体内容，事件行不复读（只留时间+徽章）
+  const isChatContent = event.event_type === 'output' || event.event_type === 'agent_reply';
   const time = new Date(event.created_at).toLocaleTimeString('zh-CN', { hour12: false });
   // 最新事件打字机逐段揭示，历史事件直接完整显示
-  const shownLen = useTypewriter(event.content || '', !!isLatest, onGrow);
-  const shown = (event.content || '').slice(0, shownLen);
+  const shownLen = useTypewriter(event.content || '', !!isLatest && !isChatContent, onGrow);
+  const shown = isChatContent ? '' : (event.content || '').slice(0, shownLen);
   return (
     <div className="px-2.5 py-1.5 border-b border-border/30 last:border-b-0">
       <div className="flex items-center gap-1.5 flex-wrap">
