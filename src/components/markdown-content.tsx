@@ -311,7 +311,10 @@ type MediaSegment = { type: 'text'; text: string } | { type: 'file'; filePath: s
 
 function extractMediaSegments(content: string): MediaSegment[] {
   const out: MediaSegment[] = [];
-  const re = /MEDIA:(\S+)/g;
+  // 路径在扩展名处收口（2026-11-25 病灶：模型旁白把路径和说明挤在一行时，
+  // \S+ 把"…png这两个检索…"整段吞成文件名——名称后面多了一行字）。
+  // 已知扩展名即路径终点，后面粘的任何字符都不属于路径。
+  const re = /MEDIA:((?:\/|~\/)[^\s\n]*?\.(?:png|jpe?g|gif|webp|svg|bmp|mp[34]|wav|ogg|pdf|docx?|xlsx?|pptx?|csv|txt|md|json|zip|tar|gz|py|ts|js|sh))(?![\w.\/])/g;
   const seen = new Set<string>();
   let last = 0;
   let m: RegExpExecArray | null;

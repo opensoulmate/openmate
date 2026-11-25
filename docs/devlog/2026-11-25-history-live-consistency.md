@@ -54,6 +54,16 @@ esbuild 实测三例）。chat-client 流式+历史两条路径同解，LLM 提�
   只在微信 cron 机器人（文本面，本就字母作答），应用面无此形态。
 - 群组回合复用同一人设（ACP session/prompt 同一 prompt）✓ 无需另改。
 
+## 补3：图片"名称后面多了一行字"（微信文件卡名污染）
+
+病灶链：模型执行旁白轮把路径和说明挤在一行（"…ai-basics-mindmap.png这两个检索…"），
+UI 提取器 `MEDIA:(\S+)` 把整段粘连文本吞成文件名（截到第一个空格："…png这两个检索…
+需求项"）——文件卡名后面多出一行字；浏览器 /api/file?path= 请求实锤污染路径。
+微信正则（MEDIA_TAG_CLEANUP_RE）自带扩展名边界+CJK 终止符，两形态实测均安全（粘连=不提取）。
+修复：UI 两处提取器（markdown-content extractMediaSegments / message-views）路径在
+已知扩展名处收口（负向断言防目录穿越），node 实测三例（干净/裸路径粘连/MEDIA粘连）全过。
+遗留：旁白混流本身是 narration_splitter 分类缺口（fail-safe 归正文），另行收敛。
+
 ## 涉及文件
 
 agent/output_formatter.py（只分类）、agent/soulmate_agent.py（_msg_stamp/_text_update/

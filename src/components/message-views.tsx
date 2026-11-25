@@ -162,7 +162,8 @@ export function extractViewData(messages: ViewMsg[]): ViewData {
       // Also scan text parts for MEDIA: tags
       for (const p of (msg.parts || [])) {
         if (p.type === 'text' && p.text) {
-          const mediaMatches = p.text.matchAll(/MEDIA:(\/[^\s\n]+)/g);
+          // 扩展名收口（2026-11-25）：路径后粘连的旁白不得进文件名
+          const mediaMatches = p.text.matchAll(/MEDIA:((?:\/|~\/)[^\s\n]*?\.(?:png|jpe?g|gif|webp|svg|bmp|mp[34]|wav|ogg|pdf|docx?|xlsx?|pptx?|csv|txt|md|json|zip|tar|gz|py|ts|js|sh))(?![\w.\/])/g);
           for (const m of mediaMatches) {
             const filePath = m[1];
             const fileName = filePath.split('/').pop() || filePath;
