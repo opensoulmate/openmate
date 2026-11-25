@@ -8,6 +8,7 @@ import { SecretScanBadge } from "@/components/secret-scan-badge";
 import { MemoryMarkerBadge, type MemoryMarker } from "@/components/memory-marker-badge";
 import { MultiFileDiff, type FileChange } from "@/components/multi-file-diff";
 import { TaskChoiceMenu, type ChoiceOption, type ChoiceQuestion } from "@/components/task-choice-menu";
+import { parseLetterCard } from "@/lib/letter-card";
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useAppStore } from '@/stores/app-store';
 import { AIGroupsTaskBoard } from '@/components/ai-groups-workspace';
@@ -78,7 +79,7 @@ const getAcpProxyUrl = () => {
 };
 const getAcpWsUrl = () => getAcpProxyUrl().replace('http', 'ws');
 
-interface MessagePart { type: string; text?: string; data?: string; name?: string; mime_type?: string; url?: string; choices?: ChoiceOption[]; questions?: ChoiceQuestion[]; }
+interface MessagePart { type: string; text?: string; data?: string; name?: string; mime_type?: string; url?: string; choices?: ChoiceOption[]; questions?: ChoiceQuestion[]; letter_reply?: boolean; }
 interface TokenUsage { input: number; output: number; }
 
 /** 思考过程块 —— 用于存储 Agent 推理链/内心独白的流式文本 */
@@ -513,6 +514,21 @@ function useAcpWebSocket(params: {
         return;
       }
     } catch { /* not JSON, normal text */ }
+
+    // 字母选项卡（task_triage/flow_notify 产品卡）：纯文本 A/B/C 识别为可点菜单，
+    // 点击=回字母（与微信回复字母同一路由）；识别不了=正常文本（严格防误判）
+    const letterCard = parseLetterCard(text);
+    if (letterCard) {
+      updateSessionMessages(targetSessionId, prev => {
+        return [...prev, {
+          id: Date.now().toString(),
+          role: 'agent',
+          parts: [{ type: 'choice', text: letterCard.question, choices: letterCard.choices, letter_reply: true }],
+          timestamp: msgTime,
+        }];
+      });
+      return;
+    }
 
     updateSessionMessages(targetSessionId, prev => {
       const last = prev[prev.length - 1];
@@ -1844,6 +1860,12 @@ export function ChatClient() {
                   choicePart = { type: 'choice', text: p.text, choices: p.choices, questions: p.questions };
                 }
               } catch { /* 非 JSON=普通文本 */ }
+            } else {
+              // 字母选项卡同解（与流式路径一致，切页回来菜单不丢）
+              const card = parseLetterCard(content);
+              if (card) {
+                choicePart = { type: 'choice', text: card.question, choices: card.choices, letter_reply: true };
+              }
             }
             return {
               id: (m.id || Date.now()).toString(),
@@ -2696,7 +2718,8 @@ export function ChatClient() {
                         questions={p.questions}
                         onSelect={(id, label) => {
                           const send = (window as any).__openmate_send__;
-                          if (send) send(label);
+                          // 字母卡：点击=回字母（与微信同路由）；LLM提问卡：维持发标签
+                          if (send) send(p.letter_reply ? id : label);
                         }}
                         onCustomSubmit={(text) => {
                           const send = (window as any).__openmate_send__;

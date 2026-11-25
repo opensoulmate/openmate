@@ -653,7 +653,8 @@ def conversation_notice(rec: dict[str, Any], proposal: list | None = None) -> st
         lines = ["📋 建议成员与分工如下："]
         for m in (proposal or []):
             lines.append(f"· {m['name']}（{ROLE_CN.get(m['role'], m['role'])}）：{m.get('duty', '')}")
-        lines.append("A. 按这份名单直接开始  B. 要换人（直接说，如\"把 mimo 换成 claude\"）")
+        lines.append("A. 按这份名单直接开始")
+        lines.append("B. 要换人（直接说，如\"把 mimo 换成 claude\"）")
         return "\n".join(lines)
 
     if rec["track"] == "group":

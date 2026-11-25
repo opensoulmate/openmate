@@ -36,6 +36,15 @@ task_triage 选择卡 A/B/C（长文本含字母绝不误判，新增回归）�
 flow_notify 审批/催办「A.批准 B.驳回 C.稍后再催」、
 flow_api 新增 POST /flows/approvals/letter 字母裁决端点（已实测 C=A/B 路由同源）。
 
+## 补：字母卡可点选（用户报障"不能鼠标选择"）
+
+产品卡（task_triage/flow_notify）发的是纯文本 A/B/C 卡，没进 TaskChoiceMenu 可点
+菜单（菜单只吃结构化 JSON 选项消息）——用户在界面点不了只能打字。
+修复：src/lib/letter-card.ts 解析纯文本卡→可点菜单（点击=回字母，与微信同路由；
+严格防误判：A 起连续、标签≤60 字、选项后禁正文行，普通长文本含字母不误判，
+esbuild 实测三例）。chat-client 流式+历史两条路径同解，LLM 提问卡行为不变。
+群组页现无此类选项卡场景，出现时接同款解析器。
+
 ## 涉及文件
 
 agent/output_formatter.py（只分类）、agent/soulmate_agent.py（_msg_stamp/_text_update/
