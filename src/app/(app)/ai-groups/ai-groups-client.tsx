@@ -334,7 +334,7 @@ export default function AIGroupsClient({ bare }: { bare?: boolean } = {}) {
           const isUser = msg.role === 'user';
           return (
             <MessageBubble key={msg.id} id={`msg-${msg.id}`} role={isUser ? 'user' : 'agent'} timestamp={msg.timestamp} name={isUser ? undefined : (msg.agent_name || 'Agent')}
-              avatar={isUser ? undefined : resolveAgentAvatar(msg.agent_name)}
+              avatar={isUser ? undefined : resolveAgentAvatar(msg.agent_id || msg.agent_name)}
               text={msg.content}
               actions={{
                 onRegenerate: () => sendText(`@${msg.agent_name || msg.agent_id} 请重新回答上面的问题`),

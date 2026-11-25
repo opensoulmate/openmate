@@ -242,21 +242,60 @@ def test_conversation_triage_low_confidence_or_heuristic_no_escalate(db):
     assert core.list_records() == []
 
 
-def test_conversation_triage_medium_auto_group_and_notice(db, fake_http):
+def test_conversation_triage_medium_proposes_then_auto_confirm(db, fake_http):
+    """2026-11-25 两步确认：中任务先给选择项（含默认自动项），不许直接建群；
+    用户回"1"（按建议自动）→ 才建组发任务，并展示建议成员+角色。"""
     out = asyncio.run(core.conversation_triage(
         "调研对比 Notion 和 Obsidian 的优劣并给出选型方案", session_id="s-42",
         chat=_chat_json(JUDGE_JSON)))
     assert out is not None and out["track"] == "group"
-    # 透明告知：转到群组了 + 产物深链，用户不需要做选择
-    assert "转到群组了" in out["notice"]
-    assert "/ai-groups?group=g-test01" in out["notice"]
-    rec = out["record"]
-    assert rec["status"] == "dispatched"
-    assert rec["artifact"]["group_id"] == "g-test01" and rec["artifact"]["task_id"] == "t-test01"
-    assert rec["context"] == {"source": "conversation", "session_id": "s-42"}
-    # 确实自动建组 + 发布任务（服务端拆解执行）
+    # 第一步：只提议不动手
+    assert out["record"]["status"] == "proposed"
+    assert "你想怎么办" in out["notice"] and "按建议自动" in out["notice"]
+    assert not any(u.endswith("/api/ai-groups") for _, u, _, _ in fake_http)
+    # 建议成员+角色职责在案
+    proposal = out.get("proposal") or []
+    assert [m["role"] for m in proposal] == ["advisor", "executor", "verifier"]
+    # 第二步：用户回"1"（默认自动）→ 才建组+发任务
+    out2 = asyncio.run(core.conversation_triage("1", session_id="s-42"))
+    assert out2 is not None and out2["record"]["status"] == "dispatched"
+    assert out2["record"]["artifact"]["group_id"] == "g-test01"
+    assert out2["record"]["artifact"]["task_id"] == "t-test01"
+    assert "/ai-groups?group=g-test01" in out2["notice"]
+    assert "Hermes" in out2["notice"] and "顾问" in out2["notice"]
     assert any(u.endswith("/api/ai-groups") for _, u, _, _ in fake_http)
     assert any(u.endswith("/api/ai-groups/g-test01/tasks") for _, u, _, _ in fake_http)
+    # 确认后的成员名单落 context（建群按这份名单）
+    members = out2["record"]["context"].get("members") or []
+    assert [m["role"] for m in members] == ["advisor", "executor", "verifier"]
+
+
+def test_conversation_triage_member_adjust_then_dispatch(db, fake_http):
+    """用户选"调整"→ 给建议成员卡；"把 mimo 换成 claude" → 按调整后名单建群。"""
+    out = asyncio.run(core.conversation_triage(
+        "调研对比 Notion 和 Obsidian 的优劣并给出选型方案", session_id="s-43",
+        chat=_chat_json(JUDGE_JSON)))
+    assert out["record"]["status"] == "proposed"
+    out2 = asyncio.run(core.conversation_triage("调整", session_id="s-43"))
+    assert out2["record"]["status"] == "members_proposed"
+    assert "建议成员与分工" in out2["notice"]
+    out3 = asyncio.run(core.conversation_triage("把 mimo 换成 claude", session_id="s-43"))
+    assert out3["record"]["status"] == "dispatched"
+    members = out3["record"]["context"]["members"]
+    assert {m["agent_id"] for m in members} == {"hermes", "soulmate", "claude"}
+    # 换人保角色（mimo 原是 verifier）
+    assert [m for m in members if m["agent_id"] == "claude"][0]["role"] == "verifier"
+
+
+def test_conversation_triage_decline_stays_in_chat(db, fake_http):
+    out = asyncio.run(core.conversation_triage(
+        "调研对比 Notion 和 Obsidian 的优劣并给出选型方案", session_id="s-44",
+        chat=_chat_json(JUDGE_JSON)))
+    assert out["record"]["status"] == "proposed"
+    out2 = asyncio.run(core.conversation_triage("不用了我自己来", session_id="s-44"))
+    assert "不转了" in out2["notice"]
+    assert core.get_record(out["record"]["id"])["status"] == "cancelled"
+    assert not any(u.endswith("/api/ai-groups") for _, u, _, _ in fake_http)
 
 
 def test_conversation_triage_large_auto_flow(db, monkeypatch):
@@ -279,16 +318,20 @@ def test_conversation_triage_large_auto_flow(db, monkeypatch):
     monkeypatch.setattr("plugin.flow_engine.get_engine", lambda: FakeEngine())
 
     out = asyncio.run(core.conversation_triage(
-        "搭建每周发布对账的审批流程并长期例行运行",
+        "搭建每周发布对账的审批流程并长期例行运行", session_id="s-50",
         chat=_chat_json(json.dumps({"level": "large", "confidence": 0.9,
                                     "reasons": ["多阶段流程化工作"]}))))
     assert out is not None and out["track"] == "flow"
-    # 大任务自动起流程：草稿 → 装载跑（隐式形态无预览确认入口，流程自身人工闸是安全闸）
-    rec = out["record"]
+    # 2026-11-25：先给选择项，未确认不动手
+    assert out["record"]["status"] == "proposed"
+    assert "你想怎么办" in out["notice"]
+    # 用户回"自动"（默认项）→ 草稿 → 装载跑
+    out2 = asyncio.run(core.conversation_triage("自动", session_id="s-50"))
+    assert out2 is not None
+    rec = out2["record"]
     assert rec["status"] == "running" and rec["artifact"]["run_id"] == "run-001"
     assert rec["artifact"]["flow_id"] == "tri-flow"
-    assert "流程" in out["notice"] and "/will?flow=tri-flow" in out["notice"]
-    assert "跑了" in out["notice"]  # 已起流程，不是"等确认"
+    assert "流程" in out2["notice"] and "/will?flow=tri-flow" in out2["notice"]
 
 
 def test_conversation_triage_flow_role_retry_then_run(db, monkeypatch):
@@ -320,12 +363,13 @@ def test_conversation_triage_flow_role_retry_then_run(db, monkeypatch):
     monkeypatch.setattr("plugin.flow_engine.get_engine", lambda: FakeEngine())
 
     out = asyncio.run(core.conversation_triage(
-        "搭建每周发布对账的审批流程并长期例行运行",
+        "搭建每周发布对账的审批流程并长期例行运行", session_id="s-51",
         chat=_chat_json(json.dumps({"level": "large", "confidence": 0.9,
                                     "reasons": ["多阶段流程化工作"]}))))
     assert out is not None
+    out = asyncio.run(core.conversation_triage("自动", session_id="s-51"))
+    assert out is not None
     assert out["record"]["status"] == "running" and out["record"]["artifact"]["run_id"] == "run-002"
-    assert "跑了" in out["notice"]
     # 重试生成带了可执行性约束（human 节点派本人、agent 节点派 soulmate）
     assert len(prompts) == 2 and "可执行性约束" in prompts[1] and "用户" in prompts[1]
 
@@ -342,9 +386,10 @@ def test_conversation_triage_flow_confirm_failure_keeps_draft_honest(db, monkeyp
     monkeypatch.setattr("plugin.flow_studio.save_user_flow", fake_save)
 
     out = asyncio.run(core.conversation_triage(
-        "搭建每周发布对账的审批流程并长期例行运行",
+        "搭建每周发布对账的审批流程并长期例行运行", session_id="s-52",
         chat=_chat_json(json.dumps({"level": "large", "confidence": 0.9,
                                     "reasons": ["多阶段流程化工作"]}))))
+    out = asyncio.run(core.conversation_triage("自动", session_id="s-52"))
     # 装载失败：草稿保留 + 如实降级告知（不假装已跑）
     assert out is not None
     assert out["record"]["status"] == "draft_ready"
@@ -357,10 +402,13 @@ def test_conversation_triage_dispatch_failure_falls_back_to_soulmate(db, monkeyp
         raise RuntimeError("OpenSoul 不可达")
     monkeypatch.setattr(core, "_http", _boom)
     out = asyncio.run(core.conversation_triage(
-        "调研对比 Notion 和 Obsidian 的优劣并给出选型方案",
+        "调研对比 Notion 和 Obsidian 的优劣并给出选型方案", session_id="s-60",
         chat=_chat_json(JUDGE_JSON)))
-    # 分流执行失败 → 返回 None，SoulMate 直接办（不打断对话、不假造升级）
-    assert out is None
+    # 第一步只提议（不触 HTTP）→ 正常给出选择项
+    assert out is not None and out["record"]["status"] == "proposed"
+    # 确认后分流执行失败 → 返回 None，SoulMate 直接办（不打断对话、不假造升级）
+    out2 = asyncio.run(core.conversation_triage("1", session_id="s-60"))
+    assert out2 is None
     recs = core.list_records()
     assert len(recs) == 1 and recs[0]["status"] == "failed"  # 失败留痕如实可查
 

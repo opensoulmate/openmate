@@ -7,6 +7,11 @@
   大型复杂 → paperclip 式流程化处理（flow_engine 工单/agent_node/human_node/decision/预算闸）
   流程化对应个人用户 = 一个人的公司；对应企业 = 企业的内部流程。
 
+⚠️ 2026-11-25 用户裁定升级（推翻 11-19 的"自动转、不让用户选"）：
+  判级为中/大 → 先给【选择项】征求同意（含"按建议自动"默认项），不许直接建群/起流程；
+  用户同意后 → SoulMate 先给出【建议成员名单+每人角色职责】，用户可一键按建议自动走完
+  （默认项），也可调整成员/角色后再建。两步确认、默认自动、零强迫。
+
 本模块职责（纯 Python 后端，与 flow_studio 同款红线：生成唯一入口 = LLMEngine）：
   - analyze_level：一句话 → AI 判级（small/medium/large + 理由）；LLM 失败回落
     规则判级（如实标注 level_source='heuristic'，禁兜底假造）
@@ -393,13 +398,19 @@ async def dispatch_chat(rec: dict[str, Any], *, auth: str | None = None) -> dict
                          artifact=artifact) or rec
 
 
-async def dispatch_group(rec: dict[str, Any], *, auth: str | None = None) -> dict[str, Any]:
-    """中任务 → AI 群组发起：自动建组 + 任务发布（服务端自动拆解 + 链式执行）"""
+async def dispatch_group(rec: dict[str, Any], *, auth: str | None = None,
+                         members: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """中任务 → AI 群组发起：建组（成员/角色按确认名单）+ 任务发布（服务端自动拆解 + 链式执行）"""
     name = (rec["prompt"][:16] or "分流门任务").replace("\n", " ")
+    use_members = [
+        {"agent_id": m["agent_id"], "name": m.get("name") or AGENT_DISPLAY.get(m["agent_id"], m["agent_id"]),
+         "role": m.get("role", "executor"), "model": m.get("model", "")}
+        for m in (members or DEFAULT_GROUP_MEMBERS)
+    ]
     group = await _http(
         "POST", f"{OPSOUL_API}/api/ai-groups",
         body={"name": f"任务组·{name}", "description": rec["prompt"][:200],
-              "agents": DEFAULT_GROUP_MEMBERS},
+              "agents": use_members},
         auth=auth,
     )
     gid = group["id"]
@@ -414,8 +425,10 @@ async def dispatch_group(rec: dict[str, Any], *, auth: str | None = None) -> dic
     artifact = {"type": "group", "group_id": gid, "task_id": task.get("task_id", ""),
                 "subtasks_count": task.get("subtasks_count", 0), "name": f"任务组·{name}"}
     artifact["link"] = _artifact_link(artifact)
+    ctx = dict(rec.get("context") or {})
+    ctx["members"] = use_members
     return update_record(rec["id"], track="group", status="dispatched",
-                         artifact=artifact) or rec
+                         artifact=artifact, context=ctx) or rec
 
 
 async def dispatch_flow(rec: dict[str, Any]) -> dict[str, Any]:
@@ -494,11 +507,12 @@ async def switch_track(rec: dict[str, Any], to_track: str, *,
     return new_rec
 
 
-# ─────────────────────── 对话内隐式分流（2026-11-19 归位）───────────────────────────
-# 用户裁定：不设第二入口——用户只在对话里跟 SoulMate 说事，SoulMate 沟通中自己判级：
-# 小=直接干完；中=自动转 AI 群组拆解；大=自动转流程化。升级时向用户透明告知
-# （"这事适合协作，我转到群组了"），而非让用户选。判级引擎能力保留，入口形态从
-# 显式（FAB/下达面板）变隐式（所想即所见）。
+# ─────────────────────── 对话内隐式分流（2026-11-25 重裁定）───────────────────────────
+# 2026-11-25 用户裁定（推翻 11-19"自动转、不让用户选"）：
+# 中/大任务先给【选择项】（含"按建议自动"默认项）征求同意，同意后再给【建议成员
+# 名单+每人角色职责】，用户可按建议自动走完或调整后再建——两步确认、默认自动、零强迫。
+# 状态机：proposed（等轨道选择）→ members_proposed（等成员确认）→ dispatched。
+# 判级引擎能力保留，入口形态仍是隐式（所想即所见）；升级动作从"自动执行"变"先问后建"。
 
 CONVERSATION_TRIAGE_SYSTEM_PROMPT = (
     "你是对话中的任务分级器。用户在和 SoulMate 聊天，判断这条消息是不是「现在就要动手办的"
@@ -519,80 +533,161 @@ CONVERSATION_TRIAGE_SYSTEM_PROMPT = (
 CONVERSATION_ESCALATE_MIN_CONFIDENCE = 0.6
 
 
-def conversation_notice(rec: dict[str, Any]) -> str:
-    """升级透明告知（SoulMate 口吻）：只讲转到哪了+怎么跟进，用户不需要做任何选择。"""
+# ── 2026-11-25 两步确认（先问后建 + 建议成员/角色）────────────────────────
+PROPOSED_STATES = ("proposed", "members_proposed")
+
+# 建议成员池（agent_id → 显示名）；角色三体系见 docs/ai-groups-model.md 不变部分
+AGENT_DISPLAY = {
+    "hermes": "Hermes", "soulmate": "SoulMate", "mimo": "MiMo",
+    "claude": "Claude", "codex": "Codex", "qwen": "Qwen", "gemini": "Gemini",
+    "deepseek": "DeepSeek", "opencode": "OpenCode", "aider": "Aider",
+}
+ROLE_DUTY = {
+    "advisor": "顾问——分析需求、制定方案、把控方向与风险",
+    "executor": "执行者——按方案动手干活、产出成果",
+    "verifier": "验证者——检查成果质量、对照验收标准逐条把关",
+}
+ROLE_CN = {"advisor": "顾问", "executor": "执行", "verifier": "验证"}
+
+
+def has_pending(session_id: str) -> bool:
+    """该会话是否有等待中的分流提议（供 SoulMate 短回复放行判据）"""
+    return _pending_for_session(session_id) is not None
+
+
+def _pending_for_session(session_id: str) -> dict[str, Any] | None:
+    if not session_id:
+        return None
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM triage_records WHERE status IN ('proposed','members_proposed') "
+            "ORDER BY created_at DESC LIMIT 20"
+        ).fetchall()
+    for row in rows:
+        rec = _row_to_record(row)
+        if (rec.get("context") or {}).get("session_id") == session_id:
+            return rec
+    return None
+
+
+def suggest_members(rec: dict[str, Any]) -> list[dict[str, Any]]:
+    """建议成员名单+每人角色职责（确定性底稿，禁假造能力数据）。"""
+    return [
+        {"agent_id": m["agent_id"], "name": m["name"], "role": m["role"],
+         "duty": ROLE_DUTY.get(m["role"], "")}
+        for m in DEFAULT_GROUP_MEMBERS
+    ]
+
+
+def _choice_reply(text: str) -> str | None:
+    """识别用户对'要不要转'的答复：auto=按建议自动 | adjust=要调 | decline=不转"""
+    t = (text or "").strip().lower()
+    if not t:
+        return None
+    decline_kw = ("不用", "算了", "不转", "取消", "自己来", "我自己", "不用了", "不必")
+    adjust_kw = ("调整", "改一下", "换人", "成员", "角色", "我想换", "自定义", "手动")
+    auto_kw = ("自动", "按建议", "同意", "可以", "好的", "好啊", "转吧", "建吧",
+               "同意建群", "建群", "开吧", "就这么", "ok")
+    for kw in decline_kw:
+        if kw in t:
+            return "decline"
+    for kw in adjust_kw:
+        if kw in t:
+            return "adjust"
+    if t in ("1", "2", "3"):
+        return {"1": "auto", "2": "adjust", "3": "decline"}[t]
+    for kw in auto_kw:
+        if kw in t:
+            return "auto"
+    return None
+
+
+def _parse_members_reply(text: str) -> list[dict[str, Any]] | None:
+    """从自由文本提取成员组合（agent+角色），如'hermes顾问+claude验证'。识别不出返回 None。"""
+    t = (text or "").lower()
+    role_kw = [("顾问", "advisor"), ("策划", "advisor"),
+               ("执行", "executor"), ("干活", "executor"),
+               ("验证", "verifier"), ("检查", "verifier"), ("审查", "verifier")]
+    found: list[dict[str, Any]] = []
+    for aid, name in AGENT_DISPLAY.items():
+        if aid in t or name.lower() in t:
+            role = "executor"
+            # 该 agent 名字后 12 字内找角色词
+            idx = t.find(aid) if aid in t else t.find(name.lower())
+            window = t[idx: idx + 12]
+            for kw, r in role_kw:
+                if kw in window:
+                    role = r
+                    break
+            found.append({"agent_id": aid, "name": name, "role": role,
+                          "duty": ROLE_DUTY.get(role, "")})
+    return found or None
+
+
+def conversation_notice(rec: dict[str, Any], proposal: list | None = None) -> str:
+    """升级告知（SoulMate 口吻）。2026-11-25：先给选择项（含默认自动项），同意后给建议成员。"""
     art = rec.get("artifact") or {}
     link = art.get("link") or ""
+    status = rec.get("status") or ""
+    kind = "群组" if rec["track"] == "group" else "流程化"
+
+    if status == "proposed":
+        return (
+            f"🤝 这事适合{kind}协作。你想怎么办？\n"
+            f"1. 按建议自动{('建群' if rec['track'] == 'group' else '起流程')}（默认，回复 1 或\"自动\"即可）\n"
+            "2. 我先给出建议成员和分工，你调整后再开始（回复 2 或\"调整\"）\n"
+            "3. 不转了，我自己在会话里办（回复 3 或\"不用\"）"
+        )
+    if status == "members_proposed":
+        lines = ["📋 建议成员与分工如下："]
+        for m in (proposal or []):
+            lines.append(f"· {m['name']}（{ROLE_CN.get(m['role'], m['role'])}）：{m.get('duty', '')}")
+        lines.append("回复\"按建议\"直接开始，或告诉我怎么调（如\"把 mimo 换成 claude\"）。")
+        return "\n".join(lines)
+
     if rec["track"] == "group":
         name = art.get("name") or "任务组"
+        members = (rec.get("context") or {}).get("members") or DEFAULT_GROUP_MEMBERS
+        roster = " / ".join(
+            f"{m.get('name') or AGENT_DISPLAY.get(m.get('agent_id', ''), m.get('agent_id'))}"
+            f"（{ROLE_CN.get(m.get('role', ''), m.get('role', ''))}）" for m in members
+        )
         return (
-            "🤝 这事适合协作，我转到群组了。\n"
-            f"已建「{name}」并发布任务：Hermes（顾问）/ 我（执行）/ MiMo（验证）"
-            "会拆解分工推进。\n"
+            f"🤝 已按建议建「{name}」并发布任务：{roster}。\n"
             f"查看讨论与进展：{link}\n"
-            "有结果我会同步你；想让我自己直接办也可以直说。"
+            "有结果我会同步你。"
         )
     detail = rec.get("detail") or {}
     name = detail.get("name") or art.get("draft_name") or "该任务"
     if rec.get("status") == "running":
         return (
-            "🧩 这事适合流程化，我转成流程在跑了。\n"
-            f"「{name}」已按多阶段流程执行（含人工确认节点，需要你拍板时会来找你）。\n"
+            f"🧩 已按建议起流程「{name}」（含人工确认节点，需要你拍板时会来找你）。\n"
             f"查看流程：{link}"
         )
     err = detail.get("confirm_error")
     tail = f"（自动装载未成功：{err}，预览确认后即开跑）" if err else "（预览确认后即开跑）"
     return (
-        "🧩 这事适合流程化，流程草稿已生成。\n"
-        f"「{name}」：{link} {tail}"
+        f"🧩 流程草稿已生成「{name}」：{link} {tail}"
     )
 
 
-async def conversation_triage(user_text: str, *, session_id: str = "",
-                              chat: ChatFn | None = None,
-                              auth: str | None = None) -> dict[str, Any] | None:
-    """对话内隐式分流（无第二入口）：判级为中/大且置信达线 → 自动转群组/流程化，
-    返回 {"level","track","record","notice"}；小任务/低置信/分流执行失败 → 返回 None
-    （SoulMate 在会话里直接办，不打断对话）。
-
-    大任务自动起流程（dispatch_flow 草稿 → confirm_flow 装载跑）——隐式形态没有
-    预览确认入口，流程引擎自身的人工节点/预算闸是安全闸；装载失败如实降级为
-    "草稿已就绪"告知，不假装已跑。
-    """
-    text = (user_text or "").strip()
-    if not text:
-        return None
-    judged = await analyze_level(text, chat=chat,
-                                 system_prompt=CONVERSATION_TRIAGE_SYSTEM_PROMPT)
-    if judged["level"] == "small":
-        return None
-    if (judged.get("source") != "llm"
-            or float(judged.get("confidence") or 0) < CONVERSATION_ESCALATE_MIN_CONFIDENCE):
-        logger.info("对话分流不升级（source=%s conf=%s）：SoulMate 直接办",
-                    judged.get("source"), judged.get("confidence"))
-        return None
-    rec = create_record(
-        prompt=text, level=judged["level"], confidence=judged["confidence"],
-        reasons=judged["reasons"], level_source="llm", track=judged["track"],
-        status="created",
-        context={"source": "conversation", "session_id": session_id},
-    )
+async def _do_dispatch(rec: dict[str, Any], members: list | None = None,
+                       *, auth: str | None = None) -> dict[str, Any] | None:
+    """确认后的真正分流执行（群组带成员/角色，流程沿用草稿→装载）。"""
     try:
         if rec["track"] == "group":
-            rec = await dispatch_group(rec, auth=auth)
+            rec = await dispatch_group(rec, auth=auth, members=members)
         else:
             rec = await dispatch_flow(rec)
             try:
-                rec = await confirm_flow(rec)  # 隐式形态：大任务自动起流程
+                rec = await confirm_flow(rec)
             except Exception as e:  # 草稿在，先补救，最终如实降级（不假装已跑）
                 if "无可用成员" in str(e):
-                    # 生成物引用了无人可派的组织角色（如"发布负责人"）→ 重申可执行性
-                    # 约束重生成一次再装载：human 节点派给本人、agent 节点派 soulmate
                     logger.info("对话分流流程装载卡在派单解析，带约束重生成: %s", e)
                     retry = await dispatch_flow({
                         **rec,
                         "prompt": (
-                            f"{text}\n\n【可执行性约束】human 节点的 user 一律填「用户」"
+                            f"{rec.get('prompt', '')}\n\n【可执行性约束】human 节点的 user 一律填「用户」"
                             "（即本人拍板），不要用组织角色名；agent 节点 target_agent 用 soulmate。"
                         ),
                     })
@@ -614,8 +709,112 @@ async def conversation_triage(user_text: str, *, session_id: str = "",
         logger.warning("对话分流执行失败（回落 SoulMate 直接办）: %s", e)
         update_record(rec["id"], status="failed", detail={"error": str(e)})
         return None
-    return {"level": judged["level"], "track": rec["track"], "record": rec,
+    return {"level": rec.get("level"), "track": rec["track"], "record": rec,
             "notice": conversation_notice(rec)}
+
+
+async def _resolve_proposal(rec: dict[str, Any], text: str,
+                            *, auth: str | None = None) -> tuple[bool, dict[str, Any] | None]:
+    """用户对'要不要转/成员怎么配'的答复处理（2026-11-25 两步确认）。
+
+    返回 (handled, outcome)：handled=True → outcome 就是本轮答复（None=回落 SoulMate
+    直接办）；handled=False → 本轮不是答复而是【新任务】，提议作废、交回判级。
+    防吞新话题：proposed 态只有短回复（≤15字）才算拍板；长消息=用户开了新话题。
+    """
+    proposal = suggest_members(rec) if rec["track"] == "group" else None
+
+    if rec["status"] == "proposed":
+        if _choice_reply(text) is None and len(text) > 15:
+            # 新话题：作废提议（留痕），交回判级引擎当新任务判
+            update_record(rec["id"], status="cancelled",
+                          detail={"abandon_reason": "用户开了新话题"})
+            return False, None
+        choice = _choice_reply(text)
+        if choice == "decline":
+            update_record(rec["id"], status="cancelled")
+            return True, {"level": rec.get("level"), "track": rec["track"],
+                          "record": rec, "notice": "好，不转了——这事我在会话里直接办。"}
+        if choice == "adjust" and rec["track"] == "group":
+            update_record(rec["id"], status="members_proposed")
+            rec = get_record(rec["id"]) or rec
+            return True, {"level": rec.get("level"), "track": rec["track"], "record": rec,
+                          "notice": conversation_notice(rec, proposal), "proposal": proposal}
+        if choice == "adjust":  # 流程轨：出草稿给用户改，不自动跑
+            rec = await dispatch_flow(rec)
+            return True, {"level": rec.get("level"), "track": rec["track"], "record": rec,
+                          "notice": conversation_notice(rec)}
+        if choice == "auto":
+            return True, await _do_dispatch(rec, members=proposal, auth=auth)
+        # 答复不明 → 重问选择项（保持 proposed）
+        return True, {"level": rec.get("level"), "track": rec["track"], "record": rec,
+                      "notice": conversation_notice(rec), "proposal": proposal}
+
+    # members_proposed：等成员组合确认
+    if "建议" in text or _choice_reply(text) == "auto":
+        return True, await _do_dispatch(rec, members=proposal, auth=auth)
+    m = re.search(r"(?:把)?([\w\-]+)\s*换[成到为]\s*([\w\-]+)", text)
+    if m and proposal:
+        old, new = m.group(1).lower(), m.group(2).lower()
+        swapped = False
+        for item in proposal:
+            if item["agent_id"] == old or item["name"].lower() == old:
+                item["agent_id"] = new
+                item["name"] = AGENT_DISPLAY.get(new, new)
+                swapped = True
+                break
+        if swapped:
+            return True, await _do_dispatch(rec, members=proposal, auth=auth)
+    custom = _parse_members_reply(text)
+    if custom:
+        return True, await _do_dispatch(rec, members=custom, auth=auth)
+    return True, {"level": rec.get("level"), "track": rec["track"], "record": rec,
+                  "notice": "没太明白你的调整，这是建议组合：\n"
+                            + conversation_notice(
+                                {**rec, "status": "members_proposed"}, proposal),
+                  "proposal": proposal}
+
+
+async def conversation_triage(user_text: str, *, session_id: str = "",
+                              chat: ChatFn | None = None,
+                              auth: str | None = None) -> dict[str, Any] | None:
+    """对话内隐式分流（2026-11-25 两步确认：先给选择项，同意后给建议成员/角色）。
+
+    有待决提议 → 本轮是用户答复，走 _resolve_proposal；无提议 → 判级为中/大且
+    置信达线 → 落 proposed 状态+选择项告知（含"按建议自动"默认项），**不再直接
+    建群/起流程**；小任务/低置信 → None（SoulMate 直接办，不打断对话）。
+    返回 {"level","track","record","notice",可选"proposal"}。
+    """
+    text = (user_text or "").strip()
+    if not text:
+        return None
+
+    pending = _pending_for_session(session_id)
+    if pending is not None:
+        handled, outcome = await _resolve_proposal(pending, text, auth=auth)
+        if handled:
+            return outcome
+        # handled=False：本轮是新任务（提议已作废留痕），继续走判级
+
+    judged = await analyze_level(text, chat=chat,
+                                 system_prompt=CONVERSATION_TRIAGE_SYSTEM_PROMPT)
+    if judged["level"] == "small":
+        return None
+    if (judged.get("source") != "llm"
+            or float(judged.get("confidence") or 0) < CONVERSATION_ESCALATE_MIN_CONFIDENCE):
+        logger.info("对话分流不升级（source=%s conf=%s）：SoulMate 直接办",
+                    judged.get("source"), judged.get("confidence"))
+        return None
+    rec = create_record(
+        prompt=text, level=judged["level"], confidence=judged["confidence"],
+        reasons=judged["reasons"], level_source="llm", track=judged["track"],
+        status="proposed",
+        context={"source": "conversation", "session_id": session_id},
+    )
+    proposal = suggest_members(rec) if rec["track"] == "group" else None
+    logger.info("[triage] 判级 %s → 轨道 %s，已给选择项等待用户拍板（不自动建）",
+                judged["level"], rec["track"])
+    return {"level": judged["level"], "track": rec["track"], "record": rec,
+            "notice": conversation_notice(rec, proposal), "proposal": proposal}
 
 
 # ─────────────────────────── 回看板（三轨产物统一）───────────────────────────

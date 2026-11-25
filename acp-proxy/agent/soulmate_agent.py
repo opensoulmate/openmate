@@ -7074,13 +7074,15 @@ You can send files to the user natively: to deliver a file, write a brief confir
         return acp.NewSessionResponse(session_id=sid)
 
     async def _implicit_triage(self, session_id: str, user_text: str) -> str:
-        """对话内隐式三级分流（2026-11-19 归位，无第二入口）：
+        """对话内隐式三级分流（2026-11-25 重裁定）：
         用户只在对话里说事，SoulMate 沟通中自己判级——小=直接干（返回空串走原回合），
-        中/大=自动转 AI 群组/流程化并透明告知（"这事适合协作，我转到群组了"），不让用户选。
+        中/大=先给【选择项】征求同意（含"按建议自动"默认项），用户同意后再给
+        【建议成员+角色分工】，确认后才建群/起流程（两步确认、默认自动、零强迫）。
 
         仅限真·用户对话回合：headless 内部实例（wakeup/子代理/群组真身）、带回合出身
         标记的回合（wakeup/cron/wechat/消息路由）、系统派发标记消息一律不判——
-        隐式分流只属于用户说话的对话。失败绝不破坏会话流（返回空串=SoulMate 自己办）。"""
+        隐式分流只属于用户说话的对话。失败绝不破坏会话流（返回空串=SoulMate 自己办）。
+        """
         try:
             if os.environ.get("SOULMATE_IMPLICIT_TRIAGE", "1") == "0":
                 return ""
@@ -7089,9 +7091,9 @@ You can send files to the user natively: to deliver a file, write a brief confir
             if (getattr(self, "_turn_origin", None) or {}).get(session_id):
                 return ""  # wakeup/cron/wechat/消息路由回合不隐式分流
             text = (user_text or "").strip()
-            if len(text) < 6 or "非用户消息" in text:
-                return ""  # 短语/寒暄/系统派发标记消息不判级
-            from plugin.task_triage import conversation_triage
+            from plugin.task_triage import conversation_triage, has_pending
+            if not has_pending(session_id) and (len(text) < 6 or "非用户消息" in text):
+                return ""  # 短语/寒暄/系统派发标记消息不判级（待决答复除外："1"/"自动"等要放行）
             outcome = await conversation_triage(text, session_id=session_id)
             return (outcome or {}).get("notice", "") or ""
         except Exception as e:  # noqa: BLE001 — 判级/分流故障绝不打断对话
@@ -7413,9 +7415,9 @@ You can send files to the user natively: to deliver a file, write a brief confir
         if not user_text.strip():
             return PromptResponse(stop_reason="end_turn")
 
-        # ── 隐式三级分流（2026-11-19 归位，无第二入口）：用户只在对话里说事，
-        # SoulMate 沟通中自己判级——小=直接干（走原回合），中/大=自动转 AI 群组/
-        # 流程化并透明告知（"这事适合协作，我转到群组了"），不让用户选轨道。
+        # ── 隐式三级分流（2026-11-25 重裁定）：用户只在对话里说事，SoulMate 沟通中
+        # 自己判级——小=直接干（走原回合），中/大=先给选择项征求同意（含"按建议自动"
+        # 默认项），同意后给建议成员/角色，确认后才建群/起流程。
         # 带附件的消息不判（附件是给 SoulMate 直接处理的素材）。──
         if not file_parts and not audio_parts:
             _triage_notice = await self._implicit_triage(session_id, user_text)

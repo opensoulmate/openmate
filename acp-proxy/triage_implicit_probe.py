@@ -3,10 +3,11 @@
 三级分流隐式化·真对话验收（2026-11-19 归位）：
 真实 WS 用户路径（WS → ws_acp → soulmate stdio → 真实 LLM），全程只说话、无第二入口。
 
-三条路径（用户裁定原话："在对话中跟soulmate沟通完，它觉得需要协作，它自动转到群组或者流程化"）：
+三条路径（2026-11-25 用户重裁定：先给选择项、默认自动、同意后给建议成员，两步确认）：
   P1 小任务 → SoulMate 直接干完（正常 LLM 回复，无升级告知、无分流记录）
-  P2 中任务 → 对话中自动进 AI 群组（回复含"转到群组了"+产物深链，群真建、任务真发布）
-  P3 大任务 → 自动起流程（回复含流程深链，记录 status=running + run_id，不是等确认）
+  P2 中任务 → 先给选择项（含"按建议自动"默认项，不动手）→ 回"1" → 建群+发布任务+
+              告知建议成员与角色（群真建、任务真发布、深链在）
+  P3 大任务 → 先给选择项 → 回"自动" → 起流程（深链+status=running + run_id）
 
 证据：stdout + data/task_triage.db（tri-* 记录 context.session_id=真会话）。
 """
@@ -125,9 +126,10 @@ async def main() -> None:
                 reply_small[-200:].replace("\n", " "))
             rec("P1b 小任务零打扰（无升级告知）",
                 ("转到群组" not in reply_small) and ("转成流程" not in reply_small)
-                and ("流程草稿" not in reply_small), reply_small[-200:].replace("\n", " "))
+                and ("流程草稿" not in reply_small) and ("你想怎么办" not in reply_small),
+                reply_small[-200:].replace("\n", " "))
 
-            # ── P2 中任务：对话中自动转 AI 群组（用户没有选任何东西）──
+            # ── P2 中任务（两步确认）：先给选择项，不动手 ──
             rid += 1
             await conn.rpc(
                 "session/prompt",
@@ -136,12 +138,23 @@ async def main() -> None:
                              "text": "帮我调研对比 Notion 和 Obsidian 的优劣，并给出选型方案"}]},
                 rid=rid, timeout=300)
             reply_med = conn.collect(sid)
-            rec("P2a 中任务透明告知「转到群组了」", "转到群组了" in reply_med,
+            rec("P2a 中任务先给选择项（含默认自动项，不直接建群）",
+                "你想怎么办" in reply_med and "按建议自动" in reply_med
+                and "/ai-groups?group=" not in reply_med,
                 reply_med[-250:].replace("\n", " "))
-            rec("P2b 告知含群组产物深链", "/ai-groups?group=" in reply_med,
-                reply_med[-250:].replace("\n", " "))
+            rid += 1
+            await conn.rpc(
+                "session/prompt",
+                {"sessionId": sid, "messageId": f"tri-medium-ok-{TAG}",
+                 "prompt": [{"type": "text", "text": "1"}]},
+                rid=rid, timeout=300)
+            reply_med2 = conn.collect(sid)
+            rec("P2b 回「1」后建群+发布+建议成员与角色+深链",
+                "已按建议建" in reply_med2 and "/ai-groups?group=" in reply_med2
+                and "顾问" in reply_med2,
+                reply_med2[-250:].replace("\n", " "))
 
-            # ── P3 大任务：自动起流程（草稿→装载跑，不是等用户确认）──
+            # ── P3 大任务（两步确认）：先给选择项，回"自动"才起流程 ──
             rid += 1
             await conn.rpc(
                 "session/prompt",
@@ -150,11 +163,19 @@ async def main() -> None:
                              "text": "搭建一个每周发布对账的审批流程，长期例行运行"}]},
                 rid=rid, timeout=600)
             reply_large = conn.collect(sid)
-            rec("P3a 大任务透明告知流程化", "流程" in reply_large and "/will?flow=" in reply_large,
+            rec("P3a 大任务先给选择项（不直接起流程）",
+                "你想怎么办" in reply_large and "/will?flow=" not in reply_large,
                 reply_large[-250:].replace("\n", " "))
-            rec("P3b 大任务自动起流程（非等确认）",
-                ("跑了" in reply_large) or ("已按多阶段流程执行" in reply_large),
-                reply_large[-250:].replace("\n", " "))
+            rid += 1
+            await conn.rpc(
+                "session/prompt",
+                {"sessionId": sid, "messageId": f"tri-large-ok-{TAG}",
+                 "prompt": [{"type": "text", "text": "自动"}]},
+                rid=rid, timeout=600)
+            reply_large2 = conn.collect(sid)
+            rec("P3b 回「自动」后起流程（深链+真跑）",
+                "/will?flow=" in reply_large2 and "流程" in reply_large2,
+                reply_large2[-250:].replace("\n", " "))
 
         # ── 记录/产物服务端真源回读 ──
         board = (await client.get(f"{TRIAGE_API}/records")).json()
