@@ -127,7 +127,7 @@ export class A2AClient {
   }
 }
 
-/** Default client pointing to OpenSoul */
+/** Default client pointing to SoulMate agent 面（2026-11-25 归位：a2a 随迁 :8096） */
 export const a2aClient = new A2AClient(
-  (typeof window !== 'undefined' ? localStorage.getItem('openmate-api-url') || `http://${window.location.hostname}:8090` : null) || 'http://127.0.0.1:8090'
+  (typeof window !== 'undefined' ? localStorage.getItem('openmate-soulmate-url') || `http://${window.location.hostname}:8096` : null) || 'http://127.0.0.1:8096'
 );

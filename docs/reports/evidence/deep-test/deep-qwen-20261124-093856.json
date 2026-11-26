@@ -1,0 +1,32 @@
+{
+  "agent": "qwen",
+  "tests": [
+    {
+      "name": "session/new",
+      "status": "pass",
+      "detail": "sessionId=423b68b8-81ad-4596-835a-a04051a77aa5",
+      "evidence": {
+        "route": "qwen"
+      }
+    },
+    {
+      "name": "basic 基础对话",
+      "status": "pass",
+      "detail": "reply含42=True, chunks=5, first_token=0.6113636493682861, stop=end_turn, err=None",
+      "evidence": {
+        "reply_head": "42"
+      }
+    },
+    {
+      "name": "stream 流式回复",
+      "status": "pass",
+      "detail": "长回复轮 agent_message_chunk 数=7, 首token延迟=0.11994409561157227",
+      "evidence": {
+        "chunks": 7,
+        "reply_head": "1、2、3、4、5、6、7、8、9、10、11、12"
+      }
+    }
+  ],
+  "finished": true,
+  "bad": 0
+}

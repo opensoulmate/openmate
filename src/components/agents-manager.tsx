@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Bot, CheckCircle, XCircle, Loader2, Download, RefreshCw, Play, Pause, Trash2, ArrowUpCircle, Terminal, Monitor, Apple, ChevronDown, ChevronRight, Square, CheckSquare, RotateCcw, Search } from 'lucide-react';
-import { getApiBaseUrl, getToken } from '@/lib/api-client';
+import { getApiBaseUrl, getSoulmateBaseUrl, getToken } from '@/lib/api-client';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/page-layout';
 import { RightPanel, useRightPanel as useDetailPanel } from "@opensoulmate/openface";
@@ -74,7 +74,7 @@ export function AgentsClient() {
   const detect = useCallback(async (refresh = false) => {
     setLoading(true);
     try {
-      const res = await fetch(`${getApiBaseUrl()}/api/agents/detect${refresh ? '?refresh=1' : ''}`, { headers: { Authorization: ['Be' + 'arer', getToken()].join(' ') } });
+      const res = await fetch(`${getSoulmateBaseUrl()}/api/agents/detect${refresh ? '?refresh=1' : ''}`, { headers: { Authorization: ['Be' + 'arer', getToken()].join(' ') } });
       if (res.ok) {
         const data = await res.json();
         setOs(data.os || 'linux');
@@ -83,7 +83,7 @@ export function AgentsClient() {
         // 真开会话两级全过）是「能用」的更强证据——注册行一律按可用展示，快照只兜底。
         let registered = new Set<string>();
         try {
-          const rr = await fetch(`${getApiBaseUrl()}/api/agents/registry`, { headers: { Authorization: [`Be` + `arer`, getToken()].join(' ') } });
+          const rr = await fetch(`${getSoulmateBaseUrl()}/api/agents/registry`, { headers: { Authorization: [`Be` + `arer`, getToken()].join(' ') } });
           if (rr.ok) {
             const rd = await rr.json();
             (rd.agents || []).forEach((a: { agent_id?: string; registered?: boolean }) => {
@@ -129,7 +129,7 @@ export function AgentsClient() {
     setExpanded(prev => ({ ...prev, [agent.id]: true }));
 
     try {
-      const res = await fetch(`${getApiBaseUrl()}/api/agents/install`, {
+      const res = await fetch(`${getSoulmateBaseUrl()}/api/agents/install`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
         body: JSON.stringify({ agent_id: agent.id }),
@@ -140,7 +140,7 @@ export function AgentsClient() {
         return;
       }
       setInstalls(prev => ({ ...prev, [agent.id]: { status: 'running', progress: 5, lines: [] } }));
-      const es = new EventSource(`${getApiBaseUrl()}/api/agents/install/${agent.id}/progress`);
+      const es = new EventSource(`${getSoulmateBaseUrl()}/api/agents/install/${agent.id}/progress`);
       eventSources.current[agent.id] = es;
       es.onmessage = (event) => {
         try {
@@ -159,7 +159,7 @@ export function AgentsClient() {
   const handleUninstall = async (agent: AgentInfo) => {
     if (!confirm(t('agents.confirmUninstall', { name: agent.name }))) return;
     try {
-      const res = await fetch(`${getApiBaseUrl()}/api/agents/uninstall`, {
+      const res = await fetch(`${getSoulmateBaseUrl()}/api/agents/uninstall`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
         body: JSON.stringify({ agent_id: agent.id }),
@@ -173,7 +173,7 @@ export function AgentsClient() {
     setInstalls(prev => ({ ...prev, [agent.id]: { status: 'starting', progress: 0, lines: [] } }));
     setExpanded(prev => ({ ...prev, [agent.id]: true }));
     try {
-      const res = await fetch(`${getApiBaseUrl()}/api/agents/update`, {
+      const res = await fetch(`${getSoulmateBaseUrl()}/api/agents/update`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
         body: JSON.stringify({ agent_id: agent.id }),
@@ -181,7 +181,7 @@ export function AgentsClient() {
       const data = await res.json();
       if (data.success) {
         setInstalls(prev => ({ ...prev, [agent.id]: { status: 'running', progress: 5, lines: [] } }));
-        const es = new EventSource(`${getApiBaseUrl()}/api/agents/install/${agent.id}/progress`);
+        const es = new EventSource(`${getSoulmateBaseUrl()}/api/agents/install/${agent.id}/progress`);
         eventSources.current[agent.id] = es;
         es.onmessage = (event) => {
           try {

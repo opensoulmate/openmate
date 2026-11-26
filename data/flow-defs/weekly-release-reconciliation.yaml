@@ -1,83 +1,74 @@
 id: weekly-release-reconciliation
-name: 每周发布对账审批流程
+name: 每周发布对账审批
 version: 1
 triggers:
 - type: cron
   cron: 0 9 * * 1
 - type: manual
 nodes:
-- id: collect-release-data
+- id: gather-records
   type: human
-  retry:
-    max: 1
-    base_seconds: 60.0
-  timeout_seconds: 3600.0
-  task: 提交本周发布对账所需的源数据：本周发布清单（版本号、发布时间、变更项、影响范围）、计费/账务流水、上期未结差异。交付物要求：数据齐全、口径一致、可逐条对账。
-  role: 发布负责人
-  form: 交付表单：发布清单明细表、账务流水明细、上期遗留差异说明、数据口径备注
-  timeout_hours: 24.0
-- id: auto-reconcile
-  type: agent
-  retry:
-    max: 2
-    backoff: exponential
-    base_seconds: 30.0
-  timeout_seconds: 2400.0
-  task: 对提交的发布清单与账务流水做逐条对账：核对版本、发布时间、金额、条目数量是否一致，标记差异项并给出差异原因初判（数据缺失/口径不一致/计费错误/漏发漏账）。输出差异明细清单与整体对账结论。
-  role: 财务对账专员
-  timeout_hours: 4.0
-  budget:
-    max_tokens: 20000
-    max_cost_usd: 2.0
-    max_duration_seconds: 1200
-- id: confirm-diff
-  type: human
-  retry:
-    max: 1
-    base_seconds: 60.0
-  timeout_seconds: 7200.0
-  task: 复核自动对账结果：确认差异项是否属实，补充每条差异的处理建议（当期修正/挂账下期/无需处理），驳回则退回重新对账。交付物要求：差异确认表与处理建议完整。
-  role: 发布负责人
-  form: 交付表单：差异确认结论（逐条通过/驳回）、处理建议、备注
-  timeout_hours: 48.0
-  review: true
-- id: approval-gate
-  type: approval
   retry:
     max: 1
     base_seconds: 60.0
   timeout_seconds: 1800.0
-  form: 审批表单：本期对账结论（通过/不通过）、差异处理意见（批准修正方案/要求重新对账）、审批备注
-- id: check-approval
-  type: decision
-  retry:
-    max: 1
-    base_seconds: 5.0
-  timeout_seconds: 60.0
-  when: $.approval-gate.approved == true
-  then: finish
-  else: remind-fix
-- id: remind-fix
-  type: action
+  task: 收集本周发布清单与对应账务/结算记录，整理成对账底稿，包含：发布批次号、发布时间、涉及金额或计费项、对应账单编号；要求数据来源可追溯，缺项需注明原因。
+  user: 用户
+  form: 交付表单：发布批次列表（批次号/时间/计费项）、账单列表（账单编号/金额）、差异预估说明
+  timeout_hours: 24.0
+  review: true
+- id: reconcile-release
+  type: agent
   retry:
     max: 2
-    base_seconds: 10.0
-  timeout_seconds: 120.0
-  on_error: skip
-  actions:
-  - type: notify
-    channel: in-app
-    message: 本周发布对账审批未通过，请按审批意见重新核对并补充材料后再次提交审批。
+    backoff: exponential
+    base_seconds: 120.0
+  timeout_seconds: 1800.0
+  task: 基于交付的发布底稿与账单数据执行对账：逐批次核对发布计费项与账单金额、数量、时间归属，输出对账结果，必须包含 result.diff_count（差异条数）、result.diff_items（差异明细数组，每条含批次号、差异类型、差额）、result.summary（对账结论摘要）。若无差异，diff_count
+    为 0。
+  user: 用户
+  timeout_hours: 12.0
+  budget:
+    max_tokens: 20000
+    max_cost_usd: 2
+    max_duration_seconds: 1800
+- id: check-diff
+  type: decision
+  timeout_seconds: 60.0
+  when: $.reconcile-release.result.diff_count > 0
+  then: review-diff
+  else: approve-release
+- id: review-diff
+  type: human
+  retry:
+    max: 1
+    base_seconds: 60.0
+  timeout_seconds: 1800.0
+  task: 核查对账差异明细：逐条确认差异原因（发布延迟、计费口径、账单错漏等），给出处理建议与责任归属，并形成差异处理意见，作为审批依据。
+  user: 用户
+  form: 交付表单：差异处理意见（每条差异的原因、处理方式、责任人、是否阻塞发布结算）
+  timeout_hours: 48.0
+  review: true
+- id: join-approval
+  type: decision
+  timeout_seconds: 60.0
+  when: 'true'
+  then: approve-release
+  else: approve-release
+- id: approve-release
+  type: approval
+  timeout_seconds: 300.0
+  form: 请审阅本周发布对账结果与差异处理意见，确认后本周对账闭环；如有差异，需确认处理意见是否已落实。
 - id: finish
   type: action
   retry:
-    max: 2
-    base_seconds: 10.0
+    max: 1
+    base_seconds: 30.0
   timeout_seconds: 120.0
   on_error: skip
   actions:
   - type: notify
     channel: in-app
-    message: 本周发布对账审批流程已完成，对账结果与审批记录已归档，下周同一时间自动开启下一期对账。
+    message: 本周发布对账审批已完成，对账结论与审批结果已归档，本次流程运行结束。
 observability:
   retain_runs: 30

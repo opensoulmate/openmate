@@ -32,7 +32,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAppStore } from "@/stores/app-store";
 import { useTranslation } from "react-i18next";
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { getUserId, getUserName, getApiBaseUrl, getToken } from "@/lib/api-client";
+import { getUserId, getUserName, getApiBaseUrl, getSoulmateBaseUrl, getToken } from "@/lib/api-client";
 import { type ThemeId, persistTheme } from "@/lib/theme";
 import {
   SidebarProvider,
@@ -386,7 +386,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       detectedAgents = cachedAgents as any;
     } else {
       try {
-        const r = await fetch(`${apiBase}/api/agents/detect`, { headers });
+        const r = await fetch(`${getSoulmateBaseUrl()}/api/agents/detect`, { headers });
         if (r.ok) { const d = await r.json(); detectedAgents = d.agents || []; } else { console.error("agents/detect failed:", r.status); }
         useAppStore.getState().setCachedAgents(detectedAgents as any);
       } catch (e) { console.error("agents/detect error:", e); }
@@ -397,7 +397,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     let registeredIds = new Set<string>();
     let registryOk = false;
     try {
-      const r = await fetch(`${apiBase}/api/agents/registry`, { headers });
+      const r = await fetch(`${getSoulmateBaseUrl()}/api/agents/registry`, { headers });
       if (r.ok) { const d = await r.json(); (d.agents || []).forEach((a: any) => { if (a.agent_id && a.registered) registeredIds.add(a.agent_id); }); registryOk = true; }
       else { console.error("agents/registry failed:", r.status); }
     } catch (e) { console.error("agents/registry error:", e); }
