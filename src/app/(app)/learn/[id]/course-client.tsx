@@ -35,6 +35,8 @@ interface Chapter {
   completed: boolean;
   completedAt: number | null;
   quiz: QuizQuestion[];
+  conceptRefs?: string[]; // 增量①：绑定本体实体（掌握度挂载点）
+  sourceChunks?: string[]; // 增量①：讲义溯源知识分片
 }
 
 interface CourseDetail {
@@ -58,6 +60,14 @@ export function CourseClient({ courseId }: { courseId: string }) {
   const [showQuiz, setShowQuiz] = useState(false);
   const [quizAnswers, setQuizAnswers] = useState<(number | null)[]>([]);
   const [quizSubmitted, setQuizSubmitted] = useState(false);
+  // 服务端判分回执（增量③④：掌握度+错题记忆回流）；空=本地判分兜底
+  const [serverResult, setServerResult] = useState<null | {
+    total: number;
+    correctCount: number;
+    mastery: { entity_id: string; score: number }[];
+    memoryId: string | null;
+  }>(null);
+  const [noteText, setNoteText] = useState("");
   const isMobile = useIsMobile();
   const [showSidebar, setShowSidebar] = useState(true);
 
@@ -112,6 +122,7 @@ export function CourseClient({ courseId }: { courseId: string }) {
     setCurrentIndex(index);
     setShowQuiz(false);
     setQuizSubmitted(false);
+    setServerResult(null);
     setQuizAnswers(new Array(chapters[index]?.quiz?.length || 0).fill(null));
   };
 
@@ -145,10 +156,52 @@ export function CourseClient({ courseId }: { courseId: string }) {
     }
   };
 
-  const submitQuiz = () => setQuizSubmitted(true);
+  const submitQuiz = async () => {
+    if (!chapter) return;
+    // 服务端判分（增量③④）：掌握度证据+错题 learning_record 记忆回流
+    try {
+      const res = await fetch(
+        `${apiBase}/api/learn/courses/${courseId}/chapters/${chapter.id}/quiz/submit`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ answers: quizAnswers.map((a) => (a === null ? -1 : a)) }),
+        },
+      );
+      if (res.ok) {
+        setServerResult(await res.json());
+        setQuizSubmitted(true);
+        return;
+      }
+    } catch (e) {
+      console.error("Failed to submit quiz", e);
+    }
+    // 服务端不可达=本地判分兜底（老行为），掌握度/记忆回流如实缺席
+    setQuizSubmitted(true);
+  };
+
+  /** 学习事件上报（增量④）：笔记/标记 → learning_record 记忆回流（best-effort） */
+  const sendEvent = async (type: string, extra: Record<string, unknown>) => {
+    try {
+      await fetch(`${apiBase}/api/learn/events`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type,
+          course_id: courseId,
+          chapter_id: chapter?.id || "",
+          concept_ids: chapter?.conceptRefs || [],
+          ...extra,
+        }),
+      });
+    } catch (e) {
+      console.error("Failed to send learning event", e);
+    }
+  };
 
   const quizScore = quizSubmitted
-    ? quizAnswers.filter((a, i) => a === currentQuiz[i]?.correctIndex).length
+    ? (serverResult?.correctCount ??
+      quizAnswers.filter((a, i) => a === currentQuiz[i]?.correctIndex).length)
     : null;
 
   // ── 左栏章节大纲归位标准侧栏槽（pageSidebar）：内容一处实现，移动/桌面同一份（原双份壳删除）──
@@ -294,10 +347,43 @@ export function CourseClient({ courseId }: { courseId: string }) {
 
               <div className="mt-6 flex items-center justify-between">
                 {quizSubmitted ? (
-                  <p className="text-xs lg:text-sm font-medium">
-                    {t("learn.score") || "Score"}: {quizScore}/{currentQuiz.length} (
-                    {Math.round(((quizScore ?? 0) / currentQuiz.length) * 100)}%)
-                  </p>
+                  <div>
+                    <p className="text-xs lg:text-sm font-medium">
+                      {t("learn.score") || "Score"}: {quizScore}/{currentQuiz.length} (
+                      {Math.round(((quizScore ?? 0) / currentQuiz.length) * 100)}%)
+                    </p>
+                    {serverResult && (
+                      <div className="mt-2 space-y-1">
+                        {serverResult.mastery.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] text-muted-foreground">
+                              {t("learn.mastery") || "掌握度"}:
+                            </span>
+                            {serverResult.mastery.map((m) => (
+                              <span
+                                key={m.entity_id}
+                                className={`rounded-full px-2 py-0.5 text-[10px] ${
+                                  m.score >= 0.6
+                                    ? "bg-green-500/10 text-green-600"
+                                    : m.score >= 0.4
+                                      ? "bg-yellow-500/10 text-yellow-600"
+                                      : "bg-red-500/10 text-red-600"
+                                }`}
+                                title={m.entity_id}
+                              >
+                                {m.entity_id.slice(0, 8)} · {Math.round(m.score * 100)}%
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {serverResult.memoryId ? (
+                          <p className="text-[10px] text-muted-foreground">
+                            ✓ {t("learn.wrongBooked") || "错题已汇总入学习记忆"}
+                          </p>
+                        ) : null}
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <div />
                 )}
@@ -329,6 +415,82 @@ export function CourseClient({ courseId }: { courseId: string }) {
               <article className="prose prose-sm dark:prose-invert max-w-none">
                 <ReactMarkdown>{chapter.content}</ReactMarkdown>
               </article>
+
+              {/* 概念绑定 + 讲义溯源（增量①）：概念卡片挂本体实体、每段讲义可回溯 */}
+              {(chapter.conceptRefs?.length || 0) > 0 && (
+                <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] text-muted-foreground">
+                    {t("learn.concepts") || "概念"}:
+                  </span>
+                  {(chapter.conceptRefs || []).map((cid) => (
+                    <span
+                      key={cid}
+                      className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] text-primary"
+                      title={cid}
+                    >
+                      {cid.slice(0, 10)}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {(chapter.sourceChunks?.length || 0) > 0 && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] text-muted-foreground">
+                    {t("learn.sources") || "溯源"}:
+                  </span>
+                  {(chapter.sourceChunks || []).map((sid) => (
+                    <span
+                      key={sid}
+                      className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
+                      title={sid}
+                    >
+                      分片 {sid.slice(0, 8)}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* 学习笔记 + 标记（增量④）：上报学习事件 → learning_record 记忆回流 */}
+              <div className="mt-6 rounded-lg border border-border bg-card p-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-xs font-medium">
+                    {t("learn.notes") || "学习笔记"}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => sendEvent("lesson_mark", { detail: "doubtful" })}
+                      className="rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-accent"
+                    >
+                      {t("learn.doubtful") || "存疑"}
+                    </button>
+                    <button
+                      onClick={() => sendEvent("lesson_mark", { detail: "bookmarked" })}
+                      className="rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-accent"
+                    >
+                      {t("learn.bookmark") || "收藏本课"}
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  value={noteText}
+                  onChange={(e) => setNoteText(e.target.value)}
+                  rows={2}
+                  placeholder={t("learn.notePlaceholder") || "记下你的理解、疑问……（自动入学习记忆）"}
+                  className="w-full rounded-md bg-muted px-2.5 py-1.5 text-xs outline-none border border-border focus:border-primary resize-y"
+                />
+                <div className="mt-1.5 flex justify-end">
+                  <button
+                    onClick={async () => {
+                      if (!noteText.trim()) return;
+                      await sendEvent("note", { note: noteText.trim() });
+                      setNoteText("");
+                    }}
+                    className="rounded-md bg-primary px-3 py-1.5 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
+                  >
+                    {t("learn.saveNote") || "保存笔记"}
+                  </button>
+                </div>
+              </div>
 
               {/* Bottom actions */}
               <div className="mt-8 flex items-center justify-between border-t border-border pt-4">
