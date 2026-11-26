@@ -118,6 +118,22 @@ export function isLocalEngineAvailable(): boolean {
   return getDesktopBridge() !== null;
 }
 
+/** 打开文件所在目录（桌面桥 shell.showItemInFolder）——桥缺失/失败返回 false，调用方回退复制路径 */
+export async function openContainingFolder(path: string): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  const fn = (
+    window as unknown as {
+      openmateDesktop?: { openContainingFolder?: (p: string) => Promise<boolean> };
+    }
+  ).openmateDesktop?.openContainingFolder;
+  if (!fn) return false;
+  try {
+    return (await fn(path)) !== false;
+  } catch {
+    return false;
+  }
+}
+
 /** 引擎任务行（core/download_engine to_dict，camelCase）→ 前端统一结构 */
 function fromEngineTask(t: any): DownloadTask {
   const statusStr = String(t?.status || 'pending');

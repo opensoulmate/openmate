@@ -99,6 +99,16 @@ ipcMain.handle('download-engine-info', () => {
   });
 });
 
+// 打开文件所在目录（下载完成行的"文件夹"图标）：系统文件管理器定位到该文件。
+ipcMain.handle('open-containing-folder', (_e, p) => {
+  try {
+    shell.showItemInFolder(String(p));
+    return true;
+  } catch {
+    return false;
+  }
+});
+
 // 地址解析：环境变量 > 同目录 config.json > 本机默认（Windows 免环境变量，改 config.json 即可）
 function resolveUrl() {
   if (process.env.OPENMATE_URL) return process.env.OPENMATE_URL;

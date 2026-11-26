@@ -13,6 +13,7 @@ import { LeftPanel } from '@/components/left-panel';
 import { useAppStore } from '@/stores/app-store';
 import {
   DownloadTask, DownloadOrigin, engineFor, isLocalEngineAvailable, listAllTasks,
+  openContainingFolder,
 } from '@/lib/download-engine';
 import { NewDownloadDialog } from './new-download-dialog';
 import { TorrentSearchPanel, CustomSourceSettings } from './torrent-search-panel';
@@ -268,8 +269,12 @@ export function DownloadClient() {
         )}
         {task.status === 'done' && (
           <button
-            onClick={() => navigator.clipboard?.writeText(task.dest || task.url)}
-            title={t('download.copyPath', '复制文件路径')}
+            onClick={async () => {
+              // 打开文件所在目录（桌面桥 shell）；桥缺失/失败（纯浏览器沙箱）回退复制路径
+              const opened = task.dest ? await openContainingFolder(task.dest) : false;
+              if (!opened) navigator.clipboard?.writeText(task.dest || task.url);
+            }}
+            title={t('download.openFolder', '打开文件所在目录')}
             className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground"
           >
             <FolderOpen className="w-4 h-4" />

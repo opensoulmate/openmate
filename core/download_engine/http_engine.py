@@ -30,6 +30,40 @@ MIN_SEGMENT_SIZE = 1024 * 1024
 SEGMENT_RETRIES = 3
 USER_AGENT = "Mozilla/5.0 (OpenMate DownloadEngine/0.1)"
 
+# ── GitHub 镜像兜底 ─────────────────────────────────────────────
+# 实证（2026-11-26）：部分网络 github.com TCP 全灭（curl 25s 超时 code 000）而
+# CDN 域名（objects.githubusercontent.com）可达——直连拿不到 302 即全盘失败。
+# 连接级失败时按序切镜像前缀（直连永远是首候选，可达网络零额外跳）；镜像只改写
+# URL 前缀，字节完整性由调用方校验（如 winget SHA256）。
+GITHUB_MIRROR_PREFIXES = (
+    "https://ghfast.top/",
+    "https://gh-proxy.com/",
+)
+
+
+def mirror_candidates(url: str) -> list:
+    """候选 URL 列表：首=原始直连，后=镜像改写（仅 github.com 系）。"""
+    if "github.com/" not in url:
+        return [url]
+    return [url] + [prefix + url for prefix in GITHUB_MIRROR_PREFIXES]
+
+
+def unique_filename(dir_path: str, filename: str, busy: set | None = None) -> str:
+    """同名不覆盖（迅雷式数字后缀）：已存在/在途同名 → "name (N).ext" 递增。
+
+    busy=其它在途任务的 dest 绝对路径集（同进程去重）；磁盘同名由 exists 判。
+    """
+    busy = busy or set()
+    base, ext = os.path.splitext(filename)
+    candidate = filename
+    n = 1
+    while os.path.exists(os.path.join(dir_path, candidate)) or os.path.abspath(
+        os.path.join(dir_path, candidate)
+    ) in busy:
+        candidate = f"{base} ({n}){ext}"
+        n += 1
+    return candidate
+
 
 class HttpEngineError(Exception):
     pass
@@ -213,10 +247,16 @@ class HttpEngine:
         options: Optional[Dict[str, Any]] = None,
     ) -> DownloadTask:
         options = options or {}
+        name = filename or options.get("rename") or filename_from_url(url)
+        # 同名不覆盖（迅雷式）：磁盘已有 / 在途同名 → "name (N).ext"
+        busy = {
+            os.path.abspath(os.path.join(r.task.dir, r.task.filename))
+            for r in self._records.values()
+        }
         task = DownloadTask(
             id=self._next_id(),
             url=url,
-            filename=filename or options.get("rename") or filename_from_url(url),
+            filename=unique_filename(dir_path, name, busy),
             dir=dir_path,
             status=TaskStatus.PENDING,
             type=TaskType.HTTP,
@@ -348,7 +388,20 @@ class HttpEngine:
         client = self._get_client()
         req_headers = dict(headers)
         req_headers["Range"] = "bytes=0-0"
-        resp = await client.get(rec.url(), headers=req_headers)
+        # 直连被阻断时沿镜像候选兜底；记住可用候选供后续分段同源使用
+        candidates = mirror_candidates(rec.url())
+        cand_idx = getattr(rec, "cand_idx", 0)
+        last_err: Optional[Exception] = None
+        resp = None
+        while resp is None and cand_idx < len(candidates):
+            try:
+                resp = await client.get(candidates[cand_idx], headers=req_headers)
+            except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+                last_err = e
+                cand_idx += 1
+        if resp is None:
+            raise HttpEngineError(f"探测连接失败: {last_err}")
+        rec.cand_idx = cand_idx  # type: ignore[attr-defined]
         try:
             if resp.status_code == 206:
                 cr = resp.headers.get("Content-Range", "")
@@ -406,7 +459,10 @@ class HttpEngine:
         headers = self._build_headers(options)
         client = self._get_client()
         last_err: Optional[Exception] = None
-        for attempt in range(SEGMENT_RETRIES):
+        candidates = mirror_candidates(rec.url())
+        cand_idx = getattr(rec, "cand_idx", 0)
+        tried_on_cand = 0
+        for attempt in range(SEGMENT_RETRIES * len(candidates)):
             if rec.cancel.is_set():
                 return
             try:
@@ -418,7 +474,7 @@ class HttpEngine:
                     req_headers["Range"] = f"bytes={want_start}-"
                 if rec.etag:
                     req_headers["If-Range"] = rec.etag
-                async with client.stream("GET", rec.url(), headers=req_headers) as resp:
+                async with client.stream("GET", candidates[cand_idx], headers=req_headers) as resp:
                     if resp.status_code == 200 and (seg.done > 0 or seg.start > 0):
                         # 服务器忽略 Range / 内容已变：本段从头再来
                         seg.done = 0
@@ -448,9 +504,24 @@ class HttpEngine:
                 return
             except asyncio.CancelledError:
                 raise
+            except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+                # 连接级失败：同址重试无意义，直接切下一镜像候选（直连被阻断时的兜底）
+                last_err = e
+                if cand_idx < len(candidates) - 1:
+                    cand_idx += 1
+                    rec.cand_idx = cand_idx  # type: ignore[attr-defined]
+                    tried_on_cand = 0
+                    continue
+                await asyncio.sleep(min(5.0, 0.5 * (2 ** (attempt % SEGMENT_RETRIES))))
             except Exception as e:  # noqa: BLE001
                 last_err = e
-                await asyncio.sleep(min(5.0, 0.5 * (2**attempt)))
+                tried_on_cand += 1
+                if tried_on_cand >= SEGMENT_RETRIES and cand_idx < len(candidates) - 1:
+                    cand_idx += 1
+                    rec.cand_idx = cand_idx  # type: ignore[attr-defined]
+                    tried_on_cand = 0
+                    continue
+                await asyncio.sleep(min(5.0, 0.5 * (2 ** (attempt % SEGMENT_RETRIES))))
         raise HttpEngineError(f"分段下载重试耗尽: {last_err}")
 
     @staticmethod

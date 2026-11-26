@@ -1,9 +1,9 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
-import { AlertCircle, FileUp, Link, Loader2, Magnet, Video, X, Zap } from 'lucide-react';
+import { AlertCircle, FileText, FileUp, Link, Loader2, Magnet, Video, X, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
-  AddDownloadInput, DownloadOrigin, engineFor, readStoredTarget, storeTarget,
+  AddDownloadInput, DownloadOrigin, engineFor, formatBytes, readStoredTarget, storeTarget,
 } from '@/lib/download-engine';
 import { torrentFileToMagnet } from '@/lib/torrent-file';
 import { EngineTargetSelect } from './engine-target-select';
@@ -22,6 +22,18 @@ function parseLines(text: string): ParsedLine[] {
       raw,
       valid: /^(https?:\/\/|ftp:\/\/|magnet:\?|thunder:\/\/|flashget:\/\/|qqdl:\/\/)/i.test(raw),
     }));
+}
+
+/** 预期落盘文件名（同名检测用）：显式 filename 优先，否则 URL 末段（去查询串/百分号解码） */
+function expectedName(input: AddDownloadInput): string {
+  if (input.filename) return input.filename;
+  const raw = input.url.split('#')[0].split('?')[0];
+  const seg = raw.split('/').pop() || '';
+  try {
+    return decodeURIComponent(seg);
+  } catch {
+    return seg;
+  }
 }
 
 /**
@@ -44,6 +56,8 @@ export function NewDownloadDialog({
   const [torrentError, setTorrentError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dup, setDup] = useState<{ name: string; size: number } | null>(null);
+  const pendingRef = useRef<AddDownloadInput[] | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const lines = useMemo(() => parseLines(text), [text]);
@@ -67,10 +81,7 @@ export function NewDownloadDialog({
     }
   };
 
-  const submit = async () => {
-    const inputs: AddDownloadInput[] = lines.filter((l) => l.valid).map((l) => ({ url: l.raw }));
-    if (torrent) inputs.push({ url: torrent.magnet, filename: torrent.name });
-    if (inputs.length === 0) return;
+  const runAdd = async (inputs: AddDownloadInput[]) => {
     setAdding(true);
     setError(null);
     const engine = engineFor(target);
@@ -94,6 +105,27 @@ export function NewDownloadDialog({
     onClose();
   };
 
+  const submit = async () => {
+    const inputs: AddDownloadInput[] = lines.filter((l) => l.valid).map((l) => ({ url: l.raw }));
+    if (torrent) inputs.push({ url: torrent.magnet, filename: torrent.name });
+    if (inputs.length === 0) return;
+    // 同名提示（迅雷式）：与在途/已有任务同名 → 先问再下；继续=引擎自动序号另存不覆盖
+    try {
+      const existing = await engineFor(target).list();
+      const byName = new Map(existing.map((task) => [task.filename, task]));
+      const hit = inputs.find((input) => byName.has(expectedName(input)));
+      if (hit) {
+        const name = expectedName(hit);
+        pendingRef.current = inputs;
+        setDup({ name, size: byName.get(name)?.totalBytes || 0 });
+        return;
+      }
+    } catch {
+      // 任务列表拉取失败不拦添加（宁可不提示也不阻断下载）
+    }
+    await runAdd(inputs);
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={onClose}>
       <div
@@ -102,15 +134,42 @@ export function NewDownloadDialog({
       >
         {/* 对话框标题行 */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-border">
-          <h3 className="text-sm lg:text-base font-medium">{t('download.newDownload', '新建下载')}</h3>
+          <h3 className="text-sm lg:text-base font-medium">
+            {dup ? t('download.taskExists', '任务已存在') : t('download.newDownload', '新建下载')}
+          </h3>
           <button
-            onClick={onClose}
+            onClick={() => {
+              setDup(null);
+              pendingRef.current = null;
+              onClose();
+            }}
             className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
+        {dup ? (
+          /* 任务已存在（迅雷式提示）：继续下载=序号另存，不覆盖已下载内容 */
+          <div className="px-5 py-4 space-y-3.5">
+            <p className="text-xs lg:text-sm text-muted-foreground leading-relaxed">
+              {t('download.dupNote', '【继续下载】将以序号另存（名称后加数字），不覆盖已下载内容')}
+            </p>
+            <div className="flex items-center gap-3 rounded-xl border border-border px-3.5 py-3">
+              <div className="w-10 h-10 rounded-lg bg-info/15 flex items-center justify-center shrink-0">
+                <span className="text-[9px] font-bold text-info uppercase tracking-wide">
+                  {(dup.name.split('.').pop() || 'file').slice(0, 4)}
+                </span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs lg:text-sm font-medium truncate">{dup.name}</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {dup.size > 0 ? formatBytes(dup.size) : t('download.unknownSize', '未知大小')}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
         <div className="px-5 py-4 space-y-3.5">
           {/* 多行 URL 批量输入 + 实时计数 */}
           <div>
@@ -198,23 +257,43 @@ export function NewDownloadDialog({
             </div>
           )}
         </div>
+        )}
 
         {/* 对话框底部按钮行 */}
         <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-border">
           <button
-            onClick={onClose}
+            onClick={() => {
+              setDup(null);
+              pendingRef.current = null;
+              onClose();
+            }}
             className="px-4 py-2 rounded-lg border text-xs lg:text-sm text-muted-foreground hover:bg-muted"
           >
             {t('common.cancel', '取消')}
           </button>
-          <button
-            onClick={submit}
-            disabled={adding || (validCount === 0 && !torrent)}
-            className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1.5"
-          >
-            {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-            {t('download.startDownload', '开始下载')}
-          </button>
+          {dup ? (
+            <button
+              onClick={async () => {
+                const inputs = pendingRef.current;
+                setDup(null);
+                pendingRef.current = null;
+                if (inputs) await runAdd(inputs);
+              }}
+              className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:bg-primary/90 flex items-center gap-1.5"
+            >
+              <Zap className="w-4 h-4" />
+              {t('download.continueDownload', '继续下载')}
+            </button>
+          ) : (
+            <button
+              onClick={submit}
+              disabled={adding || (validCount === 0 && !torrent)}
+              className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs lg:text-sm font-medium hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1.5"
+            >
+              {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+              {t('download.startDownload', '开始下载')}
+            </button>
+          )}
         </div>
       </div>
     </div>

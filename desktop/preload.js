@@ -25,4 +25,6 @@ contextBridge.exposeInMainWorld('openmateDesktop', {
   downloadEngine: {
     getInfo: () => ipcRenderer.invoke('download-engine-info'),
   },
+  // 打开文件所在目录（下载完成的"文件夹"图标）——失败返回 false 由渲染层回退复制路径
+  openContainingFolder: (p) => ipcRenderer.invoke('open-containing-folder', p),
 });
