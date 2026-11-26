@@ -13,6 +13,20 @@ export function setApiBaseUrl(url: string) {
   localStorage.setItem('openmate-api-url', url);
 }
 
+// SoulMate agent 面独立服务（2026-11-25 归位：soulmate 单独一家，agent API 不走 :8090）
+const DEFAULT_SOULMATE_URL = typeof window !== 'undefined'
+  ? `http://${window.location.hostname}:8096`
+  : 'http://127.0.0.1:8096';
+
+export function getSoulmateBaseUrl(): string {
+  if (typeof window === 'undefined') return DEFAULT_SOULMATE_URL;
+  return localStorage.getItem('openmate-soulmate-url') || DEFAULT_SOULMATE_URL;
+}
+
+export function setSoulmateBaseUrl(url: string) {
+  localStorage.setItem('openmate-soulmate-url', url);
+}
+
 // 账号角色：解 JWT payload（登录时已带真角色），无 token/解析失败默认 user
 export function getUserRole(): string {
   try {

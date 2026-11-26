@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { getApiBaseUrl, getToken } from '@/lib/api-client';
+import { getApiBaseUrl, getSoulmateBaseUrl, getToken } from '@/lib/api-client';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -737,7 +737,7 @@ export const useAIGroupsStore = create<AIGroupsState>((set, get) => ({
     };
     let nameById: Record<string, string> = {};
     try {
-      const dRes = await fetch(`${getApiBaseUrl()}/api/agents/detect`, { headers: authHeaders() });
+      const dRes = await fetch(`${getSoulmateBaseUrl()}/api/agents/detect`, { headers: authHeaders() });
       const dData = await dRes.json();
       (Array.isArray(dData?.agents) ? dData.agents : []).forEach((r: any) => {
         // 名册键=会话真源 id（acp_id）：注册表行的 agent_id 同键（一条真源）
@@ -747,7 +747,7 @@ export const useAIGroupsStore = create<AIGroupsState>((set, get) => ({
       console.error('Failed to fetch detect names:', e);
     }
     try {
-      const res = await fetch(`${getApiBaseUrl()}/api/agents/registry`, { headers: authHeaders() });
+      const res = await fetch(`${getSoulmateBaseUrl()}/api/agents/registry`, { headers: authHeaders() });
       const data = await res.json();
       const rows = Array.isArray(data?.agents) ? data.agents : [];
       const list = rows

@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
-import { getApiBaseUrl, getToken } from "@/lib/api-client";
+import { getApiBaseUrl, getSoulmateBaseUrl, getToken } from "@/lib/api-client";
 import {
   Brain, RefreshCw, Activity, Settings, BookOpen, Network,
   Server, CheckCircle, XCircle, AlertTriangle, Cpu, Zap,
@@ -28,6 +28,8 @@ export default function SoulClient() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabId>("dashboard");
   const apiBase = getApiBaseUrl();
+  // agent 面已归位 SoulMate 独立服务（2026-11-25）：agent API 走 :8096
+  const soulmateBase = getSoulmateBaseUrl();
 
   // Dashboard state
   const [vitalHealth, setVitalHealth] = useState<HealthCheck | null>(null);
@@ -98,8 +100,8 @@ export default function SoulClient() {
     setAgentLoading(true);
     try {
       const [healthRes, listRes] = await Promise.all([
-        fetch(`${apiBase}/api/agent/health`).then(r => r.json()).catch(() => null),
-        fetch(`${apiBase}/api/agent/`).then(r => r.json()).catch(() => []),
+        fetch(`${soulmateBase}/api/agent/health`).then(r => r.json()).catch(() => null),
+        fetch(`${soulmateBase}/api/agent/`).then(r => r.json()).catch(() => []),
       ]);
       setAgentHealth(healthRes);
       setAgentList(Array.isArray(listRes) ? listRes : listRes?.agents || []);

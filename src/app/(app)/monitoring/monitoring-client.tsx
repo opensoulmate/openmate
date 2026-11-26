@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { assembleECharts } from 'flint-chart';
-import { getApiBaseUrl } from '@/lib/api-client';
+import { getApiBaseUrl, getSoulmateBaseUrl } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { PageLayout } from '@/components/page-layout';
 import { RightPanel } from "@opensoulmate/openface";
@@ -719,6 +719,8 @@ function BenchmarkLatencyChart({ results }: { results: BenchmarkResultItem[] }) 
 export function MonitoringClient() {
   const { t } = useTranslation();
   const apiBase = getApiBaseUrl();
+  // agent 面已归位 SoulMate 独立服务（2026-11-25）：agent API 走 :8096
+  const soulmateBase = getSoulmateBaseUrl();
   const setPageSidebar = useAppStore((s) => s.setPageSidebar);
 
   // ── Tab state ──────────────────────────────────────────────
@@ -812,7 +814,7 @@ export function MonitoringClient() {
   const [ollama, setOllama] = useState<OllamaRunner | null>(null);
   const fetchOllama = useCallback(async () => {
     try {
-      const res = await fetch(`${apiBase}/api/agents/ollama-status`, { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(`${soulmateBase}/api/agents/ollama-status`, { signal: AbortSignal.timeout(8000) });
       if (res.ok) setOllama(await res.json());
     } catch { /* 不在线由后端如实上报，前端不假造 */ }
   }, [apiBase]);
