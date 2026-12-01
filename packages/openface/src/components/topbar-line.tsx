@@ -19,7 +19,7 @@ export interface TopbarLineProps {
 /**
  * topbar 下边线（缩短行）：
  * - 面板展开时线缩短到对话区宽（占位与面板同宽同动画），分类折叠钮随线平移到居中
- * - 线本身 -mt-px：与 BoardPanel 的 border-t 同一像素行（1px 校准）
+ * - 线本身 -mt-px：与 TitlePanel 的 border-t 同一像素行（1px 校准）
  */
 export function TopbarLine({ panelOpen, fullWidth, width = 340, expanded, onToggleExpanded, toggleTitle }: TopbarLineProps) {
   return (

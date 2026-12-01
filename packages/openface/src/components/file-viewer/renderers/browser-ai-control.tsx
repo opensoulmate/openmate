@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import {
   Globe, Send, Loader2, X, MousePointer, Type, ArrowRight,
-  ChevronLeft, ChevronRight, RotateCw, Home, Sparkles,
+  ChevronLeft, ChevronRight, RotateCw, Home, Sparkles, Play,
 } from 'lucide-react';
 
 interface BrowserAIControlProps {
@@ -145,6 +145,13 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
   const recStepsRef = useRef<any[]>([]);
   const recTimerRef = useRef<any>(null);
   const webviewIdRef = useRef<number | null>(null);
+  // Y3：web 无桌面壳时用合成 id（桌面壳=webContentsId）——⏺ 链路全环境可用
+  const rid = () => webviewIdRef.current ?? 1;
+  // ── 流程清单（Y3：录制→沉淀可回放流程）：真源保存口 :8092/api/browser/flows 不可达时
+  //    落本地 localStorage（demo/web 兜底）；条目=可回放（▶ 回放=步骤重放进当前页面）──
+  const [flows, setFlows] = useState<any[]>(() => {
+    try { return JSON.parse(localStorage.getItem('openface-browser-flows') || '[]'); } catch { return []; }
+  });
 
   const navigate = useCallback((targetUrl: string) => {
     let finalUrl = targetUrl;
@@ -201,16 +208,16 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
   // ── ⏺ 录制控制（页内步骤 300ms 收取 + 导航 goto 步骤同轴合并）──
   const recCtl = () => (window as any).__omRecordingCtl;
   const startRecording = async () => {
-    const id = webviewIdRef.current;
-    if (!id || !recCtl()) return;
+    const id = rid();
+    if (!recCtl()) return;
     recStepsRef.current = [];
     setRecCount(0);
     recOnRef.current = true;
     setRecording(true);
     await recCtl().start(id);
     recTimerRef.current = window.setInterval(async () => {
-      const id2 = webviewIdRef.current;
-      if (!id2 || !recCtl()) return;
+      const id2 = rid();
+      if (!recCtl()) return;
       const evs: any[] = (await recCtl().take(id2).catch(() => [])) || [];
       if (evs.length) {
         recStepsRef.current.push(...evs);
@@ -222,8 +229,8 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
     recOnRef.current = false;
     setRecording(false);
     if (recTimerRef.current) { window.clearInterval(recTimerRef.current); recTimerRef.current = null; }
-    const id = webviewIdRef.current;
-    if (id && recCtl()) {
+    const id = rid();
+    if (recCtl()) {
       const left: any[] = (await recCtl().stop(id).catch(() => [])) || [];
       if (left.length) recStepsRef.current.push(...left);
     }
@@ -233,14 +240,22 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
   const saveFlow = async () => {
     const name = flowName.trim();
     if (!name) return;
+    const entry = { id: `flow-${Date.now()}`, name, notes: flowNotes.trim(), steps: recStepsRef.current, ts: Date.now() };
     try {
+      // 真源保存口（browser-task-runner 侧 :8092 流程库）优先
       const host = location.hostname || '127.0.0.1';
       await fetch(`http://${host}:8092/api/browser/flows`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, notes: flowNotes.trim(), steps: recStepsRef.current }),
+        body: JSON.stringify({ name, notes: entry.notes, steps: entry.steps }),
       });
-    } catch { /* 保存失败保留界面可重试 */ }
+    } catch { /* 保存口不可达 → 本地兜底 */ }
+    // Y3：流程清单沉淀（本地库=web/demo 兜底；条目可回放）
+    setFlows((prev) => {
+      const next = [entry, ...prev];
+      try { localStorage.setItem('openface-browser-flows', JSON.stringify(next)); } catch { /* 隐私模式 */ }
+      return next;
+    });
     recStepsRef.current = [];
     setRecCount(0);
     setShowSaveBar(false);
@@ -248,22 +263,89 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
     setFlowNotes('');
   };
 
-  // ⏺ 录制开关桥：按钮上移顶排（workspace-panel 裙摆标签行），此处注册开关+广播状态
+  // ⏺ 录制开关桥：按钮上移顶排（workspace-panel 裙摆标签行），此处注册开关+广播状态。
+  // Y3 根修：原三处 if (!isElectron) return; 使 web 下 recUI.mounted 恒 false → ⏺ 永不出现——
+  // 状态桥/开关不再绑桌面壳（捕获走 __omRecordingCtl 控制口缝，web 由下方 shim 实现同契约）
   useEffect(() => {
-    if (!isElectron) return;
     (window as any).__omRecordToggle = () => (recording ? stopRecording() : startRecording());
-  }, [isElectron, recording, startRecording, stopRecording]);
+  }, [recording, startRecording, stopRecording]);
   useEffect(() => {
-    if (!isElectron) return;
     window.dispatchEvent(new CustomEvent('om-record-state', { detail: { mounted: true, recording, count: recCount } }));
-  }, [isElectron, recording, recCount]);
+  }, [recording, recCount]);
   useEffect(() => {
-    if (!isElectron) return;
     return () => {
       delete (window as any).__omRecordToggle;
       window.dispatchEvent(new CustomEvent('om-record-state', { detail: { mounted: false, recording: false, count: 0 } }));
     };
-  }, [isElectron]);
+  }, []);
+
+  // ── Y3 web 录制控制口 shim：桌面壳注入 window.__omRecordingCtl（真源 browser-task-runner.ts
+  //    258『录制控制口：浏览器标签的 ⏺ 录制按钮经它驱动页内步骤捕获』）；无壳（demo/web）时以
+  //    同源 iframe 页内事件实现同一契约（start/take/stop）——密码字段参数化 {{password}} 永不落盘 ──
+  useEffect(() => {
+    const g = window as any;
+    if (g.__omRecordingCtl) return; // 桌面壳真控制口优先
+    const queues = new Map<number, any[]>();
+    const active = new Set<number>();
+    const push = (step: any) => {
+      if (!active.size) return;
+      // 密码参数化（真源语义：密码字段永不落盘）
+      if (step?.value && step.type === 'input' && /password/i.test(step.selector || '')) step = { ...step, value: '{{password}}' };
+      for (const id of active) { const q = queues.get(id)!; q.push(step); }
+    };
+    const cssPath = (el: Element): string => {
+      if (el.id) return `#${el.id}`;
+      const parts: string[] = [];
+      let cur: Element | null = el;
+      while (cur && cur.nodeType === 1 && parts.length < 6) {
+        const tag = cur.tagName.toLowerCase();
+        const idx = cur.parentElement ? Array.from(cur.parentElement.children).indexOf(cur) + 1 : 1;
+        parts.unshift(`${tag}:nth-child(${idx})`);
+        cur = cur.parentElement;
+      }
+      return parts.join(' > ');
+    };
+    const bind = () => {
+      const doc = iframeRef.current?.contentDocument;
+      if (!doc || (doc as any).__omRecBound) return;
+      (doc as any).__omRecBound = true;
+      doc.addEventListener('click', (e: any) => {
+        const t = e.target as Element;
+        if (t) push({ type: 'click', selector: cssPath(t), text: (t.textContent || '').trim().slice(0, 24) });
+      }, true);
+      doc.addEventListener('input', (e: any) => {
+        const t = e.target as HTMLInputElement;
+        if (t) push({ type: 'input', selector: cssPath(t), value: t.value });
+      }, true);
+    };
+    bind();
+    const timer = window.setInterval(bind, 1000); // iframe 重载后重绑
+    g.__omRecordingCtl = {
+      __shim: true,
+      start: (id: number) => { active.add(id); queues.set(id, []); return Promise.resolve(); },
+      take: (id: number) => { const q = queues.get(id) || []; queues.set(id, []); return Promise.resolve(q); },
+      stop: (id: number) => { active.delete(id); const q = queues.get(id) || []; queues.set(id, []); return Promise.resolve(q); },
+    };
+    return () => { window.clearInterval(timer); if (g.__omRecordingCtl?.__shim) delete g.__omRecordingCtl; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Y3：回放一条流程（步骤重放进当前 iframe——demo 假页面回放同链；桌面壳可换 SoulMate replay）
+  const replayFlow = useCallback((flow: any) => {
+    (flow.steps || []).forEach((s: any, i: number) => window.setTimeout(() => {
+      const doc = iframeRef.current?.contentDocument;
+      if (!doc) return;
+      if (s.type === 'goto' && s.url) { navigate(s.url); return; }
+      const el = s.selector ? doc.querySelector(s.selector) : null;
+      if (!el) return;
+      if (s.type === 'click') el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      if (s.type === 'input') {
+        (el as HTMLInputElement).value = s.value ?? '';
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      (el as HTMLElement).scrollIntoView?.({ block: 'center' });
+    }, 260 * i));
+  }, [navigate]);
 
   // webview 注册进全局标签注册表（SoulMate 自动化执行器经它定位内置浏览器）
   useEffect(() => {
@@ -331,6 +413,34 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
         {/* ⏺ 录制业务流程：红点钮上移顶排（workspace-panel 裙摆标签行）——此处只保留开关/状态桥 */}
       </div>
 
+      {/* ── Y3 流程清单（录制沉淀→可回放）：真源 :8092 流程库不可达时本地库兜底 ── */}
+      {flows.length > 0 && (
+        <div className="border-b border-border bg-muted/20 px-2 py-1">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-muted-foreground font-medium">流程清单</span>
+            <button
+              onClick={() => { setFlows([]); try { localStorage.removeItem('openface-browser-flows'); } catch { /* noop */ } }}
+              className="text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+            >清空</button>
+          </div>
+          <div className="mt-1 space-y-0.5">
+            {flows.map((f) => (
+              <div key={f.id} className="flex items-center gap-2 rounded px-1.5 py-1 hover:bg-muted/40">
+                <button
+                  onClick={() => replayFlow(f)}
+                  title="回放流程"
+                  className="shrink-0 w-5 h-5 rounded bg-primary/15 text-primary flex items-center justify-center hover:bg-primary/25 transition-colors"
+                >
+                  <Play className="w-2.5 h-2.5" />
+                </button>
+                <span className="text-[11px] text-foreground truncate">{f.name}</span>
+                <span className="text-[10px] text-muted-foreground shrink-0">{f.steps.length} 步</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       
 
       {/* ── Action log ── */}
@@ -360,7 +470,7 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
       )}
 
       {/* ⏺ 录制钮已并入地址栏（红点钮不占常驻行）；此行仅在保存流程名的瞬间出现 */}
-      {isElectron && showSaveBar && (
+      {showSaveBar && (
         <div className="flex items-center gap-2 border-t border-border px-3 py-1.5 text-xs">
               <input
                 value={flowName}

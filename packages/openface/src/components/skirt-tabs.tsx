@@ -5,12 +5,13 @@ import { useState, useRef, useEffect, useCallback, Fragment, type ReactNode, typ
 import { X, Plus } from 'lucide-react';
 
 // ── SVG Constants ─────────────────────────────────────────────────
-const TOP_R = 12;
-const SKIRT = 10;
-const BULGE = 8;
-const MARGIN = SKIRT + BULGE;
+export const TOP_R = 12;
+export const SKIRT = 10;
+export const BULGE = 8;
+export const MARGIN = SKIRT + BULGE;
 
-function genTabPath(w: number, h = 36) {
+/** 裙摆 tab 路径唯一真源（裙摆边缘钮等复用件直接取此几何，禁自造弧度） */
+export function genTabPath(w: number, h = 36) {
   const r = TOP_R, s = SKIRT, m = MARGIN;
   return [
     `M ${r} 0`,

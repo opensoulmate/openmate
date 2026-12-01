@@ -44,15 +44,14 @@ export function TopBar({ left, middle, right, className }: TopBarProps) {
       )}
     >
       {left && <div className="flex items-center shrink-0">{left}</div>}
-      {middle && (
-        <div
-          ref={scrollRef}
-          className="flex-1 flex items-center gap-1 overflow-x-auto"
-          style={{ scrollbarWidth: "none" }}
-        >
-          {middle}
-        </div>
-      )}
+      {/* middle 槽：即使无内容也渲染 flex-1 占位——右槽恒贴右缘（真源三区几何） */}
+      <div
+        ref={scrollRef}
+        className="flex-1 flex items-center gap-1 overflow-x-auto"
+        style={{ scrollbarWidth: "none" }}
+      >
+        {middle}
+      </div>
       {right && <div className="flex items-center shrink-0">{right}</div>}
     </div>
   );

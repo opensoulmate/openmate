@@ -56,7 +56,7 @@ function SearchMenuLayer({ open, onClose, align, children }: {
   return (
     <>
       <div className="fixed inset-0 z-40" onClick={onClose} />
-      <div className={`absolute top-full mt-1.5 z-50 min-w-[184px] rounded-xl border border-border bg-popover p-1.5 shadow-lg ${align === 'left' ? 'left-0' : 'right-0'}`}>
+      <div className={`absolute top-full mt-1.5 z-50 min-w-[184px] rounded-xl border border-border bg-popover p-1.5 elev-2 ${align === 'left' ? 'left-0' : 'right-0'}`}>
         {children}
       </div>
     </>
@@ -67,7 +67,7 @@ function SearchMenuItemRow({ item }: { item: LeftPanelMenuItem }) {
   return (
     <button
       onClick={() => { item.onClick?.(); }}
-      className={`flex w-full items-center gap-3 rounded-lg px-3 min-h-[48px] text-sm transition-colors ${item.selected ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted'}`}
+      className={`flex w-full items-center gap-3 rounded-lg px-3 min-h-[48px] text-sm transition-colors duration-200 ${item.selected ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted active:bg-muted/80'}`}
     >
       {item.icon ? <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center">{item.icon}</span> : null}
       <span className="flex-1 text-left">{item.label}</span>
@@ -84,7 +84,7 @@ function SearchMoreButton({ items }: { items: LeftPanelMenuItem[] }) {
       <button
         onClick={() => setOpen(v => !v)}
         className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
-        aria-label="更多" title="更多"
+        aria-label="更多筛选" title="筛选分组"
       >
         <MoreHorizontal className="h-4 w-4" />
       </button>
@@ -104,7 +104,7 @@ function SearchAddButton({ items }: { items: LeftPanelMenuItem[] }) {
       <button
         onClick={() => setOpen(v => !v)}
         className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary hover:bg-primary/25 transition-colors"
-        aria-label="新建" title="新建"
+        aria-label="更多功能" title="新建"
       >
         <Plus className="h-4 w-4" />
       </button>
@@ -139,7 +139,7 @@ export function LeftPanel<T>({
   }, [items, query, filter]);
 
   return (
-    // bg-card：LeftPanel 配色与统一面板（PanelShell/BoardPanel）完全同一套色值（2026-11-21 用户令）
+    // bg-card：LeftPanel 配色与统一面板（PanelShell/TitlePanel）完全同一套色值（2026-11-21 用户令）
     <div className={cn('flex flex-col h-full min-w-0 bg-background', className)}>
       {/* 统一标准搜索行 — h-12 + border-b：分割线与 MainHeader banner / 统一标题行同一水平线 */}
       <div className="px-2 flex items-center gap-1.5 h-12 shrink-0 border-b border-border">
@@ -170,7 +170,11 @@ export function LeftPanel<T>({
 
       {/* Content — renderContent or item list */}
       {renderContent ? (
-        renderContent(query.trim().toLowerCase())
+        // 滚动区（真源 SidebarContent overflow-auto 同语义）：内容超出左栏高度时滚动，
+        // 滚动条走全局自动隐藏 6px 样式（滚动条 chrome 一份实现在 openface styles）
+        <div className="flex flex-1 flex-col min-h-0 overflow-y-auto">
+          {renderContent(query.trim().toLowerCase())}
+        </div>
       ) : (
         <div className="flex-1 overflow-y-auto min-h-0">
           {filtered.length > 0 ? (

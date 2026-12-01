@@ -1,2 +1,267 @@
 @import "tailwindcss";
 @source "./components";
+/* 主题变量块（.theme-* 全套 + html.light）——唯一实现 */
+@import "../styles/themes.css";
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * Design Token 体系 —— 唯一实现（真源逐字：openmate src/app/globals.css @theme）
+ * 字体/字阶/圆角/间距/动效/状态层/elevation/surface 五层/玻璃三级/图标阶梯/
+ * M3 15 级字阶/Dracula 色彩角色/文字层级/语义色/分支色/VS Code 块色。
+ * 规范出处：docs/design-spec.md v3.4（openface/docs/design-rules.md 有导读）。
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+/* static=全量发射（Tailwind v4 默认按用量裁剪未引用 token——token 总表必须全量可取） */
+@theme static {
+  /* ─── 字体 ─── */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+  --font-cn: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  /* ─── 字阶（网页端/桌面端默认值，移动端通过 @media 覆盖） ─── */
+  --text-display: 1.75rem;   /* 28px — 大数据统计 */
+  --text-h1: 1.25rem;        /* 20px — 页面标题 */
+  --text-h2: 1rem;           /* 16px — 区域标题 */
+  --text-h3: 0.875rem;       /* 14px — 卡片标题 */
+  --text-body: 0.875rem;     /* 14px — 正文 */
+  --text-caption: 0.75rem;   /* 12px — 辅助说明 */
+  --text-overline: 0.625rem; /* 10px — 标签/徽章 */
+
+  /* ─── 圆角（批次④ 2026-11-22 v2：Tailwind v4 语义=类名直连 --radius-<slot>）──
+     rounded-sm=4 徽章 / md=8 按钮·输入 / lg=12 卡片 / xl=16 大卡·菜单 / 2xl·3xl=28 弹窗·Sheet */
+  --radius-xs: 4px;
+  --radius-sm: 4px;      /* 徽章/标签 */
+  --radius-md: 8px;      /* 按钮/输入框/列表行 */
+  --radius-lg: 12px;     /* 卡片/气泡/下拉 */
+  --radius-xl: 16px;     /* 大卡片/FAB/菜单 */
+  --radius-2xl: 28px;    /* 弹窗/Sheet（M3 extra-large） */
+  --radius-3xl: 28px;
+  --radius-full: 9999px; /* 胶囊/圆形 */
+  --radius-squircle: var(--radius-xl, 16px); /* 超椭圆（openface 封装中，不支持回退 16px）白名单：头像/logo/主CTA/大卡外框 */
+  --radius-nav: var(--radius-md);    /* 侧边栏/导航项（8） */
+  --radius-bubble: var(--radius-lg); /* 消息气泡（12） */
+  --radius-sheet: var(--radius-2xl); /* 底部 Sheet（28） */
+  --radius: var(--radius-lg);        /* 全局默认圆角（12，禁再写 10px） */
+
+  /* ─── 间距（8px 网格） ─── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* ─── 过渡动画 ─── */
+  --transition-fast: 150ms ease;
+  --transition-normal: 200ms ease;
+  --transition-slow: 300ms ease;
+
+  /* ─── M3 动效系统（Material 3 emphasized，2026-11-22 夜间设计完善） ─── */
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);            /* 常规强调动效 */
+  --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1); /* 入场减速 */
+  --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15); /* 出场加速 */
+  --duration-short: 200ms;
+  --duration-medium: 300ms;
+  --duration-long: 500ms;
+
+  /* ─── M3 状态层（hover/press/focus 覆盖透明度，交互一致性） ─── */
+  --state-hover: 0.08;
+  --state-press: 0.12;
+  --state-focus: 0.12;
+
+  /* ─── M3 阴影级（elevation 1/2/3，弹层/浮层/抽屉） ─── */
+  --elevation-1: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
+  --elevation-2: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15);
+  --elevation-3: 0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px 0 rgba(0, 0, 0, 0.3);
+
+  /* ─── v3.2 规范令牌（design-spec.md，2026-11-22） ─── */
+  /* surface 五层（分层唯一手段，Dracula 派生 ±8~15 明度） */
+  --surface-container-low: #2b2d39;    /* 代码/日志/表格/输入区 */
+  --surface-container: #2f3140;        /* 卡片/列表容器/侧栏 */
+  --surface-container-high: #373a49;   /* 选中/激活面板/浮层底 */
+  --surface-container-highest: #44475a; /* 弹窗/Sheet/悬浮菜单 */
+  /* 磨砂玻璃三级（镶边装饰层，不参与分层；高饱和底层 saturate 降 120） */
+  --glass-low-blur: 16px;  --glass-low-bg: rgba(255, 255, 255, 0.10);  --glass-low-border: rgba(255, 255, 255, 0.25);
+  --glass-mid-blur: 24px;  --glass-mid-bg: rgba(255, 255, 255, 0.20);  --glass-mid-border: rgba(255, 255, 255, 0.35);
+  --glass-high-blur: 40px; --glass-high-bg: rgba(255, 255, 255, 0.30); --glass-high-border: rgba(255, 255, 255, 0.45);
+  --glass-saturate: 150%;
+  /* 图标阶梯（Lucide，线宽默认 2 / ≤14px 用 1.5） */
+  --icon-xs: 12px; --icon-sm: 14px; --icon-md: 16px; --icon-lg: 20px; --icon-xl: 24px;
+  /* M3 五级字级 15 样式（size/lh 对，tracking 见规范 §二） */
+  --type-display-lg: 57px; --type-display-lg-lh: 64px;
+  --type-display-md: 45px; --type-display-md-lh: 52px;
+  --type-display-sm: 36px; --type-display-sm-lh: 44px;
+  --type-headline-lg: 32px; --type-headline-lg-lh: 40px;
+  --type-headline-md: 28px; --type-headline-md-lh: 36px;
+  --type-headline-sm: 24px; --type-headline-sm-lh: 32px;
+  --type-title-lg: 22px; --type-title-lg-lh: 28px;
+  --type-title-md: 16px; --type-title-md-lh: 24px;
+  --type-title-sm: 14px; --type-title-sm-lh: 20px;
+  --type-body-lg: 16px; --type-body-lg-lh: 24px;
+  --type-body-md: 14px; --type-body-md-lh: 20px;
+  --type-body-sm: 12px; --type-body-sm-lh: 16px;
+  --type-label-lg: 14px; --type-label-lg-lh: 20px;
+  --type-label-md: 12px; --type-label-md-lh: 16px;
+  --type-label-sm: 11px; --type-label-sm-lh: 16px;
+
+  /* ─── Dracula 主题配色（默认暗色主题） ─── */
+  --color-background: #282a36;
+  --color-foreground: #f8f8f2;
+  --color-card: #2f3140;
+  --color-card-foreground: #f8f8f2;
+  --color-popover: #44475a;
+  --color-popover-foreground: #f8f8f2;
+  --color-primary: #bd93f9;
+  --color-primary-foreground: #f8f8f2;
+  --color-secondary: #44475a;
+  --color-secondary-foreground: #6272a4;
+  --color-muted: #373a49;
+  --color-muted-foreground: #6272a4;
+  --color-accent: #44475a;
+  --color-accent-foreground: #f8f8f2;
+  --color-destructive: #ff5555;
+  --color-destructive-foreground: #f8f8f2;
+  --color-border: #44475a;
+  --color-input: #44475a;
+  --color-ring: #bd93f9;
+  --color-sidebar: #2f3140;
+  --color-sidebar-foreground: #6272a4;
+  --color-sidebar-accent: #2d2f3d;
+
+  /* ─── 文字颜色层级（v2.0 新增） ─── */
+  --color-text-primary: var(--color-foreground);       /* 主要文字 100% */
+  --color-text-secondary: var(--color-muted-foreground); /* 次要文字 60% */
+  --color-text-tertiary: rgba(248, 248, 242, 0.4);     /* 辅助文字 40% */
+
+  /* ─── 表面色（v2.0 三层体系：次级层 20%） ─── */
+  --color-surface: var(--color-card);
+  --color-surface-hover: rgba(255, 255, 255, 0.05);
+  --color-border-hover: rgba(255, 255, 255, 0.15);
+
+  /* ─── 语义色 ─── */
+  --color-success: #50fa7b;
+  --color-warning: #e0af68;
+  --color-error: var(--color-destructive);
+  --color-info: #8be9fd;
+
+  /* ─── 画布分支/端口语义（派生色：随各主题语义色自动联动） ─── */
+  /* then=低饱和沉稳绿 / else=中性淡紫灰（暖灰-淡紫），与图标/节点色系统一闭环 */
+  --color-branch-then: color-mix(in oklab, var(--color-success) 40%, var(--color-muted-foreground));
+  --color-branch-else: color-mix(in oklab, var(--color-primary) 40%, var(--color-muted-foreground));
+  /* 分支输出标签弱化字色（卡内小字，语义色深度降饱和——n8n 式输出标注，仅端口圆点为纯语义色） */
+  --color-branch-then-weak: color-mix(in oklab, var(--color-branch-then) 38%, var(--color-muted-foreground));
+  --color-branch-else-weak: color-mix(in oklab, var(--color-branch-else) 38%, var(--color-muted-foreground));
+  /* 端口中性填充（入点/执行出点同视觉重量，比 muted-foreground 更强的存在感） */
+  --color-port-neutral: color-mix(in srgb, var(--color-foreground) 52%, var(--color-card));
+
+  /* ─── VS Code 风格块（ThinkingBlock / ToolCallBlock） ─── */
+  --color-thinking-bg: #282a36;
+  --color-thinking-border: #ff79c6;
+  --color-thinking-title: #8be9fd;
+  --color-thinking-text: #f8f8f2;
+  --color-thinking-hover: #44475a;
+  --color-tool-bg: #282a36;
+  --color-tool-border: #8be9fd;
+  --color-tool-hover: #44475a;
+  --color-tool-name: #f1fa8c;
+  --color-tool-server: #50fa7b;
+  --color-tool-status-running: #8be9fd;
+  --color-tool-status-done: #50fa7b;
+  --color-tool-status-fail: #ff5555;
+  --color-tool-detail-border: #6272a4;
+  --color-tool-detail-bg: #343746;
+  --color-tool-label: #8be9fd;
+  --color-tool-result-text: #f8f8f2;
+  --color-code-bg: #282a36;
+
+  --radius: 0.625rem;
+}
+
+/* ─── Scrollbar 统一自动隐藏样式（真源 openmate globals.css 逐像素同款）───
+   chrome 一份实现在 openface：左栏/主区/右栏滚动条全部走这套（6px、悬停浮现）。 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+*:hover {
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+  transition: background 0.3s ease;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Light theme scrollbars */
+.light * {
+  scrollbar-color: transparent transparent;
+}
+
+.light *:hover {
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+
+.light *:hover::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.light ::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* ─── 菜单浮层阴影工具类（真源 globals.css 1332-1335 逐字：elev-1/2/3 走令牌）─── */
+.elev-1 { box-shadow: var(--elevation-1); }
+.elev-2 { box-shadow: var(--elevation-2); }
+.elev-3 { box-shadow: var(--elevation-3); }
+
+/* ─── M3 焦点环（真源 globals.css 1314-1318 逐字）：仅 :focus-visible 显示 ─── */
+:focus-visible {
+  outline: 2px solid var(--color-primary, #bd93f9);
+  outline-offset: 2px;
+}
+
+/* ─── M3 动效降级（真源 globals.css 1320-1330 逐字）：reduced-motion 全局收敛 ─── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ═══ V 移动端自适应（手机视口，真源移动端口径）══════════════════════════
+ * 触控目标 ≥44px：粗指针/窄视口下按钮触控区扩到 44×44（桌面像素不变）。
+ * .no-touch-min 豁免类（行内文本钮不强制）。 */
+@media (pointer: coarse), (max-width: 640px) {
+  button, [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .no-touch-min, button.no-touch-min {
+    min-height: 0;
+    min-width: 0;
+  }
+}
+

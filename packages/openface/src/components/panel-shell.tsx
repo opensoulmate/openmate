@@ -4,7 +4,7 @@
 // 统一契约（2026-11-21 用户令「统一布局，openface 的固定布局」+ 48px 高度节奏）：
 //   - 面板标题行一律 h-12 + border-b border-border（与 LeftPanel 搜索行、MainHeader banner
 //     同一水平线的分割线，跨面板连成一线 y=96）；
-//   - 标题行 token 与看板式面板（BoardPanel）逐像素同源：icon 14px / 标题 text-xs font-medium /
+//   - 标题行 token 与看板式面板（TitlePanel）逐像素同源：icon 14px / 标题 text-xs font-medium /
 //     次签与计数 text-[10px] text-muted-foreground / 右侧 actions 槽 + 关闭钮 h-6 w-6；
 //   - 面板面色统一 bg-card、边框统一 border-border（与 LeftPanel 同一套色值）；
 //   - 内容区=纯滚动槽（children 原样进，不强加内边距——内边距归内容）。
@@ -40,7 +40,7 @@ export interface PanelShellProps {
   bodyClassName?: string;
 }
 
-/** 统一标题行（BoardPanel / RightPanel 同一实现，相同 UI 共用同一组件） */
+/** 统一标题行（TitlePanel / RightPanel 同一实现，相同 UI 共用同一组件） */
 export function PanelTitleRow({
   icon,
   title,

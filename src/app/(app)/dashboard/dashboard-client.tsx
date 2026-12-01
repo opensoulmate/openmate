@@ -501,7 +501,7 @@ export function DashboardClient() {
   // ── Render ───────────────────────────────────────────────────
 
   return (
-    <PageLayout title="仪表盘" showSidebarToggle showWorkspaceToggle>
+    <PageLayout title="仪表盘" showSidebarToggle showRightPanelToggle>
       <div className="h-full overflow-y-auto">
         <div className="mx-auto max-w-6xl px-3 lg:px-6 py-4 lg:py-6 space-y-6">
 

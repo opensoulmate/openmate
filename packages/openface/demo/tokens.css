@@ -1,0 +1,9 @@
+/* demo 用宿主壳：仅页面级 reset。
+   设计 token（颜色/字阶/圆角/间距/动效…）与全套 .theme-* 主题变量块已全部
+   沉入 openface 唯一实现（src/styles.css @theme + styles/themes.css，编译进
+   assets/openface.css）——demo 不再自带任何 token，禁重复定义。 */
+html, body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-foreground);
+}

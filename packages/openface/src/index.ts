@@ -6,11 +6,15 @@ export type { AppShellProps, NavItem } from './components/app-shell';
 export { SkirtTabs } from './components/skirt-tabs';
 export { BoardPanel } from './components/board-panel';
 export type { BoardPanelProps } from './components/board-panel';
+export { TitlePanel } from './components/title-panel';
+export type { TitlePanelProps } from './components/title-panel';
 export { TopbarLine } from './components/topbar-line';
 export type { TopbarLineProps } from './components/topbar-line';
 export type { SkirtTabsProps, SkirtTab } from './components/skirt-tabs';
 export { WorkspacePanel } from './components/workspace-panel';
 export type { WorkspacePanelProps } from './components/workspace-panel';
+export { WorkspaceFamily } from './components/workspace-family';
+export type { WorkspaceFamilyProps, WorkspaceFamilyView } from './components/workspace-family';
 export { ChatViewToggle } from './components/chat-view-toggle';
 export type { ChatViewType, ChatViewTab, ChatViewToggleProps } from './components/chat-view-toggle';
 export { MainPanel } from './components/main-panel';
@@ -59,6 +63,39 @@ export { purpleTheme } from './theme/purple';
 export { ThemeProvider, ThemeContext } from './theme/provider';
 export { useTheme } from './theme/use-theme';
 export type { ThemeTokens, ThemeName } from './theme/types';
+
+// 主题机制（class/localStorage 真源同款）+ 外观设置标准件 + 品牌 logo
+export {
+  useThemeSetting, applyTheme, persistTheme, getStoredTheme, getThemes, isLightTheme, themes,
+  loadCustomColors, saveCustomColors, applyCustomColors,
+  resolveMode, normalizeTheme, isSystemDark, getStoredMode, persistMode,
+  THEME_STORAGE_KEY, CUSTOM_COLORS_STORAGE_KEY, CUSTOM_COLOR_DEFS, THEME_MODE_STORAGE_KEY,
+} from './lib/theme';
+export type { ThemeId, ThemeEntry, ThemeSetting, CustomColors, ThemeMode } from './lib/theme';
+export { AppearanceSettings } from './components/appearance-settings';
+export type { AppearanceSettingsProps, AppearanceLabels } from './components/appearance-settings';
+export { SettingsShell } from './components/settings-shell';
+export type { SettingsShellProps, SettingsSectionNode } from './components/settings-shell';
+export { OPENFACE_LOGO_SRC } from './components/brand';
+export { Dialog } from './components/dialog';
+export type { DialogProps } from './components/dialog';
+export { WorkspaceBrowser, formatBytes, formatTime } from './components/workspace-browser';
+export type { WorkspaceBrowserProps, DirEntry } from './components/workspace-browser';
+export { WorkspaceTerminal, TERMINAL_TOGGLE_EVENT } from './components/workspace-terminal';
+export { LoginShell, LoginOAuthDivider } from './components/login-shell';
+export { GitStatusBar } from './components/git-status-bar';
+export { AccountBindings } from './components/account-bindings';
+export { CommandMenu } from './components/command-menu';
+export { TerminalManager, wsSshTransport, loadConnections, saveConnections, loadBridgeConfig, saveBridgeConfig } from './components/terminal-manager';
+export type { SshConnection, SshAuth, SshTransport, SshSessionStream, TerminalManagerProps } from './components/terminal-manager';
+export { registerCommands, unregisterCommands, useRegistryCommands, getRegistryCommands } from './lib/command-registry';
+export type { CommandMenuProps, CommandItem } from './components/command-menu';
+export type { AccountBindingsProps, BoundIdentity } from './components/account-bindings';
+export type { GitStatusBarProps, GitStatus } from './components/git-status-bar';
+export { RightPanelColumn, RightPanelSwitcher, CheckpointList } from './components/rightpanel-column';
+export type { RightPanelColumnProps, RightPanelColumnView, RightPanelSwitcherProps, RightPanelSwitcherItem, CheckpointListProps, CheckpointItem } from './components/rightpanel-column';
+export type { LoginShellProps } from './components/login-shell';
+export type { WorkspaceTerminalProps, TerminalTransport } from './components/workspace-terminal';
 
 // Store
 export { useAppStore } from './store/app-store';

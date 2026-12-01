@@ -1,5 +1,6 @@
 'use client';
-
+// ⚠ 命名辨析（M 统一命名）：本文件的 RightPanel=面板表单件（PanelShell 表单/详情面板），
+//   **≠ rightpanel 列**（检查点列=rightpanel-column.tsx，布局右列常驻区）。概念勿混。
 import { useState, type ReactNode } from 'react';
 import { PanelShell } from './panel-shell';
 
@@ -43,7 +44,7 @@ export interface RightPanelProps {
 /**
  * RightPanel — 右侧详情面板（统一面板壳 PanelShell 的右列形态）。
  * 2026-11-21 归位：废弃自成一派的头部（p-3 大头+双行标题），改用统一标题行
- * （h-12 + 同一分割线 + BoardPanel 同源 token）；内容原样经 children/sections 渲染。
+ * （h-12 + 同一分割线 + TitlePanel 同源 token）；内容原样经 children/sections 渲染。
  */
 export function RightPanel({
   title,

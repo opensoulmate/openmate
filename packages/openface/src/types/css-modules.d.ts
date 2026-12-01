@@ -3,6 +3,16 @@ declare module '*.css' {
   export default content;
 }
 
+declare module '*.png' {
+  const src: string;
+  export default src;
+}
+
+declare module '*.svg' {
+  const src: string;
+  export default src;
+}
+
 declare module 'leaflet/dist/leaflet.css' {
   const content: Record<string, string>;
   export default content;

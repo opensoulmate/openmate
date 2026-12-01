@@ -8,17 +8,21 @@ import {
   Info,
   Maximize2,
   Minimize2,
+  Plus,
 } from 'lucide-react';
 import { SkirtTabs, type SkirtTab } from './skirt-tabs';
 import { BrowserAIControl } from './file-viewer/renderers/browser-ai-control';
 import { FileViewer } from './file-viewer';
+import { WorkspaceTerminal, type WorkspaceTerminalProps } from './workspace-terminal';
+import { TerminalManager, wsSshTransport, type SshTransport, type SshConnection } from './terminal-manager';
 import { isAppSelfWebUrl, appSelfPath } from '../lib/url-policy';
+import { registerCommands, unregisterCommands } from '../lib/command-registry';
 import { cn } from '../lib/utils';
 import { useIsMobile } from '../hooks/use-mobile';
 
 // ── Types ────────────────────────────────────────────────────────
 
-type WorkspaceTabType = 'new-tab' | 'web-browser' | 'file-preview' | 'terminal' | 'details';
+type WorkspaceTabType = 'new-tab' | 'web-browser' | 'file-preview' | 'terminal' | 'ssh' | 'details';
 
 interface WorkspaceTab {
   id: string;
@@ -39,24 +43,26 @@ interface WorkspaceState {
 // ── Helpers ────────────────────────────────────────────────────────
 
 let tabCounter = 0;
-function createTab(type: WorkspaceTabType, extra?: { url?: string; filePath?: string }): WorkspaceTab {
+function createTab(type: WorkspaceTabType, extra?: { url?: string; filePath?: string; conn?: import('./terminal-manager').SshConnection }): WorkspaceTab {
   tabCounter += 1;
   const titles: Record<WorkspaceTabType, string> = {
     'new-tab': '新标签页',
     'web-browser': 'Web Browser',
     'file-preview': 'File Preview',
     terminal: 'Terminal',
+    ssh: 'SSH',
     details: '详情',
   };
   return {
     id: `tab-${Date.now()}-${tabCounter}`,
     type,
-    title: extra?.url ? new URL(ensureProtocol(extra.url)).hostname : titles[type],
+    title: extra?.url ? new URL(ensureProtocol(extra.url)).hostname : (extra?.conn ? (extra.conn.name || extra.conn.host) : titles[type]),
     url: extra?.url,
     filePath: extra?.filePath,
     history: extra?.url ? [ensureProtocol(extra.url)] : [],
     historyIndex: extra?.url ? 0 : -1,
-  };
+    ...(extra?.conn ? { conn: extra.conn } : {}),
+  } as WorkspaceTab;
 }
 
 function ensureProtocol(url: string): string {
@@ -93,7 +99,7 @@ function NewTabView({ onOpenBrowser, onOpenFile, onOpenTerminal, onOpenDetails, 
 
   return (
     <div className="flex flex-col items-center justify-center h-full gap-4 lg:gap-6 p-3 lg:p-6 text-center">
-      <div className="text-lg lg:text-2xl font-bold text-foreground/80">{title || '工作区'}</div>
+      <div className="text-lg lg:text-2xl font-bold text-foreground/80">{title || '工作台'}</div>
       <p className="text-xs lg:text-sm text-muted-foreground max-w-xs">
         打开网页、预览文件或启动终端。
       </p>
@@ -193,6 +199,10 @@ export interface WorkspacePanelProps {
     fileCount?: number;
   } | null;
   executeCommand?: (cmd: string, cwd?: string) => Promise<{ output: string; exit_code: number }>;
+  /** API 基址（终端行模式缺省端点用） */
+  apiBase?: string;
+  /** 编辑保存注入缝（缺省=POST /api/file {path, content} 真源端点） */
+  saveFile?: (path: string, content: string) => Promise<void>;
   onBrowserAIAction?: (context: any, instruction: string) => Promise<any[] | null>;
   onSelectionAIEdit?: (selectedText: string, instruction: string) => Promise<string | null>;
   className?: string;
@@ -200,6 +210,12 @@ export interface WorkspacePanelProps {
   pendingFilePreview?: { url: string; name: string; mimeType?: string } | null;
   /** 桌面壳桥注入：外链/新窗口 → 开 web-browser 新标签页 */
   pendingWebUrl?: string | null;
+  /** 终端唤起时间戳（L/N3：工作区终端按钮→切 preview 幂等开终端标签；变化即开/激活同一终端） */
+  pendingTerminal?: number;
+  /** 终端注入（透传 WorkspaceTerminal：git 状态条/执行面等，U+ GitStatusBar 挂工作区底部） */
+  terminalProps?: Partial<WorkspaceTerminalProps>;
+  /** X2-2：SSH 传输注入缝（缺省=wsSshTransport WebSocket 桥；产品可换自家后端） */
+  sshTransport?: SshTransport;
   /** 最后一个标签被关闭时回调（rightpanel 宿主传入=收起面板；不传=原样行为不变，2026-11-23 用户令） */
   onLastTabClose?: () => void;
 }
@@ -208,8 +224,11 @@ export interface WorkspacePanelProps {
 
 export function WorkspacePanel({
   sessionId = '__default__',
-  workspaceTitle = '工作区',
+  workspaceTitle = '工作台',
   sessionDetails,
+  executeCommand,
+  apiBase = '',
+  saveFile,
   onBrowserAIAction,
   onSelectionAIEdit,
   pageWorkspace,
@@ -217,6 +236,9 @@ export function WorkspacePanel({
   onLastTabClose,
   pendingFilePreview,
   pendingWebUrl = null,
+  pendingTerminal,
+  terminalProps,
+  sshTransport = wsSshTransport(),
 }: WorkspacePanelProps) {
   const isMobile = useIsMobile();
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -362,6 +384,7 @@ export function WorkspacePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingWebUrl]);
 
+
   const wsState = workspaceMap[sessionId] ?? { tabs: [createTab('new-tab')], activeTabId: '' };
   const tabs = wsState.tabs;
   const activeTabId = wsState.activeTabId;
@@ -380,6 +403,41 @@ export function WorkspacePanel({
     const tab = createTab(type, extra);
     updateWs(prev => ({ tabs: [...prev.tabs, tab], activeTabId: tab.id }));
   }, [updateWs]);
+
+  // ── 终端唯一入口（L 终端归一）：幂等开终端标签——已有终端标签即激活（同一实例，
+  //    非双开）；工作区终端按钮 / 新标签菜单终端项 / openmate-terminal-toggle 事件全落这里 ──
+  const openTerminal = useCallback(() => {
+    updateWs(prev => {
+      const existing = prev.tabs.find(t => t.type === 'terminal');
+      if (existing) return { activeTabId: existing.id };
+      const tab = { ...createTab('terminal', {}), title: 'Terminal' };
+      return { tabs: [...prev.tabs, tab], activeTabId: tab.id };
+    });
+  }, [updateWs]);
+
+  // ── X1 自动派生命令：工作区动作（挂载即注册/卸载反注册）──
+  useEffect(() => {
+    registerCommands('__ws__', [
+      { id: 'auto-ws-new-tab', label: '工作台 · 新标签页', labelEn: 'Workspace · New Tab', labelJa: 'ワークスペース · 新規タブ', icon: <Plus size={16} />, action: () => addTab('new-tab'), keywords: ['new', 'tab', '新标签', '工作台', '工作区'], group: '工作台', groupEn: 'Workspace', groupJa: 'ワークスペース' },
+      { id: 'auto-ws-terminal', label: '工作台 · 终端', labelEn: 'Workspace · Terminal', labelJa: 'ワークスペース · ターミナル', icon: <TerminalIcon size={16} />, action: () => openTerminal(), keywords: ['terminal', '终端', 'shell', '工作台', '工作区'], group: '工作台', groupEn: 'Workspace', groupJa: 'ワークスペース' },
+    ]);
+    return () => unregisterCommands('__ws__');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addTab, openTerminal]);
+
+  // 真源事件桥（openmate-terminal-toggle 协议名不动）：真源消费方（openmate bottom-nav）
+  // 派发即唤起工作区终端（L：终端唯一实现=工作区终端）
+  useEffect(() => {
+    const h = () => openTerminal();
+    window.addEventListener('openmate-terminal-toggle', h);
+    return () => window.removeEventListener('openmate-terminal-toggle', h);
+  }, [openTerminal]);
+
+  // L/N3：pendingTerminal 时间戳变化即幂等开/激活终端（工作区终端按钮链路）
+  useEffect(() => {
+    if (pendingTerminal) openTerminal();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingTerminal]);
 
   const closeTab = useCallback((tabId: string) => {
     const isLast = tabs.length === 1;
@@ -406,6 +464,29 @@ export function WorkspacePanel({
     updateWs(() => ({ activeTabId: id }));
   }, [updateWs]);
 
+  // 「新标签页」外部唤起桥（真源 om-workspace-create 事件桥同款）：
+  // dispatch('om-workspace-add-tab', { detail: { type, url?, filePath?, title? } })
+  useEffect(() => {
+    const h = (e: Event) => {
+      const d = (e as CustomEvent).detail ?? {};
+      const type = d.type as WorkspaceTabType;
+      if (!type) return;
+      if (type === 'terminal') { openTerminal(); return; } // L：终端归一——同一终端实例
+      addTab(type, { url: d.url, filePath: d.filePath });
+      if (d.title) {
+        setTimeout(() => {
+          setWorkspaceMap(prev => {
+            const cur = prev[sessionId];
+            if (!cur) return prev;
+            return { ...prev, [sessionId]: { ...cur, tabs: cur.tabs.map(t => t.id === cur.activeTabId ? { ...t, title: d.title } : t) } };
+          });
+        }, 0);
+      }
+    };
+    window.addEventListener('om-workspace-add-tab', h);
+    return () => window.removeEventListener('om-workspace-add-tab', h);
+  }, [addTab, openTerminal, sessionId]);
+
 
 
 
@@ -423,21 +504,25 @@ export function WorkspacePanel({
     return result || content;
   }, [onSelectionAIEdit]);
 
-  // Handle file save (write back via API)
+  // Handle file save (write back via API；saveFile 注入缝，缺省=真源 /api/file 端点)
   const handleFileSave = useCallback(async (
     newContent: string, _fileName: string,
   ) => {
     if (!activeTab?.filePath) return;
     try {
-      await fetch('/api/file', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: activeTab.filePath, content: newContent }),
-      });
+      if (saveFile) {
+        await saveFile(activeTab.filePath, newContent);
+      } else {
+        await fetch('/api/file', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: activeTab.filePath, content: newContent }),
+        });
+      }
     } catch (e) {
       console.error('Save failed:', e);
     }
-  }, [activeTab?.filePath]);
+  }, [activeTab?.filePath, saveFile]);
 
   // ── Render content ──────────────────────────────────────────────
 
@@ -469,9 +554,7 @@ export function WorkspacePanel({
                 title: file.name || 'File Preview',
               });
             }}
-            onOpenTerminal={() => {
-              updateTab(activeTab.id, { type: 'terminal', title: 'Terminal' });
-            }}
+            onOpenTerminal={openTerminal}
             onOpenDetails={() => {
               updateTab(activeTab.id, { type: 'details', title: '详情' });
             }}
@@ -490,7 +573,31 @@ export function WorkspacePanel({
         return <FileViewer fileName={activeTab.title} fileUrl={activeTab.filePath} mimeType={activeTab.fileMimeType} onSave={handleFileSave} onSendToAgent={handleSendToAgent} />;
 
       case 'terminal':
-        return <TerminalPlaceholder />;
+        // X2-2：终端面=Termora 类终端管理器（连接列表/新建连接→每个连接=一个 'ssh' 会话标签）
+        return (
+          <TerminalManager
+            onOpenSession={(conn) => {
+              const tab = createTab('ssh', { conn });
+              updateWs((prev) => ({ ...prev, tabs: [...prev.tabs, tab], activeTabId: tab.id }));
+            }}
+          />
+        );
+
+      case 'ssh': {
+        const conn = (activeTab as any).conn as import('./terminal-manager').SshConnection | undefined;
+        if (!conn) return null;
+        const auth = conn.authType === 'key'
+          ? { type: 'key' as const, key: conn.privateKey ?? '', passphrase: conn.passphrase }
+          : { type: 'password' as const, password: conn.password ?? '' };
+        return (
+          <WorkspaceTerminal
+            key={activeTab.id}
+            ssh={{ config: { host: conn.host, port: conn.port, user: conn.user, auth }, transport: sshTransport }}
+            labels={{ title: activeTab.title }}
+            {...terminalProps}
+          />
+        );
+      }
 
       case 'details':
         return sessionDetails ? (
@@ -546,12 +653,26 @@ export function WorkspacePanel({
       case 'web-browser': return <Globe className={cls} />;
       case 'file-preview': return <FileText className={cls} />;
       case 'terminal': return <TerminalIcon className={cls} />;
+      case 'ssh': return <TerminalIcon className={cls} />;
       case 'details': return <Info className={cls} />;
       default: return <Globe className={cls} />;
     }
   };
 
   // ── Render ──────────────────────────────────────────────────────
+
+  // A 修（下分割线通到头）：右段要越过尾部钮区抵达面板右缘——实测尾部宽度喂 extraRight
+  const trailingRef = useRef<HTMLDivElement>(null);
+  const [extraRight, setExtraRight] = useState(30);
+  useEffect(() => {
+    const el = trailingRef.current;
+    if (!el) return;
+    const measure = () => setExtraRight(el.offsetWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <div
@@ -569,7 +690,7 @@ export function WorkspacePanel({
           minWidth={isMobile ? 100 : 140}
           maxWidth={isMobile ? 160 : 240}
           className="flex-1 min-w-0"
-          extraRight={30}
+          extraRight={extraRight}
           renderTabContent={(tab: SkirtTab, isActive: boolean) => (
             <>
               {tabIcon(tabs.find((t) => t.id === tab.id)?.type || 'new-tab')}
@@ -580,6 +701,9 @@ export function WorkspacePanel({
             </>
           )}
         />
+        <div ref={trailingRef} className="flex items-center shrink-0">
+        {/* Y2：原「终端按钮」已移除（用户：工作区的全屏按钮左侧不应该是终端按钮）——终端入口=
+            新标签页「打开终端」+新标签菜单+openmate-terminal-toggle（L 归一口径不变）；全屏/录制钮不动 */}
         {/* ⏺ 录制钮：顶排（裙摆标签行），与全屏钮同排；红点=待录，红底+步数=录制中点击即停 */}
         {recUI.mounted && (
           <button
@@ -600,12 +724,14 @@ export function WorkspacePanel({
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
         )}
+        </div>
       </div>
 
       {/* Content area — 工作区自身内容（文件/浏览器/终端/会话详情）。
-          pageWorkspace 渲染槽已恢复（2026-11-21 功能恢复令）；入口点击仍走整页路由。 */}
+          pageWorkspace 渲染槽（2026-11-21 功能恢复令）只顶 new-tab 落地页；
+          终端/浏览器/文件/详情标签走原生 renderContent（标签体系完整可点） */}
       <div className="flex-1 overflow-hidden min-h-0">
-        {pageWorkspace || renderContent()}
+        {activeTab && activeTab.type === 'new-tab' ? (pageWorkspace || renderContent()) : renderContent()}
       </div>
     </div>
   );

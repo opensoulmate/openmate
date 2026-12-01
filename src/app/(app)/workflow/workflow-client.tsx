@@ -590,7 +590,7 @@ export function WorkflowClient() {
       badge={activeWorkflowId ? `${nodes.length} nodes` : undefined}
       workspace={pageDetail}
       showSidebarToggle
-      showWorkspaceToggle
+      showRightPanelToggle
     >
       {/* Toast */}
       {toast && (

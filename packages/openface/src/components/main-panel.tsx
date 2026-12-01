@@ -25,15 +25,15 @@ export interface MainPanelProps {
   header?: ReactNode;
   /** Whether to show left panel toggle button (default: true) */
   showSidebarToggle?: boolean;
-  /** Whether to show right panel toggle button (default: true) */
-  showWorkspaceToggle?: boolean;
+  /** 是否显示 rightpanel 弹出钮（N2：主区标题行右侧=检查点列弹出钮，bookmark 图标；默认 true） */
+  showRightPanelToggle?: boolean;
   /** Additional class names for the root container */
   className?: string;
   /** Left panel open state — consumer manages this */
   sidebarOpen?: boolean;
   /** Toggle left panel callback — consumer manages this */
   onToggleSidebar?: () => void;
-  /** Toggle right panel callback — consumer manages this (falls back to useAppStore.toggleRightPanel) */
+  /** rightpanel（检查点列）弹出钮回调（N2；缺省=useAppStore.toggleRightPanel） */
   onToggleRightPanel?: () => void;
 }
 
@@ -48,7 +48,7 @@ export function MainPanel({
   headerActions,
   header,
   showSidebarToggle = true,
-  showWorkspaceToggle = true,
+  showRightPanelToggle = true,
   className,
   sidebarOpen,
   onToggleSidebar,
@@ -57,14 +57,14 @@ export function MainPanel({
   // 页内 detail 渲染（2026-11-19 菜单点击劫持全局根修）：detail 内容直接渲染在
   // 页面自身右列，不再经 app-store 的 pageWorkspace 通道塞进全局 workspace 面板。
   // （旧通道=「点击在 workspace 里打开」病灶；workspace 面板只属于工作区本身。）
-  const storeToggleRight = useAppStore((s) => s.toggleRightPanel);
-  const setRightPanelOpen = useAppStore((s) => s.setRightPanelOpen);
+  const storeToggleRight = useAppStore((s) => s.toggleRightPanel); // N2：标题行右钮=rightpanel 弹出钮
+  const setWorkspaceOpen = useAppStore((s) => s.setWorkspaceOpen);
   const isMobile = useIsMobile();
 
   const handleToggleLeft = () => {
     onToggleSidebar?.();
     if (isMobile) {
-      setRightPanelOpen(false);
+      setWorkspaceOpen(false);
     }
   };
 
@@ -81,7 +81,7 @@ export function MainPanel({
   };
 
   return (
-    <div className={cn('flex flex-1 min-h-0 relative', className)}>
+    <div className={cn('flex flex-1 min-h-0 min-w-0 relative', className)}>
       <div className="flex flex-1 flex-col min-w-0">
         {/* Banner */}
         {header || (
@@ -91,14 +91,14 @@ export function MainPanel({
             badge={badge}
             actions={headerActions}
             showLeftToggle={showSidebarToggle}
-            showRightToggle={showWorkspaceToggle}
+            showRightToggle={showRightPanelToggle}
             onToggleLeft={handleToggleLeft}
             onToggleRight={handleToggleRight}
           />
         )}
 
         {/* Content */}
-        <div className="flex-1 flex flex-col overflow-hidden min-h-0">
+        <div className="flex-1 flex flex-col overflow-hidden min-h-0 min-w-0">
           {children}
         </div>
       </div>

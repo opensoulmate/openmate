@@ -79,19 +79,17 @@ export function BottomBar({
           </div>
         )}
 
-        {/* Middle — scrollable */}
-        {middle && (
-          <div
-            ref={scrollRef}
-            className="flex-1 flex h-full items-center gap-0.5 overflow-x-auto"
-            style={{
-              scrollbarWidth: "none",
-              WebkitOverflowScrolling: "touch",
-            }}
-          >
-            {middle}
-          </div>
-        )}
+        {/* Middle — scrollable（无内容也渲染 flex-1 占位：右槽恒贴右缘） */}
+        <div
+          ref={scrollRef}
+          className="flex-1 flex h-full items-center gap-0.5 overflow-x-auto"
+          style={{
+            scrollbarWidth: "none",
+            WebkitOverflowScrolling: "touch",
+          }}
+        >
+          {middle}
+        </div>
 
         {/* Right — fixed */}
         {right && (
