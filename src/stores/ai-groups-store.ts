@@ -407,7 +407,7 @@ export const useAIGroupsStore = create<AIGroupsState>((set, get) => ({
               id: data.id || `ws-user-${Date.now()}`,
               role: 'user',
               content: data.content || '',
-              timestamp: new Date(data.timestamp || Date.now()),
+              timestamp: new Date((data.timestamp || Date.now() / 1000) * 1000),
               agent_id: data.agent_id,
               agent_name: data.agent_name || '用户',
               target: data.target || 'all',
@@ -427,7 +427,7 @@ export const useAIGroupsStore = create<AIGroupsState>((set, get) => ({
               agent_name: data.agent_name || data.agent_id,
               agent_role: data.agent_role || 'executor',
               content: data.content || '',
-              timestamp: new Date(data.timestamp || Date.now()),
+              timestamp: new Date((data.timestamp || Date.now() / 1000) * 1000),
               intent: data.intent as GroupMessage['intent'],
               metadata: data.metadata || undefined,
             };
@@ -441,7 +441,7 @@ export const useAIGroupsStore = create<AIGroupsState>((set, get) => ({
               id: data.id || `ws-sys-${Date.now()}`,
               role: 'system' as any,
               content: data.content || data.message || '',
-              timestamp: new Date(data.timestamp || Date.now()),
+              timestamp: new Date((data.timestamp || Date.now() / 1000) * 1000),
             };
             get().addMessage(sysMsg);
             break;
@@ -453,7 +453,7 @@ export const useAIGroupsStore = create<AIGroupsState>((set, get) => ({
               id: data.id || `ws-round-${Date.now()}`,
               role: 'system' as any,
               content: `🔄 讨论第 ${data.round_num || '?'} 轮 — ${data.summary || ''}`,
-              timestamp: new Date(data.timestamp || Date.now()),
+              timestamp: new Date((data.timestamp || Date.now() / 1000) * 1000),
             };
             get().addMessage(roundMsg);
             break;
@@ -465,7 +465,7 @@ export const useAIGroupsStore = create<AIGroupsState>((set, get) => ({
               id: data.id || `ws-task-${Date.now()}`,
               role: 'system' as any,
               content: `📋 任务更新: ${data.status || ''} — ${data.message || ''}`,
-              timestamp: new Date(data.timestamp || Date.now()),
+              timestamp: new Date((data.timestamp || Date.now() / 1000) * 1000),
             };
             get().addMessage(taskMsg);
             break;
