@@ -270,9 +270,9 @@ function createWindow() {
 // webContents 直驱（executeJavaScript=页面本体 DOM，sendInputEvent=真实键鼠），
 // 折叠面板=webview 隐藏但照跑（Electron 语义天然）。
 app.on('web-contents-created', (_e, wc) => {
-  if (wc.getType() !== 'webview') return;
-  // 滚动条与对话框同款（globals.css 同一真源）：webview 是独立渲染进程，主界面 CSS 进不去，
-  // 每页加载完成后注入同一样式（6px 定宽/透明轨/hover 显影）——样式一致性，非守卫
+  // 滚动条与对话框同款（globals.css 同一真源）：滚动条样式注入覆盖所有 webContents
+  // （主窗 type 'window' + webview 一律注入）——HTTP 缓存粘旧 CSS 时由注入强制回标准
+  // 6px/圆角3px/透明轨/hover 显影，主窗与 webview 样式一致，非守卫
   const SCROLLBAR_CSS = `::-webkit-scrollbar{width:6px;height:6px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:transparent;border-radius:3px;transition:background .3s ease}
@@ -281,6 +281,7 @@ app.on('web-contents-created', (_e, wc) => {
   const injectScrollbarCss = () => { wc.insertCSS(SCROLLBAR_CSS).catch(() => {}); };
   wc.on('did-finish-load', injectScrollbarCss);
   injectScrollbarCss();
+  if (wc.getType() !== 'webview') return;
   // webview 里的 target=_blank / window.open → workspace 新标签（与主窗同款语义，不弹独立窗）
   wc.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) {
@@ -427,7 +428,10 @@ app.on('second-instance', () => {
   if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
 });
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  // 启动一次性清渲染缓存：HTTP 缓存会粘旧 CSS/HTML（重启 app 不清 session cache），
+  // 启动时 clearCache 一次（一次性启动清理，非守卫），保证主窗拿到最新样式
+  await session.defaultSession.clearCache().catch(() => {});
   // 麦克风/媒体权限显式放行（语音输入）：维持 Electron 原默认（放行全部请求）并显式覆盖
   // media/麦克风。注意：权限放行只解决"权限请求"一层，页面还必须处于安全上下文
   // （localhost/HTTPS）才有 navigator.mediaDevices——config.json 的 url 走
