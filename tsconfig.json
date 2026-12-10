@@ -54,7 +54,17 @@
     ".next-styleunify/types/**/*.ts",
     ".next-styleunify/dev/types/**/*.ts",
     ".next-mergelane/types/**/*.ts",
-    ".next-mergelane/dev/types/**/*.ts"
+    ".next-mergelane/dev/types/**/*.ts",
+    ".next-verify/types/**/*.ts",
+    ".next-verify/dev/types/**/*.ts",
+    ".next-lane3901/types/**/*.ts",
+    ".next-lane3901/dev/types/**/*.ts",
+    ".next-dev/types/**/*.ts",
+    ".next-dev/dev/types/**/*.ts",
+    ".next-lane-bp/types/**/*.ts",
+    ".next-lane-bp/dev/types/**/*.ts",
+    ".next-lane-abk/types/**/*.ts",
+    ".next-lane-abk/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

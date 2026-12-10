@@ -1,4 +1,7 @@
 "use client"
+import { MenuRow } from "@opensoulmate/openface";
+import { LeftPanel } from "@/components/left-panel";
+import { useAppStore } from "@/stores/app-store";
 
 import { useEffect, useState, useCallback } from "react"
 import { getApiBaseUrl } from "@/lib/api-client"
@@ -6,10 +9,11 @@ import { cn } from "@/lib/utils"
 import {
   Bone, Plus, Trash2, RefreshCw, Download, Upload, HardDrive,
   CheckCircle, XCircle, Loader2, Archive, RotateCcw, FileText,
-  Activity, ArrowUpDown, Clock, Play, Pause, CalendarClock,
+  Activity, ArrowUpDown, Clock, Play, Pause, CalendarClock, DatabaseBackup,
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { PageLayout } from '@/components/page-layout';
+import { AgentBackupPanel } from './agent-backup-panel';
 
 interface MarrowHealth {
   status: string
@@ -55,7 +59,7 @@ interface ScheduledBackup {
   last_backup_id: string
 }
 
-type ActiveTab = "overview" | "backups" | "schedules" | "migration"
+type ActiveTab = "overview" | "backups" | "schedules" | "migration" | "agent"
 
 export function MarrowClient() {
   const apiBase = getApiBaseUrl()
@@ -300,7 +304,30 @@ export function MarrowClient() {
     { key: "backups", label: t("marrow.tabBackups") || "Backup Management", icon: Archive },
     { key: "schedules", label: t("marrow.tabSchedules") || "Scheduled Backups", icon: CalendarClock },
     { key: "migration", label: t("marrow.tabMigration") || "Migration", icon: ArrowUpDown },
+    { key: "agent", label: t("agentBackup.nav", "智能体备份"), icon: DatabaseBackup },
   ]
+
+  // 左栏=分组菜单（openface 标准三栏归一：自造 tab 行拔除，分类/菜单进 LeftPanel）
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar);
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        items={tabs}
+        filter={(item, q) => (item.label).toLowerCase().includes(q.toLowerCase())}
+        renderItem={(item) => (
+          <MenuRow
+            key={item.key}
+            icon={<item.icon className="w-4 h-4" />}
+            label={item.label}
+            selected={activeTab === item.key}
+            onClick={() => (setActiveTab(item.key))}
+          />
+        )}
+      />
+    );
+    return () => setPageSidebar(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabs, activeTab, setPageSidebar]);
 
   return (
       <PageLayout
@@ -311,27 +338,6 @@ export function MarrowClient() {
     <div className="flex flex-col h-full overflow-hidden">
       <div className="shrink-0">
 
-        {/* Tab Navigation */}
-        <div className="flex gap-1 sm:gap-2 border-b border-border px-3 lg:px-6 py-2 overflow-x-auto scrollbar-none">
-          {tabs.map(tab => {
-            const Icon = tab.icon
-            return (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={cn(
-                  "flex items-center gap-1.5 px-2 sm:px-3 py-1.5 text-xs sm:text-xs lg:text-sm rounded-t-lg transition-colors whitespace-nowrap",
-                  activeTab === tab.key
-                    ? "bg-card border border-b-0 border-border text-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                )}
-              >
-                <Icon size={14} />
-                {tab.label}
-              </button>
-            )
-          })}
-        </div>
       </div>
 
       {/* Message Toast */}
@@ -688,9 +694,14 @@ export function MarrowClient() {
             </div>
           </div>
         )}
+
+        {/* ── Agent Backup & Transfer（openface 三栏：左分类/主内容/右摘要字段表） ── */}
+        {activeTab === "agent" && (
+          <AgentBackupPanel />
+        )}
       </div>
     </div>
-  
+
       </PageLayout>
     )
 }
