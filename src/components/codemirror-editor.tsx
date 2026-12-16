@@ -193,7 +193,8 @@ export function CodeMirrorEditor({
     '&.cm-focused .cm-selectionBackground': { backgroundColor: 'hsl(var(--primary) / 0.3) !important' },
     '.cm-matchingBracket': { backgroundColor: 'hsl(var(--primary) / 0.2)', outline: '1px solid hsl(var(--primary) / 0.4)' },
     '.cm-foldGutter': { display: 'none !important' },
-    '.cm-tooltip': { backgroundColor: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', color: 'hsl(var(--popover-foreground))' },
+    // tooltip 壳=全站统一 --tip-* 令牌（同 .om-tip，2026-12-17 样式归一；禁另造配色）
+    '.cm-tooltip': { backgroundColor: 'var(--tip-bg)', border: '1px solid var(--tip-border)', color: 'var(--tip-fg)', borderRadius: 'var(--tip-radius, 12px)', boxShadow: 'var(--tip-shadow)', fontSize: 'var(--tip-font-size, 12px)' },
     '.cm-tooltip-autocomplete': { '& > ul > li[aria-selected]': { backgroundColor: 'hsl(var(--accent))' } },
     '.cm-panels': { backgroundColor: 'hsl(var(--card))', color: 'hsl(var(--foreground))' },
     '.cm-panel': { display: 'none !important' },

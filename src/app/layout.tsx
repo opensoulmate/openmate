@@ -1,12 +1,23 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import "@/styles/sidebar.css";
 import I18nProvider from "@/components/i18n-provider";
 import SplashGate from "@/components/splash-gate";
 import VisualViewportSync from "@/components/visual-viewport-sync";
+// TitleTips=原生 title 提示整类归一（全站唯一实例）：一切 [title] 悬停提示走 .om-tip
+// 标准气泡（与 Tip 组件同款，2026-12-17 样式归一），原生 OS 提示不再出现。
+import { TitleTips } from "@opensoulmate/openface";
+// 主题真源=openface lib/theme-core（applyTheme/normalizeTheme/resolveMode 同一 15+1 主题机制，
+// 与 admin/openface demo 同源）；FOUC 引导脚本由真源 themeBootScript() 生成（类清单/
+// 主题家族/自定义 9 色/主题色全序列化自真源，禁在 layout 再手搓一份类名映射）。
+// 走 theme-core（纯逻辑零 React）：root layout 是 Server Component，不许引 hook 模块
+import { themeBootScript, themes } from "@opensoulmate/openface/lib/theme-core";
+
+// meta/manifest 主题色基准=真源默认主题（深色 Dracula）主色；
+// 运行时由 themeBootScript/applyTheme 按「当前主题」覆写 meta[name=theme-color]
+const DEFAULT_THEME_COLOR = themes.find((t) => t.id === "dark")?.color ?? "#6366f1";
 
 export const viewport: Viewport = {
-  themeColor: "#7c3aed",
+  themeColor: DEFAULT_THEME_COLOR,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -26,45 +37,9 @@ export const metadata: Metadata = {
   },
 };
 
-// Inline script to prevent FOUC on theme load
-// 在 HTML 渲染前根据 localStorage 主题值设置 class，避免闪烁
-const themeInitScript = `
-(function() {
-  try {
-    var t = localStorage.getItem('openmate-theme') || 'dark';
-    var r = document.documentElement;
-    r.setAttribute('data-theme', t);
-    // 系统主题
-    if (t === 'light') { r.classList.add('light'); }
-    else if (t === 'purple') { r.classList.add('dark', 'theme-purple'); }
-    // 暗色版新主题：dark + theme-xxx
-    else if (t === 'deep-abyss') { r.classList.add('dark', 'theme-deep-abyss'); }
-    else if (t === 'cream-mocha') { r.classList.add('dark', 'theme-cream-mocha'); }
-    else if (t === 'nord-night') { r.classList.add('dark', 'theme-nord-night'); }
-    else if (t === 'obsidian-cyan') { r.classList.add('dark', 'theme-obsidian-cyan'); }
-    else if (t === 'twilight-violet') { r.classList.add('dark', 'theme-twilight-violet'); }
-    else if (t === 'dune-sand') { r.classList.add('dark', 'theme-dune-sand'); }
-    else if (t === 'custom') { r.classList.add('dark', 'theme-custom'); }
-    // Apply custom theme colors from localStorage
-    if (t === 'custom') {
-      try {
-        var cc = JSON.parse(localStorage.getItem('openmate-custom-colors') || '{}');
-        var defs = [['bg','--custom-bg','#1e1e2e'],['fg','--custom-fg','#cdd6f4'],['card','--custom-card','#26273a'],['accent','--custom-accent','#89b4fa'],['secondary','--custom-secondary','#313244'],['border','--custom-border','#313244'],['sidebar','--custom-sidebar','#181825'],['danger','--custom-danger','#f38ba8'],['success','--custom-success','#a6e3a1']];
-        for (var i = 0; i < defs.length; i++) { r.style.setProperty(defs[i][1], cc[defs[i][0]] || defs[i][2]); }
-      } catch(e) {}
-    }
-    // 浅色版新主题：只加 theme-xxx-light（不加 dark）
-    else if (t === 'deep-abyss-light') { r.classList.add('theme-deep-abyss-light'); }
-    else if (t === 'cream-mocha-light') { r.classList.add('theme-cream-mocha-light'); }
-    else if (t === 'nord-night-light') { r.classList.add('theme-nord-night-light'); }
-    else if (t === 'obsidian-cyan-light') { r.classList.add('theme-obsidian-cyan-light'); }
-    else if (t === 'twilight-violet-light') { r.classList.add('theme-twilight-violet-light'); }
-    else if (t === 'dune-sand-light') { r.classList.add('theme-dune-sand-light'); }
-    // 默认深色
-    else { r.classList.add('dark'); }
-  } catch(e) {}
-})();
-`;
+// 防 FOUC：HTML 渲染前按 localStorage 主题+模式套类（真源 themeBootScript 生成，
+// 与 useThemeSetting 挂载后实效逐帧一致：normalizeTheme(theme, resolveMode(mode))）
+const themeInitScript = themeBootScript();
 
 export default function RootLayout({
   children,
@@ -82,7 +57,8 @@ export default function RootLayout({
       <body className="h-[var(--app-height,100vh)] overflow-hidden bg-background text-foreground antialiased">
         <I18nProvider><SplashGate />{children}</I18nProvider>
         <VisualViewportSync />
-      <script dangerouslySetInnerHTML={{ __html: "if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js')}" }} />
+        <TitleTips />
+      <script dangerouslySetInnerHTML={{ __html: "if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'});window.addEventListener('load',()=>navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}))}" }} />
       </body>
     </html>
   );

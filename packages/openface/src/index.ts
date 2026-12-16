@@ -1,7 +1,7 @@
 // @opensoulmate/openface — Soulmate Design System
 
 // Components
-export { AppShell } from './components/app-shell';
+export { AppShell, WorkspaceButton } from './components/app-shell';
 export type { AppShellProps, NavItem } from './components/app-shell';
 export { SkirtTabs } from './components/skirt-tabs';
 export { BoardPanel } from './components/board-panel';
@@ -20,6 +20,8 @@ export type { ChatViewType, ChatViewTab, ChatViewToggleProps } from './component
 export { MainPanel } from './components/main-panel';
 export type { MainPanelProps } from './components/main-panel';
 export { LeftPanel } from './components/left-panel';
+export { MenuRow, MenuSectionHeader } from './components/menu-rows';
+export type { MenuRowProps, MenuSectionHeaderProps } from './components/menu-rows';
 export { RightPanel, useRightPanel } from './components/right-panel';
 export type { RightPanelProps, RightPanelSection, RightPanelItem } from './components/right-panel';
 export { PanelShell, PanelTitleRow } from './components/panel-shell';
@@ -27,6 +29,13 @@ export { PanelShell, PanelTitleRow } from './components/panel-shell';
 // 聊天共用脸（2026-11-21 抽入：输入框/竖轨/消息流，会话·群组·私聊一处实现）
 export { ChatComposer, ChatToolButton } from './components/chat-composer';
 export type { ChatComposerProps } from './components/chat-composer';
+// Tooltip/tips 全站统一标准（2026-12-17 用户拍板：唯一 .om-tip 视觉；Tip=唯一组件，
+// TitleTips=原生 title 提示整类归一适配器，挂应用根布局全站生效）
+export { Tip, TipBubble, placeTip } from './components/tip';
+export type { TipProps, TipSide, TipPlacement } from './components/tip';
+export { TitleTips } from './components/title-tips';
+export { SubagentStatusBar } from './components/subagent-status-bar';
+export type { SubagentStatusBarProps, SubagentSessionStatus, SubagentActiveItem } from './components/subagent-status-bar';
 export { MessageTimelineRail, deriveTimelineEntries, useTimelineActiveIndex, timelinePreview } from './components/chat-timeline';
 export type { TimelineEntry, TimelineMessage, MessageTimelineRailProps } from './components/chat-timeline';
 export { ChatStream, ChatEmptyState } from './components/chat-stream';
@@ -55,6 +64,8 @@ export { buildBarOption } from './charts/bar-chart';
 export { buildPieOption } from './charts/pie-chart';
 export { buildGaugeOption, buildDualGaugeOption } from './charts/gauge-chart';
 export { buildAreaOption } from './charts/area-chart';
+// 图表 tooltip 全站统一标准（唯一定义处=charts/tip-style.ts，视觉=.om-tip 同款令牌）
+export { CHART_TIP } from './charts/tip-style';
 
 // Theme
 export { darkTheme } from './theme/dark';
@@ -69,6 +80,7 @@ export {
   useThemeSetting, applyTheme, persistTheme, getStoredTheme, getThemes, isLightTheme, themes,
   loadCustomColors, saveCustomColors, applyCustomColors,
   resolveMode, normalizeTheme, isSystemDark, getStoredMode, persistMode,
+  themeClasses, syncThemeColorMeta, themeBootScript,
   THEME_STORAGE_KEY, CUSTOM_COLORS_STORAGE_KEY, CUSTOM_COLOR_DEFS, THEME_MODE_STORAGE_KEY,
 } from './lib/theme';
 export type { ThemeId, ThemeEntry, ThemeSetting, CustomColors, ThemeMode } from './lib/theme';
@@ -76,6 +88,16 @@ export { AppearanceSettings } from './components/appearance-settings';
 export type { AppearanceSettingsProps, AppearanceLabels } from './components/appearance-settings';
 export { SettingsShell } from './components/settings-shell';
 export type { SettingsShellProps, SettingsSectionNode } from './components/settings-shell';
+// 通用设置（General）标准件 + 配置真源（语言/字体大小/动画效果，三端同享）
+export { GeneralSettings } from './components/general-settings';
+export type { GeneralSettingsProps, GeneralSettingsLabels } from './components/general-settings';
+export {
+  useGeneralSettings, getGeneralSettings, applyGeneralEffects, resolveLanguage,
+  FONT_SCALE_OPTIONS, GENERAL_STORAGE_KEY, GENERAL_CHANGE_EVENT,
+} from './lib/general-settings';
+export type {
+  GeneralLanguage, ResolvedLanguage, StoredGeneralSettings, GeneralSettingsState,
+} from './lib/general-settings';
 export { OPENFACE_LOGO_SRC } from './components/brand';
 export { Dialog } from './components/dialog';
 export type { DialogProps } from './components/dialog';
@@ -92,8 +114,8 @@ export { registerCommands, unregisterCommands, useRegistryCommands, getRegistryC
 export type { CommandMenuProps, CommandItem } from './components/command-menu';
 export type { AccountBindingsProps, BoundIdentity } from './components/account-bindings';
 export type { GitStatusBarProps, GitStatus } from './components/git-status-bar';
-export { RightPanelColumn, RightPanelSwitcher, CheckpointList } from './components/rightpanel-column';
-export type { RightPanelColumnProps, RightPanelColumnView, RightPanelSwitcherProps, RightPanelSwitcherItem, CheckpointListProps, CheckpointItem } from './components/rightpanel-column';
+export { RightPanelColumn, RightPanelSwitcher, CheckpointList, RightPanelContainer } from './components/rightpanel-column';
+export type { RightPanelColumnProps, RightPanelColumnView, RightPanelContainerProps, RightPanelSlot, RightPanelSwitcherProps, RightPanelSwitcherItem, CheckpointListProps, CheckpointItem } from './components/rightpanel-column';
 export type { LoginShellProps } from './components/login-shell';
 export type { WorkspaceTerminalProps, TerminalTransport } from './components/workspace-terminal';
 

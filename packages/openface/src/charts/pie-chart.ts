@@ -1,4 +1,5 @@
 import type { EChartsOption } from 'echarts';
+import { CHART_TIP } from './tip-style';
 import { colors } from '../design-tokens';
 
 export interface PieChartOpts {
@@ -19,7 +20,7 @@ export function buildPieOption(
 
   return {
     color: palette,
-    tooltip: { trigger: 'item' as const, formatter: '{b}: {c} ({d}%)' },
+    tooltip: { trigger: 'item' as const, formatter: '{b}: {c} ({d}%)', ...CHART_TIP },
     legend: opts?.legend !== false ? { bottom: 0, type: 'scroll' as const } : undefined,
     series: [{
       type: 'pie' as const,

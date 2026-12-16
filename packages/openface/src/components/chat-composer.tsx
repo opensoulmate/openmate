@@ -1,5 +1,6 @@
 'use client';
 import { cn } from '../lib/utils';
+import { Tip } from './tip';
 
 /**
  * ChatComposer —— 聊天输入框统一壳（2026-11-21 抽入 openface；agent 会话/群组/私聊
@@ -7,7 +8,9 @@ import { cn } from '../lib/utils';
  * SmartPrompt 与各聊天窗全部渲染此壳——任何消费方不得再自定义输入框外观。
  */
 
-/** 输入框工具条统一按钮（表情/收藏/文件/✨/清空…所有聊天输入框共用一款样式） */
+/** 输入框工具条统一按钮（表情/收藏/文件/✨/清空…所有聊天输入框共用一款样式）
+ * 提示=Tip 全站统一标准（.om-tip，2026-12-17 用户拍板替换原生 title 丑提示：
+ * 「旁边清空输入的 tips 样式是最难看的」）——title 文案即提示内容，禁再回原生 title。 */
 export function ChatToolButton({
   title,
   onClick,
@@ -21,16 +24,22 @@ export function ChatToolButton({
   className?: string;
   children: React.ReactNode;
 }) {
-  return (
+  const button = (
     <button
       type="button"
-      title={title}
+      aria-label={title}
       onClick={onClick}
       disabled={disabled}
       className={cn('p-1.5 rounded hover:bg-muted/30 text-muted-foreground/40 hover:text-muted-foreground transition-colors', className)}
     >
       {children}
     </button>
+  );
+  if (!title) return button;
+  return (
+    <Tip content={title} side="top">
+      {button}
+    </Tip>
   );
 }
 

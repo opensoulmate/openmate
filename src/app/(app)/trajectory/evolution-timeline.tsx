@@ -10,7 +10,10 @@ import {
   Copy, Terminal, MessageSquare, Bot, Wrench, ArrowLeft, Gauge,
 } from "lucide-react"
 import { PageLayout } from '@/components/page-layout'
+import { LeftPanel } from '@/components/left-panel'
+import { useAppStore } from '@/stores/app-store'
 import { PanelShell } from '@opensoulmate/openface'
+import { CHART_TIP } from '@opensoulmate/openface' // 图表 tooltip 全站统一标准（禁硬编码配色）
 
 // ── Types ──────────────────────────────────────────────────────
 
@@ -184,9 +187,7 @@ function GanttChart({
       animationDuration: 500,
       tooltip: {
         trigger: "item",
-        backgroundColor: "#1a1f2e",
-        borderColor: "rgba(148,163,184,0.2)",
-        textStyle: { color: "#e8eef7", fontSize: 12 },
+        ...CHART_TIP,
         formatter: (params: any) => {
           if (params.seriesIndex === 0) {
             const t = params.data.task as EvolutionTask
@@ -298,9 +299,7 @@ function OverviewChart({ tasks }: { tasks: EvolutionTask[] }) {
       animationDuration: 700,
       tooltip: {
         trigger: "axis",
-        backgroundColor: "#1a1f2e",
-        borderColor: "rgba(148,163,184,0.2)",
-        textStyle: { color: "#e8eef7", fontSize: 12 },
+        ...CHART_TIP,
       },
       legend: { show: false },
       grid: { left: 40, right: 40, top: 24, bottom: 24 },
@@ -499,7 +498,7 @@ function TaskDetailBody({ task, onClose }: { task: EvolutionTask | null; onClose
 
 // ── Main Component ─────────────────────────────────────────────
 
-export function EvolutionTimeline({ tabSlot }: { tabSlot?: React.ReactNode }) {
+export function EvolutionTimeline({ tabMenu }: { tabMenu?: React.ReactNode }) {
   const { t } = useTranslation()
   const [data, setData] = useState<TimelineData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -529,6 +528,13 @@ export function EvolutionTimeline({ tabSlot }: { tabSlot?: React.ReactNode }) {
   }, [apiBase, days, selectedId])
 
   useEffect(() => { fetchData() }, [fetchData])
+
+  // 左栏=视图菜单（openface 标准三栏归一 2026-12-05：自造 tab 行拔除，视图切换进 LeftPanel）
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar)
+  useEffect(() => {
+    setPageSidebar(<LeftPanel header={tabMenu} renderContent={() => null} />)
+    return () => setPageSidebar(null)
+  }, [tabMenu])
 
   const filteredTasks = useMemo(() => {
     if (!data) return []
@@ -562,7 +568,6 @@ export function EvolutionTimeline({ tabSlot }: { tabSlot?: React.ReactNode }) {
         </button>
       }
     >
-      {tabSlot}
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {/* Stats */}
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>

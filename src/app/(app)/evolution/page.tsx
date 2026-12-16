@@ -8,7 +8,8 @@ import {
   Loader2, ChevronDown, ChevronRight, Layers,
 } from "lucide-react";
 import { PageLayout } from "@/components/page-layout";
-import { PanelShell } from "@opensoulmate/openface";
+import { MenuRow, MenuSectionHeader, PanelShell } from "@opensoulmate/openface";
+import { CHART_TIP } from "@opensoulmate/openface"; // 图表 tooltip 全站统一标准（禁硬编码配色）
 import { LeftPanel } from "@/components/left-panel";
 import { useAppStore } from "@/stores/app-store";
 
@@ -189,9 +190,7 @@ function GanttChart({
     animation: true,
     tooltip: {
       trigger: "item" as const,
-      backgroundColor: "rgba(15,20,30,0.95)",
-      borderColor: "rgba(148,163,184,0.15)",
-      textStyle: { color: "#e8eef7", fontSize: 12 },
+      ...CHART_TIP,
       formatter: (params: any) => {
         if (params.seriesIndex === 0) {
           const idx = params.value[0];
@@ -270,7 +269,7 @@ function OverviewChart({ tasks }: { tasks: GanttTask[] }) {
   const option = {
     backgroundColor: "transparent",
     animationDuration: 700,
-    tooltip: { trigger: "axis" as const, backgroundColor: "rgba(15,20,30,0.95)", borderColor: "rgba(148,163,184,0.15)", textStyle: { color: "#e8eef7", fontSize: 12 } },
+    tooltip: { trigger: "axis" as const, ...CHART_TIP },
     grid: { left: 40, right: 40, top: 16, bottom: 24 },
     xAxis: {
       type: "category" as const, data: days.map(d => d.slice(5)),
@@ -491,18 +490,21 @@ function GoalItem({ goal, onUpdate, onDelete }: { goal: EvolutionGoal; onUpdate:
   const Icon = GOAL_ICONS[goal.title] || Target;
   const save = () => { onUpdate(goal.goal_id, { title: form.title, description: form.description, priority: form.priority, progress: form.progress }); setEditing(false); };
   return (
-    <div className="px-3 py-1.5">
-      <button onClick={() => setExpanded(!expanded)} className="w-full text-left hover:bg-muted/50 rounded-lg px-1.5 py-1.5 transition-colors">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <Icon size={12} className="text-primary shrink-0" />
-          <span className="text-xs font-medium truncate flex-1">{goal.title}</span>
-          <span className="text-[9px] px-1 py-0.5 rounded shrink-0" style={{ color: PRIORITY_COLORS[goal.priority] || "#6b7280", background: `${PRIORITY_COLORS[goal.priority] || "#6b7280"}1a` }}>{goal.priority}</span>
-          {expanded ? <ChevronDown size={10} className="text-muted-foreground shrink-0" /> : <ChevronRight size={10} className="text-muted-foreground shrink-0" />}
-        </div>
-        <div className="h-1 rounded-full bg-muted overflow-hidden mt-1">
-          <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${Math.round(goal.progress * 100)}%` }} />
-        </div>
-      </button>
+    <div>
+      <MenuRow
+        icon={<Icon className="text-primary" />}
+        label={goal.title}
+        onClick={() => setExpanded(!expanded)}
+        actions={
+          <>
+            <span className="flex h-1 w-12 overflow-hidden rounded-full bg-muted">
+              <span className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.round(goal.progress * 100)}%` }} />
+            </span>
+            <span className="text-[9px] px-1 py-0.5 rounded shrink-0" style={{ color: PRIORITY_COLORS[goal.priority] || "#6b7280", background: `${PRIORITY_COLORS[goal.priority] || "#6b7280"}1a` }}>{goal.priority}</span>
+            {expanded ? <ChevronDown size={10} className="text-muted-foreground shrink-0" /> : <ChevronRight size={10} className="text-muted-foreground shrink-0" />}
+          </>
+        }
+      />
       {expanded && (
         <div className="mt-1 ml-5 space-y-1.5 text-[10px]">
           {editing ? (
@@ -722,16 +724,13 @@ export default function EvolutionPage() {
     setPageSidebar(
       <div className="flex flex-col h-full">
         <div className="flex-1 overflow-y-auto">
-          <div className="px-3 py-2 flex items-center justify-between">
-            <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">进化目标</h3>
-            <button onClick={addGoal} className="text-[10px] text-primary hover:opacity-80">+ 新增</button>
-          </div>
+          <MenuSectionHeader actions={<button onClick={addGoal} className="text-[10px] text-primary hover:opacity-80">+ 新增</button>}>进化目标</MenuSectionHeader>
           {goals.map((goal) => (
             <GoalItem key={goal.goal_id} goal={goal} onUpdate={updateGoal} onDelete={deleteGoal} />
           ))}
         </div>
         <div className="border-t border-border p-3 space-y-2 shrink-0">
-          <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">⚙️ 配置</h3>
+          <MenuSectionHeader>⚙️ 配置</MenuSectionHeader>
           <EvolutionConfig />
         </div>
       </div>

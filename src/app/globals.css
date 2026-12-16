@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* 滚动条全站统一标准：唯一定义处=openface 基座 styles/scrollbar.css（宽 8px/圆角 4px/
+   thumb 主题 token/track 透明/hover 渐显/Firefox thin+scrollbar-color）。本文件只 import
+   不定义；任何页面/组件禁再造滚动条样式（禁局部 ::-webkit-scrollbar / scrollbar-width /
+   scrollbar-gutter / 隐藏类），一律吃全局标准。 */
 
 /* ═══════════════════════════════════════════════════════════════
  * OpenMate Design System v2.0
@@ -184,55 +188,11 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ─── Scrollbar 统一自动隐藏样式 ─────────────────────────── */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-
-*:hover {
-  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 3px;
-  transition: background 0.3s ease;
-}
-
-*:hover::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
-}
-
-/* Chat 消息区保留 scrollbar-gutter 防止布局抖动；滚动条定宽 6px（历史刻度轨贴其内侧） */
-.chat-scrollbar {
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-}
-.chat-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-.chat-scrollbar::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--color-muted-foreground, #888) 35%, transparent);
-  border-radius: 999px;
-}
+/* ─── Scrollbar：全站统一标准唯一定义处=openface styles/scrollbar.css（顶部 @import）── */
 
 /* ═══════════════════════════════════════════════════════════════
  * 移动端适配（≤768px）
- * 字号更大、圆角更大、触摸目标更大、隐藏滚动条
+ * 字号更大、圆角更大、触摸目标更大
  * ═══════════════════════════════════════════════════════════════ */
 @media (max-width: 768px) {
   :root {
@@ -251,14 +211,6 @@ body {
     --radius-md: 14px;
     --radius-lg: 20px;
     --radius-bubble: 16px;
-  }
-
-  /* 隐藏滚动条但保留滚动 */
-  * {
-    scrollbar-width: none;
-  }
-  ::-webkit-scrollbar {
-    display: none;
   }
 
   /* 底部安全区（刘海屏/Home指示器） */
@@ -355,22 +307,6 @@ html.light {
   --color-tool-label: #2563eb;
   --color-tool-result-text: #18181b;
   --color-code-bg: #f4f4f5;
-}
-
-html.light * {
-  scrollbar-color: transparent transparent;
-}
-
-html.light *:hover {
-  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
-}
-
-html.light *:hover::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
-}
-
-html.light ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.3);
 }
 
 /* ─── Purple Theme ────────────────────────────────────────────────────── */
@@ -1134,11 +1070,13 @@ html.tauri-shell.tauri-maximized body { border-radius: 0; }
 .markdown-body ol { list-style: decimal; }
 .markdown-body strong { font-weight: 700; }
 .markdown-body em { font-style: italic; }
-.markdown-body a { color: #60a5fa; text-decoration: underline; }
-.markdown-body a:hover { color: #93bbfd; }
+/* 链接=primary 角色（design-spec §1.1：链接归主强调色，禁第二套色板硬编码蓝） */
+.markdown-body a { color: var(--color-primary); text-decoration: underline; }
+.markdown-body a:hover { opacity: 0.85; }
 .markdown-body blockquote { border-left: 3px solid rgba(255,255,255,0.2); padding-left: 0.8em; margin: 0.5em 0; opacity: 0.8; }
 .markdown-body hr { border: none; border-top: 1px solid rgba(255,255,255,0.15); margin: 0.8em 0; }
-.markdown-body code:not(pre code) { background: rgba(255,255,255,0.1); padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.9em; font-family: 'JetBrains Mono', monospace; }
+.markdown-body code:not(pre code) { background: rgba(255,255,255,0.1); padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.9em; font-family: 'JetBrains Mono', monospace; overflow-wrap: break-word; }
+.markdown-content code:not(pre code) { overflow-wrap: break-word; }
 .markdown-body { overflow-x: auto; max-width: 100%; }
 .markdown-body table { border-collapse: collapse; margin: 0.6em 0; width: 100%; font-size: 0.85em; table-layout: fixed; }
 .markdown-body th, .markdown-body td { word-break: break-word; overflow-wrap: break-word; }
@@ -1148,8 +1086,8 @@ html.tauri-shell.tauri-maximized body { border-radius: 0; }
 .markdown-body tbody tr:hover { background: rgba(255,255,255,0.06); }
 
 /* ── markdown-content table styles (chat messages) ── */
-.markdown-content table { border-collapse: collapse; margin: 0.6em 0; width: 100%; font-size: 0.85em; }
-.markdown-content th, .markdown-content td { word-break: break-word; overflow-wrap: break-word; }
+.markdown-content table { border-collapse: collapse; margin: 0.6em 0; width: 100%; table-layout: auto; font-size: 0.85em; }
+.markdown-content th, .markdown-content td { word-break: break-word; overflow-wrap: anywhere; }
 .markdown-content thead th { background: rgba(255,255,255,0.08); font-weight: 600; text-align: left; padding: 0.5em 0.6em; border: 1px solid rgba(255,255,255,0.15); }
 .markdown-content tbody td { padding: 0.45em 0.75em; border: 1px solid rgba(255,255,255,0.1); }
 .markdown-content tbody tr:nth-child(even) { background: rgba(255,255,255,0.03); }
@@ -1233,15 +1171,25 @@ html.tauri-shell.tauri-maximized body { border-radius: 0; }
     0 0 0 1px color-mix(in srgb, var(--color-border) 45%, transparent);
 }
 .wf-controls .react-flow__controls-button {
-  width: 22px;
-  height: 22px;
+  /* 图标钮标准（design-spec §十：命中区 ≥32px 透明 padding 扩展、禁放大图标本体）：
+     min-w/h-8 + p-2 命中区 32px，图标本体 14px（h-3.5 w-3.5），圆角 rounded-lg */
+  width: 32px;
+  height: 32px;
+  padding: 8px;
   border: none;
   border-bottom: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-lg);
   transition:
     background var(--transition-fast),
     color var(--transition-fast),
     scale var(--transition-fast);
+}
+.wf-controls .react-flow__controls-button svg {
+  width: 14px;
+  height: 14px;
+  /* 库默认 max-w/h 12px 会把 14px 图标钳回 12（图标本体=14px h-3.5 w-3.5 同步解锁） */
+  max-width: 14px;
+  max-height: 14px;
 }
 .wf-controls .react-flow__controls-button:hover {
   scale: 1.06;
@@ -1281,8 +1229,9 @@ html.tauri-shell.tauri-maximized body { border-radius: 0; }
   border-radius: var(--radius-xs);
 }
 
-/* ── 语音按钮波浪纹（录音/转写态，MicWaveButton）：只动 transform（GPU 合成，流畅） ── */
-/* 波纹/图标前景：暗主题族深墨、亮主题族纯白（16 主题逐一实算≥3:1，明细见 mic-wave-button.tsx）。
+/* ── 语音波浪纹（录音/转写态，HoldToTalkButton）：只动 transform（GPU 合成，流畅） ── */
+/* 波纹/图标前景：暗主题族深墨、亮主题族纯白（16 主题逐一实算≥3:1，明细见
+   hold-to-talk-button.tsx / input-mode-toggle.tsx）。
    选型注意：dark: 变体跟随系统偏好非主题类，不可用；SSR html 硬编码 class="dark" 且亮主题
    bootstrap 只追加 light 不删 dark（html 常驻 "dark light"），故亮族判定必须用 html.light
    （0,1,1 压过 :root）+ 亮族 theme 类（同特异度靠本块在文件末尾后发胜出） */
@@ -1297,6 +1246,20 @@ html.light,
 .theme-twilight-violet-light,
 .theme-dune-sand-light {
   --voice-wave-fg: #ffffff;
+}
+
+/* ── 语音「按住说话」idle 实心按钮填充/前景（2026-12-09 用户终版：实心非描边、
+   上两角圆下两角直角＝紫框一分为二）。填充＝主 CTA 同色系降一档明度实心
+   （oklab 向深墨 #1e1e2e 混合压暗，非纯黑纯白）：默认主题主色 #bd93f9 与紫框
+   rgba(189,147,249,.6)（深底混合≈#7f69ab）同紫＝太撞吞框线，压暗后实心块与
+   紫框线互不吞（默认主题填充=#705b97）。字色纯白，16 主题实算对比度全部 ≥4.5:1
+   （fill 档最低 4.82@obsidian-cyan、hover 档最低 5.43、active 档最低 6.22；
+   默认主题 fill 5.78）。hover/active=逐档压暗状态层（白字对比只升不降）。 */
+:root {
+  --voice-hold-fill: color-mix(in oklab, var(--color-primary) 55%, #1e1e2e);
+  --voice-hold-fill-hover: color-mix(in oklab, var(--color-primary) 50%, #1e1e2e);
+  --voice-hold-fill-active: color-mix(in oklab, var(--color-primary) 44%, #1e1e2e);
+  --voice-hold-fg: #ffffff;
 }
 @keyframes mic-wave {
   0%, 100% { transform: scaleY(0.3); }
@@ -1329,10 +1292,116 @@ html.light,
   }
 }
 
+/* ─── 通用设置·动画效果开关（openface GeneralSettings 真生效面，真源=openface
+   styles.css 同名规则镜像）：html.no-animations 全局收敛动效（缺省不加类=现状零变化） ─── */
+html.no-animations *,
+html.no-animations *::before,
+html.no-animations *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* ─── M3 阴影工具类：浮层/弹窗/抽屉统一走令牌（2026-11-22 夜间完善②） ─── */
 .elev-1 { box-shadow: var(--elevation-1); }
 .elev-2 { box-shadow: var(--elevation-2); }
 .elev-3 { box-shadow: var(--elevation-3); }
+
+/* ═══════════════════════════════════════════════════════════════════
+ * Tooltip/tips 全站统一标准 —— 唯一定义处（改本块=全站提示一次生效）
+ * 用户拍板 2026-12-17：视觉基准=ContextRing 压缩线 tooltip 那款
+ * （bg-card / 1px border / rounded-lg 12 / shadow-lg / text-xs 12 / 菱形箭头）。
+ * 全站一切提示浮层只准吃本块的 .om-tip 类或 --tip-* 令牌：
+ *   · DOM 浮层（Tip 组件 / TitleTips title 适配 / 时间线悬停预览）→ .om-tip + .om-tip-arrow
+ *   · 非 DOM 宿主（ECharts tooltip / CodeMirror tooltip）→ var(--tip-*) 令牌
+ * 禁任何组件再自造提示浮层样式（bg/border/radius/shadow 各写各的）。
+ * ═══════════════════════════════════════════════════════════════════ */
+:root {
+  --tip-bg: var(--color-card, #2f3140);
+  --tip-fg: var(--color-foreground, #f8f8f2);
+  --tip-border: var(--color-border, #44475a);
+  --tip-radius: var(--radius-lg, 12px);
+  --tip-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  --tip-pad-y: 8px;
+  --tip-pad-x: 12px;
+  --tip-font-size: 0.75rem;   /* text-xs（12px） */
+  --tip-line-height: 1rem;
+  --tip-z: 9999;
+}
+.om-tip {
+  box-sizing: border-box;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: var(--tip-pad-y) var(--tip-pad-x);
+  background: var(--tip-bg);
+  color: var(--tip-fg);
+  border: 1px solid var(--tip-border);
+  border-radius: var(--tip-radius);
+  box-shadow: var(--tip-shadow);
+  font-size: var(--tip-font-size);
+  line-height: var(--tip-line-height);
+  font-weight: 400;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  z-index: var(--tip-z);
+}
+/* 菱形箭头（ContextRing 同款：同底色方块 rotate45 + 对角双边框）；
+   data-side=浮层相对触发件的方位（top=浮层在上方，箭头朝下） */
+.om-tip-arrow {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--tip-bg);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.om-tip[data-side="top"] .om-tip-arrow {
+  top: calc(100% - 4px);
+  left: 50%;
+  margin-left: -4px;
+  border-right: 1px solid var(--tip-border);
+  border-bottom: 1px solid var(--tip-border);
+}
+.om-tip[data-side="bottom"] .om-tip-arrow {
+  bottom: calc(100% - 4px);
+  left: 50%;
+  margin-left: -4px;
+  border-left: 1px solid var(--tip-border);
+  border-top: 1px solid var(--tip-border);
+}
+.om-tip[data-side="left"] .om-tip-arrow {
+  left: calc(100% - 4px);
+  top: 50%;
+  margin-top: -4px;
+  border-right: 1px solid var(--tip-border);
+  border-top: 1px solid var(--tip-border);
+}
+.om-tip[data-side="right"] .om-tip-arrow {
+  right: calc(100% - 4px);
+  top: 50%;
+  margin-top: -4px;
+  border-left: 1px solid var(--tip-border);
+  border-bottom: 1px solid var(--tip-border);
+}
+/* 入场动效=design-spec §五 standard 线（~200ms 减速段、4px 内微滑入，不突兀）；
+   动画只作用在 .om-tip 气泡本体，定位壳的居中 transform 不受影响 */
+@keyframes om-tip-in-top { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes om-tip-in-bottom { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes om-tip-in-left { from { opacity: 0; transform: translateX(4px); } to { opacity: 1; transform: none; } }
+@keyframes om-tip-in-right { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+.om-tip[data-side="top"] { animation: om-tip-in-top 200ms cubic-bezier(0.2, 0, 0, 1); }
+.om-tip[data-side="bottom"] { animation: om-tip-in-bottom 200ms cubic-bezier(0.2, 0, 0, 1); }
+.om-tip[data-side="left"] { animation: om-tip-in-left 200ms cubic-bezier(0.2, 0, 0, 1); }
+.om-tip[data-side="right"] { animation: om-tip-in-right 200ms cubic-bezier(0.2, 0, 0, 1); }
+
+/* ─── Squircle 超椭圆封装（design-spec §3.2「openface 一份封装」镜像；corner-shape 优先，
+   环境不支持自动回退 --radius-squircle 16px 圆角）——白名单：头像/logo/主 CTA 大按钮/大卡外框，
+   禁 chips/输入框/下拉/普通按钮。 */
+.squircle {
+  border-radius: var(--radius-squircle, 16px);
+  corner-shape: squircle;
+}
 
 /* ─── 三列 tab 未读闪动徽标（QQ 式温和脉冲，2026-11-22 用户令；reduced-motion 静止） ─── */
 @keyframes om-badge-flash {
@@ -1342,6 +1411,17 @@ html.light,
 .om-badge-flash { animation: om-badge-flash 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .om-badge-flash { animation: none; }
+}
+
+/* ─── 流式思考中头像呼吸动画（message-bubble thinking 态：真头像轻微起伏，
+   不跳机器人图标；1.8s 缓慢循环，reduced-motion 静止） ─── */
+@keyframes om-breath {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.08); opacity: 0.82; }
+}
+.om-breath { animation: om-breath 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .om-breath { animation: none; }
 }
 
 /* ─── 输入件焦点框（design-spec §1.3 用户令 2026-11-22：所有输入都要焦点框）──
@@ -1382,4 +1462,79 @@ select:focus,
   border-color: var(--glass-high-border);
   backdrop-filter: blur(var(--glass-high-blur)) saturate(var(--glass-saturate));
   -webkit-backdrop-filter: blur(var(--glass-high-blur)) saturate(var(--glass-saturate));
+}
+
+/* ─── Scrollbar 统一自动隐藏样式 ─────────────────────────── */
+* {
+  /* scrollbar-width:thin 会把 ::-webkit 定宽盖成 10px（Blink 实测）——只给 Firefox */
+}
+
+*:hover {
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+  transition: background 0.3s ease;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Chat 消息区保留 scrollbar-gutter 防止布局抖动；滚动条定宽 6px（历史刻度轨贴其内侧） */
+.chat-scrollbar {
+  scrollbar-gutter: stable;
+}
+.chat-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.chat-scrollbar::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--color-muted-foreground, #888) 35%, transparent);
+  border-radius: 999px;
+}
+
+html.light * {
+}
+
+html.light *:hover {
+}
+
+html.light *:hover::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 768px) {
+  /* 隐藏滚动条但保留滚动 */
+  * {
+  }
+  ::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+
+/* Firefox 专用：thin 只给 FF（Blink 会盖掉 ::-webkit 定宽变 10px） */
+@supports (-moz-appearance: none) {
+  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  *:hover { scrollbar-color: rgba(255, 255, 255, 0.15) transparent; }
+  html.light * { scrollbar-color: transparent transparent; }
+  html.light *:hover { scrollbar-color: rgba(0, 0, 0, 0.15) transparent; }
 }

@@ -2,6 +2,8 @@
 @source "./components";
 /* 主题变量块（.theme-* 全套 + html.light）——唯一实现 */
 @import "../styles/themes.css";
+/* 滚动条全站统一标准——唯一定义处（8px/圆角 4px/thumb 主题 token/track 透明/
+   hover 渐显/Firefox thin+scrollbar-color；含 Monaco 自绘滚动条适配） */
 
 /* ═══════════════════════════════════════════════════════════════════════
  * Design Token 体系 —— 唯一实现（真源逐字：openmate src/app/globals.css @theme）
@@ -37,6 +39,8 @@
   --radius-3xl: 28px;
   --radius-full: 9999px; /* 胶囊/圆形 */
   --radius-squircle: var(--radius-xl, 16px); /* 超椭圆（openface 封装中，不支持回退 16px）白名单：头像/logo/主CTA/大卡外框 */
+  /* Squircle 超椭圆封装（design-spec §3.2「openface 一份封装，全站引用」）：优先 CSS corner-shape，
+     环境不支持自动回退 --radius-squircle（16px 圆角）——白名单件挂 .squircle 类即得超椭圆基因 */
   --radius-nav: var(--radius-md);    /* 侧边栏/导航项（8） */
   --radius-bubble: var(--radius-lg); /* 消息气泡（12） */
   --radius-sheet: var(--radius-2xl); /* 底部 Sheet（28） */
@@ -177,15 +181,80 @@
   --radius: 0.625rem;
 }
 
+/* ─── Scrollbar 全站统一：唯一定义处=styles/scrollbar.css（本文件顶部 @import）。
+   任何页面/组件禁再造滚动条样式（禁局部 ::-webkit-scrollbar / scrollbar-width /
+   scrollbar-gutter / 隐藏类），一律吃全局标准：8px、圆角 4px、thumb 主题 token、
+   track 透明、hover 渐显、Firefox thin+scrollbar-color。 ─── */
+
+/* ─── 菜单浮层阴影工具类（真源 globals.css 1332-1335 逐字：elev-1/2/3 走令牌）─── */
+.elev-1 { box-shadow: var(--elevation-1); }
+.elev-2 { box-shadow: var(--elevation-2); }
+.elev-3 { box-shadow: var(--elevation-3); }
+
+/* ─── Squircle 超椭圆封装（design-spec §3.2：corner-shape 优先，不支持自动回退 16px 圆角）───
+   白名单：头像/logo/主 CTA 大按钮/大卡外框；禁 chips/输入框/下拉/普通按钮。 */
+.squircle {
+  border-radius: var(--radius-squircle, 16px);
+  corner-shape: squircle;
+}
+
+/* ─── M3 焦点环（真源 globals.css 1314-1318 逐字）：仅 :focus-visible 显示 ─── */
+:focus-visible {
+  outline: 2px solid var(--color-primary, #bd93f9);
+  outline-offset: 2px;
+}
+
+/* ─── M3 动效降级（真源 globals.css 1320-1330 逐字）：reduced-motion 全局收敛 ─── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─── 基座文字继承色（2026-12-06 根修：裸文字（无 text-* 类）继承浏览器默认黑，
+   深色底上=挖煤）——html/body 钉前景 token，全部裸文字吃主题色 ─── */
+html,
+body {
+  color: var(--color-foreground);
+}
+
+/* ─── 通用设置·动画效果开关（GeneralSettings 真生效面）：html.no-animations
+   全局收敛动效（与 reduced-motion 同一收敛口径；缺省不加类=现状零变化） ─── */
+html.no-animations *,
+html.no-animations *::before,
+html.no-animations *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* ═══ V 移动端自适应（手机视口，真源移动端口径）══════════════════════════
+ * 触控目标 ≥44px：粗指针/窄视口下按钮触控区扩到 44×44（桌面像素不变）。
+ * .no-touch-min 豁免类（行内文本钮不强制）。 */
+@media (pointer: coarse), (max-width: 640px) {
+  button, [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .no-touch-min, button.no-touch-min {
+    min-height: 0;
+    min-width: 0;
+  }
+}
+
 /* ─── Scrollbar 统一自动隐藏样式（真源 openmate globals.css 逐像素同款）───
    chrome 一份实现在 openface：左栏/主区/右栏滚动条全部走这套（6px、悬停浮现）。 */
 * {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
+  /* scrollbar-width:thin 会把 ::-webkit 定宽盖成 10px（Blink 实测）——只给 Firefox */
 }
 
 *:hover {
-  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -213,11 +282,9 @@
 
 /* Light theme scrollbars */
 .light * {
-  scrollbar-color: transparent transparent;
 }
 
 .light *:hover {
-  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
 }
 
 .light *:hover::-webkit-scrollbar-thumb {
@@ -228,40 +295,77 @@
   background: rgba(0, 0, 0, 0.3);
 }
 
-/* ─── 菜单浮层阴影工具类（真源 globals.css 1332-1335 逐字：elev-1/2/3 走令牌）─── */
-.elev-1 { box-shadow: var(--elevation-1); }
-.elev-2 { box-shadow: var(--elevation-2); }
-.elev-3 { box-shadow: var(--elevation-3); }
 
-/* ─── M3 焦点环（真源 globals.css 1314-1318 逐字）：仅 :focus-visible 显示 ─── */
-:focus-visible {
-  outline: 2px solid var(--color-primary, #bd93f9);
-  outline-offset: 2px;
+/* Firefox 专用：thin 只给 FF（Blink 会盖掉 ::-webkit 定宽变 10px） */
+@supports (-moz-appearance: none) {
+  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  *:hover { scrollbar-color: rgba(255, 255, 255, 0.15) transparent; }
+  html.light * { scrollbar-color: transparent transparent; }
+  html.light *:hover { scrollbar-color: rgba(0, 0, 0, 0.15) transparent; }
 }
 
-/* ─── M3 动效降级（真源 globals.css 1320-1330 逐字）：reduced-motion 全局收敛 ─── */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+/* ═══ Tooltip/tips 全站统一标准（同名规则镜像；真源=openmate src/app/globals.css 的
+   .om-tip 块——2026-12-17 用户拍板：视觉基准=ContextRing 压缩线 tooltip。openface
+   独立构建消费本镜像；改样式先改真源再同步此处，禁两处漂移） ═══ */
+:root {
+  --tip-bg: var(--color-card, #2f3140);
+  --tip-fg: var(--color-foreground, #f8f8f2);
+  --tip-border: var(--color-border, #44475a);
+  --tip-radius: var(--radius-lg, 12px);
+  --tip-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  --tip-pad-y: 8px;
+  --tip-pad-x: 12px;
+  --tip-font-size: 0.75rem;
+  --tip-line-height: 1rem;
+  --tip-z: 9999;
 }
-
-/* ═══ V 移动端自适应（手机视口，真源移动端口径）══════════════════════════
- * 触控目标 ≥44px：粗指针/窄视口下按钮触控区扩到 44×44（桌面像素不变）。
- * .no-touch-min 豁免类（行内文本钮不强制）。 */
-@media (pointer: coarse), (max-width: 640px) {
-  button, [role="button"] {
-    min-height: 44px;
-    min-width: 44px;
-  }
-  .no-touch-min, button.no-touch-min {
-    min-height: 0;
-    min-width: 0;
-  }
+.om-tip {
+  box-sizing: border-box;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: var(--tip-pad-y) var(--tip-pad-x);
+  background: var(--tip-bg);
+  color: var(--tip-fg);
+  border: 1px solid var(--tip-border);
+  border-radius: var(--tip-radius);
+  box-shadow: var(--tip-shadow);
+  font-size: var(--tip-font-size);
+  line-height: var(--tip-line-height);
+  font-weight: 400;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  z-index: var(--tip-z);
 }
+.om-tip-arrow {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--tip-bg);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.om-tip[data-side="top"] .om-tip-arrow {
+  top: calc(100% - 4px); left: 50%; margin-left: -4px;
+  border-right: 1px solid var(--tip-border); border-bottom: 1px solid var(--tip-border);
+}
+.om-tip[data-side="bottom"] .om-tip-arrow {
+  bottom: calc(100% - 4px); left: 50%; margin-left: -4px;
+  border-left: 1px solid var(--tip-border); border-top: 1px solid var(--tip-border);
+}
+.om-tip[data-side="left"] .om-tip-arrow {
+  left: calc(100% - 4px); top: 50%; margin-top: -4px;
+  border-right: 1px solid var(--tip-border); border-top: 1px solid var(--tip-border);
+}
+.om-tip[data-side="right"] .om-tip-arrow {
+  right: calc(100% - 4px); top: 50%; margin-top: -4px;
+  border-left: 1px solid var(--tip-border); border-bottom: 1px solid var(--tip-border);
+}
+@keyframes om-tip-in-top { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes om-tip-in-bottom { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes om-tip-in-left { from { opacity: 0; transform: translateX(4px); } to { opacity: 1; transform: none; } }
+@keyframes om-tip-in-right { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+.om-tip[data-side="top"] { animation: om-tip-in-top 200ms cubic-bezier(0.2, 0, 0, 1); }
+.om-tip[data-side="bottom"] { animation: om-tip-in-bottom 200ms cubic-bezier(0.2, 0, 0, 1); }
+.om-tip[data-side="left"] { animation: om-tip-in-left 200ms cubic-bezier(0.2, 0, 0, 1); }
+.om-tip[data-side="right"] { animation: om-tip-in-right 200ms cubic-bezier(0.2, 0, 0, 1); }
 

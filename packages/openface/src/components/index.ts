@@ -42,3 +42,7 @@ export type { MainHeaderProps } from './main-header';
 
 export { FileViewer } from './file-viewer';
 export type { FileViewerProps, FileCategory } from './file-viewer';
+
+export { Tip, TipBubble, placeTip } from './tip';
+export type { TipProps, TipSide, TipPlacement } from './tip';
+export { TitleTips } from './title-tips';

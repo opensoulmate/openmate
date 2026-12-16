@@ -5,6 +5,7 @@
  */
 import { useEffect } from 'react';
 import * as echarts from 'echarts';
+import { CHART_TIP } from '@opensoulmate/openface';
 
 export function EChartsThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -63,11 +64,7 @@ export function EChartsThemeProvider({ children }: { children: React.ReactNode }
         splitLine: { lineStyle: { color: '#1e293b', type: 'dashed' } },
       },
       tooltip: {
-        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-        borderColor: '#334155',
-        borderWidth: 1,
-        textStyle: { color: '#e2e8f0', fontSize: 12 },
-        extraCssText: 'backdrop-filter: blur(8px); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);',
+        ...CHART_TIP,
       },
       legend: {
         textStyle: { color: '#94a3b8', fontSize: 11 },

@@ -1,4 +1,5 @@
 import type { EChartsOption } from 'echarts';
+import { CHART_TIP } from './tip-style';
 import { colors } from '../design-tokens';
 
 export interface LineChartOpts {
@@ -32,7 +33,7 @@ export function buildLineOption(
 
   return {
     color: palette,
-    tooltip: { trigger: 'axis' as const },
+    tooltip: { trigger: 'axis' as const, ...CHART_TIP },
     legend: opts?.legend !== false && y.length > 1 ? { top: 0 } : undefined,
     grid: { top: y.length > 1 ? 30 : 16, right: 16, bottom: 24, left: 48, containLabel: true },
     xAxis: { type: 'category' as const, data: x, boundaryGap: false },

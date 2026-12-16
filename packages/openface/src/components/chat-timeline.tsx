@@ -100,7 +100,11 @@ export function useTimelineActiveIndex(
 
 export interface MessageTimelineRailProps {
   entries: readonly TimelineEntry[];
-  activeIndex: number;
+  /** 显式指定当前刻度（旧口径，向后兼容）；缺省+scrollRef=轨内自算 */
+  activeIndex?: number;
+  /** 消息滚动盒（activeIndex 缺省时轨内自算当前刻度——滚动 setState 只重渲本轨） */
+  scrollRef?: RefObject<HTMLElement | null>;
+  /** 点击刻度跳转消息 */
   onJump: (id: string) => void;
   /** 悬停预览浮层出现的一侧：right 轨浮层在左（贴对话区），left 轨浮层在右 */
   side: 'left' | 'right';
@@ -108,7 +112,15 @@ export interface MessageTimelineRailProps {
   style?: React.CSSProperties;
 }
 
-export function MessageTimelineRail({ entries, activeIndex, onJump, side, className = '', style }: MessageTimelineRailProps) {
+// 无滚动盒的旧口径调用方共用的稳定空 ref（禁每次渲染新建对象→订阅反复重挂）
+const NULL_SCROLL_REF: RefObject<HTMLElement | null> = { current: null };
+
+export function MessageTimelineRail({ entries, activeIndex, scrollRef, onJump, side, className = '', style }: MessageTimelineRailProps) {
+  // 滚动驱动的当前刻度：state 关在轨内（2026-12-09 「大内容上滑闪烁/滑不动」根修①）——
+  // 此前由页面组件 useTimelineActiveIndex 持 state，滚动跨界即整页 setState→全消息
+  // 列表重渲→大表格/长消息整块重排（超大表格一滑就闪、滑不动）。轨自持后滚动零页面重渲。
+  const internalActive = useTimelineActiveIndex(scrollRef ?? NULL_SCROLL_REF, entries);
+  const active = activeIndex ?? internalActive;
   const [hover, setHover] = useState<number | null>(null);
   const [tipY, setTipY] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -151,7 +163,7 @@ export function MessageTimelineRail({ entries, activeIndex, onJump, side, classN
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    const base = hover ?? activeIndex;
+    const base = hover ?? active;
     const next = { ArrowUp: base - 1, ArrowDown: base + 1, Home: 0, End: entries.length - 1 }[e.key];
     if (next === undefined) return;
     e.preventDefault();
@@ -174,7 +186,7 @@ export function MessageTimelineRail({ entries, activeIndex, onJump, side, classN
         <div ref={trackRef} className="relative w-full" style={{ height: entries.length * PITCH }}>
           {entries.map((entry, index) => {
             const w = index === hover ? BAR_BASE + BAR_SPAN : BAR_BASE;
-            const isActive = index === activeIndex;
+            const isActive = index === active;
             return (
               <button
                 key={entry.id}
@@ -200,11 +212,12 @@ export function MessageTimelineRail({ entries, activeIndex, onJump, side, classN
         </div>
       </div>
 
-      {/* 悬停预览浮层：挂外层壳（不被滚动盒裁剪）——鼠标放到哪根横条就显示哪条消息 */}
+      {/* 悬停预览浮层：挂外层壳（不被滚动盒裁剪）——鼠标放到哪根横条就显示哪条消息。
+          视觉=全站统一 .om-tip（2026-12-17 样式归一，禁自造），只保留本组件定位类 */}
       {hover !== null && entries[hover] && (
         <div
           role="tooltip"
-          className={`pointer-events-none absolute z-20 w-max max-w-[260px] px-2.5 py-1.5 rounded-lg bg-card border border-border shadow-lg text-xs leading-relaxed whitespace-normal ${
+          className={`om-tip absolute w-max ${
             side === 'right' ? 'right-full mr-2 text-right' : 'left-full ml-2 text-left'
           }`}
           style={{ top: Math.max(0, Math.min(tipY - 18, (shellRef.current?.clientHeight ?? 320) - 40)) }}

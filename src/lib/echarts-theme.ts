@@ -2,6 +2,11 @@
  * OpenMate 统一 ECharts 主题配置
  * 深蓝专业风格，参考远山人才管理系统仪表盘设计
  */
+import { CHART_TIP } from '@opensoulmate/openface';
+
+// tooltip 全站统一标准（唯一定义处=openface charts/tip-style.ts，视觉=.om-tip 同款
+// --tip-* 令牌）——本主题及一切图表 tooltip 只准 spread，禁硬编码配色（2026-12-17 归一）。
+export { CHART_TIP };
 
 // 主题色板 — 深蓝系 + 高对比辅助色
 export const COLORS = {
@@ -56,14 +61,7 @@ export const BASE_CHART = {
     containLabel: true,
   },
   tooltip: {
-    backgroundColor: 'rgba(15, 23, 42, 0.95)',
-    borderColor: '#334155',
-    borderWidth: 1,
-    textStyle: {
-      color: '#e2e8f0',
-      fontSize: 12,
-    },
-    extraCssText: 'backdrop-filter: blur(8px); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);',
+    ...CHART_TIP,
   },
   legend: {
     textStyle: {

@@ -1,4 +1,5 @@
 import type { EChartsOption } from 'echarts';
+import { CHART_TIP } from './tip-style';
 import { colors } from '../design-tokens';
 
 export interface BarChartOpts {
@@ -42,7 +43,7 @@ export function buildBarOption(
 
   return {
     color: palette,
-    tooltip: { trigger: 'axis' as const },
+    tooltip: { trigger: 'axis' as const, ...CHART_TIP },
     legend: opts?.legend !== false && values.length > 1 ? { top: 0 } : undefined,
     grid: { top: values.length > 1 ? 30 : 16, right: 16, bottom: 24, left: 48, containLabel: true },
     xAxis: isH ? valueAxis : categoryAxis,
