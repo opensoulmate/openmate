@@ -47,6 +47,8 @@ interface SmartPromptProps {
   isLoading?: boolean;
   /** Placeholder for the task field */
   placeholder?: string;
+  /** 只读态占位文案（默认=历史归档口径；HUD 等其他只读场景自定） */
+  readOnlyPlaceholder?: string;
   /** Additional context to pass to the auto-generate API */
   context?: string;
   /** Extra className */
@@ -136,6 +138,7 @@ export function SmartPrompt({
   readOnly = false,
   isLoading = false,
   placeholder = '输入任务直接发送，点 ✨ 自动生成扩展提示词（Enter 发送，Shift+Enter 换行）',
+  readOnlyPlaceholder,
   context,
   className,
   onFileClick,
@@ -354,7 +357,7 @@ export function SmartPrompt({
 
   const sendKeyLabel = sendMode === 'enter' ? 'Enter 发送，Shift+Enter 换行' : 'Ctrl+Enter 发送，Enter 换行';
   const placeholderText = readOnly
-    ? '历史会话（只读）——原 Agent 已下架，内容可查不可续聊'
+    ? (readOnlyPlaceholder || '历史会话（只读）——原 Agent 已下架，内容可查不可续聊')
     : `输入任务，点 ✨ 展开字段（${sendKeyLabel}）`;
 
   const handleKeyDown = (e: KeyboardEvent, view: any) => {

@@ -27,4 +27,22 @@ contextBridge.exposeInMainWorld('openmateDesktop', {
   },
   // 打开文件所在目录（下载完成的"文件夹"图标）——失败返回 false 由渲染层回退复制路径
   openContainingFolder: (p) => ipcRenderer.invoke('open-containing-folder', p),
+  // ── 悬浮 HUD 迷你窗（Hermes 借鉴清单第 4 件）：窗口几何桥 ──
+  // 拖拽/缩放=渲染层把手算屏幕坐标，主进程 setBounds（详见 desktop/hud.js）
+  hud: {
+    toggle: () => ipcRenderer.invoke('hud:toggle'),
+    open: () => ipcRenderer.invoke('hud:open'),
+    close: () => ipcRenderer.invoke('hud:close'),
+    state: () => ipcRenderer.invoke('hud:state'),
+    dragMove: (x, y) => ipcRenderer.send('hud:drag-move', { x, y }),
+    dragEnd: () => ipcRenderer.send('hud:drag-end'),
+    resize: (b) => ipcRenderer.send('hud:resize', b),
+    peek: (out) => ipcRenderer.send('hud:peek', { out }),
+    focusMain: () => ipcRenderer.invoke('hud:focus-main'),
+    onState: (cb) => {
+      const h = (_e, data) => cb(data);
+      ipcRenderer.on('openmate-hud-state', h);
+      return () => ipcRenderer.removeListener('openmate-hud-state', h);
+    },
+  },
 });

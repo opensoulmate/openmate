@@ -132,8 +132,14 @@ const URL_FALLBACKS = Array.from(new Set([
   'http://127.0.0.1:3000',
   'http://100.76.2.155:3000',
 ]));
+// HUD 与主窗同一地址回退链（同一前端实例=同源互通的前提）
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) app.quit();
+
+// 悬浮 HUD 迷你聊天窗（Hermes 借鉴清单第 4 件）：always-on-top/拖拽/缩放/贴边半隐藏，
+// 与主窗同会话互通——窗口管理本体在 hud.js（几何/贴边/持久化），此处只接线
+const hud = require('./hud');
+hud.setLoadUrls(URL_FALLBACKS.map((u) => `${u.replace(/\/+$/, '')}/hud`));
 
 // Electron 麦克风修复之二：把应用自有 http 回退源标记为可信安全上下文（Chromium 开关）。
 // 无本机前端的 Windows 端最终落到 http://100.76.2.155:3000 托管版时，非安全上下文下
@@ -364,6 +370,7 @@ function createTray() {
     tray.setToolTip('OpenMate');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: '显示主窗口', click: () => { if (win) { win.show(); win.focus(); } else createWindow(); } },
+      { label: hud.isHudOpen() ? '关闭悬浮 HUD' : '打开悬浮 HUD', click: () => { hud.toggleHud(); } },
       { type: 'separator' },
       { label: '退出', click: () => app.quit() },
     ]));
