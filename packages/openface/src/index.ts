@@ -34,12 +34,20 @@ export type { ChatComposerProps } from './components/chat-composer';
 export { Tip, TipBubble, placeTip } from './components/tip';
 export type { TipProps, TipSide, TipPlacement } from './components/tip';
 export { TitleTips } from './components/title-tips';
-export { SubagentStatusBar } from './components/subagent-status-bar';
-export type { SubagentStatusBarProps, SubagentSessionStatus, SubagentActiveItem } from './components/subagent-status-bar';
+export { SubagentStatusBar, SubagentTaskTable } from './components/subagent-status-bar';
+export type { SubagentStatusBarProps, SubagentSessionStatus, SubagentActiveItem, SubagentTaskItem, SubagentTaskTableProps } from './components/subagent-status-bar';
 export { MessageTimelineRail, deriveTimelineEntries, useTimelineActiveIndex, timelinePreview } from './components/chat-timeline';
 export type { TimelineEntry, TimelineMessage, MessageTimelineRailProps } from './components/chat-timeline';
 export { ChatStream, ChatEmptyState } from './components/chat-stream';
 export type { ChatStreamProps } from './components/chat-stream';
+// 会话压缩谱系（Hermes compression lineages 移植，2026-12-17）：谱系导航 +
+// 分页转录回看 + 常驻压缩入口 + 4130/4131 超限提示（三端 UI 同源标准件）
+export { SessionLineageBar, SegmentTranscript } from './components/session-lineage';
+export type {
+  LineageSegment,
+  LineageCompressResult,
+  SessionLineageBarProps,
+} from './components/session-lineage';
 export type { PanelShellProps } from './components/panel-shell';
 
 export { TopBar } from './components/top-bar';

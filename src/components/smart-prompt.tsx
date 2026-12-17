@@ -18,8 +18,10 @@ import {
 } from 'lucide-react';
 import { CodeMirrorEditor } from '@/components/codemirror-editor';
 import { ContextRing } from '@/components/context-ring';
-import { MicWaveButton } from '@/components/mic-wave-button';
+import { InputModeToggle } from '@/components/input-mode-toggle';
+import { HoldToTalkButton } from '@/components/hold-to-talk-button';
 import { useVoiceInput } from '@/hooks/use-voice-input';
+import { useAppStore } from '@/stores/app-store';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -31,7 +33,7 @@ interface SmartPromptFields {
   format: string;
 }
 
-import { ChatComposer, ChatToolButton } from '@opensoulmate/openface';
+import { ChatComposer, ChatToolButton, SubagentStatusBar } from '@opensoulmate/openface';
 
 interface SmartPromptProps {
   /** Callback when user sends the assembled prompt */
@@ -302,20 +304,27 @@ export function SmartPrompt({
     return () => document.removeEventListener('click', close);
   }, [showSendMenu]);
 
-  const handleSend = () => {
+  const handleSend = (voiceText?: string) => {
     // 历史会话归档只读：禁发送（不顶替死 agent）
     if (readOnly) return;
     // 附件读取中：阻止发送（大文件base64读取需要时间，防止空附件发送）
     if (isReadingFiles) return;
+    // 语音松开即发送：转写文本并入草稿（有草稿则续写）后整条走发送链发出
+    const sending: SmartPromptFields = voiceText !== undefined
+      ? { ...fields, task: `${fields.task}${fields.task && !/\s$/.test(fields.task) ? ' ' : ''}${voiceText}` }
+      : fields;
     // 纯附件发送：文字为空但有待发附件时放行（拦截权交给onSend调用方按attachments判断）
-    if (!fields.task.trim() && !hasAttachments) return;
-    const assembled = assemblePrompt(fields);
-    onSend(assembled, fields);
+    if (!sending.task.trim() && !hasAttachments) return;
+    const assembled = assemblePrompt(sending);
+    onSend(assembled, sending);
     // 发送后清空所有字段和草稿
     const empty = { task: '', role: '', background: '', constraints: '', format: '' };
     setFields(empty);
     setGenerated(false);
     if (onFieldsChange) onFieldsChange(empty);
+    // 移动端：发送后失焦收起虚拟键盘（2026-12-11 用户报障定案）——连续失焦抗反扑：
+    // CodeMirror 受控更新/重渲染会抢回焦点，单次 blur 实测无效，多拍失焦压制
+    [150, 400, 900].forEach((ms) => setTimeout(() => (document.activeElement as HTMLElement | null)?.blur?.(), ms));
   };
 
   // ── @提及 chip 词表（原子整体删除+着色走 CodeMirror 扩展） ──
@@ -368,28 +377,54 @@ export function SmartPrompt({
     return false;
   };
 
-  // ── 语音输入（对标 Hermes Desktop useVoiceRecorder）：原发送按钮的位置=麦克风开关，
-  // 点击开始说话 → 再点结束 → STT 转写进输入框 → Enter 发送（发送键位保留） ──
-  const inputAreaRef = useRef<HTMLDivElement | null>(null);
-  const insertTranscript = useCallback((text: string) => {
-    internalUpdateRef.current = true;
-    setFields((prev) => {
-      const sep = prev.task && !/\s$/.test(prev.task) ? ' ' : '';
-      const next = { ...prev, task: `${prev.task}${sep}${text}` };
-      if (onFieldsChange) setTimeout(() => onFieldsChange(next), 0);
+  // ── 语音输入（微信/豆包式）：模式切换钮在 文字 ↔ 语音 间切换（图标随模式变，会话级持久）；
+  // 语音模式下输入区顶替为「按住 说话」大按钮——按住=录音监听（红底波浪纹），
+  // 松开=转写并直接走发送链发出（松开即发送，不落输入框等二次发送） ──
+  const [inputMode, setInputMode] = useState<'text' | 'voice'>('text');
+  // 模式状态持久到会话级（sessionStorage：同浏览器会话内跨页/刷新保持，新会话重置）
+  useEffect(() => {
+    const saved = sessionStorage.getItem('openmate-input-mode');
+    if (saved === 'voice' || saved === 'text') setInputMode(saved);
+  }, []);
+  const toggleInputMode = useCallback(() => {
+    setInputMode((m) => {
+      const next = m === 'text' ? 'voice' : 'text';
+      try { sessionStorage.setItem('openmate-input-mode', next); } catch { /* 隐私模式存不下不拦切换 */ }
       return next;
     });
-    // 转写落输入框后聚焦编辑器，直接 Enter 发送
-    const cm = inputAreaRef.current?.querySelector('.cm-content') as HTMLElement | null;
-    if (cm) cm.focus();
-  }, [onFieldsChange]);
-  const voice = useVoiceInput({ onTranscript: insertTranscript });
+  }, []);
+  const voice = useVoiceInput({ onUtterance: (text) => handleSend(text) });
+  const inputAreaRef = useRef<HTMLDivElement | null>(null);
+  // acp-proxy 基址（子智能体状态条真源；与 context-ring 同口径：本机 8092）
+  const acpProxyBase = useMemo(
+    () => (typeof window !== 'undefined' ? `http://${window.location.hostname}:8092` : 'http://127.0.0.1:8092'),
+    [],
+  );
+  // 点击「以往任务」→ 打开右面板任务列表（2026-12-17 用户令：列表挪进右面板与任务
+  // 看板归一，替代就地展开）：开容器 + 切任务视图，产品桥只委托壳语义
+  const handleOpenTasks = useCallback(() => {
+    const st = useAppStore.getState();
+    st.setRightPanelView('tasks');
+    st.setRightPanelOpen(true);
+  }, []);
 
   return (
+    <>
+    {/* 子智能体状态条（Hermes Desktop 同款形态，openface 标准件）：贴在输入框
+        （smart-prompt/.om-composer 区域）上方。会话隔离铁律：只按当前 sessionId
+        取数、切会话即清零重取；无子智能体任务（无活跃且本会话无任务记录）不渲染
+        不占空间，禁常驻空条。真源=acp-proxy /api/agent/subagent-status */}
+    <SubagentStatusBar apiBase={acpProxyBase} sessionId={sessionId} onOpenTasks={handleOpenTasks} />
     <ChatComposer
       className={className}
       onPaste={onPaste}
-      editor={<div ref={inputAreaRef} className="relative h-full" onClick={(e) => {
+      editor={inputMode === 'voice' ? (
+        /* 语音模式：输入区顶替为「按住 说话」大按钮（按住监听，松开转写并直接发送）。
+           几何＝半个输入框：宽同卡、高=卡高 1/2、实心填充＋上圆角下直角（见 hold-to-talk-button）。
+           误触提示就地显示在按钮内（notice），不另占行——布局零跳变 */
+        <HoldToTalkButton status={voice.status} notice={voice.notice ?? undefined} onPressStart={voice.begin} onPressEnd={voice.release} disabled={readOnly} />
+      ) : (
+      <div ref={inputAreaRef} className="relative h-full" onClick={(e) => {
           // 点击空白区域时聚焦 CodeMirror
           const target = e.target as HTMLElement;
           if (!target.closest('.cm-editor')) {
@@ -431,8 +466,15 @@ export function SmartPrompt({
             </div>
           )}
           {/* 文件状态由附件芯片承载（2026-11-22 用户令：文字提示无用，已拆）*/}
-        </div>}
-      extra={expanded && (
+        </div>
+      )}
+      extra={<>
+        {/* 报错整行展示（塞进工具条一行会被 375px 压成 3 字符不可读）。
+            误触轻提示已改由按钮就地显示（HoldToTalkButton notice），不再占行防跳变 */}
+        {voice.error && (
+          <div className="px-3 pt-2 text-[11px] leading-snug text-red-500">{voice.error}</div>
+        )}
+        {expanded && (
         <div className="px-3 pb-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border pt-2">
           {FIELD_DEFS.map((def, idx) => (
             <div key={def.key} className="flex items-center gap-1.5">
@@ -455,7 +497,8 @@ export function SmartPrompt({
           ))}
 
         </div>
-      )}
+        )}
+      </>}
 
       footerLeft={<>
         {/* Left — media & input buttons（ChatToolButton=工具条统一按钮，openface 一处实现） */}
@@ -565,17 +608,17 @@ export function SmartPrompt({
         <ChatToolButton onClick={() => handleClear()} title="清空输入">
           <RotateCcw className="w-4 h-4" />
         </ChatToolButton>
-        <ContextRing />
+        <ContextRing sessionId={sessionId} />
         {statsText && (
           <span className="text-[9px] text-muted-foreground/30 whitespace-nowrap">{statsText}</span>
         )}
-        {/* 语音输入按钮（原发送按钮键位不变：Enter 发送；按钮=录音开关，转写文字进输入框）。
-            状态纯视觉语言（微信语音式波浪纹），不出文字提示；录音/转写波纹转速+底色区分 */}
-        {voice.error && (
-          <span className="text-[10px] text-red-500 max-w-[320px] truncate" title={voice.error}>{voice.error}</span>
-        )}
-        <MicWaveButton status={voice.status} onClick={voice.dictate} />
-      </>}
-    />
+        {/* 输入模式切换钮（微信/豆包式，原发送按钮键位不变）：点一下 文字 ↔ 语音，图标随模式变
+            （键盘图标↔麦克风图标），模式状态会话级持久；语音模式下输入区=「按住 说话」大按钮，
+            按住监听、松开转写并直接发送。轻提示/报错在编辑器下方整行展示（extra 槽）
+            ——375px 下塞工具条会被压成 3 字符不可读 */}
+        <InputModeToggle mode={inputMode} onToggle={toggleInputMode} />
+      </>}>
+    </ChatComposer>
+    </>
   );
 }
