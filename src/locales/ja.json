@@ -5940,6 +5940,22 @@
     "connectFailed": "[接続失敗]",
     "title": "ターミナル"
   },
+  "agentScreen": {
+    "title": "Agent 画面",
+    "live": "ライブ",
+    "off": "映像なし",
+    "paused": "引き継ぎ中",
+    "running": "自動実行",
+    "local": "ローカル",
+    "remote": "リモート",
+    "loading": "読み込み中…",
+    "noSurface": "映像なし（デスクトップ内蔵ブラウザの準備が必要）",
+    "controlling": "引き継ぎ中 · マウス/キーボード直接操作",
+    "action": "現在の操作",
+    "idle": "待機",
+    "takeover": "引き継ぐ",
+    "handback": "返却"
+  },
   "git": {
     "modified": "変更",
     "staged": "ステージ済",

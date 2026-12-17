@@ -6309,6 +6309,22 @@
     "connectFailed": "[连接失败]",
     "title": "终端"
   },
+  "agentScreen": {
+    "title": "Agent 屏幕",
+    "live": "实况",
+    "off": "无画面",
+    "paused": "已接管",
+    "running": "自动执行",
+    "local": "本地屏",
+    "remote": "远程屏",
+    "loading": "加载中…",
+    "noSurface": "暂无画面（需桌面壳内置浏览器就绪）",
+    "controlling": "接管中 · 鼠标键盘直达",
+    "action": "当前动作",
+    "idle": "空闲",
+    "takeover": "接管",
+    "handback": "交还"
+  },
   "git": {
     "modified": "修改",
     "staged": "暂存",

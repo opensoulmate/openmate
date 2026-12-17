@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { TerminalPanel } from "@/components/terminal-panel";
+import { AgentScreen } from "@/components/agent-screen";
 import { ShellTitleBar } from "@/components/shell-title-bar";
 // 壳真源=openface AppShell 标准件（slots 接现有内容；top-bar/bottom-nav 手搓壳已删，内容归位为下方槽位组件）
 import { AppShell as OpenFaceAppShell, WorkspaceButton, WorkspaceFamily, useAppStore as useShellStore, type WorkspaceFamilyView } from "@opensoulmate/openface";
@@ -1108,6 +1109,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Terminal Panel（fixed 弹层，不占布局） */}
       <TerminalPanel apiBase="" token={typeof window !== 'undefined' ? localStorage.getItem('openmate-token') || '' : ''} />
+      {/* Agent Screen（可视远程屏+接管交还，Hermes 借鉴清单第 9 件）：fixed 弹层 */}
+      <AgentScreen />
       </EChartsThemeProvider>
 
       {/* 删除会话确认弹框 */}

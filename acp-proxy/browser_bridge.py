@@ -42,6 +42,16 @@ _SHOT_DIR = Path.home() / ".hermes" / "soulmate" / "browser_shots"
 # webview 自救控制通道：request_id -> {"event": threading.Event, "result": dict|None}
 _ENSURE_WAITERS: dict = {}
 
+# ── Agent Screen（可视远程屏+接管交还）：执行侧控制面 ──────────────────
+# 参考 Hermes bot-screen：无头/后台执行环境的画面实时可见，遇登录/2FA/CAPTCHA 用户接管，
+# 交还后 agent 续用同会话。分层落位：本模块=执行侧真源（模式/画面/接管交还状态），
+# OpenMate 桌面壳=显示侧（屏幕窗渲染+鼠标键盘直达）。画面复用既有 webviewCapture，
+# 不另起 VNC/串流平行设施（禁平行造）。
+# mode: 'agent'=agent 自动执行 / 'human'=用户接管中（agent 动作冻结，待交还）。
+_SCREEN: dict = {"mode": "agent", "action": "", "by": "", "updated": 0.0, "frame_ts": 0.0}
+# 屏幕帧按需拉取：request_id -> {"event", "result"}（WS capture-frame ⇄ frame 回执）
+_SCREEN_WAITERS: dict = {}
+
 # 任务执行上限（应用端单动作）；长轮询上限必须大于它，让真实错误先回来如实报因
 TASK_TIMEOUT_S = 45.0
 # webview 自救等待上限（webview-ready 有界等待，禁无限等）
@@ -126,14 +136,20 @@ def status() -> dict:
 # 同条代码路径）→ webview 就绪回 webview-ready。等待有界（默认 10s），禁无限等。
 
 def _on_control(msg: dict) -> None:
-    """应用侧控制回执（webview-ready 等）：唤醒对应 ensure 等待者（request_id 配对）。"""
+    """应用侧控制回执（webview-ready / capture-frame 等）：唤醒对应等待者（request_id 配对）。"""
     rid = str(msg.get("request_id", "") or "")
     with _LOCK:
         w = _ENSURE_WAITERS.get(rid)
-        if w is None:
+        if w is not None:
+            w["result"] = {"ok": bool(msg.get("ok", True)), "error": str(msg.get("error", "") or "")}
+            w["event"].set()
             return
-        w["result"] = {"ok": bool(msg.get("ok", True)), "error": str(msg.get("error", "") or "")}
-        w["event"].set()
+        s = _SCREEN_WAITERS.get(rid)
+        if s is not None:
+            s["result"] = {"ok": bool(msg.get("ok", True)),
+                           "data_url": str(msg.get("data_url", "") or ""),
+                           "error": str(msg.get("error", "") or "")}
+            s["event"].set()
 
 
 def ensure_webview(session_id: str = "", timeout: float = ENSURE_WEBVIEW_TIMEOUT_S) -> dict:
@@ -174,6 +190,104 @@ def ensure_webview(session_id: str = "", timeout: float = ENSURE_WEBVIEW_TIMEOUT
     finally:
         with _LOCK:
             _ENSURE_WAITERS.pop(rid, None)
+
+
+# ── Agent Screen 执行侧控制面（可视远程屏+接管交还）──────────────────
+
+def broadcast_control(obj: dict) -> int:
+    """向所有已连接应用广播控制消息（跨线程下发，逐个有界）。返回送达数。"""
+    msg = json.dumps(obj, ensure_ascii=False)
+    with _LOCK:
+        apps = list(_APPS.values())
+    sent = 0
+    for app in apps:
+        try:
+            fut = asyncio.run_coroutine_threadsafe(app["ws"].send_text(msg), app["loop"])
+            fut.result(timeout=2.0)
+            sent += 1
+        except Exception:
+            continue
+    return sent
+
+
+def screen_state() -> dict:
+    """当前 Agent Screen 状态（执行侧真源）：mode/action/by/updated/frame_ts + 应用连接情况。"""
+    with _LOCK:
+        st = {k: _SCREEN.get(k) for k in ("mode", "action", "by", "updated", "frame_ts")}
+        st["apps"] = list(_APPS.keys())
+    return st
+
+
+def screen_set_mode(mode: str, by: str = "", action: str = "") -> dict:
+    """接管/交还：翻转控制模式并广播 set-control 通知应用冻结/恢复 agent 动作。
+
+    mode='human'=用户接管（agent 动作冻结待交还）；mode='agent'=交还（agent 续用同会话）。
+    广播给应用侧 browser-task-runner 同步 paused 状态——执行侧=状态真源，显示侧只渲染。
+    """
+    new_mode = "human" if str(mode).lower() in ("human", "takeover", "manual", "pause") else "agent"
+    with _LOCK:
+        prev = _SCREEN.get("mode")
+        _SCREEN["mode"] = new_mode
+        _SCREEN["updated"] = time.time()
+        if by:
+            _SCREEN["by"] = str(by)
+        if action:
+            _SCREEN["action"] = str(action)
+    notified = broadcast_control({"type": "control", "cmd": "set-control", "mode": new_mode})
+    return {"ok": True, "mode": new_mode, "prev": prev, "notified": notified, **screen_state()}
+
+
+def screen_report(action: str = "", mode: str = "") -> dict:
+    """应用侧回报（自动接管检测/动作播报）：更新状态但不广播（避免 set-control 回环）。"""
+    with _LOCK:
+        if action:
+            _SCREEN["action"] = str(action)
+        if str(mode).lower() in ("human", "takeover", "manual", "pause"):
+            _SCREEN["mode"] = "human"
+        elif str(mode).lower() in ("agent", "resume", "auto"):
+            _SCREEN["mode"] = "agent"
+        _SCREEN["updated"] = time.time()
+    return {"ok": True, **screen_state()}
+
+
+def screen_capture(timeout: float = 8.0) -> dict:
+    """按需拉取一帧屏幕（远程屏画面）：WS capture-frame → 应用 webviewCapture → frame 回执。
+
+    有界 timeout（默认 8s），超时/不可达如实报因——禁无限等，禁挂死调用方。
+    画面来自应用内置浏览器真 surface（webviewCapture），与本地屏幕窗同源，非截图流伪造。
+    """
+    try:
+        timeout = max(1.0, min(float(timeout or 8.0), 20.0))
+    except (TypeError, ValueError):
+        timeout = 8.0
+    rid = uuid.uuid4().hex[:8]
+    ev = threading.Event()
+    with _LOCK:
+        apps = dict(_APPS)
+        _SCREEN_WAITERS[rid] = {"event": ev, "result": None}
+    try:
+        app = apps.get("_default") or next(iter(apps.values()), None)
+        if app is None:
+            return {"ok": False, "error": "OpenMate 应用未连接（屏幕帧无源）——确认桌面端在跑"}
+        msg = json.dumps({"type": "control", "cmd": "capture-frame", "request_id": rid},
+                         ensure_ascii=False)
+        try:
+            fut = asyncio.run_coroutine_threadsafe(app["ws"].send_text(msg), app["loop"])
+            fut.result(timeout=min(timeout, 5.0))
+        except Exception as e:
+            return {"ok": False, "error": f"capture-frame 指令下发失败：{e}"}
+        if not ev.wait(timeout):
+            return {"ok": False, "error": f"屏幕帧拉取超时（{timeout:g}s 有界）——应用未回报画面"}
+        with _LOCK:
+            res = (_SCREEN_WAITERS.get(rid) or {}).get("result") or {}
+        if res.get("ok") and res.get("data_url"):
+            with _LOCK:
+                _SCREEN["frame_ts"] = time.time()
+            return {"ok": True, "data_url": res.get("data_url", ""), "ts": time.time(), **screen_state()}
+        return {"ok": False, "error": res.get("error", "应用截屏失败"), **screen_state()}
+    finally:
+        with _LOCK:
+            _SCREEN_WAITERS.pop(rid, None)
 
 
 def _complete(tid: str, ok: bool, result: dict | None = None, error: str = "") -> None:
@@ -306,6 +420,48 @@ def install(app) -> None:
         return await asyncio.to_thread(
             ensure_webview, str(req.get("session_id", "") or ""),
             float(req.get("timeout", ENSURE_WEBVIEW_TIMEOUT_S) or ENSURE_WEBVIEW_TIMEOUT_S))
+
+    # ── Agent Screen（可视远程屏+接管交还）：执行侧控制面端点 ──────────
+    # 远程客户端（web/桌面壳）在此查看 agent 执行画面、下达接管/交还，与本地屏幕窗同源。
+
+    @app.get("/api/agent-screen/state")
+    async def _screen_state():
+        return screen_state()
+
+    @app.get("/api/agent-screen/frame")
+    async def _screen_frame(timeout: float = 8.0):
+        # 按需拉取一帧画面（WS capture-frame→应用 webviewCapture）——远程屏实时观看
+        return await asyncio.to_thread(screen_capture, timeout)
+
+    @app.post("/api/agent-screen/takeover")
+    async def _screen_takeover(req: dict):
+        # 用户接管：agent 动作冻结（⏸），鼠标键盘交用户直达；状态真源在此。
+        # to_thread：broadcast_control 内 run_coroutine_threadsafe+wait 不得冻结事件循环（实测教训）。
+        return await asyncio.to_thread(
+            screen_set_mode, "human", str(req.get("by", "user") or "user"),
+            str(req.get("action", "") or ""))
+
+    @app.post("/api/agent-screen/handback")
+    async def _screen_handback(req: dict):
+        # 交还：agent 续用刚登录的同会话继续（会话不重建）
+        return await asyncio.to_thread(
+            screen_set_mode, "agent", str(req.get("by", "user") or "user"),
+            str(req.get("action", "") or ""))
+
+    @app.post("/api/agent-screen/report")
+    async def _screen_report(req: dict):
+        # 应用侧回报（自动接管检测/动作播报）——同步状态真源，不广播避免回环
+        return screen_report(action=str(req.get("action", "") or ""),
+                             mode=str(req.get("mode", "") or ""))
+
+    @app.post("/api/agent-screen/input")
+    async def _screen_input(req: dict):
+        # 远程屏鼠标键盘直达：转发到应用 webview 真实键鼠（sendInputEvent）——用户接管中驱动。
+        # to_thread：broadcast_control 不得冻结事件循环（与 takeover/handback 同款教训）。
+        event = req.get("event") or {}
+        notified = await asyncio.to_thread(
+            broadcast_control, {"type": "control", "cmd": "remote-input", "event": event})
+        return {"ok": notified > 0, "notified": notified}
 
     @app.get("/api/browser/receipts")
     async def _receipts(since: float = 0.0):

@@ -234,17 +234,36 @@ class TaskRunner {
   private lastActionEnd = 0;
   private seenHumanAt = 0;
   private reconnectTimer: any = null;
+  private _lastAction = '';
+  private _suppressReport = false; // set-control 广播处理中：不回报（避免 acp-proxy 回环）
+  private _lastTabId = 0; // 最近活 webview（远程输入直达用，避免每次 aliveTabId 探针）
 
   /** 状态广播：浏览器标签的 UI 显示「▶ 自动执行中 / ⏸ 已接管」+ 继续按钮 */
   private notifyState(action: string, paused: boolean) {
+    this._lastAction = action;
     try {
       window.dispatchEvent(new CustomEvent('om-runner-state', {
         detail: { action, paused, at: Date.now() },
       }));
     } catch { /* 非浏览器环境 */ }
+    // 执行侧状态真源（acp-proxy agent-screen）同步：动作/模式——远程屏同源可见
+    this.reportState(action);
   }
 
-  /** UI 的【继续自动执行】按钮：本地立即解除接管冻结 */
+  /** 回报执行侧（acp-proxy /api/agent-screen/report）：fire-and-forget，不可达不影响本地。 */
+  private reportState(action = '') {
+    if (this._suppressReport) return;
+    try {
+      const host = typeof location !== 'undefined' ? location.hostname : '127.0.0.1';
+      fetch(`http://${host}:8092/api/agent-screen/report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: this.paused ? 'human' : 'agent', action }),
+      }).catch(() => { /* acp-proxy 不可达 */ });
+    } catch { /* 非浏览器环境 */ }
+  }
+
+  /** UI 的【继续自动执行/交还】按钮：本地立即解除接管冻结（同会话继续）。 */
   resumeFromUI() {
     this.paused = false;
     this.seenHumanAt = 0;
@@ -252,9 +271,46 @@ class TaskRunner {
     this.notifyState('resume', false);
   }
 
+  /** Agent Screen【接管】：冻结 agent 动作（⏸），鼠标键盘交用户直达；同会话不重建。 */
+  takeoverFromUI() {
+    this.paused = true;
+    this.seenHumanAt = Date.now();
+    this.notifyState('takeover', true);
+  }
+
+  /** Agent Screen 当前状态（接管/交还显示）。 */
+  getState() {
+    return { paused: this.paused, action: this._lastAction };
+  }
+
+  /** Agent Screen 本地取一帧画面（webviewCapture）：smooth 本地屏流用。
+   *  同帧回带 tabId+viewport（CSS px）——远程屏鼠标键盘映射到 webview 真实键鼠用。 */
+  async captureFrameLocal(): Promise<{ ok: boolean; dataUrl?: string; error?: string; tabId?: number; vw?: number; vh?: number }> {
+    const b = bridge();
+    if (!b) return { ok: false, error: '无内置浏览器桥（非 Electron 壳）' };
+    const tabId = await aliveTabId(b);
+    if (!tabId) return { ok: false, error: '内置浏览器标签未就绪' };
+    try {
+      const res = await b.webviewCapture(tabId);
+      if (!(res?.ok && res.dataUrl)) return { ok: false, error: res?.error || '截图失败' };
+      const wv = tabRegistry()[tabId];
+      this._lastTabId = tabId;
+      return { ok: true, dataUrl: res.dataUrl, tabId, vw: wv?.clientWidth || 0, vh: wv?.clientHeight || 0 };
+    } catch (e: any) {
+      return { ok: false, error: String(e?.message || e) };
+    }
+  }
+
   start() {
     if (!bridge() || this.ws) return;
     (window as any).__omBrowserRunnerResume = () => this.resumeFromUI();
+    // Agent Screen 控制口（可视远程屏+接管交还）：显示侧屏幕窗经它取画面/接管/交还
+    (window as any).__omAgentScreenCtl = {
+      takeover: () => this.takeoverFromUI(),
+      handback: () => this.resumeFromUI(),
+      getState: () => this.getState(),
+      captureFrame: () => this.captureFrameLocal(),
+    };
     // 录制控制口（浏览器标签的 ⏺ 录制按钮经它驱动页内步骤捕获）
     (window as any).__omRecordingCtl = {
       start: async (tabId: number) => {
@@ -322,6 +378,9 @@ class TaskRunner {
       try { msg = JSON.parse(e.data); } catch { return; }
       if (msg?.type === 'task') this.runTask(msg);
       else if (msg?.type === 'control' && msg?.cmd === 'ensure-webview') this.ensureWebview(msg);
+      else if (msg?.type === 'control' && msg?.cmd === 'set-control') this.setControl(msg);
+      else if (msg?.type === 'control' && msg?.cmd === 'capture-frame') this.captureFrame(msg);
+      else if (msg?.type === 'control' && msg?.cmd === 'remote-input') this.remoteInput(msg);
     };
     ws.onclose = () => { this.ws = null; this.scheduleReconnect(); };
     ws.onerror = () => { try { ws.close(); } catch { /* 已关 */ } };
@@ -361,6 +420,45 @@ class TaskRunner {
     }
   }
 
+  /** 远程接管/交还（acp-proxy set-control 广播）：human=冻结 agent 动作，agent=恢复同会话。
+   *  来自执行侧真源——处理中抑制回报，避免 set-control↔report 回环。 */
+  private setControl(msg: { mode?: string }) {
+    const human = String(msg?.mode || '') === 'human';
+    this._suppressReport = true;
+    if (human) {
+      this.paused = true;
+      this.seenHumanAt = Date.now();
+      this.notifyState('takeover', true);
+    } else {
+      this.paused = false;
+      this.seenHumanAt = 0;
+      this.lastActionEnd = Date.now();
+      this.notifyState('resume', false);
+    }
+    this._suppressReport = false;
+  }
+
+  /** 远程屏画面拉取（acp-proxy capture-frame）：webviewCapture 一帧回 frame。 */
+  private async captureFrame(msg: { request_id?: string }) {
+    const rid = String(msg?.request_id || '');
+    const reply = (ok: boolean, dataUrl = '', error = '') =>
+      this.send({ type: 'control', cmd: 'frame', request_id: rid, ok, data_url: dataUrl, error });
+    const res = await this.captureFrameLocal();
+    if (res.ok && res.dataUrl) return reply(true, res.dataUrl);
+    reply(false, '', res.error || '截图失败');
+  }
+
+  /** 远程屏鼠标键盘直达（acp-proxy remote-input）：转发到 webview 真实键鼠（sendInputEvent）。
+   *  用户接管中在远程屏上点/打字=直接驱动 agent 执行环境；凭据/密码不在本层记录或留存。 */
+  private async remoteInput(msg: { event?: any }) {
+    const b = bridge();
+    if (!b) return;
+    const tabId = this._lastTabId || await aliveTabId(b);
+    if (!tabId) return;
+    this._lastTabId = tabId;
+    try { await b.webviewInput(tabId, msg.event || {}); } catch { /* 过渡期忽略 */ }
+  }
+
   private async runTask(task: { task_id: string; action: string; params: any }) {
     const reply = (ok: boolean, result: any = {}, error = '') =>
       this.send({ type: 'result', task_id: task.task_id, ok, result, error });
@@ -378,6 +476,7 @@ class TaskRunner {
       }
       const tabId = await pickTab(b, task.params);
       if (!tabId) return reply(false, {}, '内置浏览器标签未就绪（workspace 未打开浏览器标签）');
+      this._lastTabId = tabId;
       // 接管检测：AI 动作结束后的真实输入时间戳 → 暂停
       await execOn(b, tabId, INJECT_BEHAVIOR_LOG).catch(() => null);
       const log: number[] = (await execOn(b, tabId, 'window.__omInputLog || []').catch(() => [])) || [];

@@ -6300,6 +6300,22 @@
     "connectFailed": "[Connection Failed]",
     "title": "Terminal"
   },
+  "agentScreen": {
+    "title": "Agent Screen",
+    "live": "Live",
+    "off": "No signal",
+    "paused": "Taken over",
+    "running": "Auto-running",
+    "local": "Local",
+    "remote": "Remote",
+    "loading": "Loading…",
+    "noSurface": "No picture (desktop built-in browser must be ready)",
+    "controlling": "Taking over · direct mouse & keyboard",
+    "action": "Current action",
+    "idle": "Idle",
+    "takeover": "Take over",
+    "handback": "Hand back"
+  },
   "git": {
     "modified": "modified",
     "staged": "staged",
