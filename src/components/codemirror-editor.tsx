@@ -16,6 +16,7 @@ import { sql } from '@codemirror/lang-sql';
 import { yaml } from '@codemirror/lang-yaml';
 import { xml } from '@codemirror/lang-xml';
 import type { Extension } from '@codemirror/state';
+import { AT_TOKEN_CHARS, AT_TOKEN_BOUNDARY, AT_TOKEN_TRAILING_PUNCT } from '@/lib/context-ref';
 
 // No placeholder extension needed — React overlay handles it
 
@@ -32,8 +33,10 @@ class MentionChipWidget extends WidgetType {
   ignoreEvent() { return true; }
 }
 
-// token 前需有边界（行首/空白/常见标点），避免把邮箱 a@b 当提及
-const MENTION_TOKEN_RE = /(^|[\s(（[｛{，。,.、;；:：!！?？"'`~])@([\w\u4e00-\u9fff·\-]+)/g;
+// token 前需有边界（行首/空白/常见标点），避免把邮箱 a@b 当提及；
+// token 词法与 @ 上下文引用共用真源（lib/context-ref）：含路径/URL 字符，
+// @/abs/path、@https://… 与 @提及同款原子 chip。命中词表才成 chip，不改文中原文。
+const MENTION_TOKEN_RE = new RegExp(`(^|${AT_TOKEN_BOUNDARY})@([${AT_TOKEN_CHARS}]+)`, 'g');
 
 function mentionChipExtension(getMap: () => Map<string, string>) {
   const build = (view: EditorView): DecorationSet => {
@@ -44,7 +47,9 @@ function mentionChipExtension(getMap: () => Map<string, string>) {
     let m: RegExpExecArray | null;
     while ((m = MENTION_TOKEN_RE.exec(text))) {
       const from = m.index + m[1].length; // '@' 起点
-      const token = m[2];
+      // 句子粘连的句读（如「@soulmate.」）不进 chip——先裁再查表
+      const token = m[2].replace(AT_TOKEN_TRAILING_PUNCT, '');
+      if (!token) continue;
       const label = map.get(token.toLowerCase());
       if (!label) continue;
       // 尾随空格并入 chip：退格一次整删（微信手感）

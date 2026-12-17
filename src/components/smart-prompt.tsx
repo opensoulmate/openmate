@@ -15,6 +15,10 @@ import {
   Settings2,
   Brain,
   Zap,
+  FileText,
+  Folder,
+  Link2,
+  GitBranch,
 } from 'lucide-react';
 import { CodeMirrorEditor } from '@/components/codemirror-editor';
 import { ContextRing } from '@/components/context-ring';
@@ -22,6 +26,7 @@ import { InputModeToggle } from '@/components/input-mode-toggle';
 import { HoldToTalkButton } from '@/components/hold-to-talk-button';
 import { useVoiceInput } from '@/hooks/use-voice-input';
 import { useAppStore } from '@/stores/app-store';
+import { matchAtTail, replaceAtTail, parseAtRefs, formatContextBlocks } from '@/lib/context-ref';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -31,6 +36,24 @@ interface SmartPromptFields {
   background: string;
   constraints: string;
   format: string;
+}
+
+// ── @ 上下文引用（Hermes 借鉴清单第 5 件）：补全项与合并清单类型 ──
+interface CtxSearchItem {
+  kind: 'file' | 'dir' | 'url' | 'diff';
+  /** 选中后写进消息的 token（@ 后部分，发送时按它提取真实内容） */
+  token: string;
+  label: string;
+  hint: string;
+}
+type AtItemKind = 'mention' | 'file' | 'dir' | 'url' | 'diff';
+interface AtItem {
+  kind: AtItemKind;
+  key: string;
+  label: string;
+  hint: string;
+  icon?: React.ReactNode;
+  data: { id: string; label: string; icon?: React.ReactNode } | CtxSearchItem;
 }
 
 import { ChatComposer, ChatToolButton, SubagentStatusBar } from '@opensoulmate/openface';
@@ -298,6 +321,8 @@ export function SmartPrompt({
     return 'enter';
   });
   const [showSendMenu, setShowSendMenu] = useState(false);
+  // @ 上下文引用：发送时提取真实内容进行中（禁发重入、UI 显示提取态）
+  const [resolving, setResolving] = useState(false);
 
   // Close send menu on outside click
   useEffect(() => {
@@ -307,24 +332,52 @@ export function SmartPrompt({
     return () => document.removeEventListener('click', close);
   }, [showSendMenu]);
 
-  const handleSend = (voiceText?: string) => {
+  const handleSend = async (voiceText?: string) => {
     // 历史会话归档只读：禁发送（不顶替死 agent）
     if (readOnly) return;
     // 附件读取中：阻止发送（大文件base64读取需要时间，防止空附件发送）
     if (isReadingFiles) return;
+    if (resolving) return; // 提取中禁连发（Enter 连敲不重入）
     // 语音松开即发送：转写文本并入草稿（有草稿则续写）后整条走发送链发出
     const sending: SmartPromptFields = voiceText !== undefined
       ? { ...fields, task: `${fields.task}${fields.task && !/\s$/.test(fields.task) ? ' ' : ''}${voiceText}` }
       : fields;
     // 纯附件发送：文字为空但有待发附件时放行（拦截权交给onSend调用方按attachments判断）
     if (!sending.task.trim() && !hasAttachments) return;
-    const assembled = assemblePrompt(sending);
-    onSend(assembled, sending);
-    // 发送后清空所有字段和草稿
+    let assembled = assemblePrompt(sending);
+    // 发送即清（快照已取；下面的提取是异步，先清防 await 期间用户输入被抹掉）
     const empty = { task: '', role: '', background: '', constraints: '', format: '' };
     setFields(empty);
     setGenerated(false);
+    setAtDismissed(false);
+    setCtxItems([]);
     if (onFieldsChange) onFieldsChange(empty);
+    // ── @ 上下文引用：发送时提取真实内容进上下文（文件内容/目录结构/git diff/网页正文，
+    //    体积上限+截断标注由 /api/context-ref 统一口径）。提取失败显式标注进消息，
+    //    禁静默丢引用、禁编造内容。 ──
+    const refs = parseAtRefs(sending.task);
+    if (refs.length > 0) {
+      setResolving(true);
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('openmate-token') : null;
+        const res = await fetch('/api/context-ref', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `${'Be' + 'earer'} ${token}` } : {}) },
+          body: JSON.stringify({ action: 'resolve', refs }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          assembled += formatContextBlocks(Array.isArray(data.blocks) ? data.blocks : []);
+        } else {
+          assembled += `\n── 上下文引用提取失败（HTTP ${res.status}），本消息不含引用内容 ──`;
+        }
+      } catch (err) {
+        assembled += `\n── 上下文引用提取失败（${(err as Error)?.message || '网络异常'}），本消息不含引用内容 ──`;
+      } finally {
+        setResolving(false);
+      }
+    }
+    onSend(assembled, sending);
     // 移动端：发送后失焦收起虚拟键盘（2026-12-11 用户报障定案）——连续失焦抗反扑：
     // CodeMirror 受控更新/重渲染会抢回焦点，单次 blur 实测无效，多拍失焦压制
     [150, 400, 900].forEach((ms) => setTimeout(() => (document.activeElement as HTMLElement | null)?.blur?.(), ms));
@@ -340,19 +393,74 @@ export function SmartPrompt({
     return m;
   }, [mentions]);
 
-  // ── @提及补全（群组）：输入 @ 弹出成员清单，@all 打头 ──
-  const [mentionIndex, setMentionIndex] = useState(0);
-  const [mentionDismissed, setMentionDismissed] = useState(false);
-  const mentionMatch = !mentionDismissed && mentions && mentions.length ? /@([\w\u4e00-\u9fff·\-]*)$/.exec(fields.task) : null;
-  const mentionQuery = mentionMatch ? mentionMatch[1].toLowerCase() : null;
-  const mentionItems = mentionQuery !== null && mentions
-    ? mentions.filter((m) => !mentionQuery || m.label.toLowerCase().includes(mentionQuery) || m.id.toLowerCase().includes(mentionQuery)).slice(0, 6)
-    : [];
-  const mentionOpen = mentionItems.length > 0;
-  const selectMention = (item: { id: string }) => {
-    updateField('task', fields.task.replace(/@([\w\u4e00-\u9fff·\-]*)$/, `@${item.id} `));
-    setMentionIndex(0);
-    setMentionDismissed(true);
+  // ── @ 上下文引用 chip 词表（选中补全项后 token→显示名，与提及 chip 同款原子形制） ──
+  const [refChipMap, setRefChipMap] = useState<Record<string, string>>({});
+  const chipMap = useMemo(() => ({ ...mentionTokenMap, ...refChipMap }), [mentionTokenMap, refChipMap]);
+
+  // ── @ 补全（提及 ∪ 上下文引用，一个浮层两组清单）：行尾 @ 查询触发 ──
+  const [atIndex, setAtIndex] = useState(0);
+  const [atDismissed, setAtDismissed] = useState(false);
+  const atMatch = !atDismissed ? matchAtTail(fields.task) : null;
+  const atQuery = atMatch ? atMatch[2] : null;
+  // 提及（群组）：本地词表过滤（原行为不动）
+  const mentionItems = useMemo(() => {
+    if (atQuery === null || !mentions || !mentions.length) return [] as Array<{ id: string; label: string; icon?: React.ReactNode }>;
+    const q = atQuery.toLowerCase();
+    return mentions.filter((m) => !q || m.label.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)).slice(0, 6);
+  }, [atQuery, mentions]);
+  // 上下文引用：防抖搜索（文件/文件夹/URL/git diff，真源 /api/context-ref）
+  const [ctxItems, setCtxItems] = useState<CtxSearchItem[]>([]);
+  const [ctxLoading, setCtxLoading] = useState(false);
+  const ctxSearchSeqRef = useRef(0);
+  useEffect(() => {
+    if (atQuery === null) return;
+    const seq = ++ctxSearchSeqRef.current;
+    const timer = setTimeout(async () => {
+      setCtxLoading(true);
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('openmate-token') : null;
+        const res = await fetch(`/api/context-ref?action=search&q=${encodeURIComponent(atQuery)}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (seq !== ctxSearchSeqRef.current) return; // 过期响应丢弃
+        if (res.ok) {
+          const data = await res.json();
+          setCtxItems(Array.isArray(data.items) ? data.items : []);
+        } else {
+          setCtxItems([]);
+        }
+      } catch {
+        if (seq === ctxSearchSeqRef.current) setCtxItems([]);
+      } finally {
+        if (seq === ctxSearchSeqRef.current) setCtxLoading(false);
+      }
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [atQuery]);
+
+  // 合并清单：提及优先（群组目标选择语义不动），上下文引用随后。
+  // atQuery 门必须罩住两组（含异步 ctxItems）：触发结束（选中后/删掉 @）即整表关闭，
+  // 否则上一轮搜索残留的 ctxItems 会把浮层永久撑开
+  const atItems: AtItem[] = useMemo(
+    () => (atQuery === null ? [] : [
+      ...mentionItems.map((m) => ({ kind: 'mention' as const, key: `m:${m.id}`, label: m.label, hint: `@${m.id}`, icon: m.icon, data: m })),
+      ...ctxItems.map((it) => ({ kind: it.kind, key: `${it.kind}:${it.token}`, label: it.label, hint: it.hint, data: it })),
+    ]),
+    [atQuery, mentionItems, ctxItems],
+  );
+  const atOpen = atItems.length > 0;
+  const selectAt = (item: AtItem) => {
+    if (item.kind === 'mention') {
+      const m = item.data as { id: string; label: string };
+      updateField('task', replaceAtTail(fields.task, `@${m.id} `));
+    } else {
+      const it = item.data as CtxSearchItem;
+      updateField('task', replaceAtTail(fields.task, `@${it.token} `));
+      // chip 词表登记：内联引用渲染为原子 chip（微信手感），发送解析认文中 token 原文
+      setRefChipMap((prev) => ({ ...prev, [it.token.toLowerCase()]: it.label.replace(/\/$/, '') }));
+    }
+    setAtIndex(0);
+    setAtDismissed(true);
   };
 
   const sendKeyLabel = sendMode === 'enter' ? 'Enter 发送，Shift+Enter 换行' : 'Ctrl+Enter 发送，Enter 换行';
@@ -361,11 +469,11 @@ export function SmartPrompt({
     : `输入任务，点 ✨ 展开字段（${sendKeyLabel}）`;
 
   const handleKeyDown = (e: KeyboardEvent, view: any) => {
-    if (mentionOpen) {
-      if (e.key === 'ArrowDown') { e.preventDefault(); setMentionIndex((i) => (i + 1) % mentionItems.length); return true; }
-      if (e.key === 'ArrowUp') { e.preventDefault(); setMentionIndex((i) => (i - 1 + mentionItems.length) % mentionItems.length); return true; }
-      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); selectMention(mentionItems[Math.min(mentionIndex, mentionItems.length - 1)]); return true; }
-      if (e.key === 'Escape') { e.preventDefault(); setMentionDismissed(true); return true; }
+    if (atOpen) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setAtIndex((i) => (i + 1) % atItems.length); return true; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setAtIndex((i) => (i - 1 + atItems.length) % atItems.length); return true; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); selectAt(atItems[Math.min(atIndex, atItems.length - 1)]); return true; }
+      if (e.key === 'Escape') { e.preventDefault(); setAtDismissed(true); return true; }
     }
     if (sendMode === 'enter' && e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
@@ -437,35 +545,59 @@ export function SmartPrompt({
         }}>
           <CodeMirrorEditor
             value={fields.task}
-            mentionMap={mentionTokenMap}
-            onChange={(val: string) => { setMentionDismissed(false); updateField('task', val); }}
+            mentionMap={chipMap}
+            onChange={(val: string) => { setAtDismissed(false); updateField('task', val); }}
             onKeyDown={handleKeyDown}
             placeholder={placeholderText}
             readOnly={readOnly /* 历史归档只读；其余场景 P1插话：任务运行中输入框保持可编辑，消息作为插话排队注入 */}
           />
-          {/* @提及补全（群组：@all 或 @指定agent） */}
-          {mentionOpen && (
-            <div className="absolute left-0 bottom-full mb-1 w-64 max-w-full z-20 rounded-lg border border-border bg-card shadow-lg overflow-hidden">
-              {mentionItems.map((item, idx) => (
+          {/* @ 补全浮层（提及 ∪ 上下文引用）：视觉只准吃 .om-tip/--tip-* 令牌
+              （2026-12-17 样式归一铁律，禁自造浮层配色），行选态走 muted/accent 既有令牌 */}
+          {atOpen && (
+            <div
+              data-at-complete
+              className="absolute left-0 bottom-full mb-1 w-80 max-w-full z-20 overflow-hidden"
+              style={{
+                background: 'var(--tip-bg)',
+                color: 'var(--tip-fg)',
+                border: '1px solid var(--tip-border)',
+                borderRadius: 'var(--tip-radius)',
+                boxShadow: 'var(--tip-shadow)',
+                fontSize: 'var(--tip-font-size)',
+                lineHeight: 'var(--tip-line-height)',
+              }}
+            >
+              {atItems.map((item, idx) => (
                 <button
-                  key={item.id}
+                  key={item.key}
                   type="button"
-                  onMouseDown={(e) => { e.preventDefault(); selectMention(item); }}
-                  onMouseEnter={() => setMentionIndex(idx)}
-                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-left transition-colors ${idx === Math.min(mentionIndex, mentionItems.length - 1) ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}
+                  data-at-item
+                  onMouseDown={(e) => { e.preventDefault(); selectAt(item); }}
+                  onMouseEnter={() => setAtIndex(idx)}
+                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-left transition-colors ${idx === Math.min(atIndex, atItems.length - 1) ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}
                 >
-                  {item.icon}
+                  {item.icon ?? (item.kind === 'file' ? <FileText className="w-3.5 h-3.5 shrink-0" />
+                    : item.kind === 'dir' ? <Folder className="w-3.5 h-3.5 shrink-0" />
+                    : item.kind === 'url' ? <Link2 className="w-3.5 h-3.5 shrink-0" />
+                    : item.kind === 'diff' ? <GitBranch className="w-3.5 h-3.5 shrink-0" />
+                    : null)}
                   <span className="truncate">{item.label}</span>
-                  <span className="ml-auto text-[10px] text-muted-foreground/60">@{item.id}</span>
+                  <span className="ml-auto text-[10px] text-muted-foreground/60 truncate max-w-[45%]">{item.hint}</span>
                 </button>
               ))}
+              {ctxLoading && (
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] text-muted-foreground/70 border-t" style={{ borderColor: 'var(--tip-border)' }}>
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span>搜索中…</span>
+                </div>
+              )}
             </div>
           )}
           {/* Generating indicator */}
-          {generating && (
+          {(generating || resolving) && (
             <div className="absolute right-0 top-0 flex items-center gap-1 text-[10px] text-muted-foreground">
               <Loader2 className="w-3 h-3 animate-spin" />
-              <span>分析中...</span>
+              <span>{resolving ? '提取上下文...' : '分析中...'}</span>
             </div>
           )}
           {/* 文件状态由附件芯片承载（2026-11-22 用户令：文字提示无用，已拆）*/}
