@@ -361,6 +361,10 @@ def test_ws_acp_inject_cred_env_wiring(monkeypatch, tmp_path):
     assert env["XIAOMI_API_KEY"].startswith("omx_")
     assert env["ANTHROPIC_API_KEY"].startswith("omx_")
     assert env["OPENAI_API_BASE"].startswith(eg.relay_base_url() + "/e/")
+    # 引擎注入口别名（utils/llm_config.resolve_agent_llm_config 只读 OPENAI_BASE_URL）
+    # 必须同样收到代理路由——缺它=引擎回落静态真上游+代理 token→401 Invalid API Key
+    # （借鉴清单第 11 件真跑暴露的第三处缺口，此断言即回归钉）
+    assert env["OPENAI_BASE_URL"].startswith(eg.relay_base_url() + "/e/")
     assert env["ANTHROPIC_BASE_URL"].startswith(eg.relay_base_url() + "/e/")
 
     # gemini 口：_apply_brain_env 也收口（token + 代理路由=gemini-gw 绑定）

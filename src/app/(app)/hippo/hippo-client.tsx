@@ -1,14 +1,18 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { getApiBaseUrl } from "@/lib/api-client";
 import {
-  Brain, RefreshCw, Plus, Trash2, Play, Search,
+  Brain, RefreshCw, Plus, Trash2, Play, Search, ShieldCheck,
   Activity, Clock, Archive, Zap, Settings,
   TrendingDown, BarChart3, Loader2,
 } from "lucide-react";
+import { MemoryApprovalPanel, MemoryApprovalDetail } from '@/components/memory-approval-panel';
 import { PageLayout } from '@/components/page-layout';
+import { LeftPanel } from '@/components/left-panel';
+import { RightPanel, MenuRow } from '@opensoulmate/openface';
+import { useAppStore } from '@/stores/app-store';
 
 interface Memory {
   memory_id: string;
@@ -93,7 +97,38 @@ function formatAge(ts: number, t: (key: string, opts?: Record<string, unknown>) 
 
 export function HippoClient() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<"memories" | "sessions" | "decay" | "simulate">("memories");
+  const [tab, setTab] = useState<"memories" | "sessions" | "decay" | "simulate" | "approvals">("memories");
+  // 记忆写入审批门（借鉴清单第 13 件）：待审计数进左栏徽标 + 自动写入态进右列
+  const [pendingCount, setPendingCount] = useState(0);
+  const [autoWrite, setAutoWrite] = useState(true);
+  // 审批弹窗触发（真弹）：新审批单到达→自动切「写入审批」组让弹窗弹出；
+  // 「稍后处理」= 5 分钟冷却（防审批轰炸：一次只弹一条、可关可后看）
+  const seenApprovalRef = useRef("");
+  const pauseJumpUntilRef = useRef(0);
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch(`${getApiBaseUrl()}/api/hippo/write-gate/pending?status=pending&limit=50`);
+        if (!res.ok || !alive) return;
+        const data = await res.json();
+        const rows: { approval_id: string }[] = data.approvals || [];
+        setPendingCount(rows.length);
+        const newest = rows[0]?.approval_id || "";
+        if (newest !== seenApprovalRef.current) {
+          seenApprovalRef.current = newest;
+          if (newest && Date.now() > pauseJumpUntilRef.current) {
+            setTab("approvals");
+          }
+        }
+      } catch {
+        /* 审批门不可达不打扰主面（面板自会重试） */
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 20000);
+    return () => { alive = false; clearInterval(timer); };
+  }, []);
   const [stats, setStats] = useState<HippoStats | null>(null);
   const [memories, setMemories] = useState<Memory[]>([]);
   const [sessionList, setSessionList] = useState<Session[]>([]);
@@ -101,6 +136,10 @@ export function HippoClient() {
   const [searchSession, setSearchSession] = useState("");
   const [includeArchived, setIncludeArchived] = useState(false);
   const [loading, setLoading] = useState(false);
+  // 标准三栏（openface 布局）：左栏=分组选择，右列=选中对象详情+操作
+  const setPageSidebar = useAppStore((s) => s.setPageSidebar);
+  const [selectedMemoryIdx, setSelectedMemoryIdx] = useState(0);
+  const [selectedSessionIdx, setSelectedSessionIdx] = useState(0);
 
   // Create memory form
   const [newContent, setNewContent] = useState("");
@@ -218,12 +257,166 @@ export function HippoClient() {
     } catch {}
   };
 
-  const tabs = [
-    { id: "memories" as const, label: t("hippo.memories") || "Memories", icon: Brain },
-    { id: "sessions" as const, label: t("hippo.sessions") || "Sessions", icon: Clock },
-    { id: "decay" as const, label: t("hippo.decay") || "Decay", icon: TrendingDown },
-    { id: "simulate" as const, label: t("hippo.simulate") || "Simulation", icon: BarChart3 },
+  // ── 标准三栏（openface 三栏布局改造）：左栏=分组选择（图标+计数徽标），
+  //    主区=分组内容展示，右列=选中对象详情+操作（setPageRightPanel 注入 RightPanel） ──
+  const memoryCount = stats ? stats.memory.total_memories : memories.length;
+  const sessionCount = stats ? stats.sessions.total_sessions : sessionList.length;
+  const groupDefs: { id: string; label: string; icon: React.ReactNode; count?: number }[] = [
+    { id: "memories", label: t("hippo.memories") || "Memories", icon: <Brain className="w-4 h-4 text-primary" />, count: memoryCount },
+    { id: "sessions", label: t("hippo.sessions") || "Sessions", icon: <Clock className="w-4 h-4 text-primary" />, count: sessionCount },
+    { id: "approvals", label: t("memoryGate.tabLabel", "写入审批"), icon: <ShieldCheck className="w-4 h-4 text-primary" />, count: pendingCount },
+    { id: "decay", label: t("hippo.decay") || "Decay", icon: <TrendingDown className="w-4 h-4 text-primary" /> },
+    { id: "simulate", label: t("hippo.simulate") || "Simulation", icon: <BarChart3 className="w-4 h-4 text-primary" /> },
   ];
+
+  // 右列=选中对象详情+操作（禁空白初始化：列表到位即默认选中第一个对象）
+  const selectedMemory = memories[selectedMemoryIdx] || memories[0];
+  const selectedSession = sessionList[selectedSessionIdx] || sessionList[0];
+  const delBtnCls = "flex items-center gap-1.5 min-h-8 rounded-lg border border-border bg-transparent px-3 text-sm font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap shrink-0 touch-manipulation";
+  const actBtnCls = "flex items-center gap-1.5 min-h-8 rounded-lg border border-border bg-transparent px-3 text-sm font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap shrink-0 touch-manipulation disabled:opacity-50";
+  const pageDetail = tab === "approvals" ? (
+    <RightPanel
+      title={t("memoryGate.gateTitle", "记忆写入审批门")}
+      icon={<ShieldCheck className="w-4 h-4 text-primary" />}
+      badge={pendingCount ? String(pendingCount) : undefined}
+    >
+      <MemoryApprovalDetail pendingCount={pendingCount} autoWrite={autoWrite} />
+    </RightPanel>
+  ) : tab === "memories" ? (
+    <RightPanel
+      title={selectedMemory ? selectedMemory.content.split("\n")[0] : (t("hippo.memories") || "Memories")}
+      subtitle={selectedMemory ? selectedMemory.content : undefined}
+      icon={<Brain className="w-4 h-4 text-primary" />}
+      badge={selectedMemory ? `${Math.round(selectedMemory.retention * 100)}%` : undefined}
+      sections={selectedMemory ? [
+        {
+          title: "详情",
+          items: [
+            { label: "会话", value: selectedMemory.session_id },
+            { label: "创建", value: formatTime(selectedMemory.created_at) },
+            { label: "最后访问", value: formatTime(selectedMemory.last_accessed_at) },
+            { label: "访问次数", value: String(selectedMemory.access_count) },
+            { label: "重要度", value: String(selectedMemory.importance) },
+            { label: "保留度", value: `${Math.round(selectedMemory.retention * 100)}%` },
+            { label: "状态", value: selectedMemory.archived ? (t("hippo.archived") || "Archived") : (t("hippo.active") || "Active") },
+            ...(selectedMemory.tags.length > 0 ? [{ label: "标签", value: selectedMemory.tags.join("、") }] : []),
+          ],
+        },
+      ] : undefined}
+      headerActions={selectedMemory ? (
+        <button
+          onClick={() => handleDeleteMemory(selectedMemory.memory_id)}
+          className={delBtnCls}
+        >
+          <Trash2 size={10} />删除
+        </button>
+      ) : undefined}
+    />
+  ) : tab === "sessions" ? (
+    <RightPanel
+      title={selectedSession ? (selectedSession.title || selectedSession.session_id.slice(0, 8)) : (t("hippo.sessions") || "Sessions")}
+      subtitle={selectedSession ? selectedSession.session_id : undefined}
+      icon={<Clock className="w-4 h-4 text-primary" />}
+      badge={selectedSession ? selectedSession.status : undefined}
+      sections={selectedSession ? [
+        {
+          title: "详情",
+          items: [
+            { label: "状态", value: <span className={statusColor(selectedSession.status)}>{selectedSession.status}</span> },
+            { label: "记忆数", value: String(selectedSession.memory_count) },
+            { label: "创建", value: formatTime(selectedSession.created_at) },
+            { label: "最后活跃", value: formatTime(selectedSession.last_active_at) },
+          ],
+        },
+      ] : undefined}
+      headerActions={(
+        <button onClick={handleLifecycleCheck} className={actBtnCls}>
+          <Zap size={10} />{t("hippo.lifecycleCheck") || "Lifecycle Check"}
+        </button>
+      )}
+    />
+  ) : tab === "decay" ? (
+    <RightPanel
+      title={t("hippo.decayConfig") || "Decay Configuration"}
+      icon={<TrendingDown className="w-4 h-4 text-primary" />}
+      badge={decayConfig ? decayConfig.strategy : undefined}
+      sections={decayConfig ? [
+        {
+          title: "详情",
+          items: [
+            { label: t("hippo.strategy") || "Strategy", value: decayConfig.strategy },
+            { label: t("hippo.halfLife") || "Half-life (hours)", value: `${decayConfig.half_life_hours}h` },
+            { label: t("hippo.archiveThreshold") || "Archive Threshold", value: `${Math.round(decayConfig.archive_threshold * 100)}%` },
+            { label: t("hippo.forgetThreshold") || "Forget Threshold", value: `${Math.round(decayConfig.forget_threshold * 100)}%` },
+          ],
+        },
+      ] : undefined}
+      headerActions={(
+        <button onClick={handleRunDecay} disabled={loading} className={actBtnCls}>
+          {loading ? <Loader2 size={10} className="animate-spin" /> : <Play size={10} />}{t("hippo.runDecay") || "Run Decay"}
+        </button>
+      )}
+    />
+  ) : (
+    <RightPanel
+      title={t("hippo.simulateDecay") || "Simulate Decay"}
+      icon={<BarChart3 className="w-4 h-4 text-primary" />}
+      badge={simResult ? `${Math.round(simResult.retention * 100)}%` : undefined}
+      sections={[
+        {
+          title: simResult ? "结果" : "参数",
+          items: simResult ? [
+            { label: t("hippo.retention") || "Retention", value: `${Math.round(simResult.retention * 100)}%` },
+            { label: t("hippo.ageHours") || "Age (hours)", value: String(simAge) },
+            { label: t("hippo.importance") || "Importance", value: String(simImportance) },
+            { label: t("hippo.accessCount") || "Access Count", value: String(simAccess) },
+            { label: "归档", value: simResult.should_archive ? "需要归档" : "无需归档" },
+            { label: "遗忘", value: simResult.should_forget ? "需要遗忘" : "无需遗忘" },
+          ] : [
+            { label: t("hippo.ageHours") || "Age (hours)", value: String(simAge) },
+            { label: t("hippo.importance") || "Importance", value: String(simImportance) },
+            { label: t("hippo.accessCount") || "Access Count", value: String(simAccess) },
+          ],
+        },
+      ]}
+      headerActions={(
+        <button onClick={handleSimulate} className={actBtnCls}>
+          <BarChart3 size={10} />{t("hippo.runSimulation") || "Run Simulation"}
+        </button>
+      )}
+    />
+  );
+
+  // 左栏=分组选择（标准三栏：LeftPanel=分组、主区=展示、右列=详情/操作）
+  useEffect(() => {
+    setPageSidebar(
+      <LeftPanel
+        items={groupDefs}
+        filter={(g, q) => g.label.toLowerCase().includes(q)}
+        renderItem={(g) => (
+          <MenuRow
+            key={g.id}
+            icon={g.icon}
+            label={g.label}
+            actions={g.count !== undefined ? (
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground">{g.count}</span>
+            ) : undefined}
+            selected={tab === g.id}
+            onClick={() => setTab(g.id as typeof tab)}
+          />
+        )}
+        placeholder={t("hippo.groupSearch", "搜索分组...")}
+      />
+    );
+    return () => setPageSidebar(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, memoryCount, sessionCount, pendingCount, t, setPageSidebar]);
+
+  // 右列注册（2026-12-03「把那个移动进入 rightpanel」）：选中详情=右列上下文面板，卸载即清
+  useEffect(() => {
+    useAppStore.getState().setPageRightPanel(pageDetail);
+    return () => useAppStore.getState().setPageRightPanel(null);
+  }, [pageDetail]);
 
   return (
       <PageLayout
@@ -254,16 +447,13 @@ export function HippoClient() {
           </div>
         )}
 
-        {/* Tabs */}
-        <div className="flex gap-2">
-          {tabs.map((tabItem) => (
-            <button key={tabItem.id} onClick={() => setTab(tabItem.id)}
-              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs lg:text-sm transition-colors",
-                tab === tabItem.id ? "bg-indigo-500/10 text-indigo-600 font-medium" : "hover:bg-muted text-muted-foreground")}>
-              <tabItem.icon size={14} /> {tabItem.label}
-            </button>
-          ))}
-        </div>
+        {/* 写入审批 Tab（Hermes 借鉴清单第 13 件：记忆写入审批门+文件契约） */}
+        {tab === "approvals" && (
+          <MemoryApprovalPanel
+            onState={(n, a) => { setPendingCount(n); setAutoWrite(a); }}
+            onDismissed={() => { pauseJumpUntilRef.current = Date.now() + 5 * 60 * 1000; }}
+          />
+        )}
 
         {/* Memories Tab */}
         {tab === "memories" && (
@@ -317,8 +507,9 @@ export function HippoClient() {
               </div>
             ) : (
               <div className="space-y-2">
-                {memories.map((m) => (
-                  <div key={m.memory_id} className={cn("rounded-xl border border-border bg-card p-3 lg:p-4 space-y-2", m.archived && "opacity-60")}>
+                {memories.map((m, i) => (
+                  <div key={m.memory_id} onClick={() => setSelectedMemoryIdx(i)}
+                    className={cn("rounded-xl border bg-card p-3 lg:p-4 space-y-2 cursor-pointer", selectedMemoryIdx === i ? "border-primary/30" : "border-border", m.archived && "opacity-60")}>
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
                         <p className="text-xs lg:text-sm">{m.content}</p>
@@ -399,8 +590,9 @@ export function HippoClient() {
                     </tr>
                   </thead>
                   <tbody>
-                    {sessionList.map((s) => (
-                      <tr key={s.session_id} className="border-b border-border last:border-0 hover:bg-muted/30">
+                    {sessionList.map((s, i) => (
+                      <tr key={s.session_id} onClick={() => setSelectedSessionIdx(i)}
+                        className={cn("border-b border-border last:border-0 hover:bg-muted/30 cursor-pointer", selectedSessionIdx === i && "bg-primary/15")}>
                         <td className="px-2 lg:px-4 py-2.5 font-mono text-xs">{s.session_id.slice(0, 8)}</td>
                         <td className="px-2 lg:px-4 py-2.5">{s.title}</td>
                         <td className="px-2 lg:px-4 py-2.5">

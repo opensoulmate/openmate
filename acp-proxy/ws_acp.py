@@ -25,7 +25,7 @@ from uuid import UUID
 import jwt
 import websockets
 from starlette.websockets import WebSocket, WebSocketDisconnect
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 import select
 
 logger = logging.getLogger("acp-proxy.ws_acp")
@@ -100,6 +100,11 @@ def _inject_cred_env(env: dict, actor: str = "") -> dict:
                 env.setdefault(alias, key)
         if base:
             env.setdefault("OPENAI_API_BASE", base)
+            # 契约别名（utils/llm_config.resolve_agent_llm_config 注入口）：agent 引擎
+            # 只读 OPENAI_BASE_URL——缺此行=引擎回落静态真源（真上游）却持代理 token
+            # → 401 Invalid API Key（借鉴清单第 11 件真跑暴露的第三处缺口）。
+            # egress 收口时本别名非空会被重写为代理路由，语义同组。
+            env.setdefault("OPENAI_BASE_URL", base)
             env.setdefault("XIAOMI_BASE_URL", base)
             # Anthropic 口：小米官方 /anthropic 面（去掉 /v1 后缀挂 /anthropic）
             env.setdefault("ANTHROPIC_BASE_URL", base.rstrip("/").removesuffix("/v1") + "/anthropic")
@@ -384,7 +389,32 @@ def decode_token(token: str) -> str | None:
 
 
 async def _send_acp(ws: WebSocket, data: dict):
-    await ws.send_text(json.dumps(data, ensure_ascii=False))
+    # 投递有界（2026-12-01）：半死 WS 的 send 会无限阻塞，必须超时摘窗
+    await asyncio.wait_for(ws.send_text(json.dumps(data, ensure_ascii=False)),
+                           timeout=_WINDOW_SEND_TIMEOUT)
+
+
+# 观察窗投递超时（秒）：send 无限阻塞（TCP 反压/半死客户端）会拖死输出泵→
+# stdout 无人排空→子进程写满冻结，与"超长单行杀泵"同类的会话冻结向量。
+_WINDOW_SEND_TIMEOUT = 30.0
+
+
+def _feed_line_buf(buf: bytes, chunk: bytes) -> tuple[list[bytes], bytes]:
+    """无行长上限的行装配（2026-12-01 根修"超长单行杀泵→会话冻结"）。
+
+    病灶（om-fd944f94e00b 实证 2h 卡死）：非 pty 路径用 readline() 读子进程
+    stdout，单行超过 StreamReader 限制即抛 ValueError，被泵外层 except 静默
+    吞掉后输出泵整个退出——此后无人排空 stdout，子进程写阻塞在
+    sock_alloc_send_pskb，整会话无响应且 reattach 也救不回。
+
+    修法：字节面切行（b'\\n'），行随到随切、残片续传，任意行长安全；
+    UTF-8 多字节字符跨 chunk 不撕裂（整行才 decode）。返回 (完整行, 残片)。"""
+    buf = buf + chunk
+    out: list[bytes] = []
+    while b"\n" in buf:
+        line, buf = buf.split(b"\n", 1)
+        out.append(line)
+    return out, buf
 
 
 def _extract_acp_session_id(parsed: dict, session_new_id) -> str | None:
@@ -651,7 +681,8 @@ async def ws_acp_endpoint(client_ws: WebSocket):
 
     # ── 绑定路由（Ekko 式"只能访问指定 profile"）：非 admin 只能用被分配的 agent ──
     if agent_id:
-        _bind = _load_agent_binding(str(user_id))
+        # 2026-12-01 根修：跨进程 SQLite 同步读移出事件环（DB 锁等待会冻结整环）
+        _bind = await asyncio.to_thread(_load_agent_binding, str(user_id))
         if _bind and not _bind.get("_admin") and _bind.get("agent_id") != agent_id:
             _bmsg = f"你的账号已分配 agent：{_bind['agent_id']}，如需更换请联系管理员"
             logger.warning(f"[ACP] 绑定拦截: user={user_id} agent={agent_id} 绑定={_bind['agent_id']}")
@@ -669,6 +700,54 @@ async def ws_acp_endpoint(client_ws: WebSocket):
         await _send_acp(client_ws, {"jsonrpc": "2.0", "id": session_msg.get("id"), "error": {"code": -32601, "message": f"agent '{agent_id}' 不支持ACP会话（未注册）"}})
         return
     logger.info(f"[ACP] user {user_id} → agent {agent_id} → {route['cmd']}")
+
+    # 连接来源落账（本机/远程标识）：WS peer=这次连接的来源地址；已注册存量缺
+    # 字段回填，已有记录不覆盖——重连后标识不丢（用户铁律）
+    try:
+        _peer = client_ws.client.host if client_ws.client else ""
+        if _peer:
+            await asyncio.to_thread(_record_agent_conn, agent_id, _peer)
+    except Exception as e:
+        logger.debug(f"[ACP] connection record failed (非致命): {e}")
+
+    # ── 有界恢复拦截（Hermes max_resume_messages，2026-12-17）────────────
+    # soulmate 存量会话 session/load 载入量超上限 → 4130 错误帧（含计数+范围），
+    # 拒绝载入给明确提示而非卡死/半载；随后引导用户压缩（历史分段全留存）或
+    # 分页回看。非 soulmate 路由 / 非本库存量会话零拦截零变化（fail-open：守卫
+    # 自身异常只放行，绝不误伤会话流）。
+    if (session_msg.get("method") or "") == "session/load" and agent_id == "soulmate":
+        _gp = session_msg.get("params") or {}
+        _gsid = str(_gp.get("sessionId") or _gp.get("session_id") or "")
+        _guard = None
+        if _gsid:
+            try:
+                from agent import session_resume
+
+                _guard = await asyncio.to_thread(
+                    session_resume.resume_guard_error, _OPSOUL_DB, _gsid
+                )
+            except Exception as _ge:
+                logger.warning(f"[ACP] resume guard failed (fail-open): {_ge}")
+        if _guard:
+            logger.warning(
+                f"[ACP] session/load refused by resume guard: sid={_gsid} "
+                f"count={_guard['count']} limit={_guard['limit']}"
+            )
+            await _send_acp(client_ws, {
+                "jsonrpc": "2.0",
+                "id": session_msg.get("id"),
+                "error": {
+                    "code": _guard["code"],
+                    "message": (
+                        f"会话恢复被载入上限拒绝：{_guard['count']} 条消息 "
+                        f"{_guard['scope']} 超过上限 {_guard['limit']}。"
+                        "请先在聊天页「压缩会话」（历史自动分段留存），或分页回看历史。"
+                    ),
+                    "data": _guard,
+                },
+            })
+            await client_ws.close()
+            return
 
     # session/new cwd 归一（2026-11-20 根修"UI新会话静默丢消息"）：mimo 等原生
     # agent 对 cwd:"/"直接 -32603 Internal error（2x2 矩阵实测：cwd 才是触发因，
@@ -938,6 +1017,47 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                         raw = json.dumps(_m, ensure_ascii=False)
                 except (json.JSONDecodeError, ValueError):
                     pass
+                # ── 有界恢复拦截（与 initial 路径同口径）：soulmate session/load
+                # 载入超上限 → 4130 错误帧应答 + 跳过转发（连接保留，用户可压缩/
+                # 分页回看后重试）。非 soulmate / 非本库存量会话零拦截。
+                if (
+                    isinstance(_m, dict)
+                    and _m.get("method") == "session/load"
+                    and agent_id == "soulmate"
+                ):
+                    _gp = _m.get("params") or {}
+                    _gsid = str(_gp.get("sessionId") or _gp.get("session_id") or "")
+                    _guard = None
+                    if _gsid:
+                        try:
+                            from agent import session_resume
+
+                            _guard = await asyncio.to_thread(
+                                session_resume.resume_guard_error, _OPSOUL_DB, _gsid
+                            )
+                        except Exception as _ge:
+                            logger.warning(
+                                f"[ACP] resume guard failed (fail-open): {_ge}"
+                            )
+                    if _guard:
+                        logger.warning(
+                            f"[ACP] mid-session load refused by resume guard: "
+                            f"sid={_gsid} count={_guard['count']} limit={_guard['limit']}"
+                        )
+                        await _send_acp(client_ws, {
+                            "jsonrpc": "2.0",
+                            "id": _m.get("id"),
+                            "error": {
+                                "code": _guard["code"],
+                                "message": (
+                                    f"会话恢复被载入上限拒绝：{_guard['count']} 条消息 "
+                                    f"{_guard['scope']} 超过上限 {_guard['limit']}。"
+                                    "请先在聊天页「压缩会话」，或分页回看历史。"
+                                ),
+                                "data": _guard,
+                            },
+                        })
+                        continue
                 if traj_relay is not None:
                     # relay轨迹观察（旁路，never-raise）：session/prompt=回合起点
                     try:
@@ -1011,7 +1131,9 @@ async def ws_acp_endpoint(client_ws: WebSocket):
         logger.info(f"[{agent_id}] → client: id={parsed.get('id')} method={parsed.get('method')} has_result={'result' in parsed}")
         # relay观察已上移到 _pump_line（会话级恰一次，2026-11-21 根修①）——
         # 此处曾按观察窗重复 observe_agent（多窗双记账），且无窗整个跳过。
-        await ws.send_text(msg)
+        # send 有界（2026-12-01 根修）：半死观察窗 send 无限阻塞会拖死输出泵
+        # → stdout 无人排空 → 子进程写满冻结；超时抛错由上层摘窗继续排空。
+        await asyncio.wait_for(ws.send_text(msg), timeout=_WINDOW_SEND_TIMEOUT)
 
     async def _pump_line(msg: str, init_ids: set, agent_id: str, entry: dict):
         """输出泵单行处理：投递到当前观察窗（entry["ws"]）；窗不在只排空不投递。
@@ -1024,7 +1146,10 @@ async def ws_acp_endpoint(client_ws: WebSocket):
         # 防丢账本销账：纯应答帧到达即销账（无观察窗的后台应答同样销账——
         # 否则已应答帧会在下次死亡时被误重放）
         if isinstance(_parsed, dict):
-            ledger.ack(_parsed)
+            try:
+                ledger.ack(_parsed)
+            except Exception as _fe:  # 帧级容错①：销账异常绝不杀泵
+                logger.warning(f"[ACP] ledger.ack failed (泵继续): {_fe!r}")
             # 三重对账·回合结束帧销账：同 id 纯应答（stopReason 载于响应）=回合终
             _pid = _parsed.get("id")
             if (_pid is not None and "method" not in _parsed
@@ -1035,7 +1160,10 @@ async def ws_acp_endpoint(client_ws: WebSocket):
         # assistant 增量零观察、回合收口空文本、agent 回复不落库（user 落了回复丢）。
         # 现在每帧恰观察一次，落库只看会话（子进程）生命周期，不看客户端在不在线。
         if traj_relay is not None and isinstance(_parsed, dict):
-            traj_relay.observe_agent(_parsed)
+            try:
+                traj_relay.observe_agent(_parsed)
+            except Exception as _fe:  # 帧级容错②：观察者异常绝不杀泵
+                logger.warning(f"[ACP] observe_agent failed (泵继续): {_fe!r}")
         # 铁律：查看/打开会话=纯只读历史（2026-11-21 用户报障"打开又回复一遍"）：
         # 无在途 prompt（prompt_ids 空）时的内容类帧=agent 的 session/load 历史回放
         # （opencode 实证 t=2.29s 一字不差回放上轮 user/thought/message），不是生成
@@ -1068,6 +1196,7 @@ async def ws_acp_endpoint(client_ws: WebSocket):
         logger.info(f"[{agent_id}] initialize request ids to filter: {init_ids}")
         loop = asyncio.get_event_loop()
         line_buf = ""  # pty 模式下的行缓冲
+        byte_buf = b""  # 非 pty 字节行缓冲（无行长上限，_feed_line_buf 残片续传）
         try:
             while True:
                 if use_pty:
@@ -1085,31 +1214,99 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                         if msg:
                             await _pump_line(msg, init_ids, agent_id, entry)
                 else:
-                    line = await proc.stdout.readline()
-                    if not line:
+                    # 分块读+字节切行（2026-12-01 根修）：readline() 受 StreamReader
+                    # 长度限制，超长单行抛 ValueError 会杀死输出泵→子进程 stdout
+                    # 无人排空→写满冻结。read(65536) 无行长限制，任意行长安全。
+                    raw = await proc.stdout.read(65536)
+                    if not raw:
                         break
-                    msg = line.decode().strip()
-                    if msg:
-                        await _pump_line(msg, init_ids, agent_id, entry)
+                    lines, byte_buf = _feed_line_buf(byte_buf, raw)
+                    for line in lines:
+                        msg = line.decode(errors="replace").strip()
+                        if msg:
+                            await _pump_line(msg, init_ids, agent_id, entry)
+            # EOF 兜底：进程退出时残片（没换行的尾行）也要投递
+            if byte_buf.strip() and not use_pty:
+                await _pump_line(byte_buf.decode(errors="replace").strip(),
+                                 init_ids, agent_id, entry)
         except (WebSocketDisconnect, ConnectionError):
             pass
         except Exception as e:
             logger.debug(f"[{user_id}] stdout_to_ws: {e}")
 
     async def stderr_drain():
-        """subprocess stderr → log"""
+        """subprocess stderr → log（同款分块切行，stderr 写满同样冻结子进程）。
+
+        2026-12-01 根修：中继限流——LLM 流 token 级 DEBUG 洪峰（[LLM STREAM]/
+        httpcore/httpx 逐 token 一行）曾把 journal socket 打满，同步日志写阻塞
+        把整个事件环拖死（0 字节 I/O 45min 实例）。规则：DEBUG 噪声行聚合计数
+        （每 30s 一条汇总），其余行令牌桶限流 200 行/s（突发 400），超限丢弃计数；
+        WARNING/ERROR 行永远直通；单行截断 2000 字符。"""
+        ebuf = b""
+        budget = 400.0          # 令牌桶：突发 400 行
+        refill = 200.0          # 持续 200 行/s
+        last_ts = time.time()
+        dropped = 0
+        noise: dict[str, int] = {}
+        last_summary = time.time()
+
+        def _flush_summary():
+            nonlocal dropped, noise, last_summary
+            if dropped or noise:
+                top = sorted(noise.items(), key=lambda kv: -kv[1])[:3]
+                logger.info(
+                    f"[{agent_id}] stderr 中继聚合: 丢弃 {dropped} 行"
+                    + (f"｜噪声 top={top}" if top else ""))
+            dropped = 0
+            noise = {}
+            last_summary = time.time()
+
         try:
             while True:
-                line = await proc.stderr.readline()
-                if not line:
+                raw = await proc.stderr.read(65536)
+                if not raw:
                     break
-                logger.info(f"[{agent_id}] stderr: {line.decode().strip()}")
+                lines, ebuf = _feed_line_buf(ebuf, raw)
+                now = time.time()
+                budget = min(400.0, budget + (now - last_ts) * refill)
+                last_ts = now
+                for line in lines:
+                    s = line.decode(errors="replace").strip()
+                    if not s:
+                        continue
+                    if len(s) > 2000:
+                        s = s[:2000] + "…(stderr截断)"
+                    is_noise = ("DEBUG" in s or "[LLM STREAM]" in s
+                                or "httpcore." in s or "[httpx]" in s)
+                    if "WARNING" in s or "ERROR" in s or "CRITICAL" in s:
+                        pass  # 告警级永远直通
+                    elif is_noise:
+                        key = "LLM STREAM" if "[LLM STREAM]" in s else (
+                            "httpcore/httpx" if ("httpcore." in s or "[httpx]" in s) else "debug")
+                        noise[key] = noise.get(key, 0) + 1
+                        continue
+                    if budget >= 1:
+                        budget -= 1
+                        logger.info(f"[{agent_id}] stderr: {s}")
+                    else:
+                        dropped += 1
+                if now - last_summary > 30:
+                    _flush_summary()
         except Exception:
             pass
+        _flush_summary()
 
     # 接回观察窗：输出泵（stdout_to_ws/stderr_drain）仍在原处理器里常驻运行，
     # 这里只跑本WS的输入泵；WS断开同样只是摘窗。
     if reattached:
+        # 泵复活（2026-12-01 根修）：输出泵若已死（超长单行杀泵等），重接窗口
+        # 后无泵排空 stdout，子进程照样写满冻结——必须在这里复活泵。
+        # 只认 entry["pump_task"] 的存活状态，绝不起双泵（双泵=帧交错双写）。
+        _pt = entry.get("pump_task")
+        if _pt is None or _pt.done():
+            entry["pump_task"] = asyncio.create_task(stdout_to_ws())
+            entry["stderr_task"] = asyncio.create_task(stderr_drain())
+            logger.warning(f"[ACP] reattach: 输出泵已死/缺失，复活 (pid={proc.pid})")
         try:
             await ws_to_stdin()
         except Exception:
@@ -1127,6 +1324,9 @@ async def ws_acp_endpoint(client_ws: WebSocket):
         t1 = asyncio.create_task(ws_to_stdin())
         t2 = asyncio.create_task(stdout_to_ws())
         t3 = asyncio.create_task(stderr_drain())
+        # 泵存活登记（2026-12-01 根修）：reattach 靠它判"泵已死要复活"
+        entry["pump_task"] = t2
+        entry["stderr_task"] = t3
 
         try:
             done, pending = await asyncio.wait(
@@ -1350,6 +1550,76 @@ async def ws_acp_endpoint(client_ws: WebSocket):
 agents_router = APIRouter()
 
 
+# ── 连接来源标识（本机/远程，2026-12-17 用户问「如何区分这个agent是本机连接的
+# 还是远程连接的」）：判定真源=连接/注册/探测时观察到的对端地址——127.0.0.1/
+# ::1/localhost=本机，其余（100.76.x.x 等）=远程。落 agent 记录
+# connection_origin(local/remote)+connection_addr 两字段（data/agent_connections.json
+# 持久化，重启不丢）。已注册存量在下次连接/探测时回填；回填只补空缺绝不覆盖
+# 已有记录——探测/重连后标识不丢（用户铁律）。──
+_CONN_STORE_PATH = os.path.join(_ACPPROXY_DIR, "data", "agent_connections.json")
+
+
+def _classify_conn_origin(addr) -> str:
+    """对端地址 → local/remote：loopback 族=本机，其余=远程。"""
+    host = str(addr or "").strip().lower()
+    if host.startswith("::ffff:"):
+        host = host[7:]
+    host = host.strip("[]")
+    if host.count(":") == 1:  # host:port 形只取 host
+        host = host.split(":")[0]
+    if host in ("127.0.0.1", "::1", "localhost") or host.startswith("127."):
+        return "local"
+    return "remote"
+
+
+def _load_conn_store() -> dict:
+    try:
+        with open(_CONN_STORE_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_conn_store(store: dict) -> None:
+    os.makedirs(os.path.dirname(_CONN_STORE_PATH), exist_ok=True)
+    with open(_CONN_STORE_PATH, "w", encoding="utf-8") as f:
+        json.dump(store, f, ensure_ascii=False, indent=2)
+
+
+def _record_agent_conn(agent_id, addr, overwrite: bool = False):
+    """落 agent 记录 connection_origin/connection_addr（读改写）。
+
+    overwrite=False（连接/探测回填，存量补空缺）：已有记录不动=标识不丢；
+    overwrite=True（注册）：注册来源=本次注册对端地址，如实写入。"""
+    aid = str(agent_id or "").strip()
+    host = str(addr or "").strip()
+    if not aid or not host:
+        return None
+    store = _load_conn_store()
+    if not overwrite and aid in store:
+        return store[aid]
+    row = {"connection_addr": host,
+           "connection_origin": _classify_conn_origin(host),
+           "updated_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    store[aid] = row
+    try:
+        _save_conn_store(store)
+    except Exception as e:
+        logger.warning(f"[ACP] connection record save failed (非致命): {e}")
+    return row
+
+
+def _conn_fields(store: dict, aid: str) -> dict:
+    """agent 记录的连接来源字段：有实测记录用记录；无记录=本机代理拉起（127.0.0.1）。"""
+    row = store.get(aid)
+    if not isinstance(row, dict):
+        row = {}
+    addr = str(row.get("connection_addr") or "127.0.0.1")
+    return {"connection_origin": row.get("connection_origin") or _classify_conn_origin(addr),
+            "connection_addr": addr}
+
+
 def _agent_display_name(aid: str, route: dict) -> str:
     """列表显示名=身份真相：自动挑模型的路由把模型亮出来（如 Ollama 跑的是
     deepseek-r1 就写明，防"问它是谁它说自己是 DeepSeek"的标签冒名误导，
@@ -1368,8 +1638,9 @@ def _agent_display_name(aid: str, route: dict) -> str:
 
 @agents_router.get("/agents")
 async def list_agents():
-    """注册表=唯一真源：返回已注册agent及其二进制安装状态。"""
+    """注册表=唯一真源：返回已注册agent及其二进制安装状态+连接来源（本机/远程）。"""
     import shutil as _sh
+    conn_store = _load_conn_store()
     out = []
     for aid, route in AGENT_ROUTES.items():
         cmd = route["cmd"]
@@ -1386,8 +1657,12 @@ async def list_agents():
                     # 概念归位（2026-11-20）：agent / model-direct（裸模型直聊）——
                     # 会话树只收 kind=agent（裸模型入口撤下；路由保留，能力不删）
                     "kind": route.get("kind", "agent"),
-                    "transport": route.get("transport", "stdio")})
-    return {"agents": out}
+                    "transport": route.get("transport", "stdio"),
+                    # 连接来源（本机/远程）：实测记录字段，无记录=本机代理拉起
+                    **_conn_fields(conn_store, aid)})
+    # connections 全量图：注册表外但已被连接/探测观察过的 id 同样带来源，供各列表按 id 合并
+    connections = {aid: _conn_fields(conn_store, aid) for aid in conn_store}
+    return {"agents": out, "connections": connections}
 
 
 # ── 自定义Agent=一行配置（借鉴 AionUi配置行 / Paseo extends:acp / Octo AgentCard / Paperclip配置）：
@@ -1430,7 +1705,7 @@ _apply_custom_agents()
 
 
 @agents_router.post("/agents")
-async def create_custom_agent(payload: dict):
+async def create_custom_agent(payload: dict, request: Request):
     """自定义Agent=一行配置（id/名称/图标/启动命令/传输）——保存即注册，出现在会话列表。"""
     aid = str(payload.get("id") or "").strip()
     cmd = payload.get("cmd")
@@ -1442,6 +1717,10 @@ async def create_custom_agent(payload: dict):
     rows.append(payload)
     _save_custom_agents(rows)
     _apply_custom_agents()
+    # 注册来源落账（本机/远程标识）：对端地址=注册请求来源，注册即写入
+    _peer = request.client.host if request.client else ""
+    if _peer:
+        _record_agent_conn(aid, _peer, overwrite=True)
     return {"ok": True, "agent": payload}
 
 
@@ -1452,6 +1731,14 @@ async def delete_custom_agent(agent_id: str):
         return {"ok": False, "detail": "仅自定义agent可删除"}
     _save_custom_agents([r for r in rows if r.get("id") != agent_id])
     AGENT_ROUTES.pop(agent_id, None)
+    # 连接来源记录随注册一起删除（禁留孤儿记录冒名旧 id）
+    store = _load_conn_store()
+    if agent_id in store:
+        store.pop(agent_id, None)
+        try:
+            _save_conn_store(store)
+        except Exception:
+            pass
     return {"ok": True}
 
 
@@ -1516,7 +1803,7 @@ def _probe_agent(cmd: list) -> dict:
 
 
 @agents_router.post("/agents/probe")
-async def probe_agent(payload: dict):
+async def probe_agent(payload: dict, request: Request):
     """对某个 agent 做真 ACP 握手探测（"测试连接"按钮的真身）。
     payload: {agent_id?, cmd?: [..]} — 未注册的agent可显式给cmd探测。"""
     agent_id = payload.get("agent_id", "")
@@ -1527,4 +1814,10 @@ async def probe_agent(payload: dict):
             return {"agent_id": agent_id, "ok": False, "detail": "no command"}
         cmd = route["cmd"]
     result = await asyncio.to_thread(_probe_agent, cmd)
+    # 已注册存量回填（本机/远程标识）：这次探测的对端地址=连接来源；已有记录
+    # 不覆盖——探测后标识不丢（用户铁律）
+    if agent_id:
+        _peer = request.client.host if request.client else ""
+        if _peer:
+            _record_agent_conn(agent_id, _peer, overwrite=False)
     return {"agent_id": agent_id, "cmd": cmd, **result}

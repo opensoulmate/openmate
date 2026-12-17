@@ -44,6 +44,48 @@ def _isolate_tool_failure_db(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _isolate_model_price_source(tmp_path, monkeypatch):
+    """CostTracker 真价目源（OpenSoul model_price 表）测试隔离——禁读生产 opensoul.db。
+
+    价目解析经 SOULMATE_MODEL_PRICE_DB 取真源路径；指不存在的临时路径 = 真价目缺席
+    回落 MODEL_PRICING 兜底（需要真价目行为的用例自建临时 model_price 表再 setenv）。
+    单例缓存同纪律重置，防跨测试绑旧路径。测试自己再 setenv 时以测试为准。
+    """
+    import agent.cost_tracker as ct
+    monkeypatch.setenv("SOULMATE_MODEL_PRICE_DB", str(tmp_path / "opensoul-prices.db"))
+    monkeypatch.setattr(ct, "_price_cache", {"loaded_at": 0.0, "prices": None})
+    yield
+
+@pytest.fixture(autouse=True)
+def _isolate_experience_db(tmp_path, monkeypatch):
+    """experiences 教训库测试隔离——禁读写真实 ~/.hermes/soulmate/memory/experiences.db。
+
+    沉淀/检索都按 EXPERIENCE_DB_PATH 解析真源（ExperienceSink 与
+    agent.experience_retrieval 同轴）：测试统一指临时库，需要真实行数断言的
+    用例自建行。测试自己再 setenv 时以测试为准。
+    """
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experiences.db"))
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _isolate_memory_audit_db(tmp_path, monkeypatch):
+    """memory_append 准入拒收审计（memory_audit GATE_REJECT）一律进临时库，
+    禁写真实运行库 ~/.hermes/opensoul/hippo/long_term_memory.db。测试自己再
+    setenv 时以测试为准。"""
+    monkeypatch.setenv("SOULMATE_MEMORY_AUDIT_DB", str(tmp_path / "memory_audit.db"))
+
+
+@pytest.fixture(autouse=True)
+def _isolate_memory_write_gate(monkeypatch):
+    """记忆写入审批门（Hermes 借鉴清单第 13 件）测试面隔离：SOULMATE_WRITE_GATE=off
+    ——单测绝不打 live :8090 审批门（判定受 live 配置/连通性影响=假失败面）。要测
+    门缝行为的用例按其 monkeypatch（注入 FakeGate 客户端）覆盖为准（NEST_DB 隔离
+    先例同款）。"""
+    monkeypatch.setenv("SOULMATE_WRITE_GATE", "off")
+
+
+@pytest.fixture(autouse=True)
 def _isolate_collab_side_effects(tmp_path, monkeypatch):
     """协作层副作用统一进临时目录，禁写真实运行库/组织表/成本台账。
 
@@ -106,4 +148,28 @@ def _isolate_opensoul_memory_api(monkeypatch):
     urllib.request.urlopen（以测试为准）。
     """
     monkeypatch.setenv("SOULMATE_OPENSOUL_URL", "http://127.0.0.1:1")
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _isolate_skill_distill(tmp_path, monkeypatch):
+    """P2 任务收尾自检沉淀运行时数据隔离（repo 铁律：测试禁写真实运行库）。
+
+    skill_distill 的自检账本与自动沉淀的 SKILL.md 都会落盘——不隔离会写进真实
+    data/skill_distill_audit.jsonl 与 ~/.openmate/skill-library（skill_save 真身库）。
+    两路径按 env 解析（SOULMATE_SKILL_DISTILL_AUDIT / _LIBRARY），单例重置防跨
+    测试绑旧路径。测试自己再 setenv/构造隔离实例时以测试为准。
+    """
+    monkeypatch.setenv("SOULMATE_SKILL_DISTILL_AUDIT", str(tmp_path / "skill_distill_audit.jsonl"))
+    monkeypatch.setenv("SOULMATE_SKILL_DISTILL_LIBRARY", str(tmp_path / "skill-library"))
+    import agent.skill_distill as sd
+    monkeypatch.setattr(sd, "_distiller_singleton", None)  # 单例重建绑定本测试临时路径
+    import agent.skill_offer as so
+    monkeypatch.setattr(so, "_offer_singleton", None)   # 语义top3单例同纪律
+    monkeypatch.setattr(so, "_offer_embedder", None)    # 嵌入器缓存路径随 env 重建
+    # 嵌入HTTP端点同样隔离（skill_offer 暖索引/查询会真调 :8090/:11434——测试禁触
+    # 生产服务）：指向不可路由端口，全链失败→hash 兜底（秒失败不拖慢测试）。
+    import agent.skill_semantic as ss
+    monkeypatch.setattr(ss, "OPENSOUL_EMBED_URL", "http://127.0.0.1:1/api/gland/embed")
+    monkeypatch.setattr(ss, "OLLAMA_EMBED_URL", "http://127.0.0.1:1/api/embed")
     yield

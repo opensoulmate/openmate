@@ -260,27 +260,103 @@ class UserPreferenceLearner:
         """显式记录用户画像事实（profile_record 工具入口，路线图 1.4）。
 
         同一 fact_type+key 再次记录=更新旧值（upsert），不产生重复条目。
+
+        记忆写入审批门（Hermes 借鉴清单第 13 件·治理总纲）：默认自动写+审计留痕；
+        偏好/身份级**大幅改写**=例外人审（挂审批单，用户放行/改写后由 OpenSoul 门
+        代写画像库+重渲染 USER.md）。处置全落 memory_audit（归一，与 LTM 写审计
+        同表同形）。门不可达：偏好/身份级改写=暂缓（fail-closed，画像改写必须过
+        门），新增/环境事实=本地写入+告警（fail-open，低风险面）。
         """
         ft = (fact_type or "").strip().lower()
         if ft not in self.FACT_TYPES:
             return False, f"错误: fact_type 必须是 {list(self.FACT_TYPES)} 之一，收到: {fact_type!r}"
-        key = (key or "").strip()
-        value = (value or "").strip()
+        key = (key or "").strip()[:100]
+        value = (value or "").strip()[:500]
         if not key or not value:
             return False, "错误: key 和 value 不能为空"
         ev = [e.strip() for e in (evidence or []) if str(e).strip()][:3] or ["用户显式告知"]
+
+        # ── 记忆写入审批门缝（真源=OpenSoul memory_write_gate）────────────
+        from agent import memory_write_gate_client as gate_client
+
+        existing = self._get_fact(ft, key)
+        old_value = (existing or {}).get("value") or ""
+        rewrite = existing is not None and old_value.strip() != value
+        major = rewrite and ft in ("preference", "identity")
+        gate = None
+        try:
+            gate = gate_client.profile_write(
+                ft, key, value,
+                old_value=old_value,
+                rewrite_existing=rewrite,
+                source=source or "profile_record",
+            )
+        except Exception as e:  # 门面异常=按不可达降级（禁静默当自动放行）
+            logger.warning(f"[profile-gate] 审批门调用失败: {e}")
+            gate = None
+        if gate is None:
+            if major:
+                aid = gate_client.write_memory_audit(
+                    f"pref_{ft}:{key}", "APPROVAL_PENDING", old_value, value,
+                    "write_gate:gate_unreachable(偏好/身份级改写暂缓)",
+                )
+                note = f"审计留痕 {aid}" if aid else "⚠ 审计未留痕"
+                return False, (
+                    f"⏸ 用户画像改写已暂缓（{key}: {old_value} → {value}）——"
+                    f"偏好/身份级改写需用户确认，而记忆审批门当前不可达。{note}。"
+                    f"稍后重试或由用户口头确认后重记。"
+                )
+            logger.warning("[profile-gate] 审批门不可达，低风险条目按本地准入放行")
+        elif gate.get("action") == "block":
+            return False, (
+                f"❌ 画像写入被记忆纪律拦下（{gate.get('rule', '')}）："
+                f"{gate.get('reason', '')}（审计已留痕，可查 memory_audit GATE_REJECT）"
+            )
+        elif gate.get("action") == "review":
+            return False, (
+                f"⏸ 画像写入已挂起待用户确认（审批单 {gate.get('approval_id', '')}，"
+                f"原因: {gate.get('rule', '')}）——用户放行/改写后自动落地，无需重试。"
+            )
+
         pref = self._upsert_preference(
             category=ft,
-            key=key[:100],
-            value=value[:500],
+            key=key,
+            value=value,
             confidence=confidence,
             source=source,
             evidence=ev,
         )
         if pref is None:
             return False, "错误: 存储失败"
+        # 写审计归一：处置留痕落 memory_audit（ADD/UPDATE，old→new 可追）
+        audit_id = gate_client.write_memory_audit(
+            pref.pref_id,
+            "UPDATE" if existing else "ADD",
+            old_value,
+            value,
+            f"profile_record:{ft}:{key}",
+        )
         logger.info(f"[profile] recorded {ft}: {key}={value}")
-        return True, f"✅ 已记录{self.FACT_TYPES[ft]}: {key} = {value}"
+        degrade = "（⚠ 审批门不可达，本次按本地准入放行）" if gate is None else ""
+        audit_note = f"，审计 {audit_id}" if audit_id else "，⚠ 审计未留痕"
+        return True, (
+            f"✅ 已记录{self.FACT_TYPES[ft]}: {key} = {value}"
+            f"{'（更新旧值）' if existing else ''}{degrade}{audit_note}"
+        )
+
+    def _get_fact(self, ft: str, key: str) -> Optional[dict]:
+        """按 (category, key) 取既有画像行（upsert 同键语义）。"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                conn.row_factory = sqlite3.Row
+                row = conn.execute(
+                    "SELECT * FROM preferences WHERE category = ? AND key = ?",
+                    (ft, key),
+                ).fetchone()
+            return dict(row) if row else None
+        except Exception as e:
+            logger.warning(f"[profile] _get_fact failed: {e}")
+            return None
 
     def get_profile_summary(self, fact_type: str = "") -> str:
         """用户画像摘要（profile_read 工具入口），可按 fact_type 过滤。"""
