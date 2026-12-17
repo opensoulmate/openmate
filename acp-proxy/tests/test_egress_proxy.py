@@ -319,6 +319,23 @@ def test_status_has_no_secrets(monkeypatch, fake_upstream):
 # ── ④ 注入点接线护栏（写了≠接线了）─────────────────────────────────────
 
 
+def test_binding_identity_per_actor_audit_attribution(monkeypatch, fake_upstream):
+    """绑定身份含 actor：两个 agent 各自 token，审计「谁」逐 agent 如实归因。"""
+    upstream, _ = fake_upstream
+    _allow(monkeypatch, "127.0.0.1")
+    a = eg.get_or_create_binding("LLM_API_KEY", upstream, actor="acp:qwen")
+    b = eg.get_or_create_binding("LLM_API_KEY", upstream, actor="acp:aider")
+    assert a["binding_id"] != b["binding_id"] and a["token"] != b["token"]
+    base = eg.ensure_started()
+    _req("POST", f"{base}/e/{a['binding_id']}/chat/completions",
+         headers={"Authorization": f"Bearer {a['token']}"}, json={"m": 1})
+    _req("POST", f"{base}/e/{b['binding_id']}/chat/completions",
+         headers={"Authorization": f"Bearer {b['token']}"}, json={"m": 1})
+    hits_a = _wait_audit(lambda r: r["actor"] == "acp:qwen" and r["decision"] == "allow")
+    hits_b = _wait_audit(lambda r: r["actor"] == "acp:aider" and r["decision"] == "allow")
+    assert hits_a and hits_b
+
+
 def test_ws_acp_inject_cred_env_wiring(monkeypatch, tmp_path):
     """ws_acp._inject_cred_env 真调用点：输出 env 零真 key、base=代理路由。"""
     import utils.llm_config as lc

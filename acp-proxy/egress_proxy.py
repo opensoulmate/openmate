@@ -269,8 +269,10 @@ def _tokens_path() -> str:
     return os.environ.get("EGRESS_TOKENS_FILE") or TOKENS_FILE
 
 
-def _binding_id(cred_name: str, upstream: str) -> str:
-    return hashlib.sha1(f"{cred_name}\n{upstream}".encode()).hexdigest()[:16]
+def _binding_id(cred_name: str, upstream: str, actor: str = "") -> str:
+    """绑定身份 = (cred, upstream, actor)——actor 入身份才能让审计「谁」逐 agent
+    如实归因（共享绑定时「谁」只会是首个铸造者，后来者全被冒名）。"""
+    return hashlib.sha1(f"{cred_name}\n{upstream}\n{actor}".encode()).hexdigest()[:16]
 
 
 def _with_file_lock(fn):
@@ -319,7 +321,8 @@ def get_or_create_binding(cred_name: str, upstream: str, actor: str = "", sessio
     """取（或铸造）(cred_name, upstream) 的稳定绑定——binding_id 确定性，token 稳定复用。"""
     cred_name = (cred_name or "").strip()
     upstream = (upstream or "").strip().rstrip("/")
-    bid = _binding_id(cred_name, upstream)
+    actor = (actor or "").strip()[:64] or "agent"
+    bid = _binding_id(cred_name, upstream, actor)
     with _REG_LOCK:
         bindings = _read_bindings()
         rec = bindings.get(bid)
@@ -331,7 +334,7 @@ def get_or_create_binding(cred_name: str, upstream: str, actor: str = "", sessio
             "upstream": upstream,
             "token": token,
             "token_sha256": hashlib.sha256(token.encode()).hexdigest(),
-            "actor": (actor or "")[:64] or "agent",
+            "actor": actor,
             "session_id": (session_id or "")[:64],
             "created": time.time(),
         }
@@ -371,9 +374,9 @@ def route_url(binding_id: str) -> str:
 
 
 def route_url_for(cred_name: str, upstream: str, actor: str = "", session_id: str = "") -> str:
-    """(cred_name, upstream) 的代理路由 URL（顺带确保存活）。"""
-    rec = get_or_create_binding(cred_name, upstream, actor, session_id)
+    """(cred_name, upstream, actor) 的代理路由 URL（先确保存活再出 URL）。"""
     ensure_started()
+    rec = get_or_create_binding(cred_name, upstream, actor, session_id)
     return route_url(rec["binding_id"])
 
 
@@ -682,8 +685,8 @@ def provision_group(env: dict, key_aliases, base_aliases, *, upstream: str,
             return ""  # 自定义 key：整组不动
     for ba in base_aliases:
         if env.get(ba):
+            ensure_started()  # 先起监听再出路由 URL——端口实占后才定 URL，禁拿默认端口先铸
             env[ba] = route_url(rec["binding_id"])
-    ensure_started()
     return rec["binding_id"]
 
 
