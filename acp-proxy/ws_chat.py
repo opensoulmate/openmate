@@ -281,6 +281,18 @@ async def run_agent_proxy(agent_id: str, text: str) -> tuple[str, str, bool]:
             env["OPENAI_MODEL"] = llm_cfg["model"]
             env["MODEL"] = llm_cfg["model"]
 
+        # Egress 凭据注入代理（Hermes 借鉴清单第 11 件）：agent 侧只持不透明代理
+        # token——真 key 换 token、base 换宿主侧注入代理路由，agent 上下文/日志零真
+        # key；兜底扫描 fail-closed（意外失败也清真 key，绝不放真 key 出宿主）。
+        try:
+            import egress_proxy as _eg
+            _eg.protect_agent_env(env, actor=f"cli:{agent_id}")
+        except Exception as _eg_err:  # noqa: BLE001
+            logger.error(f"agent-proxy[{agent_id}] egress provision failed: {_eg_err}")
+            for _k in list(env):
+                if env.get(_k) and llm_cfg.get("api_key") and env[_k] == llm_cfg["api_key"]:
+                    env[_k] = ""
+
         proc = await asyncio.create_subprocess_exec(
             *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
             env=env,

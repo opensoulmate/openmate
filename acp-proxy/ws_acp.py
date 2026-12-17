@@ -68,7 +68,7 @@ os.environ["PATH"] = ":".join(_EXTRA_BIN_DIRS + [os.environ.get("PATH", "")]).rs
 # gemini 口径（2026-11-21 原生 ACP 换装）：gemini-cli 只讲 Gemini 协议接不了 mimo，
 # 大脑=GEMINI_API_KEY/GOOGLE_API_KEY（Google 后端）——白名单随子进程注入，缺则
 # gemini 子进程如实报 auth 错，绝不假成功。
-def _inject_cred_env(env: dict) -> dict:
+def _inject_cred_env(env: dict, actor: str = "") -> dict:
     """统一大模型配置注入（2026-11-24 用户令"设置统一配置所有 agent"）。
 
     设置页 LLM 配置=唯一真源（保存即同步 opensoul/.env+acp-proxy/.env），
@@ -78,7 +78,14 @@ def _inject_cred_env(env: dict) -> dict:
       Anthropic 口（claude-code 统一 key）ANTHROPIC_BASE_URL/ANTHROPIC_API_KEY
       Gemini 口（gemini-gw 鉴权）GEMINI_API_KEY/GOOGLE_API_KEY
     gland 口径 ~/.hermes/.env 降为兜底（setdefault 不覆盖真源）。
-    key 不进日志；解析失败不阻塞 spawn，子进程如实报错。"""
+    key 不进日志；解析失败不阻塞 spawn，子进程如实报错。
+
+    Egress 凭据注入代理（Hermes 借鉴清单第 11 件）：注入收尾经 egress_proxy.
+    protect_agent_env 把真 key 别名换成**不透明代理 token**、base 换成宿主侧注入
+    代理路由——agent 侧 env/上下文/日志零真 key，真 key 只在代理出网时注入上游。
+    EGRESS_PROXY_ENABLED=0 显式回退旧行为（应急）；意外失败也 fail-closed 清真
+    key，绝不放真 key 出宿主。"""
+    key = ""  # fail-closed 兜底扫描用（首段 try 失败时也有定义）
     try:
         from utils.llm_config import resolve_llm_config
 
@@ -115,6 +122,16 @@ def _inject_cred_env(env: dict) -> dict:
                 env.setdefault(k, v)
     except Exception as e:  # noqa: BLE001 — 凭据加载失败不阻塞 spawn，子进程如实报错
         logger.warning(f"[ACP] cred env inject skipped: {e}")
+    # Egress 凭据注入代理收尾：真 key 别名→不透明 token、base→代理路由；
+    # 兜底扫描保证零真 key 出宿主（任何意外失败都 fail-closed）。
+    try:
+        import egress_proxy as _eg
+        _eg.protect_agent_env(env, actor=actor or "acp-spawn")
+    except Exception as e:  # noqa: BLE001 — fail-closed：清真 key，绝不放行
+        logger.error(f"[ACP] egress provision failed ({type(e).__name__}) — scrubbing real keys")
+        for _k in list(env):
+            if env.get(_k) and key and env[_k] == key:
+                env[_k] = ""
     return env
 
 
@@ -128,6 +145,17 @@ def _provision_config_files(agent_id: str) -> None:
         base = (resolve_llm_config(include_mimo_overrides=False).get("base_url") or "").strip()
         if not base:
             return
+        # Egress 凭据注入代理（借鉴清单第 11 件）：配置文件型 CLI（qwen/interpreter/
+        # dsh）的 baseUrl 渲染成代理路由（envKey 引用的 env 值=不透明 token，两者同
+        # 一绑定才能对上）——agent 只持 token，真 key 由宿主侧代理出网时注入。
+        # 代理不可用时保留渲染继续（fail-closed 由 env 注入层保证 token 化），
+        # agent 侧会如实报 auth 错，绝不静默假成功。
+        try:
+            import egress_proxy as _eg
+            if _eg.enabled():
+                base = _eg.route_url_for("LLM_API_KEY", base, actor=f"acp:{agent_id}")
+        except Exception as _eg_err:  # noqa: BLE001
+            logger.error(f"[ACP] egress config provision failed: {_eg_err}")
         if agent_id == "qwen":
             import json
 
@@ -166,7 +194,7 @@ def _provision_config_files(agent_id: str) -> None:
 # 路由级大脑 env 推导（2026-11-21 copilot 原生 ACP 换装）：值含密钥，不能进
 # route["env"] 静态字典（不硬编码、不落 git）——按 brain_env 标记运行时从已注入
 # 凭据推导，语义与 cli_acp._profile_env copilot 分支（官方 BYOK）一致。
-def _apply_brain_env(route: dict, env: dict) -> dict:
+def _apply_brain_env(route: dict, env: dict, actor: str = "") -> dict:
     if route.get("brain_env") == "copilot":
         # copilot 官方 BYOK（docs.github.com use-byok-models）：COPILOT_PROVIDER_*，
         # GitHub 认证可选（copilot help acp：自有 model provider 即可开 session）
@@ -187,6 +215,22 @@ def _apply_brain_env(route: dict, env: dict) -> dict:
                        os.environ.get("GEMINI_GW_URL", "http://127.0.0.1:4210"))
         if env.get("XIAOMI_API_KEY"):
             env.setdefault("GEMINI_API_KEY", env["XIAOMI_API_KEY"])
+        # Egress 凭据注入代理（借鉴清单第 11 件）：gemini 口也 token 化——
+        # GEMINI_API_KEY/GOOGLE_API_KEY=不透明 token，GOOGLE_GEMINI_BASE_URL=代理
+        # 路由（上游=gemini-gw）；代理出网时把 token 换成真 key 打 gw 的 master_key
+        # 鉴权（gw 本身宿主侧持真 key，属宿主侧网关）。agent 侧零真 key 不变。
+        try:
+            import egress_proxy as _eg
+            if _eg.enabled():
+                _eg.provision_group(
+                    env, ("GEMINI_API_KEY", "GOOGLE_API_KEY"), ("GOOGLE_GEMINI_BASE_URL",),
+                    upstream=_eg.gw_upstream(), cred_name="XIAOMI_API_KEY",
+                    actor=actor or "acp-spawn")
+        except Exception as _eg_err:  # noqa: BLE001 — fail-closed：清 gemini 口真 key
+            logger.error(f"[ACP] gemini egress provision failed: {_eg_err}")
+            for _k in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+                if env.get(_k) and env[_k] == env.get("XIAOMI_API_KEY"):
+                    env[_k] = ""
     return env
 
 
@@ -750,9 +794,9 @@ async def ws_acp_endpoint(client_ws: WebSocket):
             # 每次启动子进程必炸。os已由模块顶部import，删除局部import即可。）
             env = dict(os.environ)
             env["EVOLUTION_API_URL"] = "http://127.0.0.1:8092"
-            _inject_cred_env(env)  # gland 口径凭据（mimo 当大脑，2026-11-20）
+            _inject_cred_env(env, actor=f"acp:{agent_id}")  # gland 口径凭据（mimo 当大脑，2026-11-20）
             env.update(route.get("env") or {})  # 路由级 env（如 ollama 模型指定）
-            _apply_brain_env(route, env)  # 路由级大脑 env 推导（copilot BYOK 等）
+            _apply_brain_env(route, env, actor=f"acp:{agent_id}")  # 路由级大脑 env 推导（copilot BYOK 等）
             logger.info(f"[ACP] spawn env check for {agent_id}: "
                         f"PI_ACP_PI_COMMAND={env.get('PI_ACP_PI_COMMAND')} "
                         f"OLLAMA_MODEL={env.get('OLLAMA_MODEL')} "
@@ -1131,9 +1175,9 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                 f"[ACP] subprocess exited, respawning route cmd for {agent_id} "
                 f"(attempt {restart_count}, acpSessionId={sid_for_restart})"
             )
-            _restart_env = _inject_cred_env(dict(os.environ))
+            _restart_env = _inject_cred_env(dict(os.environ), actor=f"acp:{agent_id}")
             _restart_env.update(route.get("env") or {})
-            _apply_brain_env(route, _restart_env)  # 与初始 spawn 同款大脑 env 推导
+            _apply_brain_env(route, _restart_env, actor=f"acp:{agent_id}")  # 与初始 spawn 同款大脑 env 推导
             if use_pty:
                 # pty 路由 respawn 必须重开 pty（旧代码重启用 PIPE 起进程却继续往
                 # 旧 master_fd 写=写进死 pty 静默丢帧，hermes 路 respawn 全坏）

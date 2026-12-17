@@ -43,6 +43,7 @@ EXEMPT = {
     "e2e_proxy_relay_traj.py": "HTTP /acp/send→hermes路由（proxy.ACPProcess硬编码hermes acp，不写agent_messages）",
     "e2e_probe2.py": ":8090/a2a探针（tasks/send不写agent_messages）",
     "stability_test_http.py": "HTTP /acp/send→hermes路由（不写agent_messages）",
+    "e2e_egress_proxy.py": "Egress 凭据注入代理验收（真API经代理注入真key+agent侧零真key扫描+白名单拦截，直打代理路由+假agent子进程，不建会话不写agent_messages）",
 }
 
 # 废弃协议方法名（acp SDK router只注册 session/new、session/prompt）

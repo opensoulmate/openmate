@@ -16,6 +16,7 @@ profile ∈ {aider}
 """
 
 import json
+import logging
 import os
 import re
 import subprocess
@@ -101,6 +102,16 @@ def _profile_env(profile: str, env: dict) -> dict:
         if key:
             env["OPENAI_API_BASE"] = base
             env["OPENAI_API_KEY"] = key
+        # Egress 凭据注入代理（Hermes 借鉴清单第 11 件）：aider 子进程只持不透明
+        # token，真 key 由宿主侧代理出网时注入（fail-closed 兜底扫描见 protect）。
+        try:
+            import egress_proxy as _eg
+            _eg.protect_agent_env(env, actor="cli:aider")
+        except Exception as _eg_err:  # noqa: BLE001
+            logging.getLogger(__name__).error(f"[cli_acp] egress provision failed: {_eg_err}")
+            for _k in list(env):
+                if env.get(_k) == key:
+                    env[_k] = ""
     return env
 
 

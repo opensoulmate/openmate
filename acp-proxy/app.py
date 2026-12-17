@@ -246,6 +246,15 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"Token probe failed: {e}")
 
+    # Egress 凭据注入代理（Hermes 借鉴清单第 11 件）：宿主侧凭据注入代理随服务起，
+    # agent 子进程只持不透明 token（真 key 永不出宿主）。失败不阻断启动（注入层
+    # fail-closed：token 照发，agent 侧如实报错）。
+    try:
+        import egress_proxy as _eg
+        _eg.ensure_started()
+    except Exception as e:
+        logger.error(f"Egress proxy failed to start: {e}")
+
     # 启动进化strand（主进程asyncio task，不是子进程）
     evolution_task = None
     try:
@@ -653,6 +662,27 @@ async def network_reject(req: NetworkRejectRequest | None = None):
         ids = [w["id"] for w in merged["waits"] if w.get("state") == "blocked"]
     flag = _network_state.request_reject(ids)
     return {"ok": True, "rejected_ids": ids, "flag": flag}
+
+
+# ── Egress 凭据注入代理观察面（Hermes 借鉴清单第 11 件）────────────────────
+@app.get("/api/egress/status")
+async def egress_status():
+    """出网代理状态（零秘密）：开关/监听/白名单/绑定数/审计数。"""
+    try:
+        import egress_proxy as _eg
+        return _eg.status()
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"egress status unavailable: {type(e).__name__}"}
+
+
+@app.get("/api/egress/audit")
+async def egress_audit(since: float = 0.0):
+    """出网审计（谁何时出网到哪，不记凭据值；时间倒序）。"""
+    try:
+        import egress_proxy as _eg
+        return {"records": _eg.get_egress_audit(since)}
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"egress audit unavailable: {type(e).__name__}", "records": []}
 
 
 @app.get("/health")
