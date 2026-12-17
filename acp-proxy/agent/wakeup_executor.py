@@ -31,6 +31,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import threading
 import time
 from collections import deque
 
@@ -173,6 +174,7 @@ def build_wakeup_prompt(event: dict) -> str:
 # ── 默认执行体：无客户端SoulMateAgent跑一个唤醒回合 ──────────────
 
 _headless_agent = None
+_headless_agent_lock = threading.Lock()
 
 
 def _get_headless_agent():
@@ -180,37 +182,40 @@ def _get_headless_agent():
 
     arch_monitor礼貌恢复：SoulMateAgent.__init__会把全局监控面注册成自己的
     EnhancedArchitecture——恢复app.py lifespan注册的那一个，唤醒回合用agent自身
-    _arch，不抢全局监控面。"""
+    _arch，不抢全局监控面。锁护单例构建（看门狗多条重跑线程并发首触不双建）。"""
     global _headless_agent
     if _headless_agent is None:
-        from dotenv import load_dotenv
+        with _headless_agent_lock:
+            if _headless_agent is not None:
+                return _headless_agent
+            from dotenv import load_dotenv
 
-        load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
-        from agent import arch_monitor
-        from agent.llm_engine import LLMEngine
-        from agent.soulmate_agent import SoulMateAgent
-        from utils.llm_config import describe, resolve_agent_llm_config
+            load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
+            from agent import arch_monitor
+            from agent.llm_engine import LLMEngine
+            from agent.soulmate_agent import SoulMateAgent
+            from utils.llm_config import describe, resolve_agent_llm_config
 
-        # LLM配置收口单一真源（2026-09-27销账遗留#2）：旧实现此处自扫
-        # LLM_*elseOPENAI_* + 硬编码 qwen3:8b 兜底，与 llm_engine/start 三处
-        # 双源漂移。现委托 agent 调用面契约（显式参数 > 宿主注入OPENAI_* >
-        # 静态单一真源 > 裸机本地Ollama兜底），返回形状保持不变（LLMEngine(**)零改动）。
-        _cfg = resolve_agent_llm_config()
-        logger.info("[wakeup] LLM config: %s", describe(_cfg))
-        llm_config = {
-            "api_key": _cfg["api_key"],
-            "base_url": _cfg["base_url"],
-            "model": _cfg["model"],
-        }
-        engine = LLMEngine(**llm_config)
-        prev_arch = arch_monitor.get_architecture()
-        try:
-            agent = SoulMateAgent(llm_engine=engine)
-        finally:
-            if prev_arch is not None:
-                arch_monitor.set_architecture(prev_arch)
-        _headless_agent = agent
-        logger.info("[wakeup] headless SoulMateAgent constructed (model=%s)", llm_config["model"])
+            # LLM配置收口单一真源（2026-09-27销账遗留#2）：旧实现此处自扫
+            # LLM_*elseOPENAI_* + 硬编码 qwen3:8b 兜底，与 llm_engine/start 三处
+            # 双源漂移。现委托 agent 调用面契约（显式参数 > 宿主注入OPENAI_* >
+            # 静态单一真源 > 裸机本地Ollama兜底），返回形状保持不变（LLMEngine(**)零改动）。
+            _cfg = resolve_agent_llm_config()
+            logger.info("[wakeup] LLM config: %s", describe(_cfg))
+            llm_config = {
+                "api_key": _cfg["api_key"],
+                "base_url": _cfg["base_url"],
+                "model": _cfg["model"],
+            }
+            engine = LLMEngine(**llm_config)
+            prev_arch = arch_monitor.get_architecture()
+            try:
+                agent = SoulMateAgent(llm_engine=engine)
+            finally:
+                if prev_arch is not None:
+                    arch_monitor.set_architecture(prev_arch)
+            _headless_agent = agent
+            logger.info("[wakeup] headless SoulMateAgent constructed (model=%s)", llm_config["model"])
     return _headless_agent
 
 
@@ -285,6 +290,10 @@ class WakeupExecutor:
             fire_timeout_s or float(os.environ.get("WAKEUP_FIRE_TIMEOUT_S", "600"))
         )
         self._fire_fn = fire_fn or default_headless_fire
+        # 日程到点触发（2026-12-17 归一执行链：同一轮询循环第二个 due 源，禁第二调度器）
+        from agent.schedule_fire import default_schedule_fire
+
+        self._schedule_fire_fn = default_schedule_fire
         self._task: asyncio.Task | None = None
         self._running = False
         # 活动流环形缓冲（monitoring面板"tail日志流"数据面）：每个claim/fire/ack
@@ -299,6 +308,12 @@ class WakeupExecutor:
             "fire_ok": 0,
             "fire_failed": 0,
             "ack_errors": 0,
+            # schedule pass（日程到点触发，与 wakeup 逐项同款可见性）
+            "sched_due_seen": 0,
+            "sched_claimed": 0,
+            "sched_claim_lost": 0,
+            "sched_fire_ok": 0,
+            "sched_fire_failed": 0,
             "last_poll_at": None,
             "last_fire_at": None,
             "last_error": "",
@@ -359,20 +374,41 @@ class WakeupExecutor:
 
     # ── HTTP（httpx.AsyncClient每次调用新建，测试整体替身注入） ──
 
+    @staticmethod
+    def _executor_token() -> str:
+        """executor 凭据（settings.wakeup_executor_token 同轴）：env 优先，acp-proxy/.env 兜底。
+
+        配置了才发 X-Executor-Token（系统视图跨租户领取/回执）；未配置=缺头走用户轴
+        （wakeup 用户轴契约零变化）。"""
+        tok = os.environ.get("WAKEUP_EXECUTOR_TOKEN", "").strip()
+        if tok:
+            return tok
+        try:
+            env_path = os.path.join(os.path.dirname(__file__), "..", ".env")
+            for line in open(env_path, encoding="utf-8"):
+                line = line.strip()
+                if line.startswith("WAKEUP_EXECUTOR_TOKEN="):
+                    return line.split("=", 1)[1].strip().strip("'\"")
+        except Exception:
+            pass
+        return ""
+
     async def _http(self, method: str, path: str, **kw) -> httpx.Response:
+        headers = dict(kw.pop("headers", {}) or {})
+        tok = self._executor_token()
+        if tok:
+            headers["x-executor-token"] = tok
         async with httpx.AsyncClient(timeout=self._request_timeout_s) as client:
-            return await getattr(client, method)(self._opensoul_url + path, **kw)
+            return await getattr(client, method)(
+                self._opensoul_url + path, headers=headers, **kw
+            )
 
     # ── 单轮：due → claim → fire → ack ─────────────────────────
 
     async def poll_once(self) -> dict:
         self._stats["polls"] += 1
         self._stats["last_poll_at"] = time.time()
-        err_before = (
-            self._stats["claim_errors"]
-            + self._stats["ack_errors"]
-            + self._stats["fire_failed"]
-        )
+        err_before = self._err_total()
         resp = await self._http("get", "/api/will/wakeup/due")
         resp.raise_for_status()
         due = (resp.json() or {}).get("due") or []
@@ -381,17 +417,24 @@ class WakeupExecutor:
         for ev in due:
             if await self._fire_one(ev):
                 fired += 1
-        err_after = (
-            self._stats["claim_errors"]
-            + self._stats["ack_errors"]
-            + self._stats["fire_failed"]
-        )
+        # 日程到点触发（同一轮询循环第二 due 源；错误计数并入同一 last_error 账本）
+        sched = await self._schedule_pass()
+        err_after = self._err_total()
         if err_after == err_before:
             # 成功poll后归空（遗留#4）：干净一轮清掉历史last_error，
             # 配合last_error_at判新鲜度，监控面不再被陈旧错误误导"现在还在错"
             self._stats["last_error"] = ""
             self._stats["last_error_at"] = None
-        return {"due": len(due), "fired": fired}
+        return {"due": len(due), "fired": fired, "schedule": sched}
+
+    def _err_total(self) -> int:
+        """错误累计口径（wakeup+schedule 同一判据）：err_after==err_before=干净一轮。"""
+        return (
+            self._stats["claim_errors"]
+            + self._stats["ack_errors"]
+            + self._stats["fire_failed"]
+            + self._stats["sched_fire_failed"]
+        )
 
     async def _fire_one(self, ev: dict) -> bool:
         eid = ev.get("event_id")
@@ -459,7 +502,87 @@ class WakeupExecutor:
             logger.warning("[wakeup] fire %s failed: %s", eid, err)
         return ok
 
-    # ── 可观测（monitoring/health直接消费） ─────────────────────
+    # ── 日程到点触发（schedule pass：due → claim CAS → fire → ack） ──
+
+    async def _schedule_pass(self) -> dict:
+        """日程 due 源一轮：/api/schedule 三口与 /api/will/wakeup 同契约。"""
+        try:
+            resp = await self._http("get", "/api/schedule/due")
+            resp.raise_for_status()
+        except Exception as e:
+            self._note_error(f"schedule due: {type(e).__name__}: {e}")
+            self._note_activity("poll_error", None, f"schedule due {type(e).__name__}: {e}")
+            return {"due": 0, "fired": 0}
+        due = (resp.json() or {}).get("due") or []
+        self._stats["sched_due_seen"] += len(due)
+        fired = 0
+        for item in due:
+            if await self._schedule_fire_one(item):
+                fired += 1
+        return {"due": len(due), "fired": fired}
+
+    async def _schedule_fire_one(self, item: dict) -> bool:
+        sid = item.get("id")
+        try:
+            cresp = await self._http("post", "/api/schedule/claim", json={"id": sid})
+        except Exception as e:
+            self._note_error(f"schedule claim {sid}: {type(e).__name__}: {e}")
+            self._note_activity("claim_error", sid, f"schedule {type(e).__name__}: {e}")
+            logger.warning("[schedule] claim %s failed: %s", sid, e)
+            return False
+        if cresp.status_code == 409:
+            self._stats["sched_claim_lost"] += 1
+            self._note_activity("claim_lost", sid, "日程CAS输给对端实例（at-most-once正常路径）")
+            return False
+        if cresp.status_code != 200:
+            self._note_error(f"schedule claim {sid}: HTTP {cresp.status_code}")
+            self._note_activity("claim_error", sid, f"schedule HTTP {cresp.status_code}")
+            logger.warning("[schedule] claim %s HTTP %s", sid, cresp.status_code)
+            return False
+        self._stats["sched_claimed"] += 1
+        self._note_activity(
+            "claimed", sid,
+            f"日程 session={item.get('session_id')} agent={item.get('agent_id')}"
+            f" action={item.get('action_type')} title={(item.get('title') or '')[:40]}",
+        )
+        ok, err = True, ""
+        try:
+            await asyncio.wait_for(
+                self._schedule_fire_fn(item), timeout=self._fire_timeout_s
+            )
+        except TimeoutError:
+            ok, err = False, f"schedule fire timeout after {self._fire_timeout_s}s"
+        except Exception as e:
+            ok, err = False, f"{type(e).__name__}: {e}"[:300]
+        try:
+            aresp = await self._http(
+                "post",
+                "/api/schedule/fire-result",
+                json={"id": sid, "ok": ok, "error": err},
+            )
+            if aresp.status_code != 200:
+                self._note_error(f"schedule ack {sid}: HTTP {aresp.status_code}")
+                self._note_activity("ack_error", sid, f"schedule HTTP {aresp.status_code}")
+        except Exception as e:
+            self._note_error(f"schedule ack {sid}: {type(e).__name__}: {e}")
+            self._note_activity("ack_error", sid, f"schedule {type(e).__name__}: {e}")
+            logger.warning("[schedule] ack %s failed: %s", sid, e)
+        self._stats["sched_fire_ok" if ok else "sched_fire_failed"] += 1
+        self._stats["last_fire_at"] = time.time()
+        if ok:
+            self._note_activity("fire_ok", sid, f"日程 session={item.get('session_id')}")
+            logger.info(
+                "[schedule] fired %s (session=%s action=%s title=%r)",
+                sid, item.get("session_id"), item.get("action_type"),
+                (item.get("title") or "")[:60],
+            )
+        else:
+            self._note_error(f"schedule fire {sid}: {err}")
+            self._note_activity("fire_failed", sid, err)
+            logger.warning("[schedule] fire %s failed: %s", sid, err)
+        return ok
+
+    # ── 可观测（monitoring/health直接消费） ─────────────────────────
 
     def snapshot(self) -> dict:
         return {

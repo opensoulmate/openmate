@@ -1,10 +1,12 @@
 'use client';
-// 三按钮合并列标准件（真源逐像素：openmate chat-client.tsx 1473-1475 / 2498-2524 /
-// 2981-2983 + right-panel-family.tsx CheckpointList 16-47）——布局一份实现在 openface：
-// ① RightPanelSwitcher 按钮切换器（检查点/任务看板/群组设置/目录区，点哪个显哪个，激活 text-primary）
-// ② RightPanelColumn 256 行内滑出列（TitlePanel 壳：0↔width 平移，宽 256=左栏对称，默认隐藏）
-// ③ 与右栏 50vw 家族互斥单开协议（app-store rightPanelView 通道一份实现：合并列开⇒右栏关，反之亦然）
-// ④ CheckpointList 标准检查点行（空态书签图标+提示；行=label+时间戳+msgs 数+回滚钮）
+// rightpanel 容器面板标准件（布局一份实现；真源逐像素：openmate chat-client.tsx 1473-1475 /
+// 2498-2524 / 2981-2983 + right-panel-family.tsx CheckpointList 16-47）：
+// ① RightPanelSwitcher 按钮切换器（列内视图槽互斥切换，点哪个显哪个，激活 text-primary）
+// ② RightPanelColumn=容器面板本体（=RightPanelContainer，M 命名统一 rightpanel）——
+//    **容器语义（用户定稿 2026-12-03）：容器里不一定是检查点**，内容=消费端按当前窗口
+//    上下文绑的 slots（RightPanelSlot[]），当前窗口该显什么就绑什么，禁绑死检查点。
+// ③ 与右栏 50vw workspace 家族互斥单开协议（app-store rightPanelView 通道一份实现）
+// ④ CheckpointList 标准检查点行（可选内容件：空态书签图标+提示；行=label+时间戳+msgs 数+回滚钮）
 import { useEffect, type ReactNode } from 'react';
 import { Bookmark } from 'lucide-react';
 import { registerCommands, unregisterCommands } from '../lib/command-registry';
@@ -38,7 +40,7 @@ export interface RightPanelSwitcherProps {
 
 export function RightPanelSwitcher({ items, activeId, onToggle, className }: RightPanelSwitcherProps) {
   return (
-    <div className={cn('flex items-center shrink-0', className)}>
+    <div className={cn('flex flex-1 items-center', className)}>
       {items.map((it) => (
         <button
           key={it.id}
@@ -46,12 +48,15 @@ export function RightPanelSwitcher({ items, activeId, onToggle, className }: Rig
             e.stopPropagation();
             onToggle(it.id);
           }}
-          className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${activeId === it.id ? 'text-primary' : 'text-muted-foreground'}`}
+          /* 图标钮规格（design-spec §10/§七，2026-12-06 按钮归一）：命中区 ≥32px（p-2 透明
+             扩展 + min-h-8），图标本体 h-3.5 w-3.5（禁放大图标），圆角 rounded-lg，徽标
+             绝对定位不撑宽度——四钮尺寸永一致 */
+          className={`flex min-h-8 flex-1 items-center justify-center relative rounded-lg p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${activeId === it.id ? 'text-primary' : 'text-muted-foreground'}`}
           aria-label={`切换${it.title}`}
           title={it.title}
         >
-          {it.icon}
-          {it.badge != null && <span className="text-[10px] font-medium">{it.badge}</span>}
+          <span className="flex h-3.5 w-3.5 items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5">{it.icon}</span>
+          {it.badge != null && <span className="absolute -top-0.5 -right-0.5 text-[9px] leading-none font-medium">{it.badge}</span>}
         </button>
       ))}
     </div>
@@ -68,14 +73,26 @@ export interface CheckpointItem {
   timestamp: string | number | Date;
   /** 消息数（行尾 "· N msgs"） */
   messages: unknown[];
+  /** 状态徽标文案（裁决/恢复等，展示层给定原样显示；空=不渲染） */
+  status?: string;
 }
 
 export interface CheckpointListProps {
   checkpoints: CheckpointItem[];
   /** 回滚回调（真源 rollbackChatCheckpoint） */
   onRollback?: (id: string) => void;
+  /** 批准回调（真动作端点 POST /api/checkpoints/{id}/approve；缺省不渲染钮） */
+  onApprove?: (id: string) => void;
+  /** 驳回回调（真动作端点 POST /api/checkpoints/{id}/reject；缺省不渲染钮） */
+  onReject?: (id: string) => void;
   /** 文案覆盖（缺省=真源英文文案） */
-  labels?: { empty?: string; hint?: string; rollback?: string };
+  labels?: {
+    empty?: string;
+    hint?: string;
+    rollback?: string;
+    approve?: string;
+    reject?: string;
+  };
   className?: string;
 }
 
@@ -87,10 +104,12 @@ function formatCheckpointTime(ts: string | number | Date): string {
   });
 }
 
-export function CheckpointList({ checkpoints, onRollback, labels, className }: CheckpointListProps) {
+export function CheckpointList({ checkpoints, onRollback, onApprove, onReject, labels, className }: CheckpointListProps) {
   const empty = labels?.empty ?? 'No checkpoints saved';
   const hint = labels?.hint ?? 'Click the bookmark icon on any agent message to save a checkpoint';
   const rollback = labels?.rollback ?? 'Rollback';
+  const approve = labels?.approve ?? 'Approve';
+  const reject = labels?.reject ?? 'Reject';
   return (
     <div className={cn('flex-1 overflow-y-auto p-3 space-y-2', className)}>
       {checkpoints.length === 0 ? (
@@ -104,14 +123,36 @@ export function CheckpointList({ checkpoints, onRollback, labels, className }: C
           <div key={cp.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors">
             <div className="min-w-0 flex-1">
               <p className="text-xs font-medium truncate">{cp.label}</p>
-              <p className="text-[10px] text-muted-foreground">{formatCheckpointTime(cp.timestamp)} · {cp.messages.length} msgs</p>
+              <p className="text-[10px] text-muted-foreground">
+                {formatCheckpointTime(cp.timestamp)} · {cp.messages.length} msgs
+                {cp.status ? ` · ${cp.status}` : ''}
+              </p>
             </div>
-            <button
-              onClick={() => onRollback?.(cp.id)}
-              className="shrink-0 ml-2 px-2.5 py-1.5 rounded-md text-xs text-primary hover:bg-primary/10 transition-colors"
-            >
-              {rollback}
-            </button>
+            {/* 动作组（按钮规格与回滚钮同款）：批准/驳回为可选真动作回调，缺省不渲染 */}
+            <div className="flex items-center gap-1.5 ml-2 shrink-0">
+              {onApprove && (
+                <button
+                  onClick={() => onApprove(cp.id)}
+                  className="flex items-center gap-1.5 min-h-8 rounded-lg border border-border bg-transparent px-3 text-sm font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap touch-manipulation"
+                >
+                  {approve}
+                </button>
+              )}
+              {onReject && (
+                <button
+                  onClick={() => onReject(cp.id)}
+                  className="flex items-center gap-1.5 min-h-8 rounded-lg border border-border bg-transparent px-3 text-sm font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap touch-manipulation"
+                >
+                  {reject}
+                </button>
+              )}
+              <button
+                onClick={() => onRollback?.(cp.id)}
+                className="flex items-center gap-1.5 min-h-8 rounded-lg border border-border bg-transparent px-3 text-sm font-medium text-foreground hover:bg-muted transition-colors whitespace-nowrap touch-manipulation"
+              >
+                {rollback}
+              </button>
+            </div>
           </div>
         ))
       )}
@@ -147,14 +188,24 @@ export interface RightPanelColumnProps {
   width?: number;
   /** 移动端全宽 */
   fullWidth?: boolean;
+  /**
+   * 常驻挂件槽（2026-12-17 用户令「右面板应该有一个常驻功能就是日程」）：
+   * 不随 rightPanelView 切换、不随路由/会话变化消失——容器恒在，挂件同恒在。
+   * 布局槽（本件只管落位/分割线/高度约束），内容=消费端绑定的产品件（如日程面板）。
+   */
+  dock?: ReactNode;
 }
 
 /**
- * rightpanel 列（M：检查点列=布局右列常驻区；P 契约五件套之右列；Q：默认弹出/在场）——
- * TitlePanel 行内滑出（0↔width 平移）。O：列内自含「四钮切换行+互斥视图内容」；
- * 开/合=store rightPanelOpen（Q 缺省 true），互斥视图=rightPanelView（null=回落 views[0]）。
+ * rightpanel 容器面板（M：命名统一 rightpanel；P 契约五件套之右列；Q：默认弹出/在场）——
+ * **容器语义（用户定稿 2026-12-03）：「rightpanel 是一个容器面板，里面不一定就是检查点」**，
+ * 内容=消费端按当前窗口上下文绑的 slots（views=互斥内容槽，当前窗口该显什么就绑什么）。
+ * TitlePanel 行内滑出（0↔width 平移）。O：列内自含「切换行+互斥视图内容」；
+ * 开/合=store rightPanelOpen（Q 缺省 true）——折叠钮只开合容器本体，不弹工作台；
+ * workspace 走独立通道（workspaceOpen），只从右下角 WorkspaceButton 进出。
+ * 互斥视图=rightPanelView（null=回落 slots[0]）。
  */
-export function RightPanelColumn({ views, width = 256, fullWidth }: RightPanelColumnProps) {
+export function RightPanelColumn({ views, width = 256, fullWidth, dock }: RightPanelColumnProps) {
   // ── X1 自动派生命令：rightpanel 列视图（挂载即注册/卸载反注册）──
   useEffect(() => {
     const cmds: CommandItem[] = views.map((v) => ({
@@ -206,6 +257,12 @@ export function RightPanelColumn({ views, width = 256, fullWidth }: RightPanelCo
       >
         {active?.content}
       </TitlePanel>
+      {/* 常驻挂件槽（2026-12-17）：容器恒在=挂件恒在——不随视图切换/路由/会话消失。
+          分割线一份由本槽提供（宿主列壳），挂件本体不自画边框。高度自管（内容件
+          自设 max-h+内部滚动），列底 shrink-0 不挤压上方视图内容。 */}
+      {dock ? (
+        <div className="shrink-0 border-t border-border">{dock}</div>
+      ) : null}
     </>
   );
 
@@ -244,3 +301,11 @@ export function RightPanelColumn({ views, width = 256, fullWidth }: RightPanelCo
     </div>
   );
 }
+
+// ── 命名统一（用户定稿 2026-12-03）：面板名/折叠钮/代码标识一律 rightpanel ──────
+
+/** 容器内容槽：消费端按当前窗口上下文绑定（当前窗口该显什么就绑什么，不绑死检查点） */
+export type RightPanelSlot = RightPanelColumnView;
+export type RightPanelContainerProps = RightPanelColumnProps;
+/** rightpanel 容器面板（RightPanelColumn 的契约名——命名统一 rightpanel） */
+export const RightPanelContainer = RightPanelColumn;
