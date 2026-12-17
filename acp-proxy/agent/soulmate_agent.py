@@ -7220,6 +7220,21 @@ You can send files to the user natively: to deliver a file, write a brief confir
             )
             return PromptResponse(stop_reason="refusal")
 
+        # ── 持久目标命令（Hermes 借鉴清单第 14 件）：/goal 会话内常驻意图 ──
+        # 与 /tasks 工单、日程不同：目标=常驻意图无需派单（功能归属判定见
+        # agent/goal_store.py 模块头）。命令不烧 LLM 回合、Writer Fencing 之前
+        # 即时生效（中途 pause/clear 不被在途回合排队吞掉）；历史保真=命令原文
+        # 与回执都落库。自驱推进环在 acp-proxy 主进程 goal pass（跨轮次调度）。
+        try:
+            from agent import goal_loop as _goal_loop
+            _goal_text = _goal_loop.extract_text(prompt)
+            _goal_resp = await _goal_loop.handle_goal_command(self, session_id, _goal_text)
+            if _goal_resp is not None:
+                await self._notify_client(session_id, _goal_resp)
+                return PromptResponse(stop_reason="end_turn")
+        except Exception:  # noqa: BLE001 — 目标命令故障绝不打断常规回合
+            logger.warning("[goal] command hook failed", exc_info=True)
+
         # ── Writer Fencing: 获取会话写入锁（通过架构增强系统）──
         writer_id = f"prompt:{message_id or id(prompt)}"
         async with self._arch.session_guard(session_id, writer_id=writer_id) as acquired:

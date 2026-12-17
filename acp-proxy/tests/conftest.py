@@ -69,6 +69,18 @@ def _isolate_experience_db(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _isolate_goal_db(tmp_path, monkeypatch):
+    """持久目标库测试隔离（借鉴清单第 14 件）——禁写真实 data/session_goals.db。
+
+    goal_store 按 SOULMATE_GOAL_DB 解析真源（每次现读零缓存）：测试统一指临时库；
+    wakeup poll_once 等间接触达目标环的用例同样不许污染真实运行库。测试自己再
+    setenv 时以测试为准。
+    """
+    monkeypatch.setenv("SOULMATE_GOAL_DB", str(tmp_path / "session_goals.db"))
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _isolate_memory_audit_db(tmp_path, monkeypatch):
     """memory_append 准入拒收审计（memory_audit GATE_REJECT）一律进临时库，
     禁写真实运行库 ~/.hermes/opensoul/hippo/long_term_memory.db。测试自己再

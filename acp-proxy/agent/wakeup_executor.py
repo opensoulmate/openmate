@@ -294,6 +294,10 @@ class WakeupExecutor:
         from agent.schedule_fire import default_schedule_fire
 
         self._schedule_fire_fn = default_schedule_fire
+        # 持久目标环（Hermes 借鉴清单第 14 件）：同一轮询循环第三个 due 源——
+        # 会话目标环（每轮每目标至多推进一步：质量门控判定或续轮），归一执行链
+        # 禁第二调度器；a/b 双实例 CAS 认领防双跑（goal_store.claim_step）
+        self._goal_pass_fn = None  # lazy：agent.goal_loop.goal_pass_once
         self._task: asyncio.Task | None = None
         self._running = False
         # 活动流环形缓冲（monitoring面板"tail日志流"数据面）：每个claim/fire/ack
@@ -314,6 +318,12 @@ class WakeupExecutor:
             "sched_claim_lost": 0,
             "sched_fire_ok": 0,
             "sched_fire_failed": 0,
+            # goal pass（持久目标环：判定/续轮推进步）
+            "goal_seen": 0,
+            "goal_steps": 0,
+            "goal_turns": 0,
+            "goal_done": 0,
+            "goal_failed": 0,
             "last_poll_at": None,
             "last_fire_at": None,
             "last_error": "",
@@ -419,21 +429,24 @@ class WakeupExecutor:
                 fired += 1
         # 日程到点触发（同一轮询循环第二 due 源；错误计数并入同一 last_error 账本）
         sched = await self._schedule_pass()
+        # 持久目标环（同一轮询循环第三 due 源）：每活跃目标每轮至多推进一步
+        goal = await self._goal_pass()
         err_after = self._err_total()
         if err_after == err_before:
             # 成功poll后归空（遗留#4）：干净一轮清掉历史last_error，
             # 配合last_error_at判新鲜度，监控面不再被陈旧错误误导"现在还在错"
             self._stats["last_error"] = ""
             self._stats["last_error_at"] = None
-        return {"due": len(due), "fired": fired, "schedule": sched}
+        return {"due": len(due), "fired": fired, "schedule": sched, "goal": goal}
 
     def _err_total(self) -> int:
-        """错误累计口径（wakeup+schedule 同一判据）：err_after==err_before=干净一轮。"""
+        """错误累计口径（wakeup+schedule+goal 同一判据）：err_after==err_before=干净一轮。"""
         return (
             self._stats["claim_errors"]
             + self._stats["ack_errors"]
             + self._stats["fire_failed"]
             + self._stats["sched_fire_failed"]
+            + self._stats["goal_failed"]
         )
 
     async def _fire_one(self, ev: dict) -> bool:
@@ -581,6 +594,38 @@ class WakeupExecutor:
             self._note_activity("fire_failed", sid, err)
             logger.warning("[schedule] fire %s failed: %s", sid, err)
         return ok
+
+    # ── 持久目标环（goal pass：判定 → 事件 → 续轮） ─────────────────
+
+    async def _goal_pass(self) -> dict:
+        """会话目标环一轮（Hermes 借鉴清单第 14 件）。
+
+        归一执行链：与 wakeup/schedule 共用本轮询循环（禁第二调度器）；推进体=
+        agent.goal_loop.goal_pass_once（每活跃目标每轮至多一步，CAS 认领防 a/b
+        双实例双跑）。循环方法论内核=ai-engineering 五层栈（goal_loop 内嵌纪律）。
+        """
+        try:
+            from agent.goal_loop import goal_pass_once
+        except Exception as e:  # noqa: BLE001
+            self._note_error(f"goal pass import: {type(e).__name__}: {e}")
+            return {"seen": 0, "steps": 0, "turns": 0, "done": 0}
+        try:
+            res = await goal_pass_once()
+        except Exception as e:  # noqa: BLE001
+            self._stats["goal_failed"] += 1
+            self._note_error(f"goal pass: {type(e).__name__}: {e}")
+            self._note_activity("poll_error", None, f"goal pass {type(e).__name__}: {e}")
+            logger.warning("[goal] pass failed: %s", e)
+            return {"seen": 0, "steps": 0, "turns": 0, "done": 0}
+        self._stats["goal_seen"] += int(res.get("seen") or 0)
+        self._stats["goal_steps"] += int(res.get("steps") or 0)
+        self._stats["goal_turns"] += int(res.get("turns") or 0)
+        self._stats["goal_done"] += int(res.get("done") or 0)
+        if res.get("steps"):
+            self._note_activity(
+                "claimed", None,
+                f"目标环推进 {res.get('steps')} 步（回合 {res.get('turns')}，达成 {res.get('done')}）")
+        return res
 
     # ── 可观测（monitoring/health直接消费） ─────────────────────────
 

@@ -1,0 +1,73 @@
+{
+ "tag": "goal1797528745",
+ "done": true,
+ "pass": 13,
+ "total": 13,
+ "results": [
+  {
+   "name": "A1 /goal 立目标回执（规格+闸门+里程碑+自驱启动）",
+   "ok": true,
+   "detail": "reply=⊙ 持久目标已设定（预算 5 轮）：在 /tmp/goal-e2e-goal1797528745 目录创建 4 个文件：note_1.txt/note_2.txt/note_3.txt/note_4.txt，内容分别是 1、2、3、4\n  达成条件：四个文件都存在且每个文件内容与编号一致\n  约束：（无）\n  验证闸门：test -f /tmp/goal-e"
+  },
+  {
+   "name": "A2 目标存档（描述+达成条件+4闸门+4里程碑+预算）",
+   "ok": true,
+   "detail": "status=active gates=4 milestones=4 budget=5"
+  },
+  {
+   "name": "A3 多轮自驱（里程碑节奏门：4 步=4 自动回合，全程零用户输入）",
+   "ok": true,
+   "detail": "status=achieved turns_used=4 自驱prompt行=4 elapsed=626s"
+  },
+  {
+   "name": "A4 达成条件客观验证（4 文件真存在+内容真正确）",
+   "ok": true,
+   "detail": "files=[('note_1.txt', '1'), ('note_2.txt', '2'), ('note_3.txt', '3'), ('note_4.txt', '4')]"
+  },
+  {
+   "name": "A5 判定员真评（loop记录含闸门结果+质量分）",
+   "ok": true,
+   "detail": "judge_records=4 最后={'turn': 1, 'verdict': 'continue', 'reason': '质量闸门未全过（3 条失败）：test -f /tmp/goal-e2e-goal1797528745/note_2.txt && grep -qx 2 /tmp/goal-e2e-goal1797528745/note_2.txt；test -f /tmp/goal-e2e-goal1797528745/note_3.txt && grep -qx 3 /tmp/goal-e2e-goal1797528745/note_3.txt；test -f /tmp/goal-e2e-goal1797528745/note_4.txt && grep -qx 4 /tmp/goal-e2e-goal1797528745/note_4.txt', 'score': 5.0"
+  },
+  {
+   "name": "A6 达成事件落库（✓ 行带证据+turn_origin=goal）",
+   "ok": true,
+   "detail": "✓ 目标达成（客观验证通过，第 4 轮）：4/4 里程碑完成，质量闸门 4 条全 PASS（test -f + grep -qx 1/2/3/4 均 exit=0），达成条件逐条对上，无越权抢做\n  验证闸门全过：test -f /tmp/goal-e2e-goal1797528745/note_1"
+  },
+  {
+   "name": "A7 可见性（正连前端实收目标事件/回合帧，wakeup_relay 补推）",
+   "ok": true,
+   "detail": "目标相关帧=10 样例=['🎯 [目标启动｜系统自动回合，非用户消息]\\n请开始推进以下常驻目标（这是第 1 ', '↻ 继续推进目标（第 2/5 轮）：质量闸门未全过（3 条失败）：test -f', '🎯 [目标推进｜系统自动回合，非用户消息]\\n本轮（第 2 轮）只做这一个里程碑：']"
+  },
+  {
+   "name": "C1 立目标（闸门恒假：客观上永不可达成）",
+   "ok": true,
+   "detail": "reply=⊙ 持久目标已设定（预算 5 轮）：在 /tmp/goal-e2e-goal1797528745-b 产出一份永不可能通过终检的报告\n  达成条件：终检通过（终"
+  },
+  {
+   "name": "C3 中途改目标（追加里程碑即时生效）",
+   "ok": true,
+   "detail": "reply=＋ 已追加（中途改目标，循环继续）：\n  - 里程碑：补一轮外部复核 milestones=['写草稿', '自查', '补一轮外部复核']"
+  },
+  {
+   "name": "C2 环已自驱（零连接也推进：判定轮出现）",
+   "ok": true,
+   "detail": "events=['judge', 'criteria_added', 'set']"
+  },
+  {
+   "name": "D1 撤目标回执",
+   "ok": true,
+   "detail": "reply=✕ 持久目标已撤销：在 /tmp/goal-e2e-goal1797528745-b 产出一份永不可能通过终检的报告\n（共推进 1 轮；自驱循环已停）"
+  },
+  {
+   "name": "D2 撤后环即停（无活跃目标，回合计数冻结）",
+   "ok": true,
+   "detail": "status=cleared turns 1->1->1"
+  },
+  {
+   "name": "D3 命令历史保真（/goal 原文+回执均落库）",
+   "ok": true,
+   "detail": "rows=11"
+  }
+ ]
+}
