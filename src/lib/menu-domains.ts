@@ -131,6 +131,8 @@ export const BUILTIN_DOMAINS: DomainDef[] = [
     home: "/workspace", bar: "bottom",
     items: [
       { href: "/workspace", labelKey: "nav.workspace", fallback: "工作区", icon: FolderKanban },
+      // 制品库=聊天产出物自动沉淀（Hermes 借鉴清单第 6 件，工作台常驻入口）
+      { href: "/artifacts", labelKey: "nav.artifacts", fallback: "制品库", icon: Package },
       { href: "/download", labelKey: "nav.download", fallback: "下载管理", icon: Download },
       { href: "/vein", labelKey: "nav.vein", fallback: "血管", icon: Droplets, organKey: "vein" },
     ],
@@ -143,6 +145,7 @@ export const BUILTIN_DOMAINS: DomainDef[] = [
       { href: "/skills", labelKey: "nav.skills", fallback: "技能市场", icon: Puzzle },
       { href: "/plugins", labelKey: "nav.sub.pluginMgmt", fallback: "插件管理", icon: Plug },
       { href: "/mcp", labelKey: "nav.mcp", fallback: "MCP客户端", icon: Plug },
+      { href: "/mcp-console", labelKey: "nav.mcpConsole", fallback: "MCP一屏管理", icon: Plug },
       { href: "/gene", labelKey: "nav.gene", fallback: "基因", icon: Dna, organKey: "gene" },
       { href: "/plugins/bookmarks", labelKey: "nav.sub.bookmarks", fallback: "书签", icon: Bookmark },
       { href: "/plugins/daily-digest", labelKey: "nav.dailyDigest", fallback: "每日摘要", icon: ScrollText },

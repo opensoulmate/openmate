@@ -49,6 +49,7 @@
     "mcp": "MCPクライアント",
     "mcpConsole": "MCP一括管理",
     "download": "ダウンロード",
+    "artifacts": "成果物",
     "team": "チーム",
     "workspace": "ワークスペース",
     "graphBuilder": "グラフビルダー",
@@ -6620,6 +6621,33 @@
     "statusFailed": "失敗",
     "statusDraft": "下書き（ロード待ち）",
     "statusUnknown": "不明"
+  },
+  "artifacts": {
+    "title": "成果物ライブラリ",
+    "searchPlaceholder": "成果物を検索（名前/パス）",
+    "refresh": "更新",
+    "all": "すべて",
+    "cat": {
+      "image": "画像",
+      "video": "動画",
+      "audio": "音声",
+      "sheet": "表計算",
+      "doc": "文書",
+      "other": "その他"
+    },
+    "sortNewest": "新しい順",
+    "sortOldest": "古い順",
+    "loading": "読み込み中...",
+    "empty": "成果物はまだありません",
+    "emptyHint": "チャットでエージェントが納品した図表/文書/表計算/画像は自動的にここに蓄積されます（MEDIA 添付カード=成果物）。種類/時間で絞り込み、検索、プレビュー、ダウンロードできます。",
+    "missing": "ファイルが見つかりません",
+    "deposited": "蓄積",
+    "preview": "プレビュー",
+    "download": "ダウンロード",
+    "remoteOpen": "リモートで開く（フォルダ）",
+    "remoteOpenShort": "場所を開く",
+    "openFolderFallback": "ブラウザにはデスクティブリッジがないため、ファイルパスをコピーしました",
+    "subtitle": "チャット成果物は自動蓄積 · 種類/時間で閲覧、検索、プレビュー/ダウンロード/リモート開く"
   },
   "schedule": {
     "title": "予定",

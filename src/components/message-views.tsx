@@ -4,13 +4,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getApiBaseUrl } from '@/lib/api-client';
+import { extractMediaPaths, mediaMimeType } from '@/lib/media-tag';
 
 const getApiUrl = () => getApiBaseUrl();
 import { SkirtTabs } from '@opensoulmate/openface';
 import { InlineMedia } from './media-player';
 import { useAppStore } from '@/stores/app-store';
-import {
-  Bot, FileText, Image as ImageIcon, Globe, Download, Trash2,
+import { SuperAvatar } from '@/components/ui/super-ellipse';
+import { copyToClipboard } from '@/lib/clipboard';
+import { Bot, FileText, Image as ImageIcon, Globe, Download, Trash2,
   ChevronDown, ChevronRight, ChevronLeft, Clock, User,
   ListChecks, Activity, RotateCcw, Loader2, RefreshCw, X, AlertTriangle,
   Award, LocateFixed, Copy, MessageSquare, Video, Music, Link2, CalendarDays, Paperclip,
@@ -33,6 +35,7 @@ export interface ViewData {
 
 const getFileDirectUrl = (filePath: string) =>
   `http://${window.location.hostname}:8092/api/file?path=${encodeURIComponent(filePath)}`;
+export { getFileDirectUrl };
 
 async function fetchFileBlob(filePath: string, mimeType?: string): Promise<Blob | undefined> {
   try {
@@ -68,6 +71,32 @@ async function fetchFileDataUrl(filePath: string, mimeType?: string): Promise<st
   return `data:${mimeType || blob.type || 'application/octet-stream'};base64,${btoa(bin)}`;
 }
 
+// ── 交付物动作（预览/下载）唯一链路——附件操作、MEDIA 卡（markdown-content）、
+// 制品库（artifacts-client）三方共用（预览链归一）。预览=工作台打开
+// （setPendingFilePreview + openWorkspacePreview，workspace 独立通道），落盘产物
+// 直接给真实文件 URL（大文件不整读、无 objectURL 泄漏）；下载=fetch→blob→a.click
+//（禁裸 <a href> 主导航，见 markdown-content 下载钮注释）。
+export async function previewDeliverable(filePath: string, name: string, mimeType?: string) {
+  const store = useAppStore.getState();
+  store.setPendingFilePreview({ url: getFileDirectUrl(filePath), name, mimeType });
+  store.openWorkspacePreview();
+}
+
+export async function downloadDeliverable(filePath: string, name: string, mimeType?: string) {
+  const blob = await fetchFileBlob(filePath, mimeType);
+  if (!blob) {
+    console.warn('[file-download] Failed:', filePath);
+    return false;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+  return true;
+}
+
 // 跳转上下文：切到会话视图+滚动定位到目标消息（各视图功能按钮+日期日历共用）
   export function jumpToMessage(messageId: string, onViewChange?: (id: string) => void) {
     onViewChange?.('messages');
@@ -91,23 +120,23 @@ async function fetchFileDataUrl(filePath: string, mimeType?: string): Promise<st
         <LocateFixed className="w-3 h-3" />
         跳转
       </button>}
-      <button onClick={async (e) => {
+      {/* 预览=工作台打开（setPendingFilePreview + openWorkspacePreview 同链路）；
+          无 data 无 filePath=无从预览，按钮不渲染（与下载钮同口径，禁留死按钮） */}
+      {(f.data || f.filePath) && <button onClick={async (e) => {
         e.stopPropagation();
-        const store = useAppStore.getState();
-        let dataUrl: string | undefined;
         if (f.data) {
-          dataUrl = `data:${f.mimeType || 'application/octet-stream'};base64,${f.data}`;
-        } else if (f.filePath) {
-          dataUrl = await fetchFileDataUrl(f.filePath, f.mimeType);
-        }
-        if (dataUrl) {
+          const dataUrl = `data:${f.mimeType || 'application/octet-stream'};base64,${f.data}`;
+          const store = useAppStore.getState();
           store.setPendingFilePreview({ url: dataUrl, name: f.name, mimeType: f.mimeType });
-          store.setRightPanelOpen(true);
+          store.openWorkspacePreview();
+        } else if (f.filePath) {
+          // 落盘产物=真实文件 URL 直开（previewDeliverable 唯一链路，与 MEDIA 卡同源）
+          await previewDeliverable(f.filePath, f.name, f.mimeType);
         }
       }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-primary hover:bg-primary/10 transition-colors">
         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
         预览
-      </button>
+      </button>}
       {(f.data || f.filePath) && <button onClick={async (e) => {
         e.stopPropagation();
         if (f.data) {
@@ -118,19 +147,13 @@ async function fetchFileDataUrl(filePath: string, mimeType?: string): Promise<st
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); URL.revokeObjectURL(url);
         } else if (f.filePath) {
-          const blob = await fetchFileBlob(f.filePath, f.mimeType);
-          if (blob) {
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); URL.revokeObjectURL(url);
-          } else {
-            console.warn('[file-download] Failed:', f.filePath);
-          }
+          await downloadDeliverable(f.filePath, f.name, f.mimeType);
         }
       }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
         下载
       </button>}
-      {f.data && <button onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(atob(f.data!)); }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
+      {f.data && <button onClick={(e) => { e.stopPropagation(); void copyToClipboard(atob(f.data!)); }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
         <Copy className="w-3 h-3" />
         复制
       </button>}
@@ -149,26 +172,25 @@ export function extractViewData(messages: ViewMsg[]): ViewData {
     for (const msg of messages) {
       // Extract file/image parts
       for (const p of (msg.parts || [])) {
+        // 大文件上传/生成件只落盘不带 base64（path）：filePath 回退随卡走，
+        // 预览/下载钮才有真实文件源（禁产出无源附件=死按钮）
         if (p.type === 'file' && p.name) {
-          files.push({ name: p.name, mimeType: p.mime_type, data: p.data, messageId: msg.id, role: msg.role, timestamp: msg.timestamp });
+          files.push({ name: p.name, mimeType: p.mime_type, data: p.data, filePath: (p as any).path, messageId: msg.id, role: msg.role, timestamp: msg.timestamp });
         }
-        if (p.type === 'image' && p.data) {
-          files.push({ name: p.name || 'image.png', mimeType: p.mime_type || 'image/png', data: p.data, messageId: msg.id, role: msg.role, timestamp: msg.timestamp });
+        if (p.type === 'image' && (p.data || (p as any).path)) {
+          files.push({ name: p.name || 'image.png', mimeType: p.mime_type || 'image/png', data: p.data, filePath: (p as any).path, messageId: msg.id, role: msg.role, timestamp: msg.timestamp });
         }
-        if (p.type === 'audio' && p.data) {
-          files.push({ name: p.name || 'voice', mimeType: p.mime_type || 'audio/wav', data: p.data, messageId: msg.id, role: msg.role, timestamp: msg.timestamp });
+        if (p.type === 'audio' && (p.data || (p as any).path)) {
+          files.push({ name: p.name || 'voice', mimeType: p.mime_type || 'audio/wav', data: p.data, filePath: (p as any).path, messageId: msg.id, role: msg.role, timestamp: msg.timestamp });
         }
       }
-      // Also scan text parts for MEDIA: tags
+      // Also scan text parts for MEDIA: tags（提取归一 src/lib/media-tag.ts 唯一真源，
+      // 扩展名收口 2026-11-25：路径后粘连的旁白不得进文件名）
       for (const p of (msg.parts || [])) {
         if (p.type === 'text' && p.text) {
-          // 扩展名收口（2026-11-25）：路径后粘连的旁白不得进文件名
-          const mediaMatches = p.text.matchAll(/MEDIA:((?:\/|~\/)[^\s\n]*?\.(?:png|jpe?g|gif|webp|svg|bmp|mp[34]|wav|ogg|pdf|docx?|xlsx?|pptx?|csv|txt|md|json|zip|tar|gz|py|ts|js|sh))(?![\w.\/])/g);
-          for (const m of mediaMatches) {
-            const filePath = m[1];
+          for (const filePath of extractMediaPaths(p.text)) {
             const fileName = filePath.split('/').pop() || filePath;
-            const ext = fileName.split('.').pop()?.toLowerCase() || '';
-            const mimeType = ext === 'html' || ext === 'htm' ? 'text/html' : ext === 'md' ? 'text/markdown' : ext === 'json' ? 'application/json' : 'text/plain';
+            const mimeType = mediaMimeType(fileName);
             if (!seenFilePaths.has(filePath)) {
               seenFilePaths.add(filePath);
               files.push({ name: fileName, filePath, mimeType, data: undefined, messageId: msg.id, role: msg.role, timestamp: msg.timestamp });
@@ -309,7 +331,7 @@ export function MessageViewTabs({ view, onChange, data }: { view: string; onChan
   );
 }
 
-export function MessageViews({ view, data, onViewChange, fallbackTime }: { view: string; data: ViewData; onViewChange: (id: string) => void; fallbackTime?: string | null; }) {
+export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvatar }: { view: string; data: ViewData; onViewChange: (id: string) => void; fallbackTime?: string | null; /** agent 官方头像（会话流内所有 agent 位共用，禁 Bot 机器人两套脸） */ agentAvatar?: string; }) {
   const { t } = useTranslation();
   const { imageAttachments, videoAttachments, audioAttachments, docAttachments, otherAttachments, linkItems, dateGroups } = data;
   const [calMonth, setCalMonth] = useState<Date>(() => new Date()); // 日期日历当前查看月份
@@ -328,9 +350,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
 
                   <div key={i} className={`flex gap-2 lg:gap-3 ${f.role === 'user' ? 'justify-end' : ''}`}>
                     {f.role === 'agent' && (
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                        <Bot className="w-4 h-4 text-primary" />
-                      </div>
+                      <SuperAvatar src={agentAvatar} size={32} bg="bg-primary/10" fallback={<Bot className="w-4 h-4 text-primary" />} />
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
@@ -368,9 +388,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
 
                   <div key={i} className={`flex gap-2 lg:gap-3 ${f.role === 'user' ? 'justify-end' : ''}`}>
                     {f.role === 'agent' && (
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                        <Bot className="w-4 h-4 text-primary" />
-                      </div>
+                      <SuperAvatar src={agentAvatar} size={32} bg="bg-primary/10" fallback={<Bot className="w-4 h-4 text-primary" />} />
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
@@ -407,9 +425,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                 imageAttachments.map((f, i) => (
                   <div key={i} className={`flex gap-2 lg:gap-3 ${f.role === 'user' ? 'justify-end' : ''}`}>
                     {f.role === 'agent' && (
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                        <Bot className="w-4 h-4 text-primary" />
-                      </div>
+                      <SuperAvatar src={agentAvatar} size={32} bg="bg-primary/10" fallback={<Bot className="w-4 h-4 text-primary" />} />
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       {/* 时间在上 */}
@@ -429,7 +445,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                         }
                         if (dataUrl) {
                           store.setPendingFilePreview({ url: dataUrl, name: f.name, mimeType: f.mimeType });
-                          store.setRightPanelOpen(true);
+                          store.openWorkspacePreview();
                         }
                       }}>
                         {f.data ? (
@@ -466,9 +482,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                 videoAttachments.map((f, i) => (
                   <div key={i} className={`flex gap-2 lg:gap-3 ${f.role === 'user' ? 'justify-end' : ''}`}>
                     {f.role === 'agent' && (
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                        <Bot className="w-4 h-4 text-primary" />
-                      </div>
+                      <SuperAvatar src={agentAvatar} size={32} bg="bg-primary/10" fallback={<Bot className="w-4 h-4 text-primary" />} />
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
@@ -512,9 +526,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                 audioAttachments.map((f, i) => (
                   <div key={i} className={`flex gap-2 lg:gap-3 ${f.role === 'user' ? 'justify-end' : ''}`}>
                     {f.role === 'agent' && (
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                        <Bot className="w-4 h-4 text-primary" />
-                      </div>
+                      <SuperAvatar src={agentAvatar} size={32} bg="bg-primary/10" fallback={<Bot className="w-4 h-4 text-primary" />} />
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
@@ -562,9 +574,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                 linkItems.map((link, i) => (
                   <div key={i} className={`flex gap-2 lg:gap-3 ${link.role === 'user' ? 'justify-end' : ''}`}>
                     {link.role === 'agent' && (
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                        <Bot className="w-4 h-4 text-primary" />
-                      </div>
+                      <SuperAvatar src={agentAvatar} size={32} bg="bg-primary/10" fallback={<Bot className="w-4 h-4 text-primary" />} />
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
@@ -590,7 +600,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime }: { view:
                           <Link2 className="w-3 h-3" />
                           打开链接
                         </a>
-                        <button onClick={() => navigator.clipboard.writeText(link.url)} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
+                        <button onClick={() => { void copyToClipboard(link.url); }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
                           <Copy className="w-3 h-3" />
                           复制链接
                         </button>

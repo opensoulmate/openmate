@@ -1,5 +1,20 @@
 "use client";
 import { Plus, Trash2, AtSign, Users, Mail, User } from "lucide-react";
+import {
+  Bell, Search, Download, Settings,
+  BarChart3, Gauge, Shield, Plug, Dna,
+  MessageSquare, BookOpen, Workflow, Brain, Activity,
+  LayoutDashboard, Server, GraduationCap, Network, Share2,
+  FileText, Clock, Puzzle, FolderKanban,
+  Camera, Tag, Bot, Droplets, Eye, Bone,
+  Volume2, Layers, Link2, Home, MousePointer, Mic, ImageIcon, Smile,
+  Stethoscope, Cpu, Bolt, Heart, Package,
+  ScrollText, History, Store, Pill, LogOut, DollarSign, Terminal, GitMerge,
+  GitBranch, Zap, Sparkles, Briefcase,
+  Inbox, LayoutPanelLeft,
+} from "lucide-react";
+import Link from "next/link";
+import { createPortal } from "react-dom";
 import { SOULMATE_LOGO, SOULMATE_ICON } from "@/lib/agent-brand";
 import { chatEntryAllowed } from "@/lib/chat-entry-filter";
 import {
@@ -8,13 +23,17 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { TerminalPanel } from "@/components/terminal-panel";
-import { BottomNav } from "@/components/bottom-nav";
-import { TopBar } from "@/components/top-bar";
 import { ShellTitleBar } from "@/components/shell-title-bar";
+// 壳真源=openface AppShell 标准件（slots 接现有内容；top-bar/bottom-nav 手搓壳已删，内容归位为下方槽位组件）
+import { AppShell as OpenFaceAppShell, WorkspaceButton, WorkspaceFamily, useAppStore as useShellStore, type WorkspaceFamilyView } from "@opensoulmate/openface";
+import { HealthWidget } from "@/components/health-widget";
+import { SuperEllipse, SuperAvatar } from "@/components/ui/super-ellipse";
 import { initTauriDesktopBridge } from "@/lib/tauri-desktop-bridge";
 import { startBrowserTaskRunner } from "@/lib/browser-task-runner";
 import { installBehaviorSensor } from "@/lib/behavior-sensor";
 import { RightPanelFamily } from "@/components/right-panel-family";
+import { ArtifactsList } from "@/app/(app)/artifacts/artifacts-client";
+import { CleanupSessionsPanel } from "@/components/cleanup-sessions-panel";
 import { ContactsTabs, ContactListFriends, ContactListGroups, useGroupsUnreadIds, type ContactsTab } from "@/components/contacts-panel";
 import { OrganNavSidebar, isOrganRoute } from "@/components/organ-nav-sidebar";
 
@@ -32,12 +51,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAppStore } from "@/stores/app-store";
 import { useTranslation } from "react-i18next";
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { getUserId, getUserName, getApiBaseUrl, getSoulmateBaseUrl, getToken } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
+import { getUserId, getUserName, getApiBaseUrl, getSoulmateBaseUrl, getAcpBaseUrl, getToken, clearUser, getUserRole } from "@/lib/api-client";
+import { clearAutoLogin } from "@/lib/login-accounts";
+import { fetchPluginMenus, getCachedPluginMenus, type PluginMenu } from "@/lib/plugin-nav";
+import { baseNavItems, ICON_MAP, DEFAULT_ICON, type BottomNavItem } from "@/components/bottom-nav-items";
 import { type ThemeId, persistTheme } from "@/lib/theme";
 import {
   SidebarProvider,
-  Sidebar,
-  SidebarContent,
   SidebarInset,
 } from "@/components/ui/sidebar";
 import { ConversationTree, type AgentInfo } from "@/components/conversation-tree";
@@ -95,6 +116,8 @@ const AGENT_ICONS: Record<string, string> = {
   'amazon-q': '☁️', openclaw: '🐾', 'pi-agent': 'π', ollama: '🦙',
 };
 
+
+
 // ── Main component ────────────────────────────────────────────────
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -111,9 +134,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const rightPanelOpen = useAppStore((s) => s.rightPanelOpen);
   const pendingFilePreview = useAppStore((s) => s.pendingFilePreview);
-  const toggleRightPanel = useAppStore((s) => s.toggleRightPanel);
   const setRightPanelOpen = useAppStore((s) => s.setRightPanelOpen);
-  // 桌面壳桥：外链/新窗口 → workspace 新 web-browser 标签页 + 展开右栏
+  // 桌面壳桥：外链/新窗口 → workspace 新 web-browser 标签页 + 弹出工作台预览流（P 契约）
   const [pendingWebUrl, setPendingWebUrl] = useState<string | null>(null);
   // 桌面壳：更新就绪 → 主题化弹窗（替代原生对话框，与 app 风格一致）
   const [updateInfo, setUpdateInfo] = useState<{ version: string } | null>(null);
@@ -142,7 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const g = window as any;
     g.__omOpenWebTab = (url: string) => {
       setPendingWebUrl(url);
-      setRightPanelOpen(true);
+      useAppStore.getState().openWorkspacePreview();
     };
     installBehaviorSensor();
     startBrowserTaskRunner();
@@ -160,7 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (bridge?.onOpenWebTab) {
       const off = bridge.onOpenWebTab((url: string) => {
         setPendingWebUrl(url);
-        setRightPanelOpen(true);
+        useAppStore.getState().openWorkspacePreview();
       });
       return typeof off === 'function' ? off : undefined;
     }
@@ -173,7 +195,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         listen<string>('open-web-tab', (e) => {
           console.error('[newwin] 事件到达前端:', e.payload);
           setPendingWebUrl(e.payload);
-          setRightPanelOpen(true);
+          useAppStore.getState().openWorkspacePreview();
         }).then((f) => {
           if (cancelled) f();
           else unlisten = f;
@@ -224,7 +246,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const setCurrentPanel = useAppStore((s) => s.setCurrentPanel);
   const { t } = useTranslation();
   const [eventCount, setEventCount] = useState(0);
-  const [rightPanelWidth, setRightPanelWidth] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   // 会话恢复只试一次/冷启动（2026-11-20）：登录/启动后落回上次关闭时的会话详情页
   const sessionRestoreDoneRef = useRef(false);
@@ -402,6 +423,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       else { console.error("agents/registry failed:", r.status); }
     } catch (e) { console.error("agents/registry error:", e); }
 
+    // 1c. 连接来源（本机/远程）真源=acp-proxy GET /agents 的 connection_* 字段——
+    // 会话树 agent 行徽标数据（同组件复用 agent 管理页同款徽标）。拉不到=徽标回落
+    // 本机缺省，不阻断列表。
+    const agentConn: Record<string, { connection_origin?: string; connection_addr?: string }> = {};
+    try {
+      const r = await fetch(`${getAcpBaseUrl()}/agents`);
+      if (r.ok) {
+        const d = await r.json();
+        (d.agents || []).forEach((a: { id?: string; connection_origin?: string; connection_addr?: string }) => {
+          if (a.id) agentConn[a.id] = { connection_origin: a.connection_origin, connection_addr: a.connection_addr };
+        });
+        Object.assign(agentConn, d.connections || {});
+      }
+    } catch (e) { console.error("acp-proxy /agents error:", e); }
+
     // 2. Fetch sessions
     let sessions: Session[] = [];
     try {
@@ -565,6 +601,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
 
     const agentList = Array.from(agentMap.values());
+    // 连接来源（本机/远程）挂到会话树 agent 行（按 id 合并；无记录=后端缺省本机）
+    for (const a of agentList) {
+      const conn = agentConn[a.id];
+      if (conn) {
+        a.connection_origin = conn.connection_origin;
+        a.connection_addr = conn.connection_addr;
+      }
+    }
     agentList.sort((a, b) => {
       if (a.id === 'soulmate') return -1;
       if (b.id === 'soulmate') return 1;
@@ -736,15 +780,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!isMobile) setMobileSidebarOpen(false);
   }, [isMobile]);
 
-  // Track right panel width — desktop: 50vw, mobile: 75vw (capped at 384px)
+  // ── 工作台家族（P/M 契约归位）：workspace 槽=WorkspaceFamily 双视图——
+  //    preview=文件/网页预览流（原右列 preview 面整体归位，标签池随会话=旧语义保留）；
+  //    artifacts=制品库（Hermes 借鉴第 6 件·工作台常驻入口：聊天产出物自动沉淀清单，
+  //    裙摆边缘钮循环切换；pendingFilePreview 到达即回 preview——点消息卡预览永远落在预览流）。
+  //    弹出宽度/停靠动画由 openface AppShell 承担（50vw/整屏宽幅，舱内停靠）。
+  const workspaceViewId = activeSessionIdFromStore || '__default__';
+  const [workspaceViewOverride, setWorkspaceViewOverride] = useState<string | null>(null);
   useEffect(() => {
-    const update = () => setRightPanelWidth(isMobile ? 256 : Math.round(window.innerWidth / 2)); // 工作区滑动=原版 50vw（用户令「原来工作区滑动的宽度」）
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, [isMobile]);
+    if (pendingFilePreview) setWorkspaceViewOverride(null);
+  }, [pendingFilePreview]);
+  const workspaceViews: WorkspaceFamilyView[] = useMemo(() => ([
+    {
+      id: workspaceViewId,
+      type: 'preview',
+      title: '预览',
+      pendingFilePreview,
+      pendingWebUrl,
+    },
+    {
+      id: '__artifacts__',
+      type: 'board',
+      title: '制品库',
+      icon: <Package className="w-3.5 h-3.5 text-primary" />,
+      content: <ArtifactsList />,
+    },
+  ]), [workspaceViewId, pendingFilePreview, pendingWebUrl]);
 
-  useEffect(() => { setMenuOpen(false); setRightPanelOpen(false); setMobileSidebarOpen(false); }, [pathname]);
+  // 路由切换：收起工作台弹出面（旧「关右面板」语义归位）；右列检查点列=布局常驻（Q 默认弹出）不动
+  useEffect(() => { setMenuOpen(false); useShellStore.getState().setWorkspaceOpen(false); setMobileSidebarOpen(false); }, [pathname]);
 
   // Sync swipeable panel index with current route
   useEffect(() => {
@@ -785,50 +849,54 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [isChatRoute, contactsTab, fetchAIGroups]);
 
+  // ── 左栏开合受控通道（一条真源）：openface AppShell 的 sidebarOpen/onToggleSidebar
+  //    与页面 useSidebar 的 SidebarProvider 共用 effectiveCollapsed 开合语义
+  const handleSidebarOpenChange = (open: boolean) => {
+    // 互斥：全屏中手动展开左侧 = 退出全屏
+    if (open && fsActive) window.dispatchEvent(new CustomEvent('om-fullscreen-exit'));
+    if (open === effectiveCollapsed) {
+      if (isMobile) {
+        setMobileSidebarOpen(prev => !prev);
+        if (!mobileSidebarOpen) setRightPanelOpen(false); // mutual exclusion: close right panel when sidebar opens
+      } else if (isMidScreen) {
+        setMidScreenExpanded(prev => !prev);
+      } else {
+        toggle();
+      }
+    }
+  };
+
   return (
-    // h-[var(--app-height,...)]：键盘弹出时 VisualViewportSync 钉 --app-height=可视高度，
-    // 底部 shrink-0 输入栏（对话页/群组页共用）整体顶到键盘上方；无 var=100svh 与原 h-svh 一致
-    <div className="flex flex-col h-[var(--app-height,100svh)] overflow-hidden">
+    // 根高在 openface AppShell（h-[var(--app-height,100svh)]）：键盘弹出时 VisualViewportSync
+    // 钉 --app-height=可视高度，底部 shrink-0 输入栏（对话页/群组页共用）整体顶到键盘上方
+    <>
       <GlobalWebSocket />
       <DmWebSocket />
       <EChartsThemeProvider>
-      {/* Top utility bar — full screen width */}
-      <ShellTitleBar />
-      {/* shrink-0：整行永不被 flex 压矮，防止图标溢出后被下方内容区背景盖住 */}
-      <div className="om-chrome flex shrink-0 items-center">
-        <div className="flex-1 min-w-0">
-          <TopBar
-            eventCount={eventCount}
-          />
-        </div>
-      </div>
-
-      {/* Middle: sidebar + content + right panel */}
-      <div className="relative flex flex-1 min-h-0 overflow-hidden">
-        <SidebarProvider open={!effectiveCollapsed} onOpenChange={(open) => {
-          // 互斥：全屏中手动展开左侧 = 退出全屏
-          if (open && fsActive) window.dispatchEvent(new CustomEvent('om-fullscreen-exit'));
-          if (open === effectiveCollapsed) {
-            if (isMobile) {
-              setMobileSidebarOpen(prev => !prev);
-              if (!mobileSidebarOpen) setRightPanelOpen(false); // mutual exclusion: close right panel when sidebar opens
-            } else if (isMidScreen) {
-              setMidScreenExpanded(prev => !prev);
-            } else {
-              toggle();
-            }
-          }
-        }} className="flex-1 min-h-0 overflow-hidden h-full">
-          {/* Sidebar — unified mobile/desktop；叶子页无二级清单=不显示侧栏（整栏不渲染，内容全宽） */}
-          {hasSidebar && (
-          <Sidebar collapsible="offcanvas">
-
-              <SidebarContent>
-                {isChatRoute ? (
+      {/* 壳真源=openface AppShell 标准件：TopBar/左栏/主区/右栏/BottomBar 全走 slots */}
+      <OpenFaceAppShell
+        chromeTop={<ShellTitleBar />}
+        topBarClassName="om-chrome"
+        sidebarOpen={!effectiveCollapsed}
+        /* 壳=无参翻转通道：传「目标新状态」= !当前开合 = effectiveCollapsed
+           （2026-12-04 移动端背板点外不收根因：此前传 !effectiveCollapsed=当前态，
+           守卫 open===effectiveCollapsed 永假→翻转进死函数；SidebarProvider 约定
+           onOpenChange 传的就是目标新态，两通道自此同约定） */
+        onToggleSidebar={() => handleSidebarOpenChange(effectiveCollapsed)}
+        leftPanel={hasSidebar ? (
+          /* 左栏=slot 容器（折叠/移动端浮层由壳承担）；三形态内容原样：
+             ①聊天 ②器官 ③页面自注册侧栏；叶子页无二级清单=整栏不渲染（内容全宽） */
+          <div className="flex h-full flex-col">
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto">
+              {isChatRoute ? (
                   <>
                     <LeftPanel
                       placeholder={t("sidebar.searchPlaceholder", "搜索会话...")}
-                      moreItems={CHAT_FILTER_ITEMS.map(f => ({ key: f.key, label: f.label, selected: chatFilter === f.key, onClick: () => onChatFilter(f.key) }))}
+                      moreItems={[
+                        ...CHAT_FILTER_ITEMS.map(f => ({ key: f.key, label: f.label, selected: chatFilter === f.key, onClick: () => onChatFilter(f.key) })),
+                        // 清理历史会话入口已归位 rightpanel 切换行按钮（2026-12-05 用户令
+                        // 「把搜索按钮左侧更多里面的清理会话去掉」）：一份入口，禁两处
+                      ]}
                       addItems={[
                         {
                           key: 'new-session', label: '新建会话',
@@ -952,49 +1020,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     />
                   </>
                 ) : organCtx ? (
-                  // 形态①：器官二级菜单（25 器官一个不多一个不少）——仅器官上下文
-                  <OrganNavSidebar />
+                  // 形态①：器官二级菜单（25 器官一个不多一个不少）——仅器官上下文。
+                  // 2026-12-05 标准布局整改：器官页自注册分组（setPageSidebar）与器官菜单
+                  // 同栏共存（菜单在上=跨器官导航、分组在下=本页分组选择）——器官路由上
+                  // pageSidebar 单独排后被 organCtx 整个盖掉=10 个器官页分组无家可归实锤。
+                  <>
+                    <OrganNavSidebar />
+                    {pageSidebar}
+                  </>
                 ) : pageSidebar ? (
                   // 形态②：该域原生子功能（页面自注册二级/紧凑导航，原样）——容器拍平（2026-11-21 用户令）：
                   // 原 L2_SHELL 包装层与 SidebarContent 滚动容器重复嵌套，删除；整栏单滚动区由 SidebarContent 承担
                   pageSidebar
                 ) : null}
-              </SidebarContent>
-            </Sidebar>
-            )}
-
-      {/* Main content area */}
-      <SidebarInset className="min-h-0 overflow-hidden" onClick={() => {
-        if (isMobile) {
-          if (mobileSidebarOpen) setMobileSidebarOpen(false);
-          if (rightPanelOpen) setRightPanelOpen(false);
-        }
-      }}>
-        <SwipeablePanels isHomePage={getPanelIndex(pathname) >= 0}>
-          {children}
-        </SwipeablePanels>
-      </SidebarInset>
-
-      {/* Terminal Panel */}
-      <TerminalPanel apiBase="" token={typeof window !== 'undefined' ? localStorage.getItem('openmate-token') || '' : ''} />
-        </SidebarProvider>
-
-      {/* Right Panel — sidebar-style sliding, unified mobile/desktop */}
-      {/* Gap: reserves space on desktop, zero on mobile (overlay mode) */}
-      <div
-        className="shrink-0 transition-[width] duration-300 ease-[var(--ease-emphasized)] max-lg:!w-0"
-        style={{ width: rightPanelOpen ? rightPanelWidth : 0 }}
-      />
-      {/* Mobile backdrop — tap to close right panel */}
-      {isMobile && rightPanelOpen && (
-        <div
-          className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0"
-          onClick={() => setRightPanelOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-      {/* 桌面壳：更新就绪提示（主题化） */}
-      {updateInfo && (
+            </div>
+          </div>
+        ) : null}
+        mainPanelProps={{ header: null }}
+        rightPanel={<>
+          {/* M：rightpanel=检查点列（O 四钮切换行在列内，Q 默认弹出）——openface
+              RightPanelColumn 标准件装配（旧滑出面板已拆，内容逐面归位：检查点/任务看板/
+              群组管理/工作区目录→列内四视图，预览流→workspace 槽工作区家族） */}
+          <RightPanelFamily />
+          {/* 桌面壳：更新就绪提示（主题化弹窗）——原右列内容不删减，归位本缝（rightPanel 槽） */}
+          {updateInfo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
           <div className="mx-4 w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl">
             <h3 className="text-base font-semibold text-foreground">新版本 v{updateInfo.version} 已就绪</h3>
@@ -1021,31 +1070,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </div>
-      )}
-      {/* Container: absolute positioned, slides with right property */}
-      <div
-        className="absolute inset-y-0 top-0 z-10 h-full min-w-0 border-l border-border transition-[opacity,transform] duration-300 ease-[var(--ease-emphasized)] flex flex-col overflow-hidden"
-        style={{
-          width: rightPanelWidth,
-          right: 0,
-          // 收起=透明停靠（绝不滑出视口）：滑出/裁剪会让 <webview> 丢 VizSurface，
-          // capturePage 挂死或抛 UnknownVizError（五态实测：opacity:0 是唯一保表面的隐藏态）
-          opacity: rightPanelOpen ? 1 : 0,
-          // 开=必须 transform:none（transform≠none 会让面板内 position:fixed 全屏动画失效）
-          transform: rightPanelOpen ? 'none' : 'translateX(24px)',
-          pointerEvents: rightPanelOpen ? 'auto' : 'none',
-        }}
+          )}
+        </>}
+        // M：workspace=共享功能弹出（P 契约：右下工作台圆形钮，50vw 舱内停靠）——
+        // 工作区家族 preview 形态（文件/网页预览流+终端标签，WorkspacePanel 标准件）
+        workspace={(
+          <WorkspaceFamily
+            views={workspaceViews}
+            activeViewId={workspaceViewOverride ?? workspaceViewId}
+            onViewChange={(id) => setWorkspaceViewOverride(id === workspaceViewId ? null : id)}
+            onClose={() => useShellStore.getState().setWorkspaceOpen(false)}
+          />
+        )}
+        topLeft={<TopBarLeft />}
+        topMiddle={<TopBarMiddle eventCount={eventCount} />}
+        topRight={<TopBarRight />}
+        bottomLeft={<BottomNavLeft />}
+        bottomMiddle={<BottomNavMiddle totalUnread={totalUnread} onOpenConversations={() => { if (isMobile) { setMobileSidebarOpen(true); } else { toggle(); } setRightPanelOpen(false); }} />}
+        // 右下=工作台弹出钮（P/N1 + L 终约：终端唯一实现=工作台终端，禁独立终端钮），
+        // openface WorkspaceButton 标准件，禁产品侧复刻——弹出/收起 workspace 工作区家族
+        bottomRight={<WorkspaceButton />}
       >
-        <RightPanelFamily
-          sessionId={activeSessionIdFromStore || '__default__'}
-          pendingFilePreview={pendingFilePreview}
-          pendingWebUrl={pendingWebUrl}
-        />
-      </div>
-      </div>
+        {/* Main content area — 页面 useSidebar（chat/群组页折叠钮）由受控 SidebarProvider 提供 */}
+        <SidebarProvider open={!effectiveCollapsed} onOpenChange={handleSidebarOpenChange} className="flex-1 min-h-0 overflow-hidden h-full">
+          <SidebarInset className="min-h-0 overflow-hidden" onClick={() => {
+            if (isMobile) {
+              if (mobileSidebarOpen) setMobileSidebarOpen(false);
+              if (rightPanelOpen) setRightPanelOpen(false);
+            }
+          }}>
+            <SwipeablePanels isHomePage={getPanelIndex(pathname) >= 0}>
+              {children}
+            </SwipeablePanels>
+          </SidebarInset>
+        </SidebarProvider>
+      </OpenFaceAppShell>
 
-      {/* Bottom navigation bar — full screen width */}
-      <BottomNav totalUnread={totalUnread} onOpenConversations={() => { if (isMobile) { setMobileSidebarOpen(true); } else { toggle(); } setRightPanelOpen(false); }} />
+      {/* Terminal Panel（fixed 弹层，不占布局） */}
+      <TerminalPanel apiBase="" token={typeof window !== 'undefined' ? localStorage.getItem('openmate-token') || '' : ''} />
       </EChartsThemeProvider>
 
       {/* 删除会话确认弹框 */}
@@ -1096,7 +1158,289 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </>
+  );
+}
+
+// ── 壳槽位内容（原 top-bar.tsx / bottom-nav.tsx 手搓壳拆除后内容归位；
+//    命名跟视觉位置一致：TopBar 三区 + BottomBar 三区，openface AppShell slots 直喂）──
+
+/** TopBar 左区：logo + 名称（左上 logo 与右侧设置按钮同尺寸铁律：36×36 超椭圆 + px-3） */
+function TopBarLeft() {
+  return (
+    <Link href="/chat" className="flex items-center gap-1.5 shrink-0 px-3 hover:opacity-80 transition-opacity">
+      <SuperAvatar src="/app-icon-512.png" alt="OpenMate" size={36} bg="bg-muted" />
+      <span className="text-sm font-semibold text-foreground hidden sm:inline">OpenMate</span>
+    </Link>
+  );
+}
+
+/** TopBar 中区：健康组件 + 状态项 + 系统运维项 + ⌘K 搜索（原 top-bar.tsx middle 原样） */
+function TopBarMiddle({ eventCount = 0 }: { eventCount?: number }) {
+  const { t } = useTranslation();
+  const pathname = usePathname();
+
+  const statusItems = [
+    { id: "metrics", icon: BarChart3, label: t("nav.metrics", "指标"), href: "/metrics" },
+  ];
+
+  const navItems = [
+    { id: "notifications", icon: Bell, label: t("nav.notifications", "通知"), href: "/notifications", ...(eventCount > 0 ? { badge: eventCount } : {}) },
+    { id: "dashboard", icon: Gauge, label: t("nav.dashboard", "仪表盘"), href: "/dashboard" },
+    { id: "download", icon: Download, label: t("nav.download", "下载"), href: "/download" },
+    { id: "evolution", icon: Dna, label: t("nav.evolution", "进化"), href: "/evolution" },
+    { id: "plugins", icon: Plug, label: t("nav.plugins", "插件"), href: "/plugins" },
+    { id: "system", icon: Shield, label: t("nav.system", "系统"), href: "/system" },
+  ];
+
+  type TopNavItem = { id: string; icon: React.ElementType; label: string; href: string; badge?: number };
+
+  const renderItem = (item: TopNavItem) => {
+    const Icon = item.icon;
+    const active = item.href && pathname.startsWith(item.href);
+
+    return (
+      <Link
+        key={item.id}
+        href={item.href}
+        className={cn(
+          "relative flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-medium transition-colors",
+          active
+            ? "text-primary bg-primary/10"
+            : "text-muted-foreground hover:text-foreground hover:bg-accent"
+        )}
+        title={item.label}
+      >
+        <div className="relative">
+          <Icon size={14} />
+          {item.badge && item.badge > 0 && (
+            <span className="absolute -top-1 -right-1.5 flex items-center justify-center min-w-[12px] h-3 px-0.5 rounded-full bg-red-500 text-white text-[6px] font-bold leading-none">
+              {item.badge > 99 ? '99+' : item.badge}
+            </span>
+          )}
+        </div>
+        <span className="hidden lg:inline truncate">{item.label}</span>
+      </Link>
+    );
+  };
+
+  return (
+    <>
+      <HealthWidget />
+      {statusItems.map(renderItem)}
+      <div className="w-px h-4 bg-border shrink-0 mx-1" />
+      {navItems.map(renderItem)}
+      <button
+        onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, ctrlKey: true }))}
+        className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
+        title={t("nav.search", "搜索")}
+      >
+        <Search size={14} />
+        <span className="hidden lg:inline truncate">{t("nav.search", "搜索")}</span>
+        <kbd className="hidden lg:inline pointer-events-none select-none rounded border border-border bg-muted px-1 text-[9px] font-mono text-muted-foreground">⌘K</kbd>
+      </button>
+    </>
+  );
+}
+
+/** TopBar 右区：设置钮（36×36 超椭圆，路由 /settings；原 top-bar.tsx right 原样） */
+function TopBarRight() {
+  const { t } = useTranslation();
+  const pathname = usePathname();
+  return (
+    <Link
+      href="/settings"
+      className={cn(
+        "flex shrink-0 items-center justify-center h-full px-3 transition-colors",
+        pathname.startsWith("/settings")
+          ? "text-primary"
+          : "text-muted-foreground hover:text-foreground"
+      )}
+      title={t("nav.settings", "设置")}
+    >
+      <SuperEllipse
+        size={36}
+        fill={pathname.startsWith("/settings") ? "var(--color-primary)" : "var(--color-muted)"}
+      >
+        <Settings size={18} className={pathname.startsWith("/settings") ? "text-primary-foreground" : "text-muted-foreground"} />
+      </SuperEllipse>
+    </Link>
+  );
+}
+
+/** BottomBar 左区：用户头像 + 弹出菜单（原 bottom-nav.tsx left 原样） */
+function BottomNavLeft() {
+  const router = useRouter();
+  const { t } = useTranslation();
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const [menuPos, setMenuPos] = useState<{ bottom: number; left: number } | null>(null);
+  const userId = getUserName() || getUserId() || "用户";
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const handler = (e: MouseEvent) => {
+      const inBtn = userMenuRef.current && userMenuRef.current.contains(e.target as Node);
+      const inPopup = popupRef.current && popupRef.current.contains(e.target as Node);
+      if (!inBtn && !inPopup) setUserMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [userMenuOpen]);
+
+  function handleLogout() {
+    clearUser();
+    clearAutoLogin(); // 显式登出=关自动登录（401 过期接管不走这里，自动登录仍可救过期）
+    // 服务器地址是用户配置不是会话状态：登出绝不抹掉（LAN/手机端自定义地址被抹
+    // → 下次登录串回默认服务器）；要换服务器走登录页底部服务器设置。
+    window.location.href = "/login";
+  }
+
+  return (
+    <div className="relative w-12 h-full flex items-center justify-center" ref={userMenuRef}>
+      <button
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setMenuPos({ bottom: window.innerHeight - r.top + 8, left: Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 232)) });
+          setUserMenuOpen(!userMenuOpen);
+        }}
+        className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground transition-transform hover:scale-105"
+      >
+        {userId[0].toUpperCase()}
+      </button>
+
+      {/* User popup menu */}
+      {userMenuOpen && menuPos && createPortal(
+        <div ref={popupRef} style={{ position: 'fixed', bottom: menuPos.bottom, left: menuPos.left }} className="w-56 rounded-xl border border-border bg-card shadow-lg overflow-hidden z-[100]">
+          <div className="p-3 border-b border-border">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center squircle bg-primary text-sm font-medium text-primary-foreground">
+                {userId[0].toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-medium truncate">{userId}</div>
+                <div className="text-[10px] text-muted-foreground">v0.1.0</div>
+              </div>
+            </div>
+          </div>
+          <div className="py-1">
+            <button onClick={() => { router.push('/settings#account'); setUserMenuOpen(false); }}
+              className="flex w-full items-center gap-2.5 px-3 py-2 text-sm hover:bg-muted/50 transition-colors">
+              <User size={14} className="text-muted-foreground" />
+              {t("account.viewProfile", "个人资料")}
+            </button>
+            <button onClick={() => { router.push('/settings'); setUserMenuOpen(false); }}
+              className="flex w-full items-center gap-2.5 px-3 py-2 text-sm hover:bg-muted/50 transition-colors">
+              <Settings size={14} className="text-muted-foreground" />
+              {t("nav.settings", "设置")}
+            </button>
+          </div>
+          <div className="border-t border-border py-1">
+            <button onClick={handleLogout}
+              className="flex w-full items-center gap-2.5 px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-red-500">
+              <LogOut size={14} />
+              {t("account.logout", "退出登录")}
+            </button>
+          </div>
+        </div>, document.body
+      )}
     </div>
   );
 }
+
+/** BottomBar 中区：一级直挂导航（基础项+插件动态项，未读徽标/当前项高亮/激活项滚动居中；原 bottom-nav.tsx middle 原样） */
+function BottomNavMiddle({ totalUnread = 0, onOpenConversations }: { totalUnread?: number; onOpenConversations?: () => void }) {
+  const pathname = usePathname();
+  const { t, i18n } = useTranslation();
+  const activeRef = useRef<HTMLAnchorElement>(null);
+
+  // 插件菜单贡献（L1 动态生成：安装长出/卸载收走，docs/plugin-spec.md §生命周期）
+  const [pluginMenus, setPluginMenus] = useState<PluginMenu[]>([]);
+
+  useEffect(() => {
+    const refetch = () => {
+      fetchPluginMenus(i18n.language).then(setPluginMenus).catch(() => {
+        setPluginMenus(getCachedPluginMenus());
+      });
+    };
+    refetch();
+    window.addEventListener("openmate-plugins-changed", refetch);
+    return () => window.removeEventListener("openmate-plugins-changed", refetch);
+  }, [i18n.language]);
+
+  // 合并基础导航项和插件一级位（插件二级面已废除，全部落底栏动态一级项）
+  const role = getUserRole();
+  const navItems: BottomNavItem[] = [
+    ...baseNavItems.filter(item => !item.adminOnly || role === 'admin'),
+    ...pluginMenus.map(menu => ({
+      href: menu.entries.length === 1 ? menu.entries[0].href : menu.home,
+      label: menu.label,
+      icon: ICON_MAP[menu.icon] || DEFAULT_ICON,
+    })),
+  ];
+
+  // Auto-scroll to active item
+  useEffect(() => {
+    if (activeRef.current) {
+      activeRef.current.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  }, [pathname]);
+
+  return (
+    <>
+      {navItems.map((item) => {
+        const active = pathname.startsWith(item.href);
+        const Icon = item.icon;
+        const isChat = item.href === '/chat';
+        const isChatActive = isChat && active;
+        return isChatActive ? (
+          <button
+            key={item.href}
+            onClick={() => onOpenConversations?.()}
+            className={cn(
+              "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1.5 text-[9px] font-medium transition-colors min-w-[48px]",
+              "text-primary bg-primary/10"
+            )}
+          >
+            <div className="relative">
+              <Icon size={16} strokeWidth={2.2} />
+              {totalUnread > 0 && (
+                <span className="absolute -top-1.5 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-red-500 text-white text-[7px] font-bold leading-none">
+                  {totalUnread > 99 ? '99+' : totalUnread}
+                </span>
+              )}
+            </div>
+            <span className="truncate max-w-[56px] leading-tight">{t(item.label, item.label)}</span>
+          </button>
+        ) : (
+          <Link
+            key={item.href}
+            href={item.href}
+            ref={active ? activeRef : undefined}
+            className={cn(
+              "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1.5 text-[9px] font-medium transition-colors min-w-[48px]",
+              active
+                ? "text-primary bg-primary/10"
+                : "text-muted-foreground hover:text-foreground hover:bg-accent"
+            )}
+          >
+            <div className="relative">
+              <Icon size={16} strokeWidth={active ? 2.2 : 1.5} />
+              {isChat && totalUnread > 0 && (
+                <span className="absolute -top-1.5 -right-2 flex items-center justify-center min-w-[14px] h-3.5 px-0.5 rounded-full bg-red-500 text-white text-[7px] font-bold leading-none">
+                  {totalUnread > 99 ? '99+' : totalUnread}
+                </span>
+              )}
+            </div>
+            <span className="truncate max-w-[56px] leading-tight">{t(item.label, item.label)}</span>
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
+/** BottomBar 右区：终端弹出钮（原 bottom-nav.tsx right 原样） */
+// BottomNavRight（独立终端钮）已拆：L 终约=终端唯一实现=工作台终端，右下角只留工作台钮（2026-12-03 用户令）
 

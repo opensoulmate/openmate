@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTranslation } from "react-i18next";
 import { getApiBaseUrl } from "@/lib/api-client";
@@ -17,6 +18,7 @@ import {
   FolderPlus,
   HardDrive,
   Clock,
+  Package,
 } from "lucide-react";
 import { PageLayout } from '@/components/page-layout';
 
@@ -53,6 +55,7 @@ function formatTime(modified: string | number, t: (key: string, opts?: Record<st
 export function WorkspaceClient({ hideCreate, title = "工作区", bare }: { hideCreate?: boolean; title?: string; bare?: boolean } = {}) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
+  const router = useRouter();
   const [currentPath, setCurrentPath] = useState("~");
   const [entries, setEntries] = useState<DirEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -315,6 +318,11 @@ export function WorkspaceClient({ hideCreate, title = "工作区", bare }: { hid
       title={title}
       headerActions={
         <div className="flex items-center gap-2 flex-wrap">
+          {/* 制品库常驻入口（Hermes 借鉴第 6 件）：产出物沉淀面就在工作台旁，所想即所见 */}
+          <button onClick={() => router.push("/artifacts")} data-nav-artifacts className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors">
+            <Package size={14} />
+            {t("artifacts.title", "制品库")}
+          </button>
           {!hideCreate && (
           <button onClick={() => setShowMkdir(true)} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors">
             <FolderPlus size={14} />

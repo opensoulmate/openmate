@@ -154,7 +154,10 @@ SIDEBAR_POLICY = [
     {"route": "/hippo", "expect": "organ25"},
     {"route": "/pulse", "expect": "organ25"},
     {"route": "/will", "expect": "organ25"},
-    {"route": "/download", "expect": "own-nav", "must_show": ["全部任务"]},
+    # 2026-12-17 期望刷新（人工复核）：下载侧栏「任务四分类」重做（0aa8ef3c 后续迭代）
+    # 后首组标签=「全部」（下载侧栏独有词=种子搜索），旧期望「全部任务」是重做前三件套
+    # （全部任务/种子搜索/设置）的标签——产品标签变了审计没跟上，属审计侧陈旧不是 UI 缺件。
+    {"route": "/download", "expect": "own-nav", "must_show": ["种子搜索", "全部"]},
     {"route": "/monitoring", "expect": "own-nav", "must_show": ["概览"]},
     {"route": "/learn", "expect": "own-nav"},  # 侧栏仅课程列表（动态名）无静态锚；占位符不进 innerText
     {"route": "/knowledge", "expect": "own-nav", "must_show": ["共享请求"]},

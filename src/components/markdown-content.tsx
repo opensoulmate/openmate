@@ -13,8 +13,8 @@ import { scanForSecrets, maskCodeInText } from '@/lib/secret-redaction';
 import { MermaidDiagram } from './mermaid-diagram';
 import { InlineMedia } from './media-player';
 import { useTranslation } from 'react-i18next';
-import { useAppStore } from '@/stores/app-store';
-import { getApiBaseUrl } from '@/lib/api-client';
+import { previewDeliverable, downloadDeliverable } from '@/components/message-views';
+import { mediaMimeType, extractMediaSegments } from '@/lib/media-tag';
 
 // Lazy load Monaco editor to avoid SSR issues
 const MonacoEditor = lazy(() => import('@monaco-editor/react'));
@@ -80,21 +80,26 @@ const CodeBlock = memo(function CodeBlock({
   }, [code]);
 
   // Memoize syntax highlighter styles
-  const syntaxHighlighterStyle = useMemo(() => ({
+  const syntaxHighlighterStyle = useMemo((): React.CSSProperties => ({
     margin: 0,
     borderRadius: 0,
+    // 长代码行=折行全显（2026-12-04 返工：pre 横滚观感=右缘硬切更差，折返才完整）
+    maxWidth: '100%',
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'anywhere',
   }), []);
 
   return (
     <div className="relative group my-2 rounded-lg overflow-hidden border border-border/50">
       {/* Header bar */}
-      <div className="flex items-center justify-between px-3 py-1.5 bg-[var(--color-secondary)] text-xs text-muted-foreground">
-        <span>{language || 'text'}</span>
-        <div className="flex items-center gap-1">
+      <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-[var(--color-secondary)] text-xs text-muted-foreground">
+        {/* 语言标签：可截断（窄屏禁一字一行塌陷=布局错位根修 2026-12-04） */}
+        <span className="min-w-0 truncate whitespace-nowrap">{language || 'text'}</span>
+        <div className="flex flex-wrap items-center gap-1 min-w-0">
           {hasSecrets && (
             <button
               onClick={() => setShowSecrets(v => !v)}
-              className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-white/5"
+              className="flex shrink-0 items-center gap-1 whitespace-nowrap opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-white/5"
               title={showSecrets
                 ? t('markdown.maskSecretsTip', { defaultValue: '重新遮蔽敏感数据' })
                 : t('markdown.revealSecretsTip', { defaultValue: '显示敏感数据（默认已遮蔽）' })}
@@ -110,7 +115,7 @@ const CodeBlock = memo(function CodeBlock({
           {!isEditing && (
             <button
               onClick={() => { setShowSecrets(true); setIsEditing(true); }}
-              className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-white/5"
+              className="flex shrink-0 items-center gap-1 whitespace-nowrap opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-white/5"
             >
               <Pencil className="w-3 h-3" />
               <span>{t('markdown.edit')}</span>
@@ -118,7 +123,7 @@ const CodeBlock = memo(function CodeBlock({
           )}
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-white/5"
+            className="flex shrink-0 items-center gap-1 whitespace-nowrap opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-white/5"
           >
             {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
             {copied ? t('markdown.copied') : t('markdown.copy')}
@@ -142,6 +147,12 @@ const CodeBlock = memo(function CodeBlock({
                 fontSize: 14,
                 wordWrap: 'on',
                 automaticLayout: true,
+                scrollbar: {
+                  vertical: 'auto',
+                  horizontal: 'auto',
+                  verticalScrollbarSize: 6,
+                  horizontalScrollbarSize: 6,
+                },
               }}
             />
           </Suspense>
@@ -165,6 +176,8 @@ const CodeBlock = memo(function CodeBlock({
           language={language || 'text'}
           style={oneDark}
           customStyle={syntaxHighlighterStyle}
+          wrapLongLines
+          codeTagProps={{ style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } }}
         >
           {displayCode}
         </SyntaxHighlighter>
@@ -187,38 +200,10 @@ const MemoizedMermaid = memo(({ code }: { code: string }) => (
 // ── MEDIA 标签文件卡片（消息视图；3e 统一布局：顶部路径栏/中部文件信息/底部按钮栏）──
 // 历史：renderMediaTags 曾于 e3ffdd19 落地、后被 evo（fb1a5be4 [evo:a]）删除——
 // 用户实际报障"发给我呀"（2026-10-12 周期#152）即此回归，恢复后勿再删。
-function mimeForFile(fileName: string): string {
-  const ext = fileName.split('.').pop()?.toLowerCase() || '';
-  const map: Record<string, string> = {
-    doc: 'application/msword',
-    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    xls: 'application/vnd.ms-excel',
-    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    ppt: 'application/vnd.ms-powerpoint',
-    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    pdf: 'application/pdf',
-    md: 'text/markdown',
-    txt: 'text/plain',
-    json: 'application/json',
-    html: 'text/html',
-    htm: 'text/html',
-    csv: 'text/csv',
-    png: 'image/png',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    gif: 'image/gif',
-    webp: 'image/webp',
-    svg: 'image/svg+xml',
-    mp3: 'audio/mpeg',
-    wav: 'audio/wav',
-    mp4: 'video/mp4',
-  };
-  return map[ext] || 'application/octet-stream';
-}
-
+// 提取/MIME 归一 src/lib/media-tag.ts 唯一真源（与 message-views/制品库三方同源）。
 function MediaFileCard({ filePath }: { filePath: string }) {
   const fileName = filePath.split('/').pop() || filePath;
-  const mimeType = mimeForFile(fileName);
+  const mimeType = mediaMimeType(fileName);
   const downloadUrl = `http://${window.location.hostname}:8092/api/file?path=${encodeURIComponent(filePath)}`;
   const inlineable = /^(image|video|audio)\//.test(mimeType);
 
@@ -245,27 +230,20 @@ function MediaFileCard({ filePath }: { filePath: string }) {
       {/* 底部：功能按钮栏（预览/下载/复制，3e 统一布局） */}
       <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
         <button
-          onClick={async (e) => {
+          onClick={(e) => {
             e.stopPropagation();
-            try {
-              const resp = await fetch(downloadUrl);
-              if (!resp.ok) return;
-              const blob = await resp.blob();
-              const url = URL.createObjectURL(new Blob([blob], { type: mimeType }));
-              const store = useAppStore.getState();
-              store.setPendingFilePreview({ url, name: fileName, mimeType });
-              store.setRightPanelOpen(true);
-            } catch (err) {
-              console.warn('[media-preview] Failed:', err);
-            }
+            // 预览=previewDeliverable 唯一链路（工作台打开，真实文件 URL 直开，
+            // 与 message-views/制品库同一预览链）。
+            void previewDeliverable(filePath, fileName, mimeType);
           }}
+          data-media-preview
           className="flex items-center gap-1 px-2 py-1 rounded text-xs text-primary hover:bg-primary/10 transition-colors"
         >
           <Eye className="w-3 h-3" />
           预览
         </button>
-        {/* 下载入口必须 handler 驱动（fetch→blob→a.click），禁止裸 <a href> 主导航：
-            download 属性跨域（:8092）会被浏览器忽略 → 点击=页面导航到 docx URL，
+        {/* 下载走 downloadDeliverable（fetch→blob→a.click handler 驱动），禁止裸 <a href>
+            主导航：download 属性跨域（:8092）会被浏览器忽略 → 点击=页面导航到 docx URL，
             Electron 壳 will-navigate 会把它转成 workspace web-browser 标签页，
             webview 帧装载 docx 触发"下载文档"保存对话框（用户报障：点会话列表就弹下载）。
             blob 下载三端一致静默落盘，下载只由本按钮触发。 */}
@@ -276,20 +254,9 @@ function MediaFileCard({ filePath }: { filePath: string }) {
           onClick={async (e) => {
             e.preventDefault();
             e.stopPropagation();
-            try {
-              const resp = await fetch(downloadUrl);
-              if (!resp.ok) return;
-              const blob = await resp.blob();
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = fileName;
-              a.click();
-              URL.revokeObjectURL(url);
-            } catch (err) {
-              console.warn('[media-download] Failed:', err);
-            }
+            await downloadDeliverable(filePath, fileName, mimeType);
           }}
+          data-media-download
           className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors"
         >
           <Download className="w-3 h-3" />
@@ -305,30 +272,6 @@ function MediaFileCard({ filePath }: { filePath: string }) {
       </div>
     </div>
   );
-}
-
-type MediaSegment = { type: 'text'; text: string } | { type: 'file'; filePath: string };
-
-function extractMediaSegments(content: string): MediaSegment[] {
-  const out: MediaSegment[] = [];
-  // 路径在扩展名处收口（2026-11-25 病灶：模型旁白把路径和说明挤在一行时，
-  // \S+ 把"…png这两个检索…"整段吞成文件名——名称后面多了一行字）。
-  // 已知扩展名即路径终点，后面粘的任何字符都不属于路径。
-  const re = /MEDIA:((?:\/|~\/)[^\s\n]*?\.(?:png|jpe?g|gif|webp|svg|bmp|mp[34]|wav|ogg|pdf|docx?|xlsx?|pptx?|csv|txt|md|json|zip|tar|gz|py|ts|js|sh))(?![\w.\/])/g;
-  const seen = new Set<string>();
-  let last = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(content)) !== null) {
-    if (m.index > last) out.push({ type: 'text', text: content.slice(last, m.index) });
-    const filePath = m[1];
-    if (!seen.has(filePath)) {
-      seen.add(filePath);
-      out.push({ type: 'file', filePath });
-    }
-    last = m.index + m[0].length;
-  }
-  if (last < content.length) out.push({ type: 'text', text: content.slice(last) });
-  return out;
 }
 
 // Main markdown content component
@@ -362,6 +305,12 @@ const MarkdownContent = memo(function MarkdownContent({ content, onCodeApply }: 
     },
     // P1 流式输出脱敏展示：密钥段落→可揭示胶囊（其余span透传）
     span: SecretAwareSpan,
+    // 移动端表格=横滑不压扁（2026-12-04 返工：table-layout:fixed 把列压成渣）
+    table: (props: any) => (
+      <div className="overflow-x-auto max-w-full">
+        <table {...props} />
+      </div>
+    ),
   }), [onCodeApply, t]);
 
   // MEDIA 标签拦截：文本段照常走 markdown 渲染，文件段渲染下载卡片（消息视图）
