@@ -1,0 +1,300 @@
+// OpenMate Desktop — 桌面宠物窗（Hermes 借鉴清单第 8 件）
+//
+// 参照 Hermes apps/desktop（electron/pet-overlay.ts + src/components/pet/）语义：
+//   · 桌面角常驻透明无框小窗（always-on-top + skipTaskbar），默认屏幕右下角
+//   · 拖拽=渲染层 clientX 位移 → setBounds（app-region 拖拽挡内部按钮，弃；HUD 同款）
+//   · 开菜单=窗体向上左扩出（宠物视觉位置不动），收起回静息几何
+//   · 几何持久化 userData/pet-bounds.json；配置（开关/当前款/生成款）持久化
+//     userData/pet-config.json（托盘切换与此同一真源）
+//   · 越界钳回工作区（显示器变更后宠物「消失」不可寻回是 Hermes #85092 实案）
+//
+// 位置在 X11 后端实测生效（GNOME Wayland 会话同 HUD 探针结论）；Wayland 原生面
+// 下位置会被合成器忽略——行为如实降级不报错。
+const { app, BrowserWindow, screen, ipcMain } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+// ── 几何常量 ─────────────────────────────────────────────────────────
+const PET_REST_W = 150;
+const PET_REST_H = 170;
+const PET_EXPANDED_W = 272;
+const PET_EXPANDED_H = 540; // 开菜单扩窗：选择区+生成区一次全见（入口不藏滚动里）
+const PET_MIN_SIZE = 80;
+const PET_CORNER_MARGIN = 24;
+
+let petWin = null;
+let panelOpen = false;
+let loadUrls = [];
+let enabledCache = true;
+
+function boundsFile() {
+  return path.join(app.getPath('userData'), 'pet-bounds.json');
+}
+function configFile() {
+  return path.join(app.getPath('userData'), 'pet-config.json');
+}
+
+// ── 配置（开关/当前款/生成款）────────────────────────────────────────
+function defaultConfig() {
+  return { enabled: true, slug: 'xiaoling', customPets: [] };
+}
+function loadConfig() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(configFile(), 'utf8'));
+    const cfg = {
+      enabled: raw.enabled !== false,
+      slug: typeof raw.slug === 'string' && raw.slug ? raw.slug : 'xiaoling',
+      customPets: Array.isArray(raw.customPets) ? raw.customPets : [],
+    };
+    enabledCache = cfg.enabled;
+    return cfg;
+  } catch {
+    return defaultConfig();
+  }
+}
+function saveConfig(patch) {
+  const next = { ...loadConfig(), ...patch };
+  try {
+    fs.writeFileSync(configFile(), JSON.stringify(next));
+  } catch { /* 持久化失败不阻断 */ }
+  enabledCache = next.enabled;
+  if (petWin && !petWin.isDestroyed()) petWin.webContents.send('pet-config-changed', next);
+  return next;
+}
+
+// ── 几何 ─────────────────────────────────────────────────────────────
+function clampToWorkarea(b) {
+  const area = screen.getPrimaryDisplay().workArea;
+  const width = Math.max(PET_MIN_SIZE, Math.round(b.width));
+  const height = Math.max(PET_MIN_SIZE, Math.round(b.height));
+  return {
+    width,
+    height,
+    x: Math.min(Math.max(area.x, Math.round(b.x)), Math.max(area.x, area.x + area.width - width)),
+    y: Math.min(Math.max(area.y, Math.round(b.y)), Math.max(area.y, area.y + area.height - height)),
+  };
+}
+
+function defaultPetBounds(area) {
+  return {
+    x: area.x + area.width - PET_REST_W - PET_CORNER_MARGIN,
+    y: area.y + area.height - PET_REST_H - PET_CORNER_MARGIN,
+    width: PET_REST_W,
+    height: PET_REST_H,
+  };
+}
+
+/** 静息几何（记忆值钳回工作区；显示器变更后宠物不许「消失」） */
+function restoreRestBounds() {
+  const area = screen.getPrimaryDisplay().workArea;
+  try {
+    const raw = JSON.parse(fs.readFileSync(boundsFile(), 'utf8'));
+    return clampToWorkarea({
+      x: Number(raw.x),
+      y: Number(raw.y),
+      width: PET_REST_W,
+      height: PET_REST_H,
+    });
+  } catch {
+    return defaultPetBounds(area);
+  }
+}
+
+/** 当前窗几何 → 静息几何（开菜单时=扩窗反推；拖拽/收起持久化用） */
+function restBoundsFromCurrent() {
+  const b = petWin.getBounds();
+  if (!panelOpen) return { x: b.x, y: b.y, width: PET_REST_W, height: PET_REST_H };
+  return {
+    x: b.x + (PET_EXPANDED_W - PET_REST_W),
+    y: b.y + (PET_EXPANDED_H - PET_REST_H),
+    width: PET_REST_W,
+    height: PET_REST_H,
+  };
+}
+
+function persistRestBounds() {
+  if (!petWin || petWin.isDestroyed()) return;
+  try {
+    fs.writeFileSync(boundsFile(), JSON.stringify(restBoundsFromCurrent()));
+  } catch { /* 持久化失败不阻断 */ }
+}
+
+/** 非 resizable 窗口的程序化 setBounds（Windows/Linux 同款需要，HUD 同法） */
+function applyBounds(bounds) {
+  if (!petWin || petWin.isDestroyed()) return false;
+  try {
+    const wasResizable = petWin.isResizable();
+    if (!wasResizable) petWin.setResizable(true);
+    try {
+      petWin.setBounds(bounds);
+    } finally {
+      if (!wasResizable && !petWin.isDestroyed()) petWin.setResizable(false);
+    }
+    return true;
+  } catch (e) {
+    console.error('[pet] setBounds failed:', e.message);
+    return false;
+  }
+}
+
+/** 开/关菜单的几何随动：扩窗向上左长（宠物锚右下角视觉不动），收起回静息 */
+function applyPanelBounds(open) {
+  if (!petWin || petWin.isDestroyed()) return;
+  const rest = restBoundsFromCurrent();
+  if (!open) {
+    applyBounds(clampToWorkarea(rest));
+    return;
+  }
+  applyBounds(clampToWorkarea({
+    x: rest.x - (PET_EXPANDED_W - PET_REST_W),
+    y: rest.y - (PET_EXPANDED_H - PET_REST_H),
+    width: PET_EXPANDED_W,
+    height: PET_EXPANDED_H,
+  }));
+}
+
+// ── 窗口 ─────────────────────────────────────────────────────────────
+function createPetWindow() {
+  if (petWin && !petWin.isDestroyed()) return petWin;
+  const bounds = restoreRestBounds();
+  if (panelOpen) panelOpen = false;
+  petWin = new BrowserWindow({
+    ...bounds,
+    frame: false,
+    transparent: true, // 全透明=只显宠物本体
+    resizable: false,
+    alwaysOnTop: true, // 桌面角落常驻
+    skipTaskbar: true,
+    hasShadow: false,
+    title: 'OpenMate Pet',
+    icon: path.join(__dirname, 'icon.png'),
+    show: false,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js'),
+    },
+  });
+  petWin.once('ready-to-show', () => {
+    if (petWin && !petWin.isDestroyed()) petWin.show();
+  });
+  // 地址回退链（与主窗/HUD 同款）：逐个试，全挂=错误页
+  let urlIdx = 0;
+  const loadNext = () => {
+    if (!petWin || petWin.isDestroyed()) return;
+    if (urlIdx >= loadUrls.length) {
+      const html = `data:text/html;charset=utf-8,${encodeURIComponent('<body style="background:#282a36;color:#f8f8f2;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-size:12px">连不上 OpenMate 服务</body>')}`;
+      petWin.loadURL(html);
+      return;
+    }
+    petWin.loadURL(loadUrls[urlIdx++]);
+  };
+  loadNext();
+  petWin.webContents.on('did-fail-load', (e, code, desc, validated, isMainFrame) => {
+    if (!isMainFrame || code === -3) return;
+    loadNext();
+  });
+  // 防漂移：只认自己的 /pet-overlay 路由
+  petWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  petWin.webContents.on('will-navigate', (e, url) => {
+    try {
+      const target = new URL(url);
+      const cur = new URL(petWin.webContents.getURL() || loadUrls[0] || '');
+      if (target.origin === cur.origin && target.pathname.replace(/\/+$/, '') === '/pet-overlay') return;
+    } catch { /* 非法 URL=拦 */ }
+    e.preventDefault();
+  });
+  petWin.on('closed', () => {
+    petWin = null;
+    panelOpen = false;
+  });
+  return petWin;
+}
+
+function openPet() {
+  saveConfig({ enabled: true });
+  const win = createPetWindow();
+  if (win && !win.isDestroyed()) win.show();
+  return win;
+}
+
+function closePet(markDisabled) {
+  if (markDisabled) saveConfig({ enabled: false });
+  if (petWin && !petWin.isDestroyed()) petWin.close();
+  petWin = null;
+  panelOpen = false;
+}
+
+function togglePet() {
+  const enabled = !enabledCache;
+  if (enabled) openPet();
+  else closePet(true);
+  return enabled;
+}
+
+// ── IPC ──────────────────────────────────────────────────────────────
+// 显示器拓扑/工作区变化（锁屏解锁/分辨率切换实测会把 X11 静置窗漂到屏幕中部）→
+// 回持久化静息几何（Hermes pet-overlay.ts display-change re-home 同款语义）。
+function rehomeOnDisplayChange() {
+  if (!petWin || petWin.isDestroyed()) return;
+  const rest = restoreRestBounds();
+  applyBounds(clampToWorkarea(rest));
+  if (panelOpen) {
+    applyBounds(clampToWorkarea({
+      x: rest.x - (PET_EXPANDED_W - PET_REST_W),
+      y: rest.y - (PET_EXPANDED_H - PET_REST_H),
+      width: PET_EXPANDED_W,
+      height: PET_EXPANDED_H,
+    }));
+  }
+}
+// 注意：screen.on 必须在 app ready 之后注册（模块加载期访问 screen=主进程整崩，
+// Electron 明令 "can't be used before the app 'ready' event"）——注册在 start() 内。
+
+ipcMain.handle('pet:config-get', () => loadConfig());
+ipcMain.handle('pet:config-set', (_e, patch) => saveConfig(patch && typeof patch === 'object' ? patch : {}));
+ipcMain.handle('pet:toggle', () => {
+  const cfg = { ...loadConfig(), enabled: togglePet() };
+  return cfg;
+});
+ipcMain.handle('pet:hide', () => {
+  closePet(true);
+  return loadConfig();
+});
+
+// 拖拽：渲染层给目标屏幕坐标（HUD 同款分工），主进程只管 setBounds
+ipcMain.on('pet:drag-move', (_e, v) => {
+  if (!petWin || petWin.isDestroyed()) return;
+  const x = Number(v && v.x), y = Number(v && v.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  const b = petWin.getBounds();
+  applyBounds(clampToWorkarea({ x: Math.round(x), y: Math.round(y), width: b.width, height: b.height }));
+});
+ipcMain.on('pet:drag-end', () => {
+  persistRestBounds();
+});
+
+// 开/关菜单=窗体扩/收（宠物锚定不动）
+ipcMain.on('pet:set-panel', (_e, v) => {
+  panelOpen = !!(v && v.open);
+  applyPanelBounds(panelOpen);
+});
+
+module.exports = {
+  openPet,
+  closePet,
+  togglePet,
+  isPetOpen: () => !!(petWin && !petWin.isDestroyed()),
+  isEnabled: () => enabledCache,
+  setLoadUrls: (urls) => { loadUrls = Array.isArray(urls) ? urls.filter(Boolean) : []; },
+  /** 启动接线：配置开启才建窗（桌面壳常驻语义） */
+  start: () => {
+    // 显示器拓扑变化回置（锁屏解锁漂窗实测）——screen.on 只许 ready 后注册
+    screen.on('display-metrics-changed', rehomeOnDisplayChange);
+    screen.on('display-added', rehomeOnDisplayChange);
+    screen.on('display-removed', rehomeOnDisplayChange);
+    const cfg = loadConfig();
+    enabledCache = cfg.enabled;
+    if (cfg.enabled) openPet();
+  },
+};

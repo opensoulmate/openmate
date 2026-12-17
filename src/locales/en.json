@@ -7059,5 +7059,27 @@
     "remind10": "10 min before",
     "remind30": "30 min before",
     "remind60": "1 hour before"
+  },
+  "pet": {
+    "title": "Desktop Pet",
+    "close": "Close",
+    "pick": "Choose pet",
+    "delete": "Delete",
+    "hide": "Hide pet",
+    "state": {
+      "thinking": "Thinking…",
+      "working": "Working…",
+      "done": "Done!",
+      "error": "Something went wrong"
+    },
+    "generate": {
+      "title": "Generate a pet",
+      "placeholder": "Describe your dream pet",
+      "button": "Generate",
+      "save": "Save",
+      "retry": "Try again",
+      "failed": "Generation failed: network or service error",
+      "invalid": "Generation failed: invalid pet parameters, please retry"
+    }
   }
 }

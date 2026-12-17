@@ -7068,5 +7068,27 @@
     "remind10": "提前10分钟",
     "remind30": "提前30分钟",
     "remind60": "提前1小时"
+  },
+  "pet": {
+    "title": "桌面宠物",
+    "close": "关闭",
+    "pick": "选择宠物",
+    "delete": "删除",
+    "hide": "隐藏宠物",
+    "state": {
+      "thinking": "思考中…",
+      "working": "干活中…",
+      "done": "完成啦！",
+      "error": "出错了"
+    },
+    "generate": {
+      "title": "生成新宠物",
+      "placeholder": "描述你想要的宠物",
+      "button": "生成",
+      "save": "保存",
+      "retry": "再来一个",
+      "failed": "生成失败：网络或服务异常",
+      "invalid": "生成失败：模型返回的宠物参数不合法，请重试"
+    }
   }
 }

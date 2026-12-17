@@ -141,6 +141,11 @@ if (!gotLock) app.quit();
 const hud = require('./hud');
 hud.setLoadUrls(URL_FALLBACKS.map((u) => `${u.replace(/\/+$/, '')}/hud`));
 
+// 桌面宠物窗（Hermes 借鉴清单第 8 件）：桌面角常驻透明小宠，对 agent 活动作反应，
+// 可开关/可换款/可拖位——窗口管理本体在 pet.js，此处只接线（托盘开关+启动接线）
+const pet = require('./pet');
+pet.setLoadUrls(URL_FALLBACKS.map((u) => `${u.replace(/\/+$/, '')}/pet-overlay`));
+
 // Electron 麦克风修复之二：把应用自有 http 回退源标记为可信安全上下文（Chromium 开关）。
 // 无本机前端的 Windows 端最终落到 http://100.76.2.155:3000 托管版时，非安全上下文下
 // navigator.mediaDevices 直接不存在（Electron 45 实测：noflag secure:false/gum:false，
@@ -360,6 +365,20 @@ function loadTrayImage() {
   return img;
 }
 
+function buildTrayMenu() {
+  return Menu.buildFromTemplate([
+    { label: '显示主窗口', click: () => { if (win) { win.show(); win.focus(); } else createWindow(); } },
+    { label: hud.isHudOpen() ? '关闭悬浮 HUD' : '打开悬浮 HUD', click: () => { hud.toggleHud(); } },
+    { label: pet.isEnabled() ? '隐藏桌面宠物' : '显示桌面宠物', click: () => { pet.togglePet(); updateTrayMenu(); } },
+    { type: 'separator' },
+    { label: '退出', click: () => app.quit() },
+  ]);
+}
+
+function updateTrayMenu() {
+  if (tray && !tray.isDestroyed()) tray.setContextMenu(buildTrayMenu());
+}
+
 function createTray() {
   try {
     // 高清托盘：多分辨率图标集（tray/tray-*.png + tray.ico），按平台基准尺寸取图，
@@ -368,12 +387,7 @@ function createTray() {
     if (img.isEmpty()) return; // 无图标则不建托盘，不报错
     tray = new Tray(img);
     tray.setToolTip('OpenMate');
-    tray.setContextMenu(Menu.buildFromTemplate([
-      { label: '显示主窗口', click: () => { if (win) { win.show(); win.focus(); } else createWindow(); } },
-      { label: hud.isHudOpen() ? '关闭悬浮 HUD' : '打开悬浮 HUD', click: () => { hud.toggleHud(); } },
-      { type: 'separator' },
-      { label: '退出', click: () => app.quit() },
-    ]));
+    tray.setContextMenu(buildTrayMenu());
     tray.on('click', () => { if (win) { win.show(); win.focus(); } else createWindow(); });
   } catch (e) {
     console.error('[tray]', e.message);
@@ -452,6 +466,7 @@ app.whenReady().then(async () => {
   createSplash();
   createWindow();
   createTray();
+  pet.start(); // 桌面宠物：配置开启则常驻建窗（Hermes 借鉴清单第 8 件）
   initUpdater();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });

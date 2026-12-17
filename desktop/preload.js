@@ -45,4 +45,20 @@ contextBridge.exposeInMainWorld('openmateDesktop', {
       return () => ipcRenderer.removeListener('openmate-hud-state', h);
     },
   },
+  // ── 桌面宠物窗（Hermes 借鉴清单第 8 件）：配置/开关/拖位几何桥 ──
+  // 活动状态走 BroadcastChannel（lib/pet-sync.ts，与 hud-sync 同构），此处只管壳
+  pet: {
+    getConfig: () => ipcRenderer.invoke('pet:config-get'),
+    setConfig: (patch) => ipcRenderer.invoke('pet:config-set', patch),
+    toggle: () => ipcRenderer.invoke('pet:toggle'),
+    hide: () => ipcRenderer.invoke('pet:hide'),
+    dragMove: (x, y) => ipcRenderer.send('pet:drag-move', { x, y }),
+    dragEnd: () => ipcRenderer.send('pet:drag-end'),
+    setPanel: (open) => ipcRenderer.send('pet:set-panel', { open }),
+    onConfigChanged: (cb) => {
+      const h = (_e, cfg) => cb(cfg);
+      ipcRenderer.on('pet-config-changed', h);
+      return () => ipcRenderer.removeListener('pet-config-changed', h);
+    },
+  },
 });
