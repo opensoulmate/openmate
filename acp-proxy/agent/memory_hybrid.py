@@ -32,7 +32,7 @@ logger = logging.getLogger("acp-proxy.memory-hybrid")
 
 DEFAULT_OPENSOUL_URL = "http://127.0.0.1:8090"
 SEARCH_PATH = "/api/hippo/ltm/search"
-HTTP_TIMEOUT = 8.0
+HTTP_TIMEOUT = float(os.environ.get("SOULMATE_OPENSOUL_SEARCH_TIMEOUT_S", "1.5") or 1.5)
 CACHE_TTL = 30.0  # 薄缓存（会话暂存）：同查询 30s 内不重打 OpenSoul
 
 _TOKEN_RE = re.compile(r"[a-zA-Z0-9_]+|[\u4e00-\u9fff]+")

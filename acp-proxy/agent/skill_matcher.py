@@ -63,6 +63,12 @@ def _term_freq(tokens: list[str]) -> dict[str, int]:
     return tf
 
 
+# 15.x 首字延迟治理：技能语料分词 memo（技能集准静态，rank() 每回合全量重分词
+# 曾 1s+ 挡首字）。纯加速器：按字段原文键缓存，语料变则键变，结果逐字节一致。
+_FIELD_TOK_MEMO: dict[tuple, dict[str, list[str]]] = {}
+_FIELD_TOK_MEMO_MAX = 8192
+
+
 class SkillMatcher:
     """混合打分 + 证据放行的任务→技能路由器。"""
 
@@ -153,14 +159,28 @@ class SkillMatcher:
 
     @staticmethod
     def _skill_field_tokens(skill: dict, situations: list[str]) -> dict[str, list[str]]:
-        """字段分词（OMH 字段权重表的字段划分）。"""
-        return {
+        """字段分词（OMH 字段权重表的字段划分）。分词结果按原文键 memo（15.x）。"""
+        key = (
+            str(skill.get("id", "")), str(skill.get("name", "")),
+            str(skill.get("description", "")),
+            "|".join(str(t) for t in (skill.get("triggers") or [])),
+            "|".join(str(t) for t in (skill.get("tags") or [])),
+            "|".join(str(s) for s in situations),
+        )
+        hit = _FIELD_TOK_MEMO.get(key)
+        if hit is not None:
+            return hit
+        out = {
             "name": tokenize(skill.get("name", "")),
             "triggers": [t.lower() for t in (skill.get("triggers") or []) if t],
             "situations": tokenize(" ".join(situations)),
             "description": tokenize(skill.get("description", "")),
             "tags": [str(t).lower() for t in (skill.get("tags") or []) if t],
         }
+        if len(_FIELD_TOK_MEMO) >= _FIELD_TOK_MEMO_MAX:
+            _FIELD_TOK_MEMO.clear()
+        _FIELD_TOK_MEMO[key] = out
+        return out
 
     @classmethod
     def bm25_score(
@@ -176,6 +196,9 @@ class SkillMatcher:
         if not q_tokens:
             return 0.0
         fields = cls._skill_field_tokens(skill, situations)
+        # 15.x：字段 term-freq 每技能算一次（修前在每查询词×每字段循环里重算，
+        # 61975 次/回合），数学逐项不变
+        field_tf = {fname: _term_freq(toks) for fname, toks in fields.items()}
         weights = {
             "name": 3.0, "triggers": 2.0, "situations": 2.0,
             "description": 1.0, "tags": 1.0,
@@ -188,7 +211,7 @@ class SkillMatcher:
             tf = 0.0
             weighted_len = 0.0
             for fname, toks in fields.items():
-                f_tf = _term_freq(toks).get(tok, 0)
+                f_tf = field_tf[fname].get(tok, 0)
                 if f_tf:
                     tf += weights[fname] * f_tf
                     weighted_len += weights[fname] * len(toks)

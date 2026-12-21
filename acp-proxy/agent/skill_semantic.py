@@ -31,6 +31,7 @@ import logging
 import math
 import os
 import threading
+import time
 import urllib.request
 from pathlib import Path
 
@@ -50,8 +51,22 @@ OLLAMA_EMBED_URL = os.environ.get(
 )
 OLLAMA_EMBED_MODEL = os.environ.get("SOULMATE_OLLAMA_EMBED_MODEL", "bge-m3")
 # 单次 HTTP 尝试超时 + 整批墙钟预算（对齐 opensoul EMBEDDING_* 口径，量级收紧）
-EMBED_ATTEMPT_TIMEOUT = 5.0
+# 2026-12-21 首字延迟治理：供应商链曾 5s×2 串行超时打进每个用户回合（技能匹配/
+# 教训检索各付一次），收紧为 localhost 合理预算 + 断路器（见 _chain_embed），
+# 全部可用 env 调：SOULMATE_EMBED_ATTEMPT_TIMEOUT_S / _WALL_BUDGET_S /
+# _PROVIDER_BACKOFF_S / _HASH_REPROBE_S。
+EMBED_ATTEMPT_TIMEOUT = float(os.environ.get("SOULMATE_EMBED_ATTEMPT_TIMEOUT_S", "2.5") or 2.5)
+EMBED_WALL_BUDGET_S = float(os.environ.get("SOULMATE_EMBED_WALL_BUDGET_S", "6.0") or 6.0)
+# 断路器：某供应商一次失败（超时/连接败）后跳过它 N 秒（状态随缓存文件持久化——
+# soulmate 每 WS 会话独立子进程，进程内状态跨不过重启）
+PROVIDER_BACKOFF_S = float(os.environ.get("SOULMATE_EMBED_PROVIDER_BACKOFF_S", "300") or 300)
+# hash 口径下的在线复探周期：hash=离线兜底（语义分不参与/独立阈值），每 N 秒
+# 允许再试一次在线链，供应商恢复即自动换回真向量口径（口径切换守卫整批重算）
+HASH_REPROBE_S = float(os.environ.get("SOULMATE_EMBED_HASH_REPROBE_S", "300") or 300)
 MAX_BATCH = 32
+# 缓存容量上限（15.x 延迟治理）：向量缓存只做加速器，超限淘汰最旧（丢缓存=
+# 重算，正确性无损），防止 JSON 整库落盘随查询文本无界膨胀
+MAX_CACHE_ENTRIES = int(os.environ.get("SOULMATE_EMBED_CACHE_MAX", "4000") or 4000)
 
 HASH_DIM = 256
 
@@ -126,6 +141,9 @@ class SkillEmbedder:
         self.timeout = timeout
         self._lock = threading.Lock()
         self._cache: dict[str, list[float]] | None = None
+        # 断路器/复探状态（随缓存文件持久化：{"dead_until": {tag: ts}, "probe_at": ts}）
+        self._providers: dict | None = None
+        self._save_in_flight = False
         # sticky provider：进程内粘住首个成功供应商（不同向量空间禁止混算余弦）
         self._provider_tag: str | None = None
         self.stats = {
@@ -150,21 +168,69 @@ class SkillEmbedder:
                 self._cache = {
                     k: v for k, v in data.get("vectors", {}).items() if isinstance(v, list)
                 }
+                prov = data.get("providers")
+                self._providers = dict(prov) if isinstance(prov, dict) else {}
             except Exception:
                 self._cache = {}
+                self._providers = {}
         return self._cache
 
     def _save_cache(self) -> None:
         if self._cache is None:
             return
         try:
-            Path(self.cache_path).parent.mkdir(parents=True, exist_ok=True)
-            tmp = f"{self.cache_path}.tmp.{os.getpid()}"
-            with open(tmp, "w", encoding="utf-8") as fp:
-                json.dump({"version": 2, "vectors": self._cache}, fp)
-            os.replace(tmp, self.cache_path)
-        except Exception as e:  # 缓存写失败不影响主链路
+            # 延迟治理（15.x）：整库 JSON dump 曾 1.9s 串行打进用户回合（缓存含全
+            # 语料向量，每次新增查询文本整库重写）——改为后台线程原子落盘 + 容量
+            # 上限（淘汰最旧）。缓存是加速器不是真源：丢写=下次重算，正确性无损。
+            if len(self._cache) > MAX_CACHE_ENTRIES:
+                keep = MAX_CACHE_ENTRIES // 2
+                keys = list(self._cache.keys())
+                for k in keys[:len(keys) - keep]:
+                    self._cache.pop(k, None)
+            snapshot = {
+                "version": 2,
+                "vectors": dict(self._cache),
+                "providers": dict(self._providers or {}),
+            }
+            path = self.cache_path
+            if self._save_in_flight:
+                return  # 已有在途落盘（内容只会更新，下次落盘补齐）
+            self._save_in_flight = True
+
+            def _do_save():
+                try:
+                    Path(path).parent.mkdir(parents=True, exist_ok=True)
+                    tmp = f"{path}.tmp.{os.getpid()}"
+                    with open(tmp, "w", encoding="utf-8") as fp:
+                        json.dump(snapshot, fp)
+                    os.replace(tmp, path)
+                except Exception as e:  # 缓存写失败不影响主链路
+                    logger.debug("embed cache save failed: %s", e)
+                finally:
+                    self._save_in_flight = False
+
+            threading.Thread(target=_do_save, daemon=True, name="embed-cache-save").start()
+        except Exception as e:  # noqa: BLE001 — 缓存写失败不影响主链路
             logger.debug("embed cache save failed: %s", e)
+
+    # ── 断路器（延迟治理）：失败供应商退避，状态随缓存持久化 ──
+
+    def _provider_dead(self, tag: str, now: float) -> bool:
+        dead_until = (self._providers or {}).get("dead_until", {}).get(tag, 0.0)
+        return float(dead_until or 0.0) > now
+
+    def _provider_mark_dead(self, tag: str) -> None:
+        try:
+            st = self._providers if self._providers is not None else {}
+            self._providers = st
+            st.setdefault("dead_until", {})[tag] = time.time() + PROVIDER_BACKOFF_S
+        except Exception:  # noqa: BLE001 — 断路器状态绝不阻塞主链路
+            pass
+
+    def _reprobe_due(self) -> float | bool:
+        """hash 口径下是否允许再探在线链（持久化 probe_at）。"""
+        last = float((self._providers or {}).get("probe_at", 0.0) or 0.0)
+        return (time.time() - last) >= HASH_REPROBE_S
 
     # ── HTTP（每个供应商失败返回 None，不抛） ───────────────
 
@@ -258,10 +324,31 @@ class SkillEmbedder:
     # ── 主入口 ────────────────────────────────────────────
 
     def _chain_embed(self, missing_texts: list[str]) -> tuple[list[list[float]], str, list[str]]:
-        """走在线链（sticky 优先）→ 全败 hash 兜底。返回 (向量, 实际tag, tried)。"""
+        """走在线链（sticky 优先）→ 全败 hash 兜底。返回 (向量, 实际tag, tried)。
+
+        2026-12-21 延迟治理（根治非补丁）：
+        - 断路器：单供应商失败即退避 PROVIDER_BACKOFF_S（跳过不打），状态持久化；
+        - 墙钟预算：整链超过 EMBED_WALL_BUDGET_S 直接 hash 兜底；
+        - probe_at 落盘：hash 口径复探周期的判据。
+        降级语义不变：hash=离线兜底（消费方按 provider_used 语义不变）。
+        """
+        t0 = time.time()
+        try:
+            st = self._providers if self._providers is not None else {}
+            self._providers = st
+            st["probe_at"] = t0
+        except Exception:  # noqa: BLE001
+            pass
         got: list[list[float]] | None = None
         tried: list[str] = []
+        now = t0
         for chain_tag, fn in self._online_chain():
+            if self._provider_dead(chain_tag, now):
+                tried.append(f"{chain_tag}~backoff")
+                continue
+            if time.time() - t0 > EMBED_WALL_BUDGET_S:
+                tried.append(f"{chain_tag}~budget")
+                break
             batch_all: list[list[float]] | None = None
             for chunk_start in range(0, len(missing_texts), MAX_BATCH):
                 chunk = missing_texts[chunk_start:chunk_start + MAX_BATCH]
@@ -275,6 +362,7 @@ class SkillEmbedder:
                 batch_all = (batch_all or []) + batch
             if batch_all is not None and len(batch_all) == len(missing_texts):
                 return batch_all, chain_tag, tried
+            self._provider_mark_dead(chain_tag)  # 失败退避：本窗口内不再打它
             tried.append(chain_tag)
         return self._embed_hash(missing_texts), "hash", tried
 
@@ -296,6 +384,15 @@ class SkillEmbedder:
 
         # 1) sticky 口径内查缓存（无 sticky=首跑：整批走链建立口径）
         tag = self._provider_tag
+        if tag is None:
+            # 跨进程接续口径（延迟治理）：sticky 口径随缓存文件持久化——
+            # 新子进程不重走已判死的供应商链；hash 口径且未到复探期→直接 hash 口径。
+            persisted = str((self._providers or {}).get("sticky_tag") or "")
+            if persisted == "hash":
+                if not self._reprobe_due():
+                    tag = self._provider_tag = "hash"
+            elif persisted:
+                tag = self._provider_tag = persisted
         vectors: list[list[float] | None] = [None] * len(texts)
         if tag is not None:
             for i, t in enumerate(texts):
@@ -308,9 +405,12 @@ class SkillEmbedder:
                 from_cache=len(texts),
             )
 
-        # 2) 缺失走链
+        # 2) 缺失走链（hash 口径未到复探期=本地 hash 直算，不打网络）
         missing_texts = [texts[i] for i in missing_idx]
-        got, used_tag, tried = self._chain_embed(missing_texts)
+        if tag == "hash" and not self._reprobe_due():
+            got, used_tag, tried = self._embed_hash(missing_texts), "hash", []
+        else:
+            got, used_tag, tried = self._chain_embed(missing_texts)
 
         # 3) 口径切换守卫：缓存里的旧口径向量与新口径向量不混算——整批重算
         if tag is not None and used_tag != tag and len(missing_idx) != len(texts):
@@ -336,15 +436,19 @@ class SkillEmbedder:
             used_tag = "hash"
             degraded_reason = "length_mismatch_fallback"
             self.stats["degrades"] += 1
-        if used_tag != "hash":
-            self._provider_tag = used_tag
-            with self._lock:
-                cache = self._load_cache()
-                # got 按 missing 序号对位（j=batch 内序号，i=全局序号）：
-                # 曾误用 got[i]——缓存部分命中时 i>j 直接 IndexError（暖缓存必炸）
-                for j, i in enumerate(missing_idx):
-                    cache[self._cache_key(used_tag, texts[i])] = got[j]
-                self._save_cache()
+        # sticky 口径 + 向量缓存：hash 同样缓存/粘住（延迟治理——修前 hash 不缓存不
+        # 粘口径，每个回合都整链重走超时）；口径切换守卫已保证不混算。sticky_tag
+        # 持久化供新子进程接续口径。
+        self._provider_tag = used_tag
+        with self._lock:
+            cache = self._load_cache()
+            # got 按 missing 序号对位（j=batch 内序号，i=全局序号）：
+            # 曾误用 got[i]——缓存部分命中时 i>j 直接 IndexError（暖缓存必炸）
+            for j, i in enumerate(missing_idx):
+                cache[self._cache_key(used_tag, texts[i])] = got[j]
+            self._providers = self._providers or {}
+            self._providers["sticky_tag"] = used_tag
+            self._save_cache()
         for j, i in enumerate(missing_idx):
             vectors[i] = got[j]
 
