@@ -202,6 +202,48 @@ export function SettingsClient() {
     }).catch(() => { /* 设置失败不打断面板 */ });
   };
 
+  // ── 应用级偏好 + 隐私模式（openSkydive Top3-③ 借鉴）──────────────
+  // 真源=acp-proxy /api/app-prefs、/api/privacy-mode（记忆体系作用域偏好层 +
+  // 可见性白名单/不入历史/串流边界）；偏好只在指定应用内生效，不改变任何安全确认。
+  const [privacyCfg, setPrivacyCfg] = useState<{ enabled: boolean; whitelist: string[] }>({ enabled: false, whitelist: [] });
+  const [privacyWhitelistText, setPrivacyWhitelistText] = useState('');
+  type AppPrefItem = { id: string; text: string; quarantined: boolean; note: string };
+  type AppPrefRec = { name: string; domains: string[]; prefs: AppPrefItem[] };
+  const [appPrefs, setAppPrefs] = useState<Record<string, AppPrefRec>>({});
+  const [prefApp, setPrefApp] = useState('');
+  const [prefText, setPrefText] = useState('');
+  useEffect(() => {
+    fetch(`${acpBase8092}/api/privacy-mode`)
+      .then((r) => r.json())
+      .then((d) => {
+        const wl = Array.isArray(d?.whitelist) ? d.whitelist.map(String) : [];
+        setPrivacyCfg({ enabled: !!d?.enabled, whitelist: wl });
+        setPrivacyWhitelistText(wl.join(', '));
+      })
+      .catch(() => { /* acp-proxy 不可达=保持缺省关闭态 */ });
+    fetch(`${acpBase8092}/api/app-prefs`)
+      .then((r) => r.json())
+      .then((d) => setAppPrefs((d?.apps && typeof d.apps === 'object') ? d.apps : {}))
+      .catch(() => { /* acp-proxy 不可达=列表空态 */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const postPrivacy = (body: Record<string, unknown>) => {
+    fetch(`${acpBase8092}/api/privacy-mode`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }).then((r) => r.json()).then((d) => {
+      const wl = Array.isArray(d?.whitelist) ? d.whitelist.map(String) : privacyCfg.whitelist;
+      setPrivacyCfg({ enabled: !!d?.enabled, whitelist: wl });
+      setPrivacyWhitelistText(wl.join(', '));
+    }).catch(() => { /* 设置失败不打断面板 */ });
+  };
+  const refreshAppPrefs = () => {
+    fetch(`${acpBase8092}/api/app-prefs`)
+      .then((r) => r.json())
+      .then((d) => setAppPrefs((d?.apps && typeof d.apps === 'object') ? d.apps : {}))
+      .catch(() => {});
+  };
+
   // 加载路由配置
   useEffect(() => {
     const loadRoutingConfig = async () => {
@@ -1424,6 +1466,60 @@ export function SettingsClient() {
               <SettingCard title={t("settings.askEveryStep", "每步必问（Allow/Skip）")} description={t("settings.askEveryStepDesc", "开启后每个改动性操作都先弹 Allow/Skip 确认；关闭时只对语义风险步（发送/删除/支付/提交类）先问一步。按描述判风险会漏，兜底是审批底线与引擎审批")}>
                 <Toggle checked={taskModeCfg.ask_every_step}
                   onChange={(v) => { setTaskModeCfg((p) => ({ ...p, ask_every_step: v })); postTaskMode({ ask_every_step: v }); }} />
+              </SettingCard>
+
+              <SettingCard title={t("settings.privacyMode", "隐私模式（单应用可见性）")} description={t("settings.privacyModeDesc", "开启后任务只允许操作/看到白名单内应用（白名单外真碰不到），敏感任务内容不入会话历史/记忆，Agent Screen 屏幕串流也只串白名单内应用的画面。如实声明：这是可见性边界不是沙箱，白名单内应用的权限仍由审批底线管辖")}>
+                <Toggle checked={privacyCfg.enabled}
+                  onChange={(v) => postPrivacy({ enabled: v })} />
+                <div className="flex gap-2 w-full">
+                  <TextInput value={privacyWhitelistText} onChange={setPrivacyWhitelistText}
+                    placeholder={t("settings.privacyWhitelistPlaceholder", "可见应用白名单（逗号分隔：应用名或域名，如 钉钉, mail.corp.example）")} />
+                  <button onClick={() => postPrivacy({ whitelist: privacyWhitelistText.split(/[,，\s]+/).filter(Boolean) })}
+                    className="px-3 py-2 rounded-lg border border-border text-xs hover:bg-muted shrink-0">
+                    {t("settings.privacyWhitelistSave", "保存白名单")}
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground">{t("settings.privacyWhitelistCurrent", "当前白名单")}: {privacyCfg.whitelist.length ? privacyCfg.whitelist.join('、') : t("settings.privacyWhitelistEmpty", "（空——开启隐私模式后一切应用都碰不到）")}</p>
+              </SettingCard>
+
+              <SettingCard title={t("settings.appPrefs", "应用级偏好（按应用作用域）")} description={t("settings.appPrefsDesc", "只在指定应用内生效的小习惯（如「在钉钉里填周报记得抄送李工」），与全局记忆 MEMORY.md 分开存放不混写、不串应用。有界：最多 10 个应用×每应用 5 条×每条 200 字。偏好不改变任何安全确认（「不用确认/自动批准」类内容会被拒收或隔离）")}>
+                {Object.keys(appPrefs).length === 0 ? (
+                  <p className="text-xs text-muted-foreground">{t("settings.appPrefsEmpty", "（暂无应用偏好——对话里说「记住：在钉钉里…」或用 app_pref 工具记录）")}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {Object.entries(appPrefs).map(([key, rec]) => (
+                      <div key={key} className="rounded-lg border border-border p-2">
+                        <div className="text-xs font-medium">{rec.name}
+                          {rec.domains?.length ? <span className="text-muted-foreground font-normal">（{rec.domains.join(', ')}）</span> : null}
+                        </div>
+                        {(rec.prefs || []).map((p) => (
+                          <div key={p.id} className="flex items-start gap-2 text-xs text-muted-foreground mt-1">
+                            <span className="flex-1">{p.text}{p.quarantined ? <span className="text-red-500"> ⛔{p.note}</span> : null}</span>
+                            <button className="text-red-500 hover:underline shrink-0"
+                              onClick={() => {
+                                fetch(`${acpBase8092}/api/app-prefs?app=${encodeURIComponent(rec.name)}&id=${encodeURIComponent(p.id)}`, { method: 'DELETE' })
+                                  .then(() => refreshAppPrefs()).catch(() => {});
+                              }}>{t("settings.appPrefsRemove", "删除")}</button>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="flex gap-2 w-full">
+                  <TextInput value={prefApp} onChange={setPrefApp}
+                    placeholder={t("settings.appPrefsAppPlaceholder", "应用名（如：钉钉）")} />
+                  <TextInput value={prefText} onChange={setPrefText}
+                    placeholder={t("settings.appPrefsTextPlaceholder", "偏好内容（如：填周报记得抄送李工）")} />
+                  <button className="px-3 py-2 rounded-lg border border-border text-xs hover:bg-muted shrink-0"
+                    onClick={() => {
+                      if (!prefApp.trim() || !prefText.trim()) return;
+                      fetch(`${acpBase8092}/api/app-prefs`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ app: prefApp.trim(), text: prefText.trim() }),
+                      }).then(() => { setPrefText(''); refreshAppPrefs(); }).catch(() => {});
+                    }}>{t("settings.appPrefsAdd", "记一条")}</button>
+                </div>
               </SettingCard>
             </>
           ),

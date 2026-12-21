@@ -784,7 +784,20 @@
     "taskDefaultMode": "タスク既定モード（3モード）",
     "taskDefaultModeDesc": "実行=agent が操作；ドライラン=計画のみ実操作ゼロ；ガイド=各ステップのヒントカードを提示し自分で操作。入力欄のモードボタンでタスクごとに切替",
     "askEveryStep": "全ステップ確認（Allow/Skip）",
-    "askEveryStepDesc": "オンにすると変更系操作の前に Allow/Skip を確認。オフ時は意味的リスク操作（送信/削除/支払/提出）のみ確認。記述ベースのリスク判定は漏れうるため、審査フロアとエンジン審査が兜底"
+    "askEveryStepDesc": "オンにすると変更系操作の前に Allow/Skip を確認。オフ時は意味的リスク操作（送信/削除/支払/提出）のみ確認。記述ベースのリスク判定は漏れうるため、審査フロアとエンジン審査が兜底",
+    "privacyMode": "プライバシーモード（アプリ単位の可視性）",
+    "privacyModeDesc": "オンにすると、タスクはホワイトリスト内のアプリのみ操作・閲覧可能（リスト外には本当に触れない）、機密タスクの内容は履歴/メモリに残らず、Agent Screen の画面配信もホワイトリスト内アプリの画面のみ。正直な注記：これは可視性境界でありサンドボックスではありません。",
+    "privacyWhitelistPlaceholder": "可視アプリホワイトリスト（カンマ区切り：アプリ名またはドメイン）",
+    "privacyWhitelistSave": "ホワイトリスト保存",
+    "privacyWhitelistCurrent": "現在のホワイトリスト",
+    "privacyWhitelistEmpty": "（空——プライバシーモード中はどのアプリにも触れない）",
+    "appPrefs": "アプリ別プリファレンス（スコープ付き）",
+    "appPrefsDesc": "特定アプリ内でのみ効く小さな習慣（例：「DingTalk で週報を書くときは李さんに CC」）。グローバル MEMORY.md とは別保存で混在せず、他アプリに漏れない。上限：10 アプリ×5 件×200 字。プリファレンスは確認を変更しません。",
+    "appPrefsEmpty": "（まだありません——チャットで「覚えて：DingTalk で…」と言うか app_pref ツールで記録）",
+    "appPrefsRemove": "削除",
+    "appPrefsAppPlaceholder": "アプリ名（例：DingTalk）",
+    "appPrefsTextPlaceholder": "内容（例：週報は李さんに CC）",
+    "appPrefsAdd": "追加"
   },
   "search": {
     "title": "すべてを検索",

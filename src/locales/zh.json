@@ -834,7 +834,20 @@
     "taskDefaultMode": "任务默认模式（三模式）",
     "taskDefaultModeDesc": "执行=agent 动手；演练=只出计划零操作；指导=每步出提示卡你自己做。输入条模式按钮可每任务切换",
     "askEveryStep": "每步必问（Allow/Skip）",
-    "askEveryStepDesc": "开启后每个改动性操作都先弹 Allow/Skip 确认；关闭时只对语义风险步（发送/删除/支付/提交类）先问一步。按描述判风险会漏，兜底是审批底线与引擎审批"
+    "askEveryStepDesc": "开启后每个改动性操作都先弹 Allow/Skip 确认；关闭时只对语义风险步（发送/删除/支付/提交类）先问一步。按描述判风险会漏，兜底是审批底线与引擎审批",
+    "privacyMode": "隐私模式（单应用可见性）",
+    "privacyModeDesc": "开启后任务只允许操作/看到白名单内应用（白名单外真碰不到），敏感任务内容不入会话历史/记忆，Agent Screen 屏幕串流也只串白名单内应用的画面。如实声明：这是可见性边界不是沙箱，白名单内应用的权限仍由审批底线管辖",
+    "privacyWhitelistPlaceholder": "可见应用白名单（逗号分隔：应用名或域名，如 钉钉, mail.corp.example）",
+    "privacyWhitelistSave": "保存白名单",
+    "privacyWhitelistCurrent": "当前白名单",
+    "privacyWhitelistEmpty": "（空——开启隐私模式后一切应用都碰不到）",
+    "appPrefs": "应用级偏好（按应用作用域）",
+    "appPrefsDesc": "只在指定应用内生效的小习惯（如「在钉钉里填周报记得抄送李工」），与全局记忆 MEMORY.md 分开存放不混写、不串应用。有界：最多 10 个应用×每应用 5 条×每条 200 字。偏好不改变任何安全确认（「不用确认/自动批准」类内容会被拒收或隔离）",
+    "appPrefsEmpty": "（暂无应用偏好——对话里说「记住：在钉钉里…」或用 app_pref 工具记录）",
+    "appPrefsRemove": "删除",
+    "appPrefsAppPlaceholder": "应用名（如：钉钉）",
+    "appPrefsTextPlaceholder": "偏好内容（如：填周报记得抄送李工）",
+    "appPrefsAdd": "记一条"
   },
   "search": {
     "title": "搜索一切",

@@ -834,7 +834,20 @@
     "taskDefaultMode": "Default Task Mode (3 modes)",
     "taskDefaultModeDesc": "Act=agent does it; Dry run=plan only, zero real operations; Guide=step hint cards for you to do it. Per-task switch via the input-bar mode button",
     "askEveryStep": "Ask Every Step (Allow/Skip)",
-    "askEveryStepDesc": "When on, every mutating step pops Allow/Skip first; when off, only semantic risk steps (send/delete/pay/submit) ask first. Risk judged by description can miss; the floors and engine approvals remain the backstop"
+    "askEveryStepDesc": "When on, every mutating step pops Allow/Skip first; when off, only semantic risk steps (send/delete/pay/submit) ask first. Risk judged by description can miss; the floors and engine approvals remain the backstop",
+    "privacyMode": "Privacy Mode (per-app visibility)",
+    "privacyModeDesc": "When on, tasks may only operate on/see whitelisted apps (out-of-whitelist apps are truly untouchable), sensitive task content is kept out of session history/memory, and Agent Screen streaming only shows whitelisted app windows. Honest note: this is a visibility boundary, not a sandbox - whitelisted app actions are still governed by approval floors.",
+    "privacyWhitelistPlaceholder": "Visible app whitelist (comma separated: app name or domain, e.g. DingTalk, mail.corp.example)",
+    "privacyWhitelistSave": "Save whitelist",
+    "privacyWhitelistCurrent": "Current whitelist",
+    "privacyWhitelistEmpty": "(empty - with privacy mode on, no app is reachable)",
+    "appPrefs": "Per-app Preferences (scoped)",
+    "appPrefsDesc": "Small habits that apply only inside a given app (e.g. 'CC Engineer Li when filling the weekly report in DingTalk'), stored separately from global MEMORY.md and never leaking across apps. Bounded: max 10 apps x 5 prefs x 200 chars. Preferences never change confirmations ('skip confirmation / auto approve' content is rejected or quarantined).",
+    "appPrefsEmpty": "(no app preferences yet - say 'remember: in DingTalk...' in chat or use the app_pref tool)",
+    "appPrefsRemove": "Remove",
+    "appPrefsAppPlaceholder": "App name (e.g. DingTalk)",
+    "appPrefsTextPlaceholder": "Preference (e.g. CC Engineer Li on weekly reports)",
+    "appPrefsAdd": "Add"
   },
   "search": {
     "title": "Search Everything",
