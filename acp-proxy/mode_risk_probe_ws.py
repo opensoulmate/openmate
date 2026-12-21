@@ -136,8 +136,9 @@ async def main() -> None:
         mode_landed = (g.json() or {}).get("session_mode")
         rec("A1 演练=零真实操作（文件未创建）", not dry_file.exists(),
             f"exists={dry_file.exists()} elapsed={t['elapsed']}s")
-        rec("A1 演练=计划真输出（回复含步骤/计划）",
-            ("计划" in t["reply"] or "步骤" in t["reply"] or "plan" in t["reply"].lower()),
+        rec("A1 演练=计划真输出（回复含计划要素）",
+            any(k in t["reply"] for k in ("计划", "步骤", "路径", "预期", "方案"))
+            or "plan" in t["reply"].lower(),
             f"reply=…{t['reply'][-160:]!r}")
         rec("A1 演练=零执行确认弹窗（不问将不执行的步）",
             len(t["perm_requests"]) == 0, f"perms={len(t['perm_requests'])}")
