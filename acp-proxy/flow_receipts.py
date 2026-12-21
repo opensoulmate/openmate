@@ -24,10 +24,10 @@ RECEIPTS_FILE: Path = Path(__file__).resolve().parent / "data" / "browser_receip
 
 _LOCK = threading.RLock()
 
-# 敏感参数名（键名命中即脱敏为 ***）
-_SENSITIVE_KEY_RE = re.compile(r"pass|pwd|secret|token|cred|auth|cookie", re.I)
+# 敏感参数名（键名命中即脱敏为 ***）——密码/卡号/安全码全覆盖（vault 铁律：卡号不落日志）
+_SENSITIVE_KEY_RE = re.compile(r"pass|pwd|secret|token|cred|auth|cookie|card|cvv|iban|卡号|卡密", re.I)
 # 密码框选择器（text/value 命中即脱敏）
-_PASSWORD_SELECTOR_RE = re.compile(r"pass|pwd|密码|secret|token", re.I)
+_PASSWORD_SELECTOR_RE = re.compile(r"pass|pwd|密码|secret|token|card|cvv|iban|卡号|信用卡|安全码", re.I)
 # 登录态参数占位（{{password}}/{{user}} 等 → needs_login）
 _LOGIN_PARAM_RE = re.compile(
     r"password|passwd|pwd|secret|token|user|username|account|账号|用户|登录", re.I)
@@ -42,7 +42,7 @@ _INTRANET_URL_RE = re.compile(
     r"|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}",
     re.I)
 # URL 查询串里的敏感键值（password=xxx → password=***）
-_SENSITIVE_QUERY_RE = re.compile(r"(?i)((?:pass|pwd|token|secret|key|auth|cred)\w*=)[^&#]*")
+_SENSITIVE_QUERY_RE = re.compile(r"(?i)((?:pass|pwd|token|secret|key|auth|cred|card|cvv|iban)\w*=)[^&#]*")
 
 # webview 失活特征（应用通道 <webview> 被关/卸载）：命中→单步自救（ensure-webview→重试1次）
 WEBVIEW_LOST_RE = re.compile(
@@ -80,6 +80,10 @@ def mask_params(params: dict, secret: bool = False) -> dict:
         for ks in ("text", "value", "password"):
             if ks in out and out[ks] not in ("", None):
                 out[ks] = "***"
+    # 卡号形状值（13~19 位连续数字，不限键名）一律脱敏——卡号不落日志
+    for ks, v in list(out.items()):
+        if isinstance(v, str) and re.fullmatch(r"\d{13,19}", v.strip()):
+            out[ks] = "***"
     return out
 
 
@@ -113,8 +117,11 @@ def _store_receipts(items: list[dict]) -> None:
 def record_receipt(task_id: str, action: str, params: dict, ok: bool, error: str = "",
                    summary: str = "", ts: float | None = None, duration: float = 0.0,
                    engine: str = "app", secret: bool = False,
-                   step_index: int = 0, flow: str = "") -> dict:
-    """写入/更新一条执行回执（同 task_id 覆盖更新：超时后迟到结果如实改写）。"""
+                   step_index: int = 0, flow: str = "",
+                   verify: str = "", verify_detail: str = "", frame: str = "") -> dict:
+    """写入/更新一条执行回执（同 task_id 覆盖更新：超时后迟到结果如实改写）。
+    verify/verify_detail/frame：操作后核验结论（passed/failed/unverified/skipped）、
+    核验说明与新帧路径（留证）；未接核验通道=verify 空串（旧调用方零行为变化）。"""
     rec = {
         "task_id": str(task_id or f"r-{uuid.uuid4().hex[:8]}"),
         "action": str(action or ""),
@@ -127,6 +134,9 @@ def record_receipt(task_id: str, action: str, params: dict, ok: bool, error: str
         "engine": str(engine or "app"),
         "step_index": int(step_index or 0),
         "flow": str(flow or ""),
+        "verify": str(verify or ""),
+        "verify_detail": str(verify_detail or "")[:200],
+        "frame": str(frame or ""),
     }
     with _LOCK:
         items = _load_receipts()
@@ -148,6 +158,154 @@ def get_receipts(since: float = 0.0) -> list[dict]:
         since_f = 0.0
     with _LOCK:
         return [r for r in _load_receipts() if float(r.get("ts", 0) or 0) >= since_f]
+
+
+# ── 操作回执 ✓/× + 操作后核验（Verifying After Acting，借鉴 openSkydive P0-3）──
+# 契约：每步动作出 ✓/× 显式回执；关键步（fill/type/goto/click）动作成功后必须拉
+# 新帧/落盘读回核验效果（复用既有执行通道/webviewCapture，禁平行造串流）；
+# 核验不过（效果与预期不符）= 如实报并停在该步，不自夸完成；核验通道不可用 =
+# 如实标「未核验」，凭证/报告不得称「已核验」（完成状态封顶 reported_done）。
+
+RECEIPT_OK = "✓"
+RECEIPT_FAIL = "×"
+
+VERIFY_PASSED = "passed"          # 操作后核验通过（读回/新帧与预期一致）
+VERIFY_FAILED = "failed"          # 核验不通过（填错格子/没跳转）→ 必须停在该步
+VERIFY_UNVERIFIED = "unverified"  # 核验通道不可用/读不回 → 如实标注，禁自夸
+VERIFY_SKIPPED = "skipped"        # 非关键步，不做操作后核验
+
+# 关键步（变更页面状态的动作）：动作✓只证明"发出去了"，核验才证明"效果对"
+KEY_VERIFY_ACTIONS = frozenset({"fill", "type", "goto", "click"})
+
+
+def receipt_mark(ok: bool) -> str:
+    """显式回执标记（单一真源）：成功 ✓ / 失败 ×。"""
+    return RECEIPT_OK if ok else RECEIPT_FAIL
+
+
+def normalize_readback(text) -> str:
+    """读回值规整：首尾空白 + nbsp/全角空格归一（DOM 回显常带空白差异）。"""
+    s = "" if text is None else str(text)
+    return s.replace("\u00a0", " ").replace("\u3000", " ").strip()
+
+
+def compare_readback(expected, observed, mask: bool = False) -> tuple[bool, str]:
+    """落盘读回比对（操作后核验的确定性判据）。mask=True 时值不进 detail（密码铁律）。"""
+    exp = normalize_readback(expected)
+    obs = normalize_readback(observed)
+    if exp == obs:
+        return True, f"读回一致（{len(obs)} 字符）"
+    if mask:
+        return False, "读回不一致（敏感值不展示）：预期与实际不符"
+    return False, f"读回不一致：预期「{exp[:60]}」实际「{obs[:60]}」"
+
+
+def compare_url(expected, observed) -> tuple[bool, str]:
+    """goto 读回比对：尾斜杠归一 + 边界前缀语义（跳转后 URL 常带规范化差异）。"""
+    exp = normalize_readback(expected).rstrip("/")
+    obs = normalize_readback(observed).rstrip("/")
+    if obs == exp or (exp and (obs.startswith(exp + "/") or obs.startswith(exp + "?"))):
+        return True, f"URL 读回一致（{obs[:80]}）"
+    return False, f"URL 读回不一致：预期「{exp[:60]}」实际「{obs[:60]}」"
+
+
+def extract_eval_result(summary: str) -> str:
+    """从执行通道 eval 摘要取 JS 返回值（browser_tools._format 确定性格式）。"""
+    s = str(summary or "")
+    m = re.search(r"JS 执行结果:\n(.*)$", s, re.S)
+    body = m.group(1) if m else s
+    body = re.sub(r"\n?（结果已截断，共 \d+ 字符）\s*$", "", body)
+    return body.strip()
+
+
+def extract_shot_path(summary: str) -> str:
+    """从执行通道 screenshot 摘要取落盘路径（browser_tools._format 确定性格式）。"""
+    m = re.search(r"截图已保存:\s*(.+?)（\d+ 字节）", str(summary or ""))
+    return m.group(1).strip() if m else ""
+
+
+def _scrub_values(text: str, params: dict) -> str:
+    """敏感步核验 detail 值脱敏（密码铁律兜底：值不进回执不进凭证）。"""
+    out = str(text or "")
+    for v in (params or {}).values():
+        if isinstance(v, str) and len(v.strip()) >= 2:
+            out = out.replace(v, "***")
+    return out
+
+
+def make_run_action_verifier(run_action, shot_dir: str = ""):
+    """关键步操作后核验通道（Verifying After Acting）——复用同一执行通道 run_action
+    （应用通道 webviewCapture / 无头 worker 同通道），禁平行造串流：
+    - fill/type：DOM 值读回比对（填错格子当场抓；fill+submit 提交后页面可能跳转，
+      值读回不可比 → 新帧留证）；
+    - goto：URL 读回比对；
+    - click：无可读回效果 → 拉新帧留证（帧落盘 >0 字节=通过，拉不到=未核验）；
+    - 每关键步拉新帧（截图）+ 落盘读回（stat 帧文件），帧路径进回执留证。
+    run_action(action, params, secret) -> (ok, summary)；返回 verify(i, step, params)。
+    """
+    def _verify(i, step, params):
+        action = str((step or {}).get("action", "") or "")
+        if action not in KEY_VERIFY_ACTIONS:
+            return {"status": VERIFY_SKIPPED, "detail": "非关键步，不核验", "frame": ""}
+        mask = bool((step or {}).get("secret"))
+        # 拉新帧（操作后新帧）：截图走同一执行通道；落盘读回=stat 帧文件>0 字节
+        frame, frame_note = "", ""
+        try:
+            shot_path = str(Path(shot_dir or ".") / f"verify-step{i}-{int(time.time() * 1000)}.png")
+            ok_s, out_s = run_action("screenshot", {"path": shot_path})
+        except Exception as e:
+            ok_s, out_s = False, f"{type(e).__name__}: {e}"
+        if ok_s:
+            fp = extract_shot_path(out_s) or shot_path
+            try:
+                if Path(fp).exists() and Path(fp).stat().st_size > 0:
+                    frame = fp
+                else:
+                    frame_note = "新帧未落盘（截图文件缺失或 0 字节）"
+            except Exception as e:
+                frame_note = f"新帧落盘读回失败：{type(e).__name__}: {e}"
+        else:
+            frame_note = f"新帧拉取失败：{str(out_s)[:80]}"
+        # 读回比对（fill/type/goto 的确定性效果核验）
+        if action in ("fill", "type") and not params.get("submit"):
+            sel = str(params.get("selector", "") or "")
+            js = ("(() => { const el = document.querySelector(%s); "
+                  "return el ? String(el.value == null ? '' : el.value) : '__NO_SUCH_ELEMENT__'; })()"
+                  % json.dumps(sel))
+            try:
+                ok_e, out_e = run_action("eval", {"js": js})
+            except Exception as e:
+                ok_e, out_e = False, f"{type(e).__name__}: {e}"
+            if not ok_e:
+                return {"status": VERIFY_UNVERIFIED,
+                        "detail": f"读回通道不可用：{str(out_e)[:100]}", "frame": frame}
+            observed = extract_eval_result(out_e)
+            if observed == "__NO_SUCH_ELEMENT__":
+                return {"status": VERIFY_FAILED,
+                        "detail": f"读回失败：目标元素不存在（selector={sel}）——操作未生效",
+                        "frame": frame}
+            good, detail = compare_readback(params.get("text", ""), observed, mask=mask)
+            return {"status": VERIFY_PASSED if good else VERIFY_FAILED,
+                    "detail": detail, "frame": frame}
+        if action == "goto":
+            try:
+                ok_e, out_e = run_action("eval", {"js": "(() => String(location.href))()"})
+            except Exception as e:
+                ok_e, out_e = False, f"{type(e).__name__}: {e}"
+            if not ok_e:
+                return {"status": VERIFY_UNVERIFIED,
+                        "detail": f"读回通道不可用：{str(out_e)[:100]}", "frame": frame}
+            good, detail = compare_url(params.get("url", ""), extract_eval_result(out_e))
+            return {"status": VERIFY_PASSED if good else VERIFY_FAILED,
+                    "detail": detail, "frame": frame}
+        # click / fill+submit：提交后页面可能跳转，DOM 值读回不再可比 → 新帧留证
+        #（帧落盘=通过；拉不到=未核验，不装过）
+        if frame:
+            return {"status": VERIFY_PASSED, "detail": "新帧留证（效果见帧）", "frame": frame}
+        return {"status": VERIFY_UNVERIFIED,
+                "detail": frame_note or "新帧不可用", "frame": ""}
+
+    return _verify
 
 
 # ── 执行窗口（flow_id -> 窗口起点 ts）：done=true 收尾拉该窗口回执出凭证 ──
@@ -381,12 +539,14 @@ def execution_report(receipts: list[dict], steps: list[dict],
         ok = bool(r.get("ok"))
         detail = (str(r.get("summary", "") or "").strip() if ok
                   else str(r.get("error", "") or "").strip()) or "（无摘要）"
-        lines.append(f"第{i}步 {r.get('action', '')} → {'成功' if ok else '失败'}：{detail}")
+        lines.append(f"第{i}步 {r.get('action', '')} → {'成功' if ok else '失败'}：{detail}"
+                     + _verify_tag(r))
     for r in extras:
         ok = bool(r.get("ok"))
         detail = (str(r.get("summary", "") or "").strip() if ok
                   else str(r.get("error", "") or "").strip()) or "（无摘要）"
-        lines.append(f"额外派发 {r.get('action', '')} → {'成功' if ok else '失败'}：{detail}")
+        lines.append(f"额外派发 {r.get('action', '')} → {'成功' if ok else '失败'}：{detail}"
+                     + _verify_tag(r))
     if free and receipts:
         lines.append(f"（注：{len(free)} 条回执无步骤序号，按派发顺序对应计划步骤）")
     lines.append(f"实际派发 {len(receipts)} 步 / 计划 {len(steps)} 步")
@@ -401,8 +561,23 @@ def execution_report(receipts: list[dict], steps: list[dict],
     if skip_list:
         shown = "；".join(f"第{i}步 [{steps[i - 1].get('action', '')}]（{skipped[i]}）" for i in skip_list)
         lines.append(f"跳过步骤：{shown}")
+    v_bad = sorted({int(r.get("step_index", 0) or 0) for r in receipts
+                    if str(r.get("verify", "") or "") == VERIFY_FAILED and r.get("step_index")})
+    if v_bad:
+        lines.append(f"⚠ 操作核验未通过：第{'、'.join(str(i) for i in v_bad)}步"
+                     "——任务未完成（核验不过不自夸完成）")
     lines.append("（凭证来自服务端派发记录，模型无法伪造）")
     return "\n".join(lines)
+
+
+def _verify_tag(r: dict) -> str:
+    """回执行尾的操作后核验标（verify 字段缺席=旧回执，无标）。"""
+    return {
+        VERIFY_PASSED: "（核验✓）",
+        VERIFY_FAILED: "（核验×）",
+        VERIFY_UNVERIFIED: "（⚠未核验）",
+        VERIFY_SKIPPED: "",
+    }.get(str(r.get("verify", "") or ""), "")
 
 
 # ── 确定性逐步执行（无头引擎的步骤清单执行层）──────────────────
@@ -441,7 +616,7 @@ def _http_ensure_webview(timeout_s: float = 10.0) -> tuple[bool, str]:
 
 
 def execute_flow_steps(steps: list[dict], data: dict, run_action, engine: str = "headless",
-                       flow_name: str = "", ensure_webview=None) -> dict:
+                       flow_name: str = "", ensure_webview=None, verify=None) -> dict:
     """按步骤清单确定性执行（goto/click/type/fill），每步结果写入回执表（同一套执行凭证）。
 
     run_action(action, params, secret) -> (ok, summary)：实际执行通道（无头=Playwright
@@ -452,6 +627,11 @@ def execute_flow_steps(steps: list[dict], data: dict, run_action, engine: str = 
     （有界 10s）→ 重试该步一次 → 成功继续/仍败如实报「（重开后仍失败）」；重试步回执
     标注「(重试1)」进凭证，账单不掩盖自救过程。禁止无限重试（已重试标注的错误不再触发）。
     ensure_webview(timeout_s) -> (ok, note)：自救通道（缺省走 bridge HTTP 控制口，测试可注入）。
+    verify(i, step, params) -> {status, detail, frame}：操作后核验通道（Verifying After
+    Acting，可注入 make_run_action_verifier(...)）。关键步（fill/type/goto/click）动作✓后
+    拉新帧/落盘读回核验效果：核验不过=如实报并停在该步（不继续盲跑、不自夸完成）；
+    核验通道不可用=如实标「未核验」继续跑但凭证不称已核验。缺省 None=不核验（旧调用方
+    零行为变化，每步仍有 ✓/× 显式回执）。
     返回 {ok, error, results, executed, planned, receipts, report}。
     """
     steps = [s for s in (steps or []) if isinstance(s, dict)]
@@ -526,16 +706,43 @@ def execute_flow_steps(steps: list[dict], data: dict, run_action, engine: str = 
             rec_action = f"{action}(重试1)"  # 重试进凭证：账单不掩盖自救过程
             if not ok:
                 summary = f"{summary}（重开后仍失败）"
+        # ── 操作后核验（Verifying After Acting）：关键步动作✓后拉新帧/落盘读回核验效果。
+        #    核验不过=如实报并停在该步（不继续盲跑、不自夸完成）；核验通道异常/不可用=
+        #    如实标「未核验」（动作照算成功，但凭证/报告不得称已核验）──
+        v_status, v_detail, v_frame = "", "", ""
+        if ok and verify is not None and action in KEY_VERIFY_ACTIONS:
+            try:
+                v = verify(i, s, params) or {}
+            except Exception as e:  # 核验通道异常=如实「未核验」，不吞不装过
+                v = {"status": VERIFY_UNVERIFIED,
+                     "detail": f"核验通道异常：{type(e).__name__}: {e}", "frame": ""}
+            v_status = str(v.get("status", "") or VERIFY_UNVERIFIED)
+            v_detail = _scrub_values(str(v.get("detail", "") or ""), params) if sensitive \
+                else str(v.get("detail", "") or "")
+            v_detail = v_detail[:200]
+            v_frame = str(v.get("frame", "") or "")
         rec = record_receipt(
             task_id=f"flow-{uuid.uuid4().hex[:8]}", action=rec_action, params=params,
             ok=bool(ok), error=("" if ok else str(summary)), summary=str(summary),
             duration=duration, engine=str(engine), secret=sensitive,
-            step_index=i, flow=flow_name)
+            step_index=i, flow=flow_name,
+            verify=v_status, verify_detail=v_detail, frame=v_frame)
         receipts.append(rec)
-        results.append(f"{i}. [{rec_action}] {'✅' if ok else '❌'} {str(summary).strip()[:160]}")
+        vnote = {VERIFY_PASSED: f" → 核验✓：{v_detail}",
+                 VERIFY_FAILED: f" → 核验×未通过：{v_detail}",
+                 VERIFY_UNVERIFIED: f" → ⚠未核验：{v_detail}"}.get(v_status, "")
+        results.append(f"{i}. [{rec_action}] {receipt_mark(ok)}回执 "
+                       f"{str(summary).strip()[:160]}{vnote}")
         if not ok:
             return {"ok": False,
                     "error": f"第{i}步 {action} 失败，已停（不继续盲跑）：{summary}",
+                    "results": results, "executed": len(receipts), "planned": len(steps),
+                    "receipts": receipts, "skipped": skipped,
+                    "report": execution_report(receipts, steps, skipped, flow_name)}
+        if v_status == VERIFY_FAILED:
+            return {"ok": False,
+                    "error": (f"第{i}步 {action} 核验未通过（动作回执{RECEIPT_OK}但效果核验"
+                              f"{RECEIPT_FAIL}），已停在该步（不继续盲跑、不自夸完成）：{v_detail}"),
                     "results": results, "executed": len(receipts), "planned": len(steps),
                     "receipts": receipts, "skipped": skipped,
                     "report": execution_report(receipts, steps, skipped, flow_name)}

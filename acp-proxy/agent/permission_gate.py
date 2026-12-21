@@ -10,6 +10,9 @@
 - AIHawk：截断/阻断必须显式标记
 
 职责：
+0. 先过审批底线 floors（agent/permission_floors.py，借鉴 Hermes approval/floors.py）：
+   硬线拦截/用户 deny glob/永久允许清单在提示之前执行，配置读不出宁可全拦；
+   决策永不进提示——评估本体仍是opensoul引擎，floors 只做窄预闸门
 1. 每个tool_call执行前调用opensoul /api/immune/permission/check
 2. allow → 放行；deny → 返回阻断原因（调用方作为合成工具结果回给LLM）；
    ask → 通过注入的request_approval回调请求真人审批（ACP v1.0标准
@@ -21,7 +24,6 @@
 
 import ast
 import asyncio
-import hashlib
 import json
 import logging
 import re
@@ -30,6 +32,9 @@ from dataclasses import dataclass
 from typing import Awaitable, Callable, Optional
 
 import httpx
+
+from agent import permission_floors
+from agent import task_mode
 
 logger = logging.getLogger("acp-agent.permission_gate")
 
@@ -54,6 +59,11 @@ _DEGRADED_HARD_PATTERNS = [
         r":\(\)\{\s*:\|:&\s*\};:",
         r">\s*/dev/sd",
         r"\bchmod\s+-R\s+777\s+/(?:\s|$|\*)",
+        # ── 自保镜像（2026-12-05）：opensoul 引擎不可达时同样拦自毁形 ──
+        r"\b(?:rm|mv|cp|tee|truncate|shred)\b[^|;&\n]*(?:acp-proxy/agent|tool-registry|opensoul\.db|\.hermes/soulmate)",
+        r">[^|;&\n]*(?:acp-proxy/agent|tool-registry|opensoul\.db|\.hermes/soulmate)",
+        r"\b(?:kill|pkill|killall)\b[^\n]*(?:soulmate|acp-proxy|opensoul|openmate)",
+        r"\bsqlite3\b[^|;&\n]*opensoul\.db[^|;&\n]*\b(?:DELETE|DROP|UPDATE|INSERT|ALTER|REPLACE)\b",
     )
 ]
 
@@ -88,11 +98,9 @@ class GateResult:
 
 
 def _call_signature(tool_name: str, tool_args: dict) -> str:
-    try:
-        payload = json.dumps(tool_args, ensure_ascii=False, sort_keys=True)
-    except (TypeError, ValueError):
-        payload = str(tool_args)
-    return hashlib.sha256(f"{tool_name}:{payload}".encode()).hexdigest()[:24]
+    # 唯一真源=permission_floors.call_signature（floors 条目键与会话缓存签名
+    # 必须同算法同实现，别在这儿复制第二份哈希逻辑）
+    return permission_floors.call_signature(tool_name, tool_args)
 
 
 # ── P0-3 本地降级数据外泄检测（fail-safe镜像） ────────────────────
@@ -393,9 +401,16 @@ class PermissionGate:
         self.approval_timeout = approval_timeout
         # (session_id, signature) -> (approved_bool, expire_ts)
         self._approval_cache: dict[tuple[str, str], tuple[bool, float]] = {}
+        # 风险步 Allow/Skip（openSkydive Top3-①）：同参裁决缓存 + 已裁决签名
+        # （引擎 ask 不对已 Allow 的同一调用二次弹窗）
+        self._risk_cache: dict[tuple[str, str], tuple[bool, float]] = {}
+        self._risk_approved: set[tuple[str, str]] = set()
         self.stats = {"checked": 0, "allowed": 0, "denied": 0, "asked": 0,
                       "approved": 0, "rejected": 0, "cache_hits": 0,
-                      "engine_errors": 0, "degraded": 0}
+                      "engine_errors": 0, "degraded": 0,
+                      "floors_denied": 0, "floors_allowlist": 0,
+                      "dryrun_blocks": 0, "guide_blocks": 0,
+                      "risk_asked": 0, "risk_allowed": 0, "risk_skipped": 0}
 
     def _cache_get(self, session_id: str, sig: str) -> Optional[bool]:
         entry = self._approval_cache.get((session_id, sig))
@@ -438,6 +453,106 @@ class PermissionGate:
         except Exception as e:
             logger.warning("[gate] outcome writeback failed (%s): %s", decision_id, e)
 
+    # ── 三模式（Act/Dry run/Guide）+ 语义风险步 Allow/Skip（openSkydive Top3-①）──
+    # 挂载位置：floors「永不进提示」两段（硬线/deny）之后、floors 清单与引擎之前。
+    # Allow 永远放行不了硬线/deny（不破硬线语义）；演练/指导零真实操作。
+
+    def _task_mode_block(self, session_id: str, tool_name: str,
+                         tool_args: dict) -> Optional[GateResult]:
+        """演练/指导模式：改动性步骤不执行（合成结果指挥模型出计划/提示卡）。"""
+        mode = task_mode.get_mode(session_id)
+        if mode == task_mode.MODE_ACT:
+            return None
+        if not task_mode.is_mutating(tool_name, tool_args):
+            return None  # 只读照常放行（看得到现状才写得出靠谱计划/指引）
+        if mode == task_mode.MODE_DRYRUN:
+            self.stats["dryrun_blocks"] += 1
+            return GateResult(
+                allowed=False, behavior="dryrun-plan",
+                blocked_reason=task_mode.dryrun_block(tool_name, tool_args),
+                rule_source="task-mode:dryrun", mode=mode,
+                denial_class="task-mode:dryrun")
+        self.stats["guide_blocks"] += 1
+        return GateResult(
+            allowed=False, behavior="guide-hint",
+            blocked_reason=task_mode.guide_block(tool_name, tool_args),
+            rule_source="task-mode:guide", mode=mode,
+            denial_class="task-mode:guide")
+
+    async def _risk_gate(self, session_id: str, tool_name: str, tool_args: dict,
+                         sig: str,
+                         request_approval: Optional[Callable[[str, dict, dict], Awaitable[bool]]],
+                         ) -> Optional[GateResult]:
+        """语义风险步 Allow/Skip：发送/删除/支付/提交类先弹确认（每步必问=所有改动步）。
+
+        返回 None=Allow（继续后续门禁/执行）；返回 GateResult=Skip（不执行，
+        合成结果回给 LLM 让它跳过本步继续）。无人值守=按 Skip（机器审批静默拒绝）。
+        判据按描述判会漏（permission_floors.risk_step 声明）。
+        """
+        mutating = task_mode.is_mutating(tool_name, tool_args)
+        risk = permission_floors.risk_step(tool_name, tool_args) if mutating else None
+        ask_every = task_mode.is_ask_every_step()
+        if not mutating or not (risk or ask_every):
+            return None
+
+        def _skip(reason_extra: str = "") -> GateResult:
+            self.stats["risk_skipped"] += 1
+            return GateResult(
+                allowed=False, behavior="risk-skipped",
+                rule_source=f"risk-step:{risk or 'every-step'}",
+                rule_content=permission_floors.risk_surface(tool_name, tool_args)[:200],
+                mode=task_mode.get_mode(session_id),
+                denial_class="risk-step:skipped",
+                blocked_reason=(
+                    f"[风险步确认] 用户选择了 Skip（跳过此步）——{tool_name} 未执行。"
+                    f"不要重试、不要换花样绕过；继续任务的其余步骤，或在回复中说明"
+                    f"已跳过此步。{reason_extra}"))
+
+        # 同参裁决缓存（防弹窗疲劳）；「每步必问」关缓存=每个改动步都问
+        if not ask_every:
+            cached = self._risk_cache.get((session_id, sig))
+            if cached is not None and time.time() < cached[1]:
+                allowed, _expire = cached
+                if allowed:
+                    self._risk_approved.add((session_id, sig))
+                    return None
+                return _skip("（同参步骤此前已被跳过，缓存期内不再询问）")
+
+        risk_cn = {"send": "发送", "delete": "删除", "pay": "支付",
+                   "submit": "提交"}.get(risk or "", "改动性")
+        decision = {
+            "risk": "high" if risk in ("pay", "delete") else "medium",
+            "decision_id": f"risk-{sig[:12]}",
+            "kind": "risk_step",
+            "decision_reason": (
+                f"[risk_step=1] 风险步确认（Allow 执行 / Skip 跳过）：本步属{risk_cn}类"
+                f"操作{('（每步必问模式：每个改动步骤都确认）') if ask_every else ''}。"
+                f"Allow=执行这一步；Skip=跳过这一步、继续任务其余部分。"
+                f"（按描述判风险会漏判，兜底是审批底线与引擎审批）"),
+        }
+        self.stats["risk_asked"] += 1
+        approved = False
+        if request_approval is None:
+            logger.warning("[risk-step] 无人值守，风险步按 Skip: %s %s",
+                           tool_name, sig)
+            return _skip("（无人值守）")
+        try:
+            approved = await asyncio.wait_for(
+                request_approval(tool_name, tool_args, decision),
+                timeout=self.approval_timeout,
+            )
+        except asyncio.TimeoutError:
+            logger.warning("[risk-step] 确认超时按 Skip: %s", tool_name)
+        except Exception as e:  # noqa: BLE001
+            logger.error("[risk-step] 确认请求失败按 Skip: %s", e)
+        self._risk_cache[(session_id, sig)] = (bool(approved), time.time() + CACHE_TTL)
+        if approved:
+            self.stats["risk_allowed"] += 1
+            self._risk_approved.add((session_id, sig))
+            logger.info("[risk-step] Allow: %s (%s)", tool_name, risk or "every-step")
+            return None
+        return _skip()
+
     async def check(
         self,
         session_id: str,
@@ -445,15 +560,54 @@ class PermissionGate:
         tool_args: dict,
         working_dir: str = "",
         request_approval: Optional[Callable[[str, dict, dict], Awaitable[bool]]] = None,
+        user_id: str = "",
     ) -> GateResult:
         """工具执行前的门禁判定。
 
         request_approval: async (tool_name, tool_args, decision) -> bool
             返回True=真人批准。None（无人值守路径）时ask直接按拒绝处理
             （kilocode：机器审批静默拒绝，不放行敏感操作）。
+        user_id: 调用归属用户（floors 审批底线按用户级持久化清单；空=默认桶）。
+
+        顺序（借鉴 Hermes approval/floors.py，borrow-list #4）：
+        floors 预闸门 → 会话缓存 → opensoul 引擎 → ask 真人审批。
+        floors 的硬线/deny 在 yolo/关审批/任何模式之前无条件执行；永久允许清单
+        只把 ask 转成放行（引擎 deny 仍胜出）。
         """
         self.stats["checked"] += 1
         sig = _call_signature(tool_name, tool_args)
+
+        # ── 三模式 + 风险步 Allow/Skip（openSkydive Top3-①），挂 floors 审批链前置：
+        # 硬线/deny（永不进提示）先行——这些判定绝不弹窗、Allow 也放行不了
+        # （不破硬线语义）；演练/指导=改动步零操作；风险步=先问 Allow/Skip ──
+        if permission_floors.evaluate_preflight(
+                user_id, tool_name, tool_args).verdict != "block":
+            mode_block = self._task_mode_block(session_id, tool_name, tool_args)
+            if mode_block is not None:
+                return mode_block
+            risk_block = await self._risk_gate(
+                session_id, tool_name, tool_args, sig, request_approval)
+            if risk_block is not None:
+                return risk_block
+
+        # ── 审批底线 floors：决策永不进提示（提示前预闸门） ──
+        floors_decision = permission_floors.evaluate(user_id, tool_name, tool_args)
+        if floors_decision.verdict == "block":
+            self.stats["floors_denied"] += 1
+            return GateResult(
+                allowed=False, behavior="floors-deny",
+                rule_source=floors_decision.rule_source,
+                rule_content=floors_decision.rule_content,
+                denial_class=floors_decision.rule_source,
+                blocked_reason=(
+                    f"[PERMISSION DENIED - FLOORS] {tool_name} 被审批底线"
+                    f"（floors 预闸门）拦截。\n"
+                    f"原因: {floors_decision.reason}\n"
+                    f"规则来源: {floors_decision.rule_source} / "
+                    f"规则内容: {floors_decision.rule_content or '(硬线)'}\n"
+                    f"参数: {json.dumps(tool_args, ensure_ascii=False)[:300]}"),
+            )
+        floors_bypass = floors_decision.verdict == "bypass"
 
         # 会话内审批缓存（goose缓存模式）：同session同参数已批 → 直接放行
         cached = self._cache_get(session_id, sig)
@@ -521,6 +675,30 @@ class PermissionGate:
                     f"可向用户说明原因或改用其他方式）"))
 
         # behavior == "ask" — 需要真人审批
+        # floors 永久允许清单：一次允许永不再问 —— ask 直接转放行，零弹窗
+        # （引擎 deny 已在上面处理，deny 恒胜允许清单）
+        if floors_bypass:
+            self.stats["floors_allowlist"] += 1
+            self.stats["allowed"] += 1
+            await self._record_outcome(
+                decision_id, "approved",
+                "floors permanent allowlist (ask bypassed, no prompt)")
+            return GateResult(
+                allowed=True, behavior="floors-allow", decision_id=decision_id,
+                rule_source="floors:always-allow",
+                rule_content=floors_decision.rule_content, mode=mode,
+                human_approved=True)
+        # ── 风险步 Allow/Skip 已真人裁决同一调用 → 引擎 ask 不再二次弹窗 ──
+        if (session_id, sig) in self._risk_approved:
+            self.stats["approved"] += 1
+            self._cache_put(session_id, sig, True)
+            await self._record_outcome(
+                decision_id, "approved",
+                "risk-step Allow/Skip 已真人裁决同一调用（不重复弹窗）")
+            return GateResult(
+                allowed=True, behavior="risk-approved", decision_id=decision_id,
+                rule_source=rule_source, rule_content=rule_content, mode=mode,
+                human_approved=True)
         self.stats["asked"] += 1
         if request_approval is None:
             # 无人值守：机器审批静默拒绝（kilocode敏感权限规则）

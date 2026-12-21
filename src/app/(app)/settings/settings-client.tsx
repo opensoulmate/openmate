@@ -9,10 +9,9 @@ import {
   RefreshCw, Download, Upload, Trash2, ExternalLink, Terminal,
   Wifi, FolderOpen, Gauge, RotateCcw, Zap, ChevronRight,
   CheckCircle2, AlertCircle, LogOut, User, Settings, Menu, Plus,
-  Server,
+  Server, KeyRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { type ThemeId, getThemes, getStoredTheme, persistTheme } from "@/lib/theme";
 import { useAppStore } from "@/stores/app-store";
 import { getApiBaseUrl, getToken, getUserId, getUserName, clearUser } from "@/lib/api-client";
 import { clearAutoLogin } from "@/lib/login-accounts";
@@ -21,58 +20,24 @@ import i18n, { detectLanguage } from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { PageLayout } from '@/components/page-layout';
-import { SettingCard, Toggle, SelectInput, ButtonGroup, Slider, TextInput } from "@opensoulmate/openface";
+// UI 控件 + 主题真源标准件（AppearanceSettings=设置›外观›主题，与 admin/openface demo 同一面）
+// 通用三项（语言/字体大小/动画效果）=openface GeneralSettings 标准件（设置›通用）
+import { MenuRow, SettingCard, Toggle, SelectInput, ButtonGroup, Slider, TextInput, AppearanceSettings, GeneralSettings, SettingsShell, useThemeSetting, type ThemeId, type ThemeSetting, getStoredTheme } from "@opensoulmate/openface";
 import { LeftPanel } from '@/components/left-panel';
+import { UsageTransparencyPanel } from '@/components/usage-transparency-panel';
 import dynamic from 'next/dynamic';
 // Agent 管理（原独立 /agents 页，2026-11-07 移入设置）——ssr:false 与原路由同约束
 const AgentsManager = dynamic(() => import('@/components/agents-manager').then((m) => m.AgentsClient), { ssr: false });
+// 凭据保险柜（Hermes 借鉴清单第 10 件）——ssr:false（IndexedDB/密码输入仅浏览器）
+const CredentialVaultPanel = dynamic(() => import('@/components/credential-vault-panel').then((m) => m.CredentialVaultPanel), { ssr: false });
 
-type SectionId = "appearance" | "agent" | "agentManage" | "model" | "modelRouter" | "tools" | "storage" | "organs" | "account" | "about";
+type SectionId = "general" | "appearance" | "agent" | "agentManage" | "model" | "modelRouter" | "tools" | "storage" | "vault" | "organs" | "account" | "about";
 
-/** 自定义主题的 9 个核心颜色及其 CSS 变量名、默认值 */
-const CUSTOM_COLOR_DEFS: { key: string; var: string; default: string }[] = [
-  { key: "bg",       var: "--custom-bg",       default: "#1e1e2e" },
-  { key: "fg",       var: "--custom-fg",       default: "#cdd6f4" },
-  { key: "card",     var: "--custom-card",     default: "#26273a" },
-  { key: "accent",   var: "--custom-accent",   default: "#89b4fa" },
-  { key: "secondary", var: "--custom-secondary", default: "#313244" },
-  { key: "border",   var: "--custom-border",   default: "#313244" },
-  { key: "sidebar",  var: "--custom-sidebar",  default: "#181825" },
-  { key: "danger",   var: "--custom-danger",   default: "#f38ba8" },
-  { key: "success",  var: "--custom-success",  default: "#a6e3a1" },
-];
-
-const CUSTOM_COLORS_STORAGE_KEY = "openmate-custom-colors";
-
-type CustomColors = Record<string, string>;
-
-function loadCustomColors(): CustomColors {
-  if (typeof window === "undefined") return Object.fromEntries(CUSTOM_COLOR_DEFS.map(d => [d.key, d.default]));
-  try {
-    const stored = localStorage.getItem(CUSTOM_COLORS_STORAGE_KEY);
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      return Object.fromEntries(CUSTOM_COLOR_DEFS.map(d => [d.key, parsed[d.key] || d.default]));
-    }
-  } catch {}
-  return Object.fromEntries(CUSTOM_COLOR_DEFS.map(d => [d.key, d.default]));
-}
-
-function saveCustomColors(colors: CustomColors) {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(CUSTOM_COLORS_STORAGE_KEY, JSON.stringify(colors));
-}
-
-function applyCustomColors(colors: CustomColors) {
-  if (typeof document === "undefined") return;
-  const root = document.documentElement;
-  for (const def of CUSTOM_COLOR_DEFS) {
-    root.style.setProperty(def.var, colors[def.key] || def.default);
-  }
-}
+// 自定义主题 9 色编辑器=openface 真源（AppearanceSettings 内建 CUSTOM_COLOR_DEFS/
+// loadCustomColors/saveCustomColors/applyCustomColors），此处手搓副本已删（禁双实现）。
 
 interface SettingsState {
-  theme: ThemeId; fontSize: string; language: string; sidebarPosition: string; animationEnabled: boolean;
+  theme: ThemeId;
   defaultAgent: string; agentTimeout: number; retryStrategy: string; logLevel: string;
   llmProvider: string; apiKey: string; url: string; model: string; temperature: number; maxTokens: number;
   llmProfiles: Record<string, Record<string, { url: string; apiKey: string; model: string }>>;
@@ -212,6 +177,31 @@ export function SettingsClient() {
 
   const [routingTestResult, setRoutingTestResult] = useState<string>('');
 
+  // ─── 三模式默认态 + 每步必问（openSkydive Top3-① 借鉴）────────────
+  // 真源=acp-proxy /api/task-mode（permission_gate 每个工具步骤读取）
+  const acpBase8092 = typeof window !== 'undefined' ? `http://${window.location.hostname}:8092` : 'http://127.0.0.1:8092';
+  const [taskModeCfg, setTaskModeCfg] = useState<{ default_mode: string; ask_every_step: boolean }>({
+    default_mode: 'act', ask_every_step: false,
+  });
+  useEffect(() => {
+    fetch(`${acpBase8092}/api/task-mode`)
+      .then((r) => r.json())
+      .then((d) => {
+        const m = String(d?.default_mode || '');
+        if (m === 'act' || m === 'dryrun' || m === 'guide') {
+          setTaskModeCfg({ default_mode: m, ask_every_step: !!d.ask_every_step });
+        }
+      })
+      .catch(() => { /* acp-proxy 不可达=保持缺省执行态 */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const postTaskMode = (body: Record<string, unknown>) => {
+    fetch(`${acpBase8092}/api/task-mode`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }).catch(() => { /* 设置失败不打断面板 */ });
+  };
+
   // 加载路由配置
   useEffect(() => {
     const loadRoutingConfig = async () => {
@@ -281,6 +271,7 @@ export function SettingsClient() {
   const [showSidebar, setShowSidebar] = useState(false);
 
   const sections = useMemo<{ id: SectionId; label: string; icon: React.ElementType }[]>(() => [
+    { id: "general", label: t("settings.general", "通用"), icon: Sliders },
     { id: "appearance", label: t("settings.appearance"), icon: Monitor },
     { id: "model", label: t("settings.modelConfig"), icon: Cpu },
     { id: "modelRouter", label: t("settings.modelRouter"), icon: Route },
@@ -288,6 +279,7 @@ export function SettingsClient() {
     { id: "agentManage", label: "Agent 管理", icon: Server },
     { id: "tools", label: t("settings.toolPermissions"), icon: Wrench },
     { id: "storage", label: t("settings.storage"), icon: HardDrive },
+    { id: "vault", label: t("settings.vault", "凭据保险柜"), icon: KeyRound },
     { id: "organs", label: t("settings.organManagement"), icon: Zap },
     { id: "account", label: t("settings.account"), icon: User },
     { id: "about", label: t("settings.about"), icon: Info },
@@ -304,7 +296,7 @@ export function SettingsClient() {
   const [active, setActive] = useState<SectionId>(() => {
     if (typeof window !== "undefined") {
       const hash = window.location.hash.replace("#", "") as SectionId;
-      if (["appearance","agent","agentManage","model","modelRouter","tools","storage","account","about","organs"].includes(hash)) return hash;
+      if (["general","appearance","agent","agentManage","model","modelRouter","tools","storage","vault","account","about","organs"].includes(hash)) return hash;
     }
     return "appearance";
   });
@@ -313,7 +305,7 @@ export function SettingsClient() {
   useEffect(() => {
     const onHash = () => {
       const h = window.location.hash.replace("#", "") as SectionId;
-      if (["appearance","agent","agentManage","model","modelRouter","tools","storage","account","about","organs"].includes(h)) setActive(h);
+      if (["general","appearance","agent","agentManage","model","modelRouter","tools","storage","vault","account","about","organs"].includes(h)) setActive(h);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -324,7 +316,13 @@ export function SettingsClient() {
   const [fetchedModels, setFetchedModels] = useState<string[]>([]);
   const [loadingConfig, setLoadingConfig] = useState(true);
   const [backendVersion, setBackendVersion] = useState<string>("");
-  const [customColors, setCustomColors] = useState<CustomColors>(loadCustomColors);
+  // 主题真源=openface useThemeSetting（15+custom+明暗三态，applyTheme/normalizeTheme 同源）；
+  // setTheme 透传时同步 openmate store（ECharts 等 store 消费者跟随）
+  const themeSettingRaw = useThemeSetting(i18n.language === "en" ? "en" : "zh");
+  const themeSetting: ThemeSetting = useMemo(() => ({
+    ...themeSettingRaw,
+    setTheme: (v: ThemeId) => { themeSettingRaw.setTheme(v); setStoreTheme(v); },
+  }), [themeSettingRaw, setStoreTheme]);
   const [customProviderName, setCustomProviderName] = useState("");
   // ── 大模型预设双体系状态指示灯（标准API / Token Plan） ──
   const [presetStatus, setPresetStatus] = useState<Record<string, Record<string, { status: string; label: string; base_url: string; key_prefix: string }>>>({});
@@ -358,7 +356,7 @@ export function SettingsClient() {
   });
 
   const [settings, setSettings] = useState<SettingsState>({
-    theme: "dark", fontSize: "medium", language: "system", sidebarPosition: "left", animationEnabled: true,
+    theme: "dark",
     defaultAgent: "auto", agentTimeout: 30, retryStrategy: "exponential", logLevel: "info",
     llmProvider: "mimo", apiKey: "", url: "", model: "mimo-v2.5-pro",
     llmProfiles: {},
@@ -450,13 +448,6 @@ export function SettingsClient() {
 
   useEffect(() => { setSettings((s) => ({ ...s, theme: storeTheme })); }, [storeTheme]);
 
-  // Apply custom colors whenever the theme is "custom" or customColors change
-  useEffect(() => {
-    if (settings.theme === "custom") {
-      applyCustomColors(customColors);
-    }
-  }, [settings.theme, customColors]);
-
   // Register sidebar navigation into the global app shell sidebar
   useEffect(() => {
     setPageSidebar(
@@ -464,20 +455,14 @@ export function SettingsClient() {
         items={sections}
         filter={(s, q) => s.label.toLowerCase().includes(q)}
         renderItem={(s) => (
-          <button
+          <MenuRow
             key={s.id}
-            onClick={() => setActive(s.id)}
-            className={cn(
-              "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:gap-0",
-              active === s.id
-                ? "bg-primary/12 text-primary font-medium"
-                : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-            )}
+            icon={<s.icon />}
+            label={s.label}
             title={s.label}
-          >
-            <s.icon size={15} />
-            <span className="group-data-[collapsible=icon]:hidden">{s.label}</span>
-          </button>
+            selected={active === s.id}
+            onClick={() => setActive(s.id)}
+          />
         )}
         placeholder={t("settings.searchPlaceholder") || "搜索设置..."}
         header={
@@ -497,55 +482,23 @@ export function SettingsClient() {
   }, [setPageSidebar]);
 
   const update = useCallback(<K extends keyof SettingsState>(key: K, value: SettingsState[K]) => {
-    // Side effects 先执行（在setState外面）
-    if (key === "language") {
-      if (value === "system") {
-        detectLanguage();
-      } else {
-        i18n.changeLanguage(value as string);
-      }
-    }
-    if (key === "fontSize") {
-      const sizes: Record<string, string> = { small: "14px", medium: "16px", large: "18px" };
-      document.documentElement.style.fontSize = sizes[value as string] || "16px";
-      const scale = parseInt(sizes[value as string]) / 16;
-      document.documentElement.style.setProperty("--sidebar-group-font", `${Math.round(11 * scale)}px`);
-    }
-    if (key === "animationEnabled") {
-      document.documentElement.classList.toggle("no-animations", !value);
-    }
-    if (key === "theme") { persistTheme(String(value) as ThemeId); setStoreTheme(String(value) as ThemeId); }
+    // 通用三项（语言/字号/动画）已迁入 openface GeneralSettings 标准件（真源=壳
+    // general-settings：即时生效+持久化），此处不再做副作用/双实现。
     setSettings((s) => {
       const next = { ...s, [key]: value };
       return next;
     });
   }, [setStoreTheme]);
 
-  // Handle custom color change for a single color key
-  const handleCustomColorChange = useCallback((key: string, value: string) => {
-    setCustomColors((prev) => {
-      const next = { ...prev, [key]: value };
-      saveCustomColors(next);
-      return next;
-    });
-  }, []);
-
-  // Reset all custom colors to defaults
-  const handleResetCustomColors = useCallback(() => {
-    const defaults = Object.fromEntries(CUSTOM_COLOR_DEFS.map(d => [d.key, d.default]));
-    setCustomColors(defaults);
-    saveCustomColors(defaults);
-  }, []);
-
   async function handleSave() {
     const apiBase = getApiBaseUrl();
 
     // Only save settings for the current tab
     switch (active) {
+      case "general":
       case "appearance":
-        localStorage.setItem("openmate-language", settings.language);
-        localStorage.setItem("openmate-fontSize", settings.fontSize);
-        localStorage.setItem("openmate-animation", String(settings.animationEnabled));
+        // 通用三项（语言/字号/动画）=openface GeneralSettings 即时持久化（openface-general
+        // 单一真源）；主题=openface persistTheme。旧 openmate-* 键只作迁移种子，禁再写。
         break;
 
       case "model":
@@ -730,11 +683,11 @@ export function SettingsClient() {
           localStorage.removeItem(key);
         }
       }
-      // Clear caches API if available
+      // 服务端缓存清理（真端点 /api/admin/caches/clear；修前打 /api/admin/clear-cache=404
+      // 且无条件 toast 假成功——失败必须如实进外层 catch 报错，禁假动作）
       const apiBase = getApiBaseUrl();
-      try {
-        await fetch(`${apiBase}/api/admin/clear-cache`, { method: "POST" });
-      } catch {}
+      const clearRes = await fetch(`${apiBase}/api/admin/caches/clear`, { method: "POST" });
+      if (!clearRes.ok) throw new Error(`caches/clear HTTP ${clearRes.status}`);
       toast.success(t("settings.cacheCleared"), t("settings.cacheClearedDesc"));
     } catch (e) {
       toast.error(t("settings.clearFailed"), e instanceof Error ? e.message : t("settings.unknownError"));
@@ -912,122 +865,50 @@ export function SettingsClient() {
     </>
   );
 
-  return (
-      <PageLayout title="设置">
-        
-    <div className="flex h-full flex-col lg:flex-row">
-      {/* Mobile: top bar with hamburger + current section */}
-      {isMobile && (
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-card shrink-0">
-          <button onClick={() => setShowSidebar(true)} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground">
-            <Menu size={18} />
-          </button>
-          <div className="flex items-center gap-1.5 text-xs lg:text-sm">
-            <span className="text-muted-foreground">{sections.find(s => s.id === active)?.label}</span>
-            <ChevronRight size={12} className="text-muted-foreground" />
-            <span className="font-medium">{sections.find(s => s.id === active)?.label}</span>
-          </div>
-        </div>
-      )}
-
-      {/* Mobile: sidebar-style sliding panel */}
-      {isMobile && showSidebar && (
-        <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setShowSidebar(false)} aria-hidden="true" />
-      )}
-      {isMobile && (
-        <div
-          className="absolute inset-y-0 left-0 z-10 h-full w-64 min-w-0 border-r border-border transition-[left] duration-200 ease-linear flex flex-col overflow-hidden bg-card p-4"
-          style={{ left: showSidebar ? 0 : -256 }}
-        >
-          <MobileSidebarNav />
-        </div>
-      )}
-
-      {/* Main Content */}
-      <div className="flex-1 overflow-y-auto min-h-0" onClick={() => { if (isMobile && showSidebar) setShowSidebar(false); }}>
-        <div className="mx-auto px-4 md:px-8 py-3 lg:py-6 md:py-8 space-y-3 lg:space-y-6">
-          {/* Breadcrumb - hidden on mobile (shown in top bar) */}
-          <div className="hidden lg:flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span>{t("settings.title")}</span><ChevronRight size={10} />
-            
-            <span className="text-foreground">{sections.find(s => s.id === active)?.label}</span>
-          </div>
-
-          {/* ─── Appearance ──────────────────────────────────── */}
-          {active === "appearance" && (
+  // 分区内容=产品功能整段原样（SettingsShell 只渲染当前分区的内容）；
+  // 容器/面包屑/宽度/留白=openface SettingsShell 标准件（menuMode=external：分区导航在左栏装配）。
+  const sectionContent: Record<SectionId, React.ReactNode> = {
+    // ── 通用（General）：语言/字体大小/动画效果=openface GeneralSettings 标准件
+    //    （2026-12-03 用户定稿：配置统一到 openface，产品只绑标准件，功能/入口零删减）
+    general: (
+            <GeneralSettings
+              breadcrumb={[{ label: t("settings.title") }, { label: t("settings.general", "通用") }]}
+              labels={{
+                title: t("settings.general", "通用"),
+                subtitle: t("settings.generalDesc", "语言、字体大小与动画效果。修改即时生效并持久化。"),
+                language: t("settings.language"), languageDesc: t("settings.languageDesc"),
+                fontSize: t("settings.fontSize"), fontSizeDesc: t("settings.fontSizeDesc"),
+                animation: t("settings.animationEffects"), animationDesc: t("settings.animationDesc"),
+              }}
+            />
+          ),
+    appearance: (
             <>
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10"><Monitor size={16} className="text-primary" /></div>
                 <div><h1 className="text-lg font-semibold">{t("settings.appearanceSettings")}</h1><p className="text-xs text-muted-foreground">{t("settings.appearanceDesc")}</p></div>
               </div>
 
-              <SettingCard title={t("settings.theme")} description={t("settings.themeDesc")}>
-                <ButtonGroup value={settings.theme} onChange={(v) => update("theme", v as ThemeId)}
-                  options={getThemes().map((t) => ({ value: t.id, label: t.label, icon: t.id === "dark" ? Moon : t.id === "light" ? Sun : Palette }))} />
-              </SettingCard>
+              {/* 主题真源标准件：15 主题网格（含 Dracula 深色）+ 明暗三态 + 自定义 9 色
+                  —— openface AppearanceSettings，与 admin/openface demo 同源同面 */}
+              <AppearanceSettings
+                setting={themeSetting}
+                lang={i18n.language === "en" ? "en" : "zh"}
+                breadcrumb={[{ label: t("settings.title") }, { label: t("settings.appearance") }, { label: t("settings.theme") }]}
+                labels={{
+                  title: t("settings.theme", "主题"),
+                  subtitle: t("settings.themeDesc", "仅桌面端调色板。所选模式叠加其上。"),
+                  customColors: t("settings.customThemeColors", "自定义主题配色"),
+                  customColorsDesc: t("settings.customThemeColorsDesc", "调整自定义主题的9个核心颜色，修改立即生效。"),
+                  resetColors: t("settings.resetColors", "重置为默认"),
+                }}
+              />
 
-              {/* ─── Custom Theme Color Editor ───────────────────────── */}
-              {settings.theme === "custom" && (
-                <SettingCard title={t("settings.customThemeColors")} description={t("settings.customThemeColorsDesc")}>
-                  <div className="grid grid-cols-3 gap-3 sm:grid-cols-3">
-                    {CUSTOM_COLOR_DEFS.map((def) => {
-                      const labelKey = `settings.color${def.key.charAt(0).toUpperCase() + def.key.slice(1)}` as string;
-                      return (
-                        <label
-                          key={def.key}
-                          className="flex flex-col items-center gap-1.5 cursor-pointer group"
-                        >
-                          <div className="relative">
-                            <div
-                              className="h-10 w-10 rounded-lg border-2 border-border shadow-sm transition-transform group-hover:scale-105 overflow-hidden"
-                              style={{ backgroundColor: customColors[def.key] || def.default }}
-                            >
-                              <input
-                                type="color"
-                                value={customColors[def.key] || def.default}
-                                onChange={(e) => handleCustomColorChange(def.key, e.target.value)}
-                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                              />
-                            </div>
-                          </div>
-                          <span className="text-[10px] text-muted-foreground text-center leading-tight">
-                            {t(labelKey)}
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-3 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={handleResetCustomColors}
-                      className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground transition-colors"
-                    >
-                      <RotateCcw size={12} />
-                      {t("settings.resetColors")}
-                    </button>
-                  </div>
-                </SettingCard>
-              )}
-
-              <SettingCard title={t("settings.fontSize")} description={t("settings.fontSizeDesc")}>
-                <ButtonGroup value={settings.fontSize} onChange={(v) => update("fontSize", v)}
-                  options={[{ value: "small", label: t("settings.small") }, { value: "medium", label: t("settings.medium") }, { value: "large", label: t("settings.large") }]} />
-              </SettingCard>
-
-              <SettingCard title={t("settings.language")} description={t("settings.languageDesc")}>
-                <SelectInput value={settings.language} onChange={(v) => update("language", v)}
-                  options={[{ value: "system", label: "跟随系统" }, { value: "zh", label: "中文" }, { value: "en", label: "English" }, { value: "ja", label: "日本語" }]} />
-              </SettingCard>
-
-              <SettingCard title={t("settings.animationEffects")} description={t("settings.animationDesc")}>
-                <Toggle checked={settings.animationEnabled} onChange={(v) => update("animationEnabled", v)} />
-              </SettingCard>
+              {/* 语言/字体大小/动画效果 → 已迁入「通用（General）」分区（openface GeneralSettings
+                  标准件，2026-12-03 用户定稿：配置统一到 openface，此处不再重复实现） */}
             </>
-          )}
-
-          {/* ─── Model ───────────────────────────────────────── */}
-          {active === "model" && (
+          ),
+    model: (
             <>
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10"><Cpu size={16} className="text-primary" /></div>
@@ -1299,11 +1180,11 @@ export function SettingsClient() {
                 <Slider value={settings.maxTokens} onChange={(v) => update("maxTokens", v)} min={256} max={131072} step={256} />
               </SettingCard>
             </>
-          )}
-
-          {/* ─── 模型路由 ──────────────────────────────────────── */}
-          {active === "modelRouter" && (
+          ),
+    modelRouter: (
             <>
+              {/* ─── 用量与缓存透明条（真实统计：token/费用/缓存/预算，禁假数据） ─── */}
+              <UsageTransparencyPanel />
               {/* ─── 模型路由器配置 ─────────────────────────────────── */}
               <SettingCard
                 title={t("settings.modelRouter")}
@@ -1484,21 +1365,9 @@ export function SettingsClient() {
                   </>
                 )}
               </SettingCard>
-
-              {/* 保存按钮 */}
-              <div className="flex justify-end">
-                <button
-                  onClick={handleSaveRoutingConfig}
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm hover:bg-primary/90 transition-colors"
-                >
-                  {t("common.save") || "保存"}
-                </button>
-              </div>
             </>
-          )}
-
-          {/* ─── Agent ───────────────────────────────────────── */}
-          {active === "agent" && (
+          ),
+    agent: (
             <>
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10"><Bot size={16} className="text-primary" /></div>
@@ -1524,12 +1393,9 @@ export function SettingsClient() {
                   options={[{ value: "debug", label: "调试" }, { value: "info", label: "信息" }, { value: "warn", label: "警告" }, { value: "error", label: "错误" }]} />
               </SettingCard>
             </>
-          )}
-
-          {/* ─── Tools ───────────────────────────────────────── */}
-          {active === "agentManage" && <AgentsManager />}
-
-          {active === "tools" && (
+          ),
+    agentManage: (<AgentsManager />),
+    tools: (
             <>
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10"><Wrench size={16} className="text-primary" /></div>
@@ -1548,11 +1414,20 @@ export function SettingsClient() {
               <SettingCard title={t("settings.networkAccess")} description={t("settings.networkAccessDesc")}>
                 <Toggle checked={settings.networkAccess} onChange={(v) => update("networkAccess", v)} />
               </SettingCard>
-            </>
-          )}
 
-          {/* ─── Storage ─────────────────────────────────────── */}
-          {active === "storage" && (
+              <SettingCard title={t("settings.taskDefaultMode", "任务默认模式（三模式）")} description={t("settings.taskDefaultModeDesc", "执行=agent 动手；演练=只出计划零操作；指导=每步出提示卡你自己做。输入条模式按钮可每任务切换")}>
+                <ButtonGroup value={taskModeCfg.default_mode}
+                  onChange={(v) => { setTaskModeCfg((p) => ({ ...p, default_mode: v })); postTaskMode({ mode: v, default: true }); }}
+                  options={[{ value: "act", label: "执行" }, { value: "dryrun", label: "演练" }, { value: "guide", label: "指导" }]} />
+              </SettingCard>
+
+              <SettingCard title={t("settings.askEveryStep", "每步必问（Allow/Skip）")} description={t("settings.askEveryStepDesc", "开启后每个改动性操作都先弹 Allow/Skip 确认；关闭时只对语义风险步（发送/删除/支付/提交类）先问一步。按描述判风险会漏，兜底是审批底线与引擎审批")}>
+                <Toggle checked={taskModeCfg.ask_every_step}
+                  onChange={(v) => { setTaskModeCfg((p) => ({ ...p, ask_every_step: v })); postTaskMode({ ask_every_step: v }); }} />
+              </SettingCard>
+            </>
+          ),
+    storage: (
             <>
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10"><HardDrive size={16} className="text-primary" /></div>
@@ -1576,15 +1451,12 @@ export function SettingsClient() {
                 </div>
               </SettingCard>
             </>
-          )}
-
-          {/* ─── Organs ──────────────────────────────────────── */}
-          {active === "organs" && (
+          ),
+    vault: (<CredentialVaultPanel />),
+    organs: (
             <OrgansSection apiBase={getApiBaseUrl()} />
-          )}
-
-          {/* ─── Account ─────────────────────────────────────── */}
-          {active === "account" && (
+          ),
+    account: (
             <>
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10"><User size={16} className="text-primary" /></div>
@@ -1621,10 +1493,8 @@ export function SettingsClient() {
                 </button>
               </SettingCard>
             </>
-          )}
-
-          {/* ─── About ───────────────────────────────────────── */}
-          {active === "about" && (
+          ),
+    about: (
             <>
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10"><Info size={16} className="text-primary" /></div>
@@ -1663,16 +1533,65 @@ export function SettingsClient() {
                 </div>
               </SettingCard>
             </>
-          )}
+          ),
+  };
+  const settingSections = sections.map((s) => ({
+    id: s.id,
+    title: s.label,
+    icon: <s.icon size={15} />,
+    // space-y-6 区块容器：分区内容多为「页眉+若干 SettingCard」兄弟节点，零间距会挤成
+    // 一团（间距标准：区块/卡片间≥16px、lg 24px；两卡禁无缝相接）
+    content: <div className="space-y-6">{sectionContent[s.id]}</div>,
+  }));
 
-          {/* Save button */}
-          <div className="sticky bottom-0 pt-4 pb-6 bg-background">
-            <button onClick={handleSave} className={cn("w-full px-4 py-2.5 rounded-xl text-xs lg:text-sm font-medium flex items-center justify-center gap-2 transition-all",
+  return (
+      <PageLayout title="设置">
+        
+    <div className="flex h-full flex-col lg:flex-row">
+      {/* Mobile: top bar with hamburger + current section */}
+      {isMobile && (
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-card shrink-0">
+          <button onClick={() => setShowSidebar(true)} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground">
+            <Menu size={18} />
+          </button>
+          <div className="flex items-center gap-1.5 text-xs lg:text-sm">
+            <span className="text-muted-foreground">{sections.find(s => s.id === active)?.label}</span>
+            <ChevronRight size={12} className="text-muted-foreground" />
+            <span className="font-medium">{sections.find(s => s.id === active)?.label}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile: sidebar-style sliding panel */}
+      {isMobile && showSidebar && (
+        <div className="fixed inset-0 z-9 bg-black/40 animate-in fade-in-0" onClick={() => setShowSidebar(false)} aria-hidden="true" />
+      )}
+      {isMobile && (
+        <div
+          className="absolute inset-y-0 left-0 z-10 h-full w-64 min-w-0 border-r border-border transition-[left] duration-200 ease-linear flex flex-col overflow-hidden bg-card p-4"
+          style={{ left: showSidebar ? 0 : -256 }}
+        >
+          <MobileSidebarNav />
+        </div>
+      )}
+
+      {/* Main Content */}
+      <div className="flex-1 overflow-y-auto min-h-0" onClick={() => { if (isMobile && showSidebar) setShowSidebar(false); }}>
+        {/* 设置容器=openface SettingsShell 标准件：分区内容绑 sections.content，导航/面包屑=标准件 */}
+        <SettingsShell
+          title={t("settings.title", "设置")}
+          menuMode="external"
+          activeSectionId={active}
+          onSectionChange={(id) => { if (id) setActive(id as SectionId); }}
+          sections={settingSections}
+        />
+          {/* Save button：与设置内容同宽对齐（max-w-5xl px-8——此前裸挂容器外满宽=比卡片宽） */}
+          <div className="sticky bottom-0 pt-4 pb-6 bg-background mx-auto w-full max-w-5xl px-8">
+            <button onClick={() => { handleSave(); handleSaveRoutingConfig(); }} className={cn("w-full px-4 py-2.5 rounded-xl text-xs lg:text-sm font-medium flex items-center justify-center gap-2 transition-all",
               saved ? "bg-green-500 text-white" : "bg-primary text-primary-foreground hover:bg-primary/90")}>
               {saved ? <><Check size={16} />{t("settings.saved")}</> : <><Save size={16} />{t("settings.saveSettings")}</>}
             </button>
           </div>
-        </div>
       </div>
     </div>
   

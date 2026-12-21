@@ -51,6 +51,9 @@ from agent.tool_output_handler import ToolOutputHandler, degraded_spill
 from agent.architecture_enhanced import EnhancedArchitecture
 from agent import arch_monitor
 from agent import search_backend  # 8.4 调研兜底：web_search 探测+显式降级单一真源
+
+# 记忆注入预算（2026-12-05 记忆自洁）：MEMORY.md 进系统提示的机械上限（字节）
+_MEM_INJECT_CAP = 12000
 from utils.task_state_manager import TaskStateManager, judge_task_continuation, extract_entities
 # P1/P2 架构组件
 from agent.semantic_cache import SemanticCache
@@ -75,6 +78,7 @@ from agent import gene_wire
 from agent import session_recall
 from agent import termination
 from agent import turn_lifecycle
+from agent import turn_timing as tt  # 回合逐段插桩（首字延迟治理·观测真源）
 from agent.turn_watchdog import TurnWatchdog  # 8.3 回合级进度/超时可见（禁静默）
 from utils import network_state  # turn级park合并：turn.open/close驱动park预算
 from agent.dynamic_prompt import DynamicPromptBuilder
@@ -184,6 +188,8 @@ from agent.download_tools import DownloadTools  # 下载中心工具组（SoulMa
 from agent.plugin_tools import PluginTools  # 插件 MCP 工具 + plugin_dev 自我开发闭环（UI 与对话共用同一工具表）
 from agent.writing_tools import WritingTools, tool_defs as writing_tool_defs, TOOL_NAMES as WRITING_TOOL_NAMES  # 写作能力层（C1-C7：事实锁/留白/精算/编译/入图/压图/终稿）
 from agent.guard_tools import GuardTools, tool_defs as guard_tool_defs, TOOL_NAMES as GUARD_TOOL_NAMES  # 治理工具组（防跑飞三件套/三段式修复）
+from agent import tool_profiles  # 工具动态加载（意图→工具族 profile 裁剪+全量逃逸三级兜底；SOULMATE_TOOL_PROFILE_MODE 缺省 off=零行为变化）
+from agent import tool_schema_loading  # 工具 Schema 按需加载（Hermes Tool Search：检索 top-k 注入 schema、其余只留名字；SOULMATE_TOOL_SCHEMA_MODE 缺省 off=全量注入零行为变化）
 from agent.reflex import get_reflex as _get_reflex  # ⚡Reflex 反射层（事件驱动快速应激：事件捕获→轻量规则/安全拦截→快速回调，零 LLM 不进重型主循环）
 from agent.pulse import (  # ❤️Pulse 心跳层（时间驱动后台自治：定时心跳/周期自检/长任务推进/超时恢复/僵尸回收，软预算禁硬杀）
     CATEGORY_BACKEND,
@@ -262,6 +268,77 @@ def _aux_critical_budget_s(label: str) -> float:
         return float(raw) if raw else _AUX_CRITICAL_BUDGET_DEFAULT_S
     except ValueError:
         return _AUX_CRITICAL_BUDGET_DEFAULT_S
+
+
+# ── ① 任务链进度卡（执行可见性，2026-12-01）────────────────────────────
+# 每步开始/完成各一行进群（只一行不刷屏）+ run 启动一行「已开始重新执行：<目标>」。
+# 只对带「AI 群组「gid」」标记的群组回合发卡；旁路失败只记日志，绝不影响任务本体。
+_GROUP_CARD_PUSHES = (
+    "http://127.0.0.1:8092/internal/group-message",
+    "http://127.0.0.1:8095/internal/group-message",  # 双实例逐一尝试：单实例被重载拖死不丢卡
+)
+
+
+def run_goal_brief(goal: str, limit: int = 30) -> str:
+    """run 目标一行摘要：取用户消息正文（【新消息】段），截断30字。"""
+    g = (goal or "").strip()
+    m = re.search(r"【新消息】(.*)$", g, re.S)
+    if m:
+        g = m.group(1)
+    g = re.sub(r"请以\s*\S+\s*的身份回应。?\s*$", "", g, flags=re.S)
+    g = re.sub(r"\s+", " ", g).strip()
+    return (g[:limit] or "（无目标）")
+
+
+def step_brief(desc: str, limit: int = 14) -> str:
+    """步骤一行摘要：取动作短语（「：」前），路径取文件名，截断保持一行可读。"""
+    d = (desc or "").strip().split("：")[0].split("\n")[0].strip()
+    mm = re.match(r"^(.*?)(\S*/\S+)$", d)
+    if mm:
+        d = f"{mm.group(1)}{mm.group(2).rsplit('/', 1)[-1]}"
+    return d[:limit] or "执行"
+
+
+def lta_progress_card(ctl, content: str) -> None:
+    """任务链进度卡进群（①）：仅群组回合（ctl._group_id 已解析）发卡。
+    旁路口（POST ws_group 内部推送端点，persist=true 落 discussion_messages+广播）：
+    fire-and-forget 线程发送，失败只记日志，绝不阻塞/打断任务执行本体。"""
+    try:
+        gid = str(getattr(ctl, "_group_id", "") or "")
+        if not gid:
+            return
+        run_id = str(getattr(ctl, "run_id", "") or "")
+        payload = json.dumps({
+            "group_id": gid,
+            "agent_id": "system",
+            "agent_name": "系统",
+            "intent": "system",
+            "content": content,
+            "task_id": "",
+            "persist": True,
+            "metadata": {"kind": "task_progress_card", "run_id": run_id},
+        }, ensure_ascii=False).encode("utf-8")
+
+        def _send():
+            last_err = None
+            for push_url in _GROUP_CARD_PUSHES:
+                try:
+                    import urllib.request
+                    req = urllib.request.Request(
+                        push_url, data=payload,
+                        headers={"Content-Type": "application/json"},
+                    )
+                    with urllib.request.urlopen(req, timeout=8) as resp:
+                        resp.read()
+                    return
+                except Exception as e:  # noqa: BLE001
+                    last_err = e
+            logger.warning(f"[task-progress-card] 进度卡推送失败(不影响任务): {last_err}")
+
+        import threading
+        threading.Thread(target=_send, daemon=True).start()
+    except Exception as e:  # noqa: BLE001
+        logger.debug(f"[task-progress-card] non-fatal: {e}")
 
 
 class SoulMateAgent:
@@ -471,6 +548,10 @@ class SoulMateAgent:
         self._turn_read_view = TurnReadView()
         # ── P0 长任务自治：session_id -> LongTaskController（防空转/断点续跑/回放）──
         self._lta_controllers: dict = {}
+        # ── 回合在途计数（2026-12-01）：session_id -> 正在执行的 prompt 回合数。
+        # is_session_busy 的精确存活判据（不依赖 fence 心跳节拍）——自由聊天回合据此
+        # 判断"这个会话发 prompt 会不会被吞成插话"并改道（ws_group ②根修消费面）──
+        self._active_turns: dict = {}
         
         # ── Writer Fence：per-session写入锁（替代全局_processing标志）──
         self._writer_fence = SessionWriterFence(action=WriteAction.REJECT, timeout=30)
@@ -504,6 +585,33 @@ class SoulMateAgent:
     def clear_turn_origin(self, session_id: str) -> None:
         """回合结束清除出身标记（窗口外落库行不带标记）"""
         self._turn_origin.pop(session_id, None)
+
+    # ── 回合在途计数 / 占用查询（②自由聊天回合路由判据）──────────────────
+    def _turn_begin(self, session_id: str) -> None:
+        self._active_turns[session_id] = self._active_turns.get(session_id, 0) + 1
+
+    def _turn_end(self, session_id: str) -> None:
+        n = self._active_turns.get(session_id, 0) - 1
+        if n > 0:
+            self._active_turns[session_id] = n
+        else:
+            self._active_turns.pop(session_id, None)
+
+    def is_session_busy(self, session_id: str) -> bool:
+        """该会话是否正被别的回合占用（在途 prompt 或 Writer Fence 持有中）。
+
+        消费面（ws_group 自由聊天）：占用中的会话收到 prompt 只会被当插话排队
+        （stop=end_turn、零 assistant 产出=空响应），回合必须改道到空闲会话执行。
+        判据=在途回合计数（精确）∪ fence claim（兜底），只读不抢权。"""
+        if self._active_turns.get(session_id, 0) > 0:
+            return True
+        fence = getattr(getattr(self, "_arch", None), "writer_fence", None)
+        if fence is None:
+            return False
+        try:
+            return bool(fence.is_held(session_id))
+        except Exception:  # noqa: BLE001
+            return False
 
     def _bind_session_source(self, session_id: str, field_meta: dict | None, kwargs: dict) -> None:
         """绑定会话级provenance（产生侧标注，jobs.source同款哲学）。
@@ -554,6 +662,7 @@ class SoulMateAgent:
     # ── P0 长任务自治接线（防空转 · 断点续跑 · 过程可回放）──────────────
     # 对标 Manus（断点续跑/过程回放）+ OMH（自报≠完成）+ Paperclip（防饿死）。
     # 铁律：全部 try/except 包裹 = 非致命，绝不打断真实任务循环（写了≠接线了，故接线但零风险）。
+
     def _bind_long_task(self, session_id: str, goal: str, plan):
         """绑定长任务自治控制器：检查点落盘 data/ + 回放轨迹 + 防空转心跳。
         进程重启/失败后 bind 自动 find_resumable 续跑，不从头来。失败返回 None。"""
@@ -563,6 +672,13 @@ class SoulMateAgent:
                      for i, s in enumerate(getattr(plan, "subtasks", []) or [])]
             ctl = LongTaskController.bind(session_id, goal or "", steps)
             self._lta_controllers[session_id] = ctl
+            # ① 群组归属/步骤总数随 ctl 携带（进度卡与取消判断的上下文）
+            gm = re.search(r"AI\s*群组「([^」]+)」", goal or "")
+            ctl._group_id = gm.group(1).strip() if gm else ""
+            ctl._total_steps = len(steps)
+            ctl._step_t0 = 0.0
+            # ① run 启动一行播报进群
+            lta_progress_card(ctl, f"已开始重新执行：{run_goal_brief(goal or '')}")
             return ctl
         except Exception as e:  # noqa: BLE001
             logger.debug(f"[lta] bind non-fatal: {e}")
@@ -573,6 +689,15 @@ class SoulMateAgent:
         诚实语义：Agent 自省=自报（reported_done），不谎报 verified（OMH 自报≠完成）。"""
         if ctl is None:
             return
+        # ① 步骤完成一行进度卡进群（dur=本步墙钟；✓/✗ 如实标注，只一行）
+        try:
+            t0 = float(getattr(ctl, "_step_t0", 0.0) or 0.0)
+            dur = max(0.0, time.time() - t0) if t0 else 0.0
+            total = int(getattr(ctl, "_total_steps", 0) or 0) or (idx + 1)
+            mark, tail = ("✓", "完成") if passed else ("✗", "未通过")
+            lta_progress_card(ctl, f"{mark} 步 {idx + 1}/{total} {tail}（{dur:.1f}s）")
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"[task-progress-card] step_end card non-fatal: {e}")
         try:
             summary = reflection.get("summary", "") if isinstance(reflection, dict) else str(reflection or "")
             ctl.on_step_end(
@@ -873,6 +998,41 @@ class SoulMateAgent:
                     (session_id,),
                 ).fetchall()
             messages = [{"role": r["role"], "content": r["content"]} for r in rows]
+            # ── 会话压缩谱系承接 + 有界载入（Hermes compression lineages，2026-12-17）──
+            # 摘要注入=只进内存上下文（branch summary 注入同款，agent_messages
+            # role/content 契约不污染）；载入量上限 SESSION_MAX_RESUME_MESSAGES，
+            # 超限按最新 N 条 tail 载入 + 显式标记（历史全量留存 DB 可分页回看，
+            # 绝不全量载入卡死、绝不静默装作全量）。
+            try:
+                from agent import session_resume
+
+                _max_n = session_resume.max_resume_messages()
+                if _max_n > 0 and len(messages) > _max_n:
+                    _dropped = len(messages) - _max_n
+                    messages = messages[-_max_n:]
+                    messages.insert(0, {
+                        "role": "user",
+                        "content": (
+                            "[会话恢复 — 系统注入，非用户发言]\n"
+                            f"历史过长：已按上限载入最近 {_max_n} 条"
+                            f"（共 {len(messages) + _dropped} 条，省略 {_dropped} 条）。"
+                            "更早历史已压缩留存，可在界面分页回看。"
+                        ),
+                    })
+                _summary_note = session_resume.summary_note_for(
+                    str(self._db_path), session_id
+                )
+                if _summary_note:
+                    messages.insert(0, {
+                        "role": "user",
+                        "content": (
+                            "[会话压缩上下文 — 系统注入，非用户发言]\n"
+                            "The earlier part of this conversation was compacted. "
+                            "Summary of the earlier conversation:\n\n" + _summary_note
+                        ),
+                    })
+            except Exception as _lin_e:
+                logger.warning(f"session lineage context inject failed (非致命): {_lin_e}")
             # 会话级provenance恢复（进程重启后new_session重连也要继续标记）：
             # 任一历史行带session_source → 会话出身沿用（jobs.source"产生侧标注"
             # 的持久化面；无标记会话不设置，行为零变化）
@@ -1182,12 +1342,14 @@ class SoulMateAgent:
         except Exception as e:
             return f"错误: 数据库查询失败: {e}"
 
-    async def _call_mcp_tool(self, func_name: str, arguments: dict) -> str:
+    async def _call_mcp_tool(self, func_name: str, arguments: dict,
+                             session_id: str = "") -> str:
         """调用 MCP Client 的工具执行接口。
 
         Args:
             func_name: 唯一函数名（server__tool 格式）
             arguments: 工具参数
+            session_id: 会话id（工具面逃逸出口定位会话态用；缺省空=不走逃逸）
 
         Returns:
             工具执行结果文本
@@ -1199,6 +1361,25 @@ class SoulMateAgent:
             pass
         mapping = self._mcp_tool_call_id_map.get(func_name)
         if not mapping:
+            # ── 工具动态加载逃逸出口（设计稿 :1324 死胡同改造）：裁剪态下未知工具名
+            # 不回死胡同——L1 检索补入（命中即追加进本会话内存级工具面让模型重试）/
+            # L2 连续未命中扩全量；SOULMATE_TOOL_PROFILE_MODE=off 或未裁剪态原样
+            # 返回死胡同文案（零行为变化，逐字节一致）。──
+            _esc_state = tool_profiles.state_for(self, session_id) if session_id else None
+            _esc_msg, _esc_ev = tool_profiles.handle_unknown_tool(_esc_state, func_name)
+            if _esc_msg is not None:
+                if _esc_ev is not None:
+                    tool_profiles.store_state(self, session_id, _esc_state)
+                    logger.warning(
+                        f"[tool_surface] session={session_id} 逃逸({_esc_ev.get('level')}/"
+                        f"{_esc_ev.get('reason')}): {func_name} → {_esc_ev}")
+                    try:
+                        await self._event_bus.emit(
+                            "tool_surface_escaped",
+                            {**_esc_ev, "session_id": session_id})
+                    except Exception:  # noqa: BLE001
+                        pass
+                return _esc_msg
             return f"[错误] 未知工具: {func_name}"
 
         server_id = mapping["server_id"]
@@ -1522,6 +1703,125 @@ class SoulMateAgent:
         """
         return await self._aux_llm_chat("infection_audit", messages)
 
+    async def _cleanup_sessions(self, func_args: dict, session_id: str) -> str:
+        """清理历史会话——固定接口两段式（2026-12-05 用户拍板「固定的接口」）。
+
+        「怕没有固定的接口它每次处理的不一样」的解：圈定 SQL 在 opensoul
+        /api/sessions/cleanup 服务端一次写死，本工具只传参数（固定词汇
+        30/90/180/365 天或 all）；preview 圈定清单签发 confirm_token，execute
+        只认该 token（一次性），且 execute 必过权限引擎 ask 人工审批弹窗。
+        自保：current_session_id 恒传本会话（服务端强制排除，删不到自己头上）。
+        """
+        import httpx as _httpx
+
+        action = str(func_args.get("action") or "").strip()
+        if action not in ("preview", "execute"):
+            return "错误: action 只能是 preview 或 execute（两段式：先 preview 报数给用户，确认后 execute）"
+        base = os.getenv("OPENSOUL_API", "http://127.0.0.1:8090").rstrip("/")
+        user_id = self._session_owner_user_id(session_id)
+        if not user_id:
+            return f"错误: 会话 {session_id} 归属用户未知，拒绝操作（防越权清理）"
+        token = self._mint_service_token(user_id)
+        headers = {"Authorization": f"Bearer {token}"}
+        try:
+            async with _httpx.AsyncClient(timeout=30) as client:
+                if action == "preview":
+                    payload: dict = {"current_session_id": session_id}
+                    if func_args.get("older_than_days") is not None:
+                        payload["older_than_days"] = func_args.get("older_than_days")
+                    if func_args.get("all"):
+                        payload["all"] = True
+                    for k in ("agent_id", "keyword", "kind", "target_id"):
+                        if func_args.get(k):
+                            payload[k] = str(func_args[k])
+                    resp = await client.post(
+                        f"{base}/api/sessions/cleanup/preview", headers=headers, json=payload
+                    )
+                    if resp.status_code != 200:
+                        return f"preview 失败({resp.status_code}): {resp.text[:300]}"
+                    data = resp.json()
+                    lines = [
+                        f"将清理 {data.get('count', 0)} 个会话（{data.get('message_count', 0)} 条消息）；"
+                        f"当前会话已排除（自保）。confirm_token: {data.get('confirm_token')}（30 分钟内有效）"
+                    ]
+                    for s in (data.get("sessions") or [])[:20]:
+                        lines.append(f"- [{s.get('agent_id')}] {s.get('title') or s.get('id')}")
+                    if data.get("truncated"):
+                        lines.append("（清单仅回显前 20 条，快照含全部）")
+                    lines.append(
+                        "铁律：必须把以上清单报给用户，用户明确同意后才可 action=execute；"
+                        "execute 时还会弹人工审批（双保险）。"
+                    )
+                    return "\n".join(lines)
+                resp = await client.post(
+                    f"{base}/api/sessions/cleanup/execute",
+                    headers=headers,
+                    json={
+                        "confirm_token": str(func_args.get("confirm_token") or ""),
+                        "triggered_by": "soulmate",
+                    },
+                )
+                if resp.status_code != 200:
+                    return f"execute 失败({resp.status_code}): {resp.text[:300]}"
+                data = resp.json()
+                return (
+                    f"清理完成：删除 {data.get('deleted_count', 0)} 个会话，"
+                    f"失败 {data.get('failed_count', 0)} 个。已落审计（session_cleanup_audit）。"
+                )
+        except Exception as e:
+            return f"cleanup_sessions 调用失败: {e}"
+
+    def _session_owner_user_id(self, session_id: str) -> str:
+        """会话归属用户 UUID（只读 opensoul.db——写主库是硬禁地，读放行）。"""
+        try:
+            import sqlite3 as _sq
+
+            db_path = str(self._opensoul_root / "data" / "opensoul.db")
+            if not os.path.exists(db_path):
+                return ""
+            conn = _sq.connect(db_path, timeout=10)
+            try:
+                row = conn.execute(
+                    "SELECT user_id FROM agent_sessions WHERE id = ?", (session_id,)
+                ).fetchone()
+                return str(row[0]) if row and row[0] else ""
+            finally:
+                conn.close()
+        except Exception:
+            return ""
+
+    def _mint_service_token(self, user_id: str) -> str:
+        """短效服务 JWT（与 ws_acp 同源密钥/HS256；sub=会话归属用户 UUID）。"""
+        from datetime import datetime as _dt, timedelta as _td, timezone as _tz
+
+        import jwt as _jwt
+
+        secret = (
+            os.getenv("JWT_SECRET")
+            or self._opensoul_env().get("JWT_SECRET")
+            or "openmate-jwt-secret"
+        )
+        now = _dt.now(_tz.utc)
+        payload = {
+            "sub": str(user_id),
+            "role": "user",
+            "iat": now,
+            "exp": now + _td(minutes=10),
+        }
+        return _jwt.encode(payload, secret, algorithm="HS256")
+
+    def _opensoul_env(self) -> dict:
+        env: dict = {}
+        try:
+            for line in (self._opensoul_root / ".env").read_text().splitlines():
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    env[k.strip()] = v.strip().strip('"').strip("'")
+        except Exception:
+            pass
+        return env
+
     # ── Code Mode内层工具执行（goose code_execution+kilocode code-mode两方定案）──
     # builtin子集实现与_run_llm_with_tools内联分支同款语义（遗留：后续可重构共享）；
     # 未列出的工具（MCP/进化/sense等）路由_call_mcp_tool。
@@ -1577,6 +1877,7 @@ class SoulMateAgent:
             request_approval=(
                 lambda tn, ta, dec, _sid=session_id:
                     self._request_tool_approval(_sid, tn, ta, dec)),
+            user_id=self._session_owner_user_id(session_id),
         )
         # ── kilocode #14 权限provenance：批量化内层每次判定同样留痕（含拒绝，
         # via=code_mode标注来源——"批量化后仍能审计每步调用为什么被允许/拒绝"）──
@@ -1594,6 +1895,8 @@ class SoulMateAgent:
         try:
             if func_name == "db_query":
                 return await self._db_query(func_args)
+            if func_name == "cleanup_sessions":
+                return await self._cleanup_sessions(func_args, session_id)
             if func_name == "read_file":
                 path = func_args.get("path", "")
                 offset = int(func_args.get("offset", 1) or 1)
@@ -1846,8 +2149,8 @@ class SoulMateAgent:
             # kilocode #19 MCP resource三件套：批内同样可用（与主循环同款注入安全层）
             if func_name in MCP_RESOURCE_TOOL_NAMES:
                 return await self._call_mcp_resource_tool(func_name, func_args)
-            # 其余工具路由MCP执行器（未知工具由其返回[错误]文本）
-            return await self._call_mcp_tool(func_name, func_args)
+            # 其余工具路由MCP执行器（未知工具由其返回[错误]文本；逃逸出口同主链路）
+            return await self._call_mcp_tool(func_name, func_args, session_id)
         except subprocess.TimeoutExpired:
             return f"[CODE_MODE] 工具执行超时: {func_name}"
         except Exception as e:
@@ -3088,8 +3391,17 @@ class SoulMateAgent:
                 out = tools.run(a, p, mode="worker", secret=secret)
                 return (not out.lstrip().startswith(("❌", "⚠️"))), out.strip()[:160]
 
+            # 操作后核验（Verifying After Acting，借鉴 openSkydive P0-3）：关键步动作✓后
+            # 拉新帧/落盘读回核验效果（同一 worker 执行通道，禁平行造串流；读回摘要不截断，
+            # 比对要全文）。核验不过=停在该步不自夸完成。
+            def _run_full(a: str, p: dict, secret: bool = False):
+                out = tools.run(a, p, mode="worker", secret=secret)
+                return (not out.lstrip().startswith(("❌", "⚠️"))), out
+
             exe = fr.execute_flow_steps(steps, data, _run, engine="headless",
-                                        flow_name=str(rec.get("name", "")))
+                                        flow_name=str(rec.get("name", "")),
+                                        verify=fr.make_run_action_verifier(
+                                            _run_full, shot_dir=tools.shot_dir))
             lines.append("【无头执行结果】（每步已写入服务端回执表）")
             lines.extend(exe["results"] or ["（无步骤执行）"])
             if exe["error"]:
@@ -3235,6 +3547,505 @@ class SoulMateAgent:
             self._skill_loader_inst = loader
         return loader
 
+    def _skill_distiller(self):
+        """任务收尾自检沉淀器 lazy-init（P2「这流程可复用吗」，__new__ 裸实例零感知）。"""
+        distiller = getattr(self, "_skill_distiller_inst", None)
+        if distiller is None:
+            from agent.skill_distill import get_skill_distiller
+            distiller = get_skill_distiller()
+            self._skill_distiller_inst = distiller
+        return distiller
+
+    def _skill_offer_section(self, user_text: str) -> str:
+        """P2 技能语义触发：任务进来先语义召 top3，主动提示「有现成技能要不要用」。
+
+        旧触发靠触发词/关键词子串命中（换种说法就召不回，P2 自查命中率低）；此处
+        移植 hermes skill_semantic 向量 top-k 思路（复用 Ollama bge-m3 /api/embed
+        供应商链）：top3 恒返回并给主动提示，是否采用交模型裁决（排名≠放行）。
+        同任务文本多轮复用 memo（省逐轮重嵌入）；任何失败只回空串绝不阻塞会话流。
+        """
+        text = (user_text or "").strip()
+        if len(text) < 10:  # 短消息不扰动（与技能注入 gate 同口径）
+            return ""
+        memo = getattr(self, "_skill_offer_memo", None)
+        if memo is None:
+            memo = {}
+            self._skill_offer_memo = memo
+        if text in memo:
+            return memo[text]
+        section = ""
+        cacheable = True
+        try:
+            from agent.skill_offer import get_skill_offer, render_offer_section
+
+            offer_singleton = get_skill_offer()
+            if offer_singleton.ensure_ready():  # 后台暖索引；有界等待，未就绪不出提示
+                offer = offer_singleton.top_matches(text, k=3)
+                if offer.get("success"):
+                    section = render_offer_section(offer)
+            else:
+                cacheable = False  # 索引暖建中：本回合不出提示，下回合重试（禁memo钉死）
+        except Exception as e:  # noqa: BLE001 — 观测面兜底，绝不阻塞会话流
+            logger.debug(f"[skill-offer] semantic top3 skipped: {e}")
+        if cacheable:
+            if len(memo) > 64:
+                memo.clear()
+            memo[text] = section
+        return section
+
+    def _knowledge_section(self, user_text: str) -> str:
+        """知识库检索注入（OpenSoul knowledge 面 top-k）——答题链接线点。
+
+        缺口（2026-12-11 用户实测+SoulMate 自诊）：上传知识进 OpenSoul knowledge 表，
+        答题自动召回只走 LTM（/api/hippo/ltm/search），两个存储面不通——知识文件答题
+        时扫不到。此处按问题语义取 top-k 知识条目拼上下文（带来源标注：知识条目名/
+        文件名，token 预算内截断自报），与 LTM 召回双路共存（各自标注来源，不互相
+        挤掉）；无命中静默不插（禁假内容）。
+
+        写法对齐 _skill_offer_section：同任务文本多轮复用 memo；任何失败只回空串
+        绝不阻塞会话流。检索/渲染真源在 agent.knowledge_retrieval（排名归 OpenSoul
+        /api/search/ 一家，本地禁养平行排名）。
+        """
+        text = (user_text or "").strip()
+        if len(text) < 2:  # 空/单字不检索（噪声查询不扰动上下文）
+            return ""
+        memo = getattr(self, "_knowledge_memo", None)
+        if memo is None:
+            memo = {}
+            self._knowledge_memo = memo
+        if text in memo:
+            return memo[text]
+        section = ""
+        try:
+            from agent.knowledge_retrieval import (
+                render_knowledge_section,
+                search_opensoul,
+            )
+
+            pack = search_opensoul(text, limit=3)
+            section = render_knowledge_section(pack)
+        except Exception as e:  # noqa: BLE001 — 观测面兜底，绝不阻塞会话流
+            logger.debug(f"[knowledge] retrieval skipped: {e}")
+        if len(memo) > 64:
+            memo.clear()
+        if section:  # 只 memo 命中段；空结果不钉死（新知识上传后同问立即可见）
+            memo[text] = section
+        return section
+
+    def _experience_section(self, user_text: str) -> str:
+        """历史教训检索注入（SoulMate experiences 经验库 top-k）——答题链接线点。
+
+        缺口（2026-12-11 整合断头审计 A#13/#28）：experiences.db 550 行教训只写不读
+        （experience_sink 沉淀在跑、list/audit/检索零消费），答题链从不带自己的历史
+        教训。此处按任务语义取 top-k 教训拼上下文（关键词全窗+语义补召双地板，
+        来源标注：经验#id/任务梗概/出现次数，token 预算内截断自报），与知识库/LTM
+        召回三路共存（各自标注来源，不互相挤掉）；无命中静默不插（禁假内容）。
+
+        写法对齐 _knowledge_section：同任务文本多轮复用 memo；任何失败只回空串
+        绝不阻塞会话流。检索/渲染真源在 agent.experience_retrieval。
+        """
+        text = (user_text or "").strip()
+        if len(text) < 2:  # 空/单字不检索（噪声查询不扰动上下文）
+            return ""
+        memo = getattr(self, "_experience_memo", None)
+        if memo is None:
+            memo = {}
+            self._experience_memo = memo
+        if text in memo:
+            return memo[text]
+        section = ""
+        try:
+            from agent.experience_retrieval import (
+                render_experience_section,
+                search_experiences,
+            )
+
+            pack = search_experiences(text, limit=3)
+            section = render_experience_section(pack)
+        except Exception as e:  # noqa: BLE001 — 观测面兜底，绝不阻塞会话流
+            logger.debug(f"[experience] retrieval skipped: {e}")
+        if len(memo) > 64:
+            memo.clear()
+        if section:  # 只 memo 命中段；空结果不钉死（新教训沉淀后同问立即可见）
+            memo[text] = section
+        return section
+
+    async def _prefetch_context_bundle(
+        self, session_id: str, user_text: str, include_env: bool,
+        qa_mode: bool = False, traj_root_id: str = "",
+    ) -> dict:
+        """15.x 首字延迟治理：预LLM上下文**并行**拉取组。
+
+        修前串行逐段挡首字（插桩实证）：知识/教训/记忆检索 26s、SoulBrain 2s、
+        OpenSoul 9模块 2s、决策回读——互不依赖，现并发拉。返回：
+          {"sections": [(name, content)]（按修前 insert(0) 顺序，逐字节同布局）、
+           "recalled_ids": [...], "recalled_texts": [...], "skill_list": [...],
+           "durations": {item: ms}}
+        任一项失败=该项缺席（空段如实，与修前逐项 try/except 降级语义一致），
+        永不 raise。语义不变点：memory_echo reset_turn 仍先于 mark_recall
+        （都在本函数内收口），注入内容/来源标注/预算截断与修前一致。
+        """
+        import time as _time
+
+        from agent.stage_breaker import get_breaker
+        _br = get_breaker()
+        _ITEM_S = float(os.environ.get("SOULMATE_PRELLM_ITEM_BUDGET_S", "1.5") or 1.5)
+
+        t_all = _time.monotonic()
+        durations: dict[str, float] = {}
+        recalled_ids: list[str] = []
+        recalled_texts: list[str] = []
+        skill_list: list = []
+
+        def _tick(key: str, t0: float) -> None:
+            durations[key] = round((_time.monotonic() - t0) * 1000, 1)
+
+        # 纯问答模式：召回类项（记忆/知识/ltm）关键路径等待收紧（默认0.35s）——
+        # 这些是答题增强项，服务慢时等待=纯税（修前 o9_ltm 每回合等满1.5s）；
+        # 超时=缺席（既有「空段如实」降级路径）。任务回合保持全预算。
+        _RECALL_S = (float(os.environ.get("SOULMATE_PRELLM_QA_RECALL_BUDGET_S", "0.25") or 0.25)
+                     if qa_mode else _ITEM_S)
+        # 纯问答口径：OpenSoul 注入/召回全族（记忆/画像/意图/技能推荐/认知/回读/
+        # fsm）都是答题增强项（真强制在 permission_gate，工具级执行才生效）——
+        # 等待同属税，同口径收紧；超时=缺席（既有「空段如实」降级路径），服务快
+        # 时照常注入。本地快项（kd/教训/技能匹配/画像本地段/预取）不设限。
+        _RECALL_STAGES = {"mem", "kb", "o9_ltm", "brain", "o9_reset", "o9_fsm",
+                          "o9_intent", "o9_pref", "o9_skill", "o9_env", "decision"}
+
+        async def _guarded(name: str, coro, net: bool = True):
+            """预算内拉一项。断路器统一管（含嵌入依赖的本地项——修前 prep_offer
+            嵌入链60s超时被预算取消后线程继续空转，既拖死事件循环又永远撞预算）：
+            真超时/异常才计失败（慢而成功≠失败），连续 FAIL_THRESHOLD 次断路跳过
+            （缺席=既有「空段如实」降级路径），每 REPROBE 秒放行探测自愈。
+            纯问答模式：全组统一短预算（都是答题增强项，慢=税）。"""
+            if name != "http" and not _br.allow(name):
+                durations[name] = -1.0  # 断路跳过（观测可见）
+                return None
+            t0 = _time.monotonic()
+            _budget = _RECALL_S if (qa_mode or name in _RECALL_STAGES) else _ITEM_S
+            try:
+                out = await asyncio.wait_for(coro, _budget)
+                if name != "http":  # http 聚合组由内部逐项各自断路，不再双重管理
+                    _br.record(name, True)
+                return out
+            except Exception:  # noqa: BLE001 — 含超时：该项缺席，绝不打断回合
+                if name != "http":
+                    _br.record(name, False)
+                return None
+            finally:
+                _tick(name, t0)
+
+        # ── 同步检索组（to_thread：embed/SQLite 不挡事件循环）──
+        async def _mem():
+            t0 = _time.monotonic()
+            try:
+                return await asyncio.to_thread(
+                    self._memory_engine.retrieve_opensoul, user_text, 3)
+            finally:
+                _tick("mem", t0)
+
+        async def _sync(fn, key):
+            t0 = _time.monotonic()
+            try:
+                return await asyncio.to_thread(fn)
+            except Exception as _se:  # noqa: BLE001 — 单项失败=缺席（与修前同）
+                logger.debug(f"[ctx-bundle] {key} skipped: {_se}")
+                return None
+            finally:
+                _tick(key, t0)
+
+        async def _kb():
+            return await _sync(lambda: self._knowledge_section(user_text), "kb")
+
+        async def _exp():
+            return await _sync(lambda: self._experience_section(user_text), "exp")
+
+        async def _kd():
+            return await _sync(
+                lambda: self._knowledge_distiller.get_context_prompt(user_text), "kd")
+
+        # 15.x 全并行：回合级技能匹配 + 注入面预取（与检索/HTTP 组同轮并发）
+
+        async def _traj_span():
+            """QA回合=必走简单路径，llm段span提前并行建（修前串行 ~70ms HTTP）。"""
+            try:
+                return await asyncio.wait_for(self._traj_recorder.start_llm_span(
+                    session_id, traj_root_id,
+                    content=f"chat_turn: {user_text[:100]}"), _ITEM_S)
+            except Exception:  # noqa: BLE001 — 失败=调用点回退现场建
+                return ""
+
+        # ── HTTP 组（9模块内部同样并发；reset_turn 与 mark_recall 时序在组内收口）──
+        async def _http_part() -> tuple[list, list[str]]:
+            import httpx as _httpx
+            ltm_ids: list[str] = []
+            async with _httpx.AsyncClient() as client:
+                async def _reset():
+                    t0 = _time.monotonic()
+                    try:
+                        await memory_echo.reset_turn(client)
+                    finally:
+                        _tick("o9_reset", t0)
+
+                async def _fsm():
+                    t0 = _time.monotonic()
+                    try:
+                        await client.post(
+                            "http://127.0.0.1:8090/api/trajectory/fsm/create",
+                            json={"session_id": session_id}, timeout=2)
+                        await client.post(
+                            "http://127.0.0.1:8090/api/trajectory/fsm/transition",
+                            json={"session_id": session_id, "event": "user_message"},
+                            timeout=2)
+                    finally:
+                        _tick("o9_fsm", t0)
+
+                async def _intent():
+                    t0 = _time.monotonic()
+                    try:
+                        r = await client.post(
+                            "http://127.0.0.1:8090/api/intelligence/intent/classify",
+                            json={"text": user_text}, timeout=2)
+                        if r.status_code != 200:
+                            return ""
+                        d = r.json()
+                        return (
+                            f"\n## 意图分类\n"
+                            f"- 意图: {d.get('intent', 'unknown')}\n"
+                            f"- 置信度: {d.get('confidence', 0):.0%}\n"
+                            f"- 建议工具: {', '.join(d.get('suggested_tools', [])[:5])}\n"
+                        )
+                    except Exception:
+                        return ""
+                    finally:
+                        _tick("o9_intent", t0)
+
+                async def _ltm():
+                    t0 = _time.monotonic()
+                    try:
+                        r = await client.post(
+                            "http://127.0.0.1:8090/api/hippo/ltm/context",
+                            json={"query": user_text, "limit": 3, "mode": "hybrid"},
+                            timeout=2)
+                        if r.status_code != 200:
+                            return "", ""
+                        d = r.json()
+                        ltm_ids.extend(memory_echo.collect_recalled_ids(ltm_data=d))
+                        return (d.get("context") or ""), (d.get("context") or "")
+                    except Exception:
+                        return "", ""
+                    finally:
+                        _tick("o9_ltm", t0)
+
+                async def _pref():
+                    t0 = _time.monotonic()
+                    try:
+                        r = await client.get(
+                            "http://127.0.0.1:8090/api/mind/preference/context",
+                            timeout=2)
+                        if r.status_code == 200:
+                            return (r.json() or {}).get("context") or ""
+                        return ""
+                    except Exception:
+                        return ""
+                    finally:
+                        _tick("o9_pref", t0)
+
+                async def _skill():
+                    t0 = _time.monotonic()
+                    try:
+                        self._note_skill_injected(session_id, [])
+                        r = await client.post(
+                            "http://127.0.0.1:8090/api/gene/skill/recommend",
+                            json={"task_description": user_text}, timeout=2)
+                        if r.status_code != 200:
+                            return ""
+                        skills = (r.json() or {}).get("skills") or []
+                        if not skills:
+                            return ""
+                        self._note_skill_injected(session_id, skills)
+                        skill_list.extend(skills)
+                        return self._skill_loader().render_recommended(skills) or ""
+                    except Exception:
+                        return ""
+                    finally:
+                        _tick("o9_skill", t0)
+
+                async def _env():
+                    if not include_env:
+                        return ""
+                    t0 = _time.monotonic()
+                    try:
+                        r = await client.get(
+                            "http://127.0.0.1:8090/api/sense/environment/context",
+                            timeout=2)
+                        if r.status_code == 200:
+                            return (r.json() or {}).get("context") or ""
+                        return ""
+                    except Exception:
+                        return ""
+                    finally:
+                        _tick("o9_env", t0)
+
+                async def _brain():
+                    t0 = _time.monotonic()
+                    try:
+                        r = await client.post(
+                            "http://127.0.0.1:8090/api/brain/think",
+                            json={
+                                "agent_id": session_id[:8],
+                                "user_input": user_text,
+                                "repo_root": str(self._project_root) if self._project_root else "",
+                            },
+                            timeout=5)
+                        if r.status_code != 200:
+                            return ""
+                        brain_data = r.json()
+                        decision = brain_data.get("decision", {})
+                        intent = brain_data.get("intent", {})
+                        risk = brain_data.get("risk", {})
+                        cognitive_context = (
+                            f"\n## 认知层分析\n"
+                            f"- 意图: {intent.get('goal', 'unknown')}\n"
+                            f"- 目标文件: {', '.join(intent.get('target_files', []))}\n"
+                            f"- 改动规模: {intent.get('change_size', 'small')}\n"
+                            f"- 风险等级: {risk.get('overall_level', 'low')}\n"
+                            f"- 编辑模式: {decision.get('edit_mode', 'patch')}\n"
+                            f"- 建议: {risk.get('recommendation', '正常执行')}\n"
+                        )
+                        if decision.get("execute_mode") == "confirm_required":
+                            cognitive_context += (
+                                f"- ⚠️ 需要用户确认: {decision.get('confirm_prompt', '')}\n")
+                        elif decision.get("execute_mode") == "deny":
+                            cognitive_context += (
+                                f"- 🚫 操作被拒绝: {decision.get('confirm_prompt', '')}\n")
+                        logger.info(
+                            f"[brain] 认知分析: goal={intent.get('goal')}, "
+                            f"risk={risk.get('overall_level')}, "
+                            f"execute={decision.get('execute_mode')}")
+                        return cognitive_context
+                    except Exception as e:
+                        logger.debug(f"[brain] 认知层调用失败(非致命): {e}")
+                        return ""
+                    finally:
+                        _tick("brain", t0)
+
+                async def _dec():
+                    t0 = _time.monotonic()
+                    try:
+                        from agent import decision_log_client as _dlc
+                        return await _dlc.fetch_decision_readback(limit=5) or ""
+                    except Exception as _de:
+                        logger.debug("[decision] readback skipped: %s", _de)
+                        return ""
+                    finally:
+                        _tick("decision", t0)
+
+                _http_names = ("o9_reset", "o9_fsm", "o9_intent", "o9_ltm",
+                               "o9_pref", "o9_skill", "o9_env", "brain", "decision")
+                res = await asyncio.gather(
+                    *(_guarded(_n, _c) for _n, _c in zip(_http_names, (
+                        _reset(), _fsm(), _intent(), _ltm(), _pref(), _skill(),
+                        _env(), _brain(), _dec()))))
+                return res, ltm_ids
+
+        # 回合级技能匹配 + 注入面预取 + 基础系统提示（_run_llm_with_tools 消费）同轮并发
+        _extra_names = ("skill_match", "prep_offer", "prep_pref", "prep_memmd",
+                        "prep_improve", "prep_behavior", "prep_recall", "prep_learned",
+                        "base_prompt")
+        _extra_coros = [
+            _sync(lambda: self._skill_loader().match_for_task(user_text), "skill_match"),
+            _sync(lambda: self._skill_offer_section(user_text), "prep_offer"),
+            _sync(lambda: self._pref_learner.get_context_prompt(), "prep_pref"),
+            _sync(lambda: self._persistent_memory.load_prompt_section(), "prep_memmd"),
+            _sync(lambda: self._reflection_engine.get_improvement_context(session_id),
+                  "prep_improve"),
+            _sync(_fetch_behavior_context, "prep_behavior"),
+            (_sync(lambda: self._memory_consolidator.recall(user_text, limit=3),
+                   "prep_recall") if len(user_text) > 10
+             else _sync(lambda: None, "prep_recall")),
+            (_sync(lambda: self._skill_learner.get_context_prompt(user_text),
+                   "prep_learned") if len(user_text) > 10
+             else _sync(lambda: None, "prep_learned")),
+            _sync(lambda: self._build_base_system_prompt(
+                self._session_cwds.get(session_id, self._project_root)), "base_prompt"),
+        ]
+        _all_names = ("mem", "kb", "exp", "kd", "http", *_extra_names, "traj_span")
+        _corr = [
+            _mem(), _kb(), _exp(), _kd(), _http_part(), *_extra_coros,
+            (_traj_span() if (qa_mode and traj_root_id)
+             else _sync(lambda: "", "traj_span")),
+        ]
+        results = await asyncio.gather(
+            *(_guarded(_n, _c) for _n, _c in zip(_all_names, _corr)))
+        mems, kb_sec, exp_sec, kd_sec = results[0], results[1], results[2], results[3]
+        http_res, ltm_ids = (results[4] if isinstance(results[4], tuple) else ([], []))
+        if mems is None or isinstance(mems, BaseException):
+            mems = []
+        # 异常态逐项如实缺席
+        vals = list(http_res) + [None] * 9
+        if any(isinstance(v, BaseException) for v in http_res):
+            logger.debug("[ctx-bundle] 部分子项异常(缺席): %s",
+                         [type(v).__name__ for v in http_res if isinstance(v, BaseException)])
+        _reset_r, _fsm_r, intent_ctx, ltm_r, pref_ctx, skill_ctx, env_ctx, brain_ctx, dec_ctx = \
+            [(("" if isinstance(v, BaseException) else v) or "") for v in vals[:8]] + \
+            [("" if isinstance(vals[8], BaseException) else vals[8]) or ""]
+
+        # 记忆echo标记（时序契约：reset_turn（_reset 已在 gather 内完成）→ 标记）
+        try:
+            recalled_ids.extend(memory_echo.collect_recalled_ids(local_memories=mems or []))
+            recalled_texts.extend(getattr(m, "content", "") for m in (mems or [])[:3])
+            ltm_ctx, ltm_text = (ltm_r if isinstance(ltm_r, tuple) else ("", ""))
+            recalled_ids.extend(ltm_ids)
+            if ltm_text:
+                recalled_texts.append(ltm_text)
+            if recalled_ids:
+                import httpx as _httpx
+                async with _httpx.AsyncClient() as client:
+                    await memory_echo.mark_recall(client, recalled_ids)
+        except Exception as e:  # noqa: BLE001 — echo 标记失败绝不打断回合
+            logger.debug("[ctx-bundle] memory_echo mark failed: %s", e)
+
+        # 注入序=修前 insert(0) 调用序（brain→mem→kb→exp→kd→intent→ltm→pref→skill→env→dec），
+        # 最终消息布局与修前逐字节一致
+        mem_ctx = ""
+        if mems:
+            mem_ctx = "\n".join([f"- {m.content}" for m in mems[:3]])
+            if mem_ctx:
+                mem_ctx = f"\n## 相关记忆\n{mem_ctx}\n"
+        ltm_ctx2 = ltm_r[0] if isinstance(ltm_r, tuple) else ""
+        sections = [
+            ("brain", brain_ctx if isinstance(brain_ctx, str) else ""),
+            ("mem", mem_ctx),
+            ("kb", kb_sec if isinstance(kb_sec, str) else ""),
+            ("exp", exp_sec if isinstance(exp_sec, str) else ""),
+            ("kd", kd_sec if isinstance(kd_sec, str) else ""),
+            ("intent", intent_ctx if isinstance(intent_ctx, str) else ""),
+            ("ltm", ltm_ctx2),
+            ("pref", pref_ctx if isinstance(pref_ctx, str) else ""),
+            ("skill", skill_ctx if isinstance(skill_ctx, str) else ""),
+            ("env", env_ctx if isinstance(env_ctx, str) else ""),
+            ("dec", (f"\n{dec_ctx}\n" if dec_ctx else "")
+             if isinstance(dec_ctx, str) else ""),
+        ]
+        durations["total"] = round((_time.monotonic() - t_all) * 1000, 1)
+        logger.info(f"[opensoul] 9模块上下文注入完成（并行组）: {durations}")
+        _extras: dict = {}
+        for _i, _n in enumerate(_extra_names):
+            _v = results[5 + _i]
+            _extras[_n] = None if isinstance(_v, BaseException) else _v
+        return {
+            "sections": [(n, c) for n, c in sections if c],
+            "recalled_ids": recalled_ids,
+            "recalled_texts": recalled_texts,
+            "skill_list": skill_list,
+            "matched_skills": _extras.get("skill_match") or [],
+            "prep": {k: _extras.get(k) for k in _extra_names if k != "skill_match"},
+            "traj_span": (results[14] if len(results) > 14
+                          and isinstance(results[14], str) else ""),
+            "durations": durations,
+        }
+
     # ── P0 技能自动命中：命中记账 + 装载验证（OMH 路由器对标件）──
     def _skill_feedback_ledger(self):
         """命中账本 lazy-init（三态记账+情况语句，提升二次命中率）。"""
@@ -3355,6 +4166,19 @@ ACP代理目录: {cwd}/acp-proxy（后端 Python 代码在此）
   - data/ — 运行时数据（DNA进化、技能库）
 
 重要规则：
+- 回复体量跟问题轻重走（2026-12-05 用户令）：一句话能答的就一句话答，禁把简单
+  问题结构化成表格/清单/多级标题；表格只在多项对比或并列数据真有用时出，清单
+  只在步骤/多项并列时出。闲聊、问候、单一事实问答=纯短句，不排版。
+- 技能主动沉淀（2026-12-05 用户令）：多步且以后还会重复的任务成功完成后，主动
+  调 skill_save 存成标准技能（触发条件/步骤/坑），或至少提示一句「这个流程可以
+  存成技能，要存吗」；同一类任务被第二次手把手教=必须沉淀，禁让用户重复交代。
+- 记忆纪律（2026-12-05 记忆自洁）：memory_append 只存跨会话有用的东西——事实/
+  用户偏好/经验教训/约定；禁存过程流水（「完成 ✅」「我来生成 X」类播报、一次性
+  结果、转述记忆表自身）。MEMORY.md 超过 ~8KB 就主动用 memory_write 整理重写：
+  合并同类、删流水、保留事实与教训。（2026-12-10 蒸馏生成物化：三段区=决策/教训/
+  领域知识，由每日 04:30 自动蒸馏维护，手写与 memory_append 只进「临时便签」区，
+  次日蒸馏归位或清除；append 有准入校验——只收事实/教训/偏好/决策，过程流水/播报/
+  模板碎片会被拒收并留 memory_audit 审计；~8KB 自洁保留作兜底。）
 - 选择题选项制（用户铁律，2026-11-25）：凡让用户做选择的问题，一律给 A/B/C/D 选项，
   优先用 clarify/ask_user 工具出交互卡（界面可点选）；在正文里给选项时必须用字母卡
   格式：首行是问句，随后每行一个选项「A. 选项文字」（从 A 连续编号），可加脚注
@@ -3419,7 +4243,7 @@ ACP代理目录: {cwd}/acp-proxy（后端 Python 代码在此）
 - message_send: 统一消息出站（OpenMate/微信同一入口，支持media图片/文件附件收发）。channel='wechat'发给微信peer（拆块+限流），channel='openmate'落库到指定会话（正连前端实时可见）。用户要求"给某微信用户发消息/发文件发图片/通知某会话/主动推送"时使用；对方发来图片/截图时按消息内媒体提示块用vision_analyze/read_image理解（截图理解）
 - delegate_tasks: 子代理并行执行（拆分任务给并行worker，父代理收尾合并）。多个互不依赖的独立子任务（多路调研/多个互不依赖的问题/多份互不依赖的检查）→ delegate_tasks 拆给并行子代理并发执行（1-8个，同一批子任务一次调用派发完毕，不要分多次重复派发同一批），合并结果后由你收尾总结论。⚠️ 有先后依赖的任务不要拆（会并行跑）；每个子任务 goal 必须自包含（子代理看不到当前对话，必要背景写进 goal/context）；失败/超时的子任务会在结果里标注原因，收尾时如实反映不要当成已完成
 - group_task: AI群组任务编排（接 ai-groups 多agent群组：自动分解→按角色分配→并行执行）。需要多agent分工协作的复杂目标（规划→执行→验证→审查）→ group_task(action=orchestrate) 交给群组执行并返回合并报告；查看群组→ action=list_groups；查任务进度→ action=task_status。⚠️ 失败/超时子任务在报告中标注原因，不要当成已完成
-- skill_save: 技能保存（把成功流程写成SKILL.md含触发条件/步骤/坑，存技能库供复用）。刚成功完成多步骤可复用任务、或用户要求"把XX流程保存为技能/记住怎么做"时使用；同名技能默认不覆盖（更新传 overwrite=true）。保存后同类任务命中触发词会自动加载该技能\n- browser: 浏览器自动化（Playwright/CDP，真实浏览器会话）。action=goto 打开URL / snapshot 读页面标题+正文+链接 / click 点元素 / type 输入（submit=true回车）/ fill 清空填入 / eval 执行JS / screenshot 截图（返回文件路径可MEDIA下发）/ back 后退 / close 关闭会话 / activity 读用户全端操作流（含 hover 指针上下文——用户说「这个地方/这个按钮」指代不明时，先调 activity 找最近 hover 事件定位元素）/ flows 录制流程清单 / replay 按录制流程重复执行（flow=名，data 填参数，「按XX流程再跑一遍」时用）/ resume 恢复自动操作。selector 用 CSS 选择器。需要看页面真实渲染内容、登录态页面、自动化网页操作时使用；纯静态网页抓取优先 web_extract。⚠️ 页面过长截断并自报；失败返回具体原因；页面状态跨调用保留（连续操作无需重复goto）\n- document: 文档生成（docx/pdf/xlsx，输出真实文件返回 MEDIA: 路径可直接下发）。format=docx|pdf 时 content 传块列表（heading/paragraph/bullet/table/pagebreak），format=xlsx 时传 sheets:[{{name, rows}}]。需要交付正式文档/报表/表格文件时使用；纯文本回答不需要生成文件\n- fact_lock / doc_blank / money_calc / docx_compile: 写作能力层（多章节长文/正式文档创作七件套）。fact_lock=全局事实锁（写长文前把工期/质保/人数/金额/系统全称等已确认事实建成只读锁并注入写作提示，成稿后 check 跨章节一致性校验，冲突即点名章节行号）；doc_blank=留白协议（缺资料登记待补不编造，缺口落 Word 批注+待补清单，scan 查占位残留）；money_calc=Decimal 精算（报价合计/折扣率/税率/人民币大小写——绝对禁止自己算钱，只传参数）；docx_compile=OpenXML 确定性编译（AST→docx：三线表/跨页续表头/页眉页脚分节/修订留痕 w:ins/w:del+来源血缘）；diagram_figure=Mermaid 流程图/架构图入图管线（Agent 产 Mermaid 源码→本地确定性渲染高清图→InlineShape 入 docx+自动"图 X-X"题注）；image_compress=Pillow 确定性压图（长边 1600/JPEG 82%/单张≤300KB 硬保证——含图交付前所有截图/照片先压再交，防超上传体积上限）；office_finalize=LibreOffice headless 终稿（TOC 目录页码确定性更新+PDF 导出，docx 原件不动——Word 目录缓存页码在正文变动后即过期，含目录文档交付前必调 export_pdf）。写方案/可研/合同/课件/标书/报销报价等正式文档全程使用\n- run_guard / repair_loop: 任务治理工具组（长任务防跑飞+产物验收修复）。run_guard=防跑飞三件套（无进展看门狗默认 480s+轮数上限默认 100+空转诊断——长任务/长流水线用 beat 记每轮（progress 算不算实质进展），check 取处决结论 ok|warn|stop；🛑 stop=收尾交付已有产物并如实报告，不要继续空转烧轮次）；repair_loop=三段式提交修复循环（程序验收不过→step 吃验收结果 {{ok, blocking, issues}} 出 accept/repair/stop+修复提示词退回同会话，normal 逐条修→change-strategy 换方法重写→minimum 只修阻塞项，stalled≥2 无阻塞带遗留接受，minimum 仍失败才停并如实报告）。另：写作/治理工具均支持 task_complete 参数——任务确已完成、工具输出即最终交付时置 true（本批工具调用全部带 true 才免总结收尾）\n- text_to_speech: 语音合成（TTS，文本→音频文件，输出返回 MEDIA: 路径可直接播放/下发）。需要把文字转成语音/音频文件（朗读稿/配音/语音播报）时使用；voice 可选（默认中文女声 zh-CN-XiaoxiaoNeural），rate 可选语速（如 +0%）。纯文字回复不需要合成音频\n- image: 图像生成/编辑（输出真实文件返回 MEDIA: 路径可直接下发）。action=generate 按 prompt 生成图像（⚠️ 未配置 AI 后端时为程序化绘制，会在结果里如实标注）；resize/crop/rotate/flip/convert/annotate/compose/thumbnail 为确定性编辑（传 path）。需要生成图片或处理图片（缩放/裁剪/加文字/拼图/转格式）时使用\n- send_file: 文件下发（本地已有文件→📎下载卡片，返回 MEDIA: 标签走既有下发通道）。path=文件绝对路径（不知道路径先用 search_files 找），message 可选随件附言。需要把本地文件交付给用户（产物/报告/日志）时使用；文件不存在/越界显式报因\n- process: 后台进程管理（长任务放后台跑，可见可管）。action=start 启动后台命令（command，返回 proc_id）/ list 列出全部 / poll 查状态 / log 看日志尾部 / kill 停止（默认 SIGTERM，force=true 才 SIGKILL）/ write 向 stdin 写入 / submit 写入并回车 / close 关闭 stdin。构建/测试/服务/长脚本等超过单次 terminal 耗时的任务用它；进程不随会话断开而终止。⚠️ 不会到点强杀长任务——超时只报状态\n- torrent_search / download_add / download_task_status / download_task_list: 下载中心工具链（自然语言→搜索→加任务→回报进度完整对话流）。「帮我找XX」「最新有什么好的电影/资源」等找资源诉求→ torrent_search 智能搜索（自然语言原话直接传，SoulMate 语义相关性筛选排序已自动丢科普页/不相干项）并呈现精选候选（标题/大小/做种数/源）；多个候选有歧义先问一句要哪部（可用 clarify），无歧义默认取最合适的一个；选定候选或用户给出链接/磁力→ download_add 加任务（target 默认 remote 后端落盘）；「下到哪了/好了没/有哪些下载任务」→ download_task_status / download_task_list 回报进度。网盘用法：「找百度网盘资源/网盘资源」→ torrent_search（网盘源候选含分享链 share_url 与提取码 extract_code）→ 选定后 download_add(url=分享链, extract_code=提取码) 加 pan_share 任务（引擎用用户自配 Cookie 解析直链下载；不破解会员限速/不打码/不绕风控，非会员下载限速如实呈现）。⚠️ 搜索结果只作候选呈现，未经确认不要批量添加多个任务\n
+- skill_save: 技能保存（把成功流程写成SKILL.md含触发条件/步骤/坑，存技能库供复用）。刚成功完成多步骤可复用任务、或用户要求"把XX流程保存为技能/记住怎么做"时使用；同名技能默认不覆盖（更新传 overwrite=true）。保存后同类任务命中触发词会自动加载该技能\n- browser: 浏览器自动化（Playwright/CDP，真实浏览器会话）。action=goto 打开URL / snapshot 读页面标题+正文+链接 / click 点元素 / type 输入（submit=true回车）/ fill 清空填入 / eval 执行JS / screenshot 截图（返回文件路径可MEDIA下发）/ back 后退 / close 关闭会话 / activity 读用户全端操作流（含 hover 指针上下文——用户说「这个地方/这个按钮」指代不明时，先调 activity 找最近 hover 事件定位元素）/ flows 录制流程清单 / replay 按录制流程重复执行（flow=名，data 填参数，「按XX流程再跑一遍」时用）/ resume 恢复自动操作。selector 用 CSS 选择器。需要看页面真实渲染内容、登录态页面、自动化网页操作时使用；纯静态网页抓取优先 web_extract。⚠️ 页面过长截断并自报；失败返回具体原因；页面状态跨调用保留（连续操作无需重复goto）\n- document: 文档生成（docx/pdf/xlsx，输出真实文件返回 MEDIA: 路径可直接下发）。format=docx|pdf 时 content 传块列表（heading/paragraph/bullet/table/pagebreak），format=xlsx 时传 sheets:[{{name, rows}}]。需要交付正式文档/报表/表格文件时使用；纯文本回答不需要生成文件\n- fact_lock / doc_blank / money_calc / docx_compile: 写作能力层（多章节长文/正式文档创作七件套）。fact_lock=全局事实锁（写长文前把工期/质保/人数/金额/系统全称等已确认事实建成只读锁并注入写作提示，成稿后 check 跨章节一致性校验，冲突即点名章节行号）；doc_blank=留白协议（缺资料登记待补不编造，缺口落 Word 批注+待补清单，scan 查占位残留）；money_calc=Decimal 精算（报价合计/折扣率/税率/人民币大小写——绝对禁止自己算钱，只传参数）；docx_compile=OpenXML 确定性编译（AST→docx：三线表/跨页续表头/页眉页脚分节/修订留痕 w:ins/w:del+来源血缘）；diagram_figure=Mermaid 流程图/架构图入图管线（Agent 产 Mermaid 源码→本地确定性渲染高清图→InlineShape 入 docx+自动"图 X-X"题注；⚠️ 聊天窗画流程图/架构图/时序图等直接在回复里输出 ```mermaid 代码块由对话框就地渲染成图表，禁转成图片附件，只有文档插图/用户明确要图片文件才用本工具出图）；image_compress=Pillow 确定性压图（长边 1600/JPEG 82%/单张≤300KB 硬保证——含图交付前所有截图/照片先压再交，防超上传体积上限）；office_finalize=LibreOffice headless 终稿（TOC 目录页码确定性更新+PDF 导出，docx 原件不动——Word 目录缓存页码在正文变动后即过期，含目录文档交付前必调 export_pdf）。写方案/可研/合同/课件/标书/报销报价等正式文档全程使用\n- run_guard / repair_loop: 任务治理工具组（长任务防跑飞+产物验收修复）。run_guard=防跑飞三件套（无进展看门狗默认 480s+轮数上限默认 100+空转诊断——长任务/长流水线用 beat 记每轮（progress 算不算实质进展），check 取处决结论 ok|warn|stop；🛑 stop=收尾交付已有产物并如实报告，不要继续空转烧轮次）；repair_loop=三段式提交修复循环（程序验收不过→step 吃验收结果 {{ok, blocking, issues}} 出 accept/repair/stop+修复提示词退回同会话，normal 逐条修→change-strategy 换方法重写→minimum 只修阻塞项，stalled≥2 无阻塞带遗留接受，minimum 仍失败才停并如实报告）。另：写作/治理工具均支持 task_complete 参数——任务确已完成、工具输出即最终交付时置 true（本批工具调用全部带 true 才免总结收尾）\n- text_to_speech: 语音合成（TTS，文本→音频文件，输出返回 MEDIA: 路径可直接播放/下发）。需要把文字转成语音/音频文件（朗读稿/配音/语音播报）时使用；voice 可选（默认中文女声 zh-CN-XiaoxiaoNeural），rate 可选语速（如 +0%）。纯文字回复不需要合成音频\n- image: 图像生成/编辑（输出真实文件返回 MEDIA: 路径可直接下发）。action=generate 按 prompt 生成图像（⚠️ 未配置 AI 后端时为程序化绘制，会在结果里如实标注）；resize/crop/rotate/flip/convert/annotate/compose/thumbnail 为确定性编辑（传 path）。需要生成图片或处理图片（缩放/裁剪/加文字/拼图/转格式）时使用\n- send_file: 文件下发（本地已有文件→📎下载卡片，返回 MEDIA: 标签走既有下发通道）。path=文件绝对路径（不知道路径先用 search_files 找），message 可选随件附言。需要把本地文件交付给用户（产物/报告/日志）时使用；文件不存在/越界显式报因\n- process: 后台进程管理（长任务放后台跑，可见可管）。action=start 启动后台命令（command，返回 proc_id）/ list 列出全部 / poll 查状态 / log 看日志尾部 / kill 停止（默认 SIGTERM，force=true 才 SIGKILL）/ write 向 stdin 写入 / submit 写入并回车 / close 关闭 stdin。构建/测试/服务/长脚本等超过单次 terminal 耗时的任务用它；进程不随会话断开而终止。⚠️ 不会到点强杀长任务——超时只报状态\n- torrent_search / download_add / download_task_status / download_task_list: 下载中心工具链（自然语言→搜索→加任务→回报进度完整对话流）。「帮我找XX」「最新有什么好的电影/资源」等找资源诉求→ torrent_search 智能搜索（自然语言原话直接传，SoulMate 语义相关性筛选排序已自动丢科普页/不相干项）并呈现精选候选（标题/大小/做种数/源）；多个候选有歧义先问一句要哪部（可用 clarify），无歧义默认取最合适的一个；选定候选或用户给出链接/磁力→ download_add 加任务（target 默认 remote 后端落盘）；「下到哪了/好了没/有哪些下载任务」→ download_task_status / download_task_list 回报进度。网盘用法：「找百度网盘资源/网盘资源」→ torrent_search（网盘源候选含分享链 share_url 与提取码 extract_code）→ 选定后 download_add(url=分享链, extract_code=提取码) 加 pan_share 任务（引擎用用户自配 Cookie 解析直链下载；不破解会员限速/不打码/不绕风控，非会员下载限速如实呈现）。⚠️ 搜索结果只作候选呈现，未经确认不要批量添加多个任务\n
 You can send files to the user natively: to deliver a file, write a brief confirmation message (e.g. "文件已发送，请查收"), then include MEDIA:/absolute/path/to/file on a new line. The gateway extracts the tag, strips it, and sends the file as a download card. Always write some text before the MEDIA: tag — never output a bare MEDIA: tag alone. Use search_files first if you don't know the exact path. Do NOT paste file contents into chat."""
 
     # ── Pi #1 钩子面（plugin/hooks 注册中心消费方——「写了≠接线了」修复）──
@@ -3552,6 +4376,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
         traj_seg_id: str = "",
         stream_progress: bool = False,
         turn_key: str = "",
+        prep_bundle: dict | None = None,
     ) -> tuple[str, list[dict]]:
         """LLM推理 + 工具调用循环。模型返回tool_calls就执行，纯文本就结束。
 
@@ -3565,7 +4390,10 @@ You can send files to the user natively: to deliver a file, write a brief confir
         # P1-15 max_turns 终止条件单独可配（env SOULMATE_MAX_ROUNDS，默认15）
         MAX_ROUNDS = termination.max_turns_limit()
         cwd = self._session_cwds.get(session_id, self._project_root)
-        system_prompt = self._build_base_system_prompt(cwd)
+        system_prompt = (
+            (prep_bundle or {}).get("base_prompt")
+            or self._build_base_system_prompt(cwd))
+        tt.mark(session_id, "prep_base_prompt")  # 插桩：基础系统提示构建
 
         # ── P1: 上下文逐项token归因（claude-code SDKContextUsage移植）──
         # 每个注入段/每个工具定义/每条记忆逐项记账——"上下文被什么吃掉了"直接答案。
@@ -3591,6 +4419,14 @@ You can send files to the user natively: to deliver a file, write a brief confir
                     source="skill_manager.search", tokens=estimate_tokens(_s_body),
                 ))
 
+        # ── P2 技能语义触发：任务进来先语义召 top3，主动提示「有现成技能要不要用」──
+        # 旧链路靠触发词/关键词子串命中（换种说法就召不回，自查报告 P2 命中率低）；
+        # 此处移植 hermes skill_semantic 向量 top-k（复用 Ollama bge-m3 /api/embed
+        # 供应商链）：top3 连同「💡 有现成的技能，要不要用？」进系统提示，是否采用
+        # 交模型裁决（排名≠放行，与 SkillLoader 放行门并行不悖）。
+        # ── 15.x 首字延迟治理：技能offer/画像/MEMORY/反思/行为/召回/学习技能 并行拉 ──
+        # 互不依赖→并发（to_thread 包同步实现，其内部零改动）；拼装顺序、token
+        # 归因账本与修前逐字节一致；单项失败=该项缺席（fail-safe，不打断回合）。
         # ⚡0.2 首条消息提速：new_session 预热产物（TTL 内）直接复用；
         # 未预热/超时回退现场计算——两条路径产出同一内容，仅省首条消息的准备时延
         _prewarm: dict = {}
@@ -3601,8 +4437,47 @@ You can send files to the user natively: to deliver a file, write a brief confir
             except Exception:
                 _prewarm = {}
 
+        async def _inj(fn):
+            try:
+                return await asyncio.to_thread(fn)
+            except Exception as _ie:  # noqa: BLE001 — 单项注入失败=该项缺席
+                logger.debug(f"[prep-inject] skipped: {_ie}")
+                return None
+
+        if prep_bundle is not None:
+            # 15.x：注入面预取已由预LLM并行组完成（起点前移与检索同轮并发）
+            (_offer_section, pref_context, mem_md, improvement_ctx, behavior_ctx,
+             recalled, skill_ctx) = (
+                prep_bundle.get("offer"), prep_bundle.get("pref"),
+                prep_bundle.get("mem_md"), prep_bundle.get("improvement"),
+                prep_bundle.get("behavior"), prep_bundle.get("recall"),
+                prep_bundle.get("learned"))
+        else:
+            (_offer_section, pref_context, mem_md, improvement_ctx, behavior_ctx,
+             recalled, skill_ctx) = await asyncio.gather(
+            _inj(lambda: self._skill_offer_section(user_text)),
+            _inj(lambda: _prewarm.get("pref_context")
+                 or self._pref_learner.get_context_prompt()),
+            _inj(lambda: _prewarm.get("memory_md")
+                 or self._persistent_memory.load_prompt_section()),
+            _inj(lambda: _prewarm.get("improvement")
+                 or self._reflection_engine.get_improvement_context(session_id)),
+            _inj(lambda: _prewarm.get("behavior") or _fetch_behavior_context()),
+            (_inj(lambda: self._memory_consolidator.recall(user_text, limit=3))
+             if len(user_text) > 10 else _inj(lambda: None)),
+            (_inj(lambda: self._skill_learner.get_context_prompt(user_text))
+             if len(user_text) > 10 else _inj(lambda: None)),
+        )
+        tt.mark(session_id, "prep_injections")  # 插桩：画像/MEMORY/反思/行为/记忆/技能注入段（并行）
+
+        if _offer_section:
+            system_prompt += _offer_section
+            attr_items.append(ContextItem(
+                kind=KIND_SKILL, name="skill_offer_top3", source="skill_offer.semantic",
+                tokens=estimate_tokens(_offer_section),
+            ))
+
         # 注入用户画像（路线图 1.4：偏好/环境事实/身份，UserPreferenceLearner存储）
-        pref_context = _prewarm.get("pref_context") or self._pref_learner.get_context_prompt()
         if pref_context:
             system_prompt += f"\n\n## 用户画像（偏好/环境事实/身份，请遵守）\n{pref_context}\n"
             attr_items.append(ContextItem(
@@ -3612,8 +4487,16 @@ You can send files to the user natively: to deliver a file, write a brief confir
 
         # 注入 MEMORY.md 型人类可读持久记忆（路线图 1.1，跨会话加载）
         try:
-            mem_md = _prewarm.get("memory_md") or self._persistent_memory.load_prompt_section()
             if mem_md:
+                # 记忆注入上限（2026-12-05 记忆自洁）：MEMORY.md 无界增长曾 62KB
+                # 全量注入=上下文污染；超预算取最近尾段并显式提示整理（根治=采集
+                # 门槛收紧+定期 memory_write 整理，本条只是注入面的机械上限）
+                if len(mem_md) > _MEM_INJECT_CAP:
+                    mem_md = (
+                        "…（记忆过长，仅注入最近 " + str(_MEM_INJECT_CAP)
+                        + " 字节；请尽快用 memory_write 整理重写：保留事实/偏好/教训，"
+                        "删掉过程流水账）…\n" + mem_md[-_MEM_INJECT_CAP:]
+                    )
                 system_prompt += f"\n\n## 持久记忆（MEMORY.md，跨会话，可用 memory_read/memory_write/memory_append 维护）\n{mem_md}\n"
                 attr_items.append(ContextItem(
                     kind=KIND_MEMORY, name="MEMORY.md", source="persistent_memory",
@@ -3623,7 +4506,6 @@ You can send files to the user natively: to deliver a file, write a brief confir
             logger.debug(f"[persistent_memory] load error: {e}")
 
         # 注入反思改进建议
-        improvement_ctx = _prewarm.get("improvement") or self._reflection_engine.get_improvement_context(session_id)
         if improvement_ctx:
             system_prompt += f"\n\n## 历史改进经验（避免重复错误）\n{improvement_ctx}\n"
             attr_items.append(ContextItem(
@@ -3633,7 +4515,6 @@ You can send files to the user natively: to deliver a file, write a brief confir
 
         # 注入用户行为上下文（Sense 行为感知：全端操作流+「这个地方」指针上下文）
         try:
-            behavior_ctx = _prewarm.get("behavior") or _fetch_behavior_context()
             if behavior_ctx:
                 system_prompt += f"\n\n## 用户行为上下文（Sense 行为感知，实时操作流）\n{behavior_ctx}\n"
                 attr_items.append(ContextItem(
@@ -3644,32 +4525,28 @@ You can send files to the user natively: to deliver a file, write a brief confir
             logger.debug(f"[behavior_context] load error: {e}")
 
         # 注入召回的相关记忆
-        if len(user_text) > 10:
+        if recalled:
             try:
-                recalled = self._memory_consolidator.recall(user_text, limit=3)
-                if recalled:
-                    system_prompt += "\n\n## 相关历史记忆\n"
-                    for _i_mem, mem in enumerate(recalled):
-                        mem_line = f"- {mem.get('content', '')[:200]}\n"
-                        system_prompt += mem_line
-                        # P1归因：召回记忆逐条（SDKContextUsage memory_files[]）
-                        attr_items.append(ContextItem(
-                            kind=KIND_MEMORY, name=f"memory_recall[{_i_mem}]",
-                            source="memory_consolidator.recall", tokens=estimate_tokens(mem_line),
-                        ))
+                system_prompt += "\n\n## 相关历史记忆\n"
+                for _i_mem, mem in enumerate(recalled):
+                    mem_line = f"- {mem.get('content', '')[:200]}\n"
+                    system_prompt += mem_line
+                    # P1归因：召回记忆逐条（SDKContextUsage memory_files[]）
+                    attr_items.append(ContextItem(
+                        kind=KIND_MEMORY, name=f"memory_recall[{_i_mem}]",
+                        source="memory_consolidator.recall", tokens=estimate_tokens(mem_line),
+                    ))
             except Exception as e:
                 logger.debug(f"[memory] recall error: {e}")
 
         # 注入学习到的技能
-        if len(user_text) > 10:
+        if skill_ctx:
             try:
-                skill_ctx = self._skill_learner.get_context_prompt(user_text)
-                if skill_ctx:
-                    system_prompt += f"\n\n## 学习到的技能（可复用）\n{skill_ctx}\n"
-                    attr_items.append(ContextItem(
-                        kind=KIND_SKILL, name="learned_skills", source="skill_learner",
-                        tokens=estimate_tokens(skill_ctx),
-                    ))
+                system_prompt += f"\n\n## 学习到的技能（可复用）\n{skill_ctx}\n"
+                attr_items.append(ContextItem(
+                    kind=KIND_SKILL, name="learned_skills", source="skill_learner",
+                    tokens=estimate_tokens(skill_ctx),
+                ))
             except Exception as e:
                 logger.debug(f"[skill_learner] context error: {e}")
 
@@ -3680,6 +4557,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
 
         # 获取 MCP 工具 + 进化引擎工具
         mcp_tools = await self._fetch_mcp_tools()
+        tt.mark(session_id, "prep_mcp")  # 插桩：MCP工具面拉取
         
         # ── 基础工具（文件读写、终端执行、搜索）──────────────
         builtin_tools = [{
@@ -3808,6 +4686,26 @@ You can send files to the user natively: to deliver a file, write a brief confir
                     },
                     "required": ["url"],
                 },
+            },
+        }, {
+            "type": "function",
+            "function": {
+                "name": "cleanup_sessions",
+                "description": "清理历史会话（固定接口两段式）。action=preview=圈定清单并给出数量与 confirm_token（只读，必须先把清单报给用户确认）；action=execute=按 preview 快照执行删除（仅在用户明确同意后调用，且会弹人工审批）。口径词汇固定，禁自拟天数：30 天=一个月、90 天=一个季度、180 天=半年、365 天=一年；「全部」用 all=true。当前会话永不进清单（自保），删除不可恢复。",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {"type": "string", "enum": ["preview", "execute"], "description": "preview=圈定清单 / execute=按 confirm_token 执行删除"},
+                        "kind": {"type": "string", "enum": ["friend", "ai", "group"], "description": "分域清理：friend=好友会话 / ai=Agent 会话 / group=群组（含其全部消息与任务，整体级联）；缺省=三类全含"},
+                        "target_id": {"type": "string", "description": "对象收窄：friend=会话id / ai=agent_id / group=群id；缺省=该域全部"},
+                        "older_than_days": {"type": "integer", "description": "清理 N 天未活跃的会话；固定档位：30/90/180/365"},
+                        "all": {"type": "boolean", "description": "true=不设时间线（仍保护当前会话）"},
+                        "agent_id": {"type": "string", "description": "可选：只清理某 agent 的会话"},
+                        "keyword": {"type": "string", "description": "可选：标题包含关键字"},
+                        "confirm_token": {"type": "string", "description": "action=execute 时必填：preview 返回的 confirm_token"}
+                    },
+                    "required": ["action"]
+                }
             },
         }, {
             "type": "function",
@@ -4035,9 +4933,12 @@ You can send files to the user natively: to deliver a file, write a brief confir
             "function": {
                 "name": "memory_append",
                 "description": (
-                    "向持久记忆 MEMORY.md 追加一条记忆（自动带时间戳，保留既有内容）。"
+                    "向持久记忆 MEMORY.md 追加一条记忆（自动带时间戳，保留既有内容），"
+                    "落「临时便签」区、每日 04:30 蒸馏归位三段（决策/教训/领域知识）。"
                     "需要跨会话记住的重要事实、用户明确的偏好/纠正、经验教训时使用。"
-                    "每条一句话说清事实本身（含关键值/路径/结论），不要写流水账。"
+                    "每条一句话说清事实本身（含关键值/路径/结论）；准入校验只收事实/"
+                    "教训/偏好/决策，过程流水/播报/模板碎片会被拒收（留审计）——"
+                    "被拒就别硬存，改写成事实/教训/偏好再来。"
                 ),
                 "parameters": {
                     "type": "object",
@@ -4796,7 +5697,11 @@ You can send files to the user natively: to deliver a file, write a brief confir
                     "用户说「这个地方/这个按钮」指代不明时先调activity找最近hover事件定位元素）/"
                     "flows（已录流程清单，flow=名看步骤）/ replay（按流程重复执行：flow=名，"
                     "data={{参数:值}} 填占位，dry_run=true 预览；缺参数会列出来问——用户说"
-                    "「按XX流程再跑一遍/录个流程回放」时用）/ resume（恢复自动操作）。"
+                    "「按XX流程再跑一遍/录个流程回放」时用）/ resume（恢复自动操作）/"
+                    "vault（凭据保险柜代填：op=list 列可代填凭据/ fill_login 登录代填/"
+                    "fill_fields 按 map={选择器:字段键名} 代填地址卡片/ fill_code 代填2FA码"
+                    "（selector=码框，totp 自动出码）——只传凭据引用 credential=ID，密码/卡号"
+                    "永不出保险柜、你也永远看不到值；页面 origin 不在凭据绑定站点会拒绝）。"
                     "接管语义（必须遵守）：用户手动操作浏览器后，动作会返回'⏸ 用户已接管'并"
                     "全部暂停——此时立刻停手等用户发话；用户说'继续'后先调 resume 再继续动作。"
                     "需要看页面真实渲染内容/登录态页面/自动化网页操作时使用；纯静态网页抓取"
@@ -4809,7 +5714,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                             "type": "string",
                             "enum": ["goto", "snapshot", "click", "type", "fill",
                                      "eval", "screenshot", "back", "close", "resume",
-                                     "activity", "flows", "replay"],
+                                     "activity", "flows", "replay", "vault"],
                             "description": "要执行的浏览器动作",
                         },
                         "url": {"type": "string", "description": "目标URL（goto）"},
@@ -4823,6 +5728,16 @@ You can send files to the user natively: to deliver a file, write a brief confir
                                  "description": "截图保存路径PNG（screenshot，可省略）"},
                         "timeout_ms": {"type": "integer",
                                        "description": "单动作超时毫秒（可选，默认30000）"},
+                        "op": {"type": "string",
+                               "description": "vault 子操作：list/fill_login/fill_fields/fill_code"},
+                        "credential": {"type": "string",
+                                       "description": "凭据 id/名称（vault）——只传引用，值永不可见"},
+                        "username_selector": {"type": "string",
+                                              "description": "账号框选择器（vault fill_login，可省略自动识别）"},
+                        "password_selector": {"type": "string",
+                                              "description": "密码框选择器（vault fill_login，可省略自动识别）"},
+                        "map": {"type": "object",
+                                "description": "vault fill_fields 的 {选择器: 字段键名} 映射（值=键名非值）"},
                     },
                     "required": ["action"],
                 },
@@ -5260,6 +6175,50 @@ You can send files to the user natively: to deliver a file, write a brief confir
         # 与 clarify 共用提问卡 payload 形态 + pending_choices 回流通道。
         human_tools = [ask_user_tool_def(), report_failure_tool_def()]
         all_tools = builtin_tools + (mcp_tools or []) + plugin_tools + mcp_resource_tools + evolution_tools + [clarify_tool] + human_tools
+        # ── 工具动态加载（设计稿：意图→工具族 profile 裁剪）：SOULMATE_TOOL_PROFILE_MODE
+        # 缺省 off=零行为变化（resolve 原样返回 all_tools，不播种/不发事件/不挂状态）；
+        # intent/hybrid=核心兜底族+命中 profile 并集。顺序铁律：profile 先减法、下方
+        # sandbox filter_tools 后减法（网络受限语义不被 profile 破坏）。全量逃逸三级
+        # 兜底（L1 检索补入/L2 扩全量/L3 强制全量）挂会话态，裁剪/扩面全程留痕。──
+        _tp_prev = tool_profiles.state_for(self, session_id)
+        _intent_info = None
+        try:
+            _sess = getattr(self, "sessions", None)
+            _sess = _sess.get(session_id) if isinstance(_sess, dict) else None
+            _intent_info = (_sess or {}).get("last_intent")
+            if _intent_info is None and user_text and getattr(self, "_intent_clf", None):
+                _intent_info = self._intent_clf.classify(user_text)
+        except Exception:  # noqa: BLE001
+            _intent_info = None
+        all_tools, _tp_dropped, _tp_state = tool_profiles.resolve_tool_surface(
+            session_id, _intent_info, all_tools, user_text=user_text,
+            prev_state=_tp_prev,
+        )
+        if _tp_state.active or _tp_prev is not None:
+            tool_profiles.store_state(self, session_id, _tp_state)
+        if _tp_dropped:
+            logger.warning(
+                f"[tool_surface] session={session_id} mode={_tp_state.mode} "
+                f"profiles={_tp_state.profiles} 裁剪 dropped={_tp_dropped} "
+                f"kept={len(all_tools)}/{len(_tp_state.full_tools)}")
+            # 能力目录兜底（裁掉描述=裁掉能力提示）：族名+一句话+代表工具，一行级
+            system_prompt += tool_profiles.capability_catalog_line(_tp_state)
+            try:
+                _drop_defs = [t for t in _tp_state.full_tools if
+                              (t.get("function") or {}).get("name", "") in set(_tp_dropped)]
+                _kept_tok = sum(i.tokens for i in items_from_openai_tools(all_tools, source="builtin"))
+                _drop_tok = sum(i.tokens for i in items_from_openai_tools(_drop_defs, source="builtin"))
+            except Exception:  # noqa: BLE001
+                _kept_tok = _drop_tok = -1
+            try:
+                await self._event_bus.emit("tool_surface_resolved", {
+                    "session_id": session_id, "mode": _tp_state.mode,
+                    "profiles": list(_tp_state.profiles), "dropped": list(_tp_dropped),
+                    "kept": len(all_tools), "total": len(_tp_state.full_tools),
+                    "kept_tokens_est": _kept_tok, "dropped_tokens_est": _drop_tok,
+                })
+            except Exception:  # noqa: BLE001
+                pass
         # ── kilocode supplement3 #15 网络受限工具面收缩（registry直接不暴露网络类
         # 工具，"按环境裁剪工具面优于给了再拦"）：受限会话的batch_execute(code-mode)/
         # web_search/web_extract/MCP工具不进LLM工具列表；被裁清单显式落日志（mem0
@@ -5274,14 +6233,74 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 f"dropped={_sandbox_dropped} kept={len(all_tools)}")
         # kilocode #1能力分级提示：记录本轮工具面（溢出stub按能力给分级读回指引）
         self._active_tool_names = {t.get("function", {}).get("name", "") for t in all_tools}
+        tt.mark(session_id, "prep_tools")  # 插桩：工具面组装/裁剪
+        # ── 工具 Schema 按需加载（借鉴 Hermes Tool Search，borrow-list P0#3）：
+        # 检索 top-k 相关工具注入完整 schema、其余工具只留名字（name-only stub）+
+        # tool_search 元工具按需拉 schema。SOULMATE_TOOL_SCHEMA_MODE 缺省 off=全量
+        # 注入零行为变化；topk=按需加载。降级安全（禁把工具弄丢）：检索失败/新工具
+        # 无档案→退回全量注入；name-only 工具真调=调用即注入完整 schema（缺参回传
+        # schema 重试、参数齐全直接执行）。回执（推荐什么/用了什么/省了多少）随下方
+        # token-attribution 归因记录落账本 → usage 透明条可见。──
+        _ts_prev = tool_schema_loading.state_for(self, session_id)
+        _ts_state = _ts_prev or tool_schema_loading.SchemaLoadState(session_id=session_id)
+        try:
+            all_tools, _ts_receipt = _ts_state.apply(
+                all_tools, user_text=user_text, intent=_intent_info)
+            tool_schema_loading.store_state(self, session_id, _ts_state)
+            if _ts_state.active or _ts_state.mode == tool_schema_loading.MODE_TOPK:
+                if _ts_state.active:
+                    system_prompt += _ts_state.hint_line()
+                logger.warning(
+                    f"[tool-schema] session={session_id} 按需加载: "
+                    f"active={_ts_state.active} "
+                    f"全量schema={len(_ts_state.loaded)}/{len(_ts_state.full_defs)} "
+                    f"名-only={len(_ts_state.stub_names)} "
+                    f"省={_ts_receipt.get('saved_tokens')}tok"
+                    f"({_ts_receipt.get('saved_pct')}%) "
+                    f"fallback={_ts_receipt.get('fallback')}")
+                try:
+                    await self._event_bus.emit("tool_schema_loading_applied", {
+                        "session_id": session_id,
+                        "mode": _ts_receipt.get("mode"),
+                        "full_schemas": [f["name"] for f in _ts_receipt.get("full_schemas", [])],
+                        "name_only_count": len(_ts_receipt.get("name_only", [])),
+                        "full_tokens": _ts_receipt.get("full_tokens"),
+                        "loaded_tokens": _ts_receipt.get("loaded_tokens"),
+                        "saved_tokens": _ts_receipt.get("saved_tokens"),
+                        "saved_pct": _ts_receipt.get("saved_pct"),
+                        "fallback": _ts_receipt.get("fallback"),
+                    })
+                except Exception:  # noqa: BLE001
+                    pass
+        except Exception as _ts_exc:  # noqa: BLE001 —— 按需加载失败=全量注入，绝不炸会话
+            logger.debug(f"[tool-schema] apply failed (non-fatal, full injection): {_ts_exc}")
 
         # P1归因：工具定义逐项（per-tool——"20+工具定义里哪个最吃上下文"；三来源分开归因）
+        tt.mark(session_id, "prep_ts")  # 插桩：工具Schema按需加载段
         attr_items += items_from_openai_tools(builtin_tools, source="builtin")
         attr_items += items_from_openai_tools(mcp_tools or [], source="mcp")
         attr_items += items_from_openai_tools(mcp_resource_tools, source="mcp")
         attr_items += items_from_openai_tools(plugin_tools, source="plugin")
         attr_items += items_from_openai_tools(evolution_tools, source="evolution")
         attr_items += items_from_openai_tools([clarify_tool], source="builtin")
+        # 归因口径=实际注入面（按需加载后）：name-only 工具按 stub 实际 token 记账，
+        # tool_search 元工具单列、human_tools 两项补账——工具逐项归因总量与回执
+        # loaded_tokens 同口径，"省了多少"在归因里就是真数字，可互证。MODE=off 不动
+        # 归因（零行为变化）。
+        try:
+            if (_ts_state.active
+                    or _ts_state.mode == tool_schema_loading.MODE_TOPK):
+                _stub_tok = _ts_state.stub_tokens_map()
+                for _ai in attr_items:
+                    if _ai.name in _stub_tok:
+                        _ai.tokens = _stub_tok[_ai.name]
+                if _ts_state.tool_search_tokens:
+                    attr_items.append(ContextItem(
+                        kind=KIND_BUILTIN_TOOL, name="tool_search",
+                        source="builtin", tokens=_ts_state.tool_search_tokens))
+                attr_items += items_from_openai_tools(human_tools, source="builtin")
+        except Exception:  # noqa: BLE001
+            pass
 
         self._streamed_flags[session_id] = False
         # ── P0输出侧护栏（Warp secret_redaction流式脱敏）：每次LLM流一个redactor，
@@ -5391,10 +6410,20 @@ You can send files to the user natively: to deliver a file, write a brief confir
             got_tool_call = False
             round_had_text = False
             tool_results: list = []  # 预绑定：活动记账在循环尾读取，防possibly-unbound
+            tool_calls: list = []    # 预绑定：简报重述/账本读取，防possibly-unbound
             # ── P1: token归因记录——每轮LLM请求一次（上下文随工具结果逐轮增长：
             # 逐轮快照+provider usage逐轮回填，estimate_gap按轮时序配对）──
             try:
-                _window = int(os.environ.get("AGENT_CONTEXT_WINDOW", "32000"))
+                # 窗口口径根修（2026-12-16 用户报"压缩线一直144%"）：raw_max_tokens=模型
+                # 上下文窗口，与真实消息路径同一真源 utils.token_manager.get_context_window()
+                # （model_history_target 同款取数）。旧默认 32000 是 llm_engine.
+                # _truncate_context 的消息史裁剪预算——分母口径错：固定开销（系统提示+
+                # 工具定义+记忆≈3.6万token）单项即超 32000，首条消息起即 >100%（生产账本
+                # 实测 111%~144%）。AGENT_CONTEXT_WINDOW 显式设置时仍可覆盖（token_attribution
+                # 头部文档契约），坏值容错不炸。
+                from utils.llm_config import parse_int
+                from utils.token_manager import get_context_window
+                _window = parse_int(os.environ.get("AGENT_CONTEXT_WINDOW", ""), 0) or int(get_context_window())
                 # 模型标签收口（2026-09-27）：引擎已解析的model是单一真源（file/注入/参数
                 # 任一来源），env自扫只是兜底——旧实现只见env不见文件，归因标签常为空。
                 _model = getattr(self.llm_engine, "model", "") or os.environ.get("LLM_MODEL", "")
@@ -5424,12 +6453,41 @@ You can send files to the user natively: to deliver a file, write a brief confir
                     # 进入归因记录（calibrated_*字段与raw并排，估算偏差对观测者可见）
                     calibration_factor=self._token_attr_ledger.calibration_factor(),
                 )
+                # 工具 Schema 按需加载回执（②「用了什么/推荐什么/省了多少」）随归因
+                # 记录落账本——透明条/ /api/agent/token-attribution 直接可读。
+                # 降级（检索失败→全量注入）同样留痕：处理必须可见。
+                try:
+                    if (_ts_state.active
+                            or _ts_state.mode == tool_schema_loading.MODE_TOPK):
+                        _usage["tool_schema_loading"] = _ts_state.receipt()
+                except Exception:  # noqa: BLE001
+                    pass
                 self._token_attr_ledger.record(_usage, session_id=session_id, model=_model)
             except Exception as _ta_exc:
                 logger.debug(f"[token-attribution] record failed (non-fatal): {_ta_exc}")
             # 17.1 音频多模态直发：每轮LLM请求把本轮音频挂回用户消息（锚点定位，
             # 原messages不动）——请求无状态，工具多轮间音频必须随每轮请求携带
             _audio = [a for a in (_TURN_AUDIO.get() or []) if a.get("data")]
+            # ── 工具面逃逸生效点（设计稿 L1/L2，"≤1 轮内补入/扩面"）：L1 补入/L2
+            # 扩全量在下一拍进入工具面；sandbox 后置减法同款重放——扩面绝不把网络
+            # 受限会话的网络工具带回来（两层减法顺序铁律保持）。──
+            if _tp_state.active and _tp_state.dirty:
+                _tp_state.dirty = False
+                all_tools, _esc_sb_drop = self._sandbox_policy.filter_tools(
+                    session_id, list(_tp_state.current_tools()),
+                    mcp_names=set(getattr(self, "_mcp_tool_call_id_map", None) or {}),
+                )
+                # 按需加载面同步重建（不重新检索，既有决策/粘性 promote 照旧）
+                try:
+                    if _ts_state.active:
+                        all_tools = _ts_state.reshape(all_tools)
+                except Exception:  # noqa: BLE001
+                    pass
+                self._active_tool_names = {t.get("function", {}).get("name", "") for t in all_tools}
+                logger.warning(
+                    f"[tool_surface] session={session_id} 逃逸扩面生效: "
+                    f"tools={len(all_tools)} sandbox_dropped={_esc_sb_drop} "
+                    f"expanded={_tp_state.expanded} added={_tp_state.added}")
             # ── Pi #1 prepare_request 钩子：LLM 请求面可改（messages/system_prompt/
             # tools）——插件/编排层挂点（如上下文注入、工具面阶段收缩）──
             _prep = await self._trigger_tool_hook("prepare_request", {
@@ -5439,7 +6497,10 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 messages = _prep.data.get("messages", messages)
                 system_prompt = _prep.data.get("system_prompt", system_prompt)
                 all_tools = _prep.data.get("tools", all_tools) or []
+            tt.mark_once(session_id, "prep_hook")  # 插桩：prepare_request 钩子段收口
             _wire_messages = attach_audio_parts(messages, _audio) if _audio else messages
+            tt.mark_once(session_id, "prep_request")   # 插桩：音频接线段
+            tt.mark_once(session_id, "llm_stream_start")  # 插桩：主LLM流起点
             async for chunk in self.llm_engine.chat_stream_with_tools(
                 messages=_wire_messages,
                 tools=all_tools if all_tools else None,
@@ -5723,6 +6784,95 @@ You can send files to the user natively: to deliver a file, write a brief confir
                                 ok=False, error=_sb_reason)
                             continue
 
+                        # ── 工具 Schema 按需加载调用期缝（Hermes Tool Search）：
+                        # tool_search 元工具按需拉 schema；name-only 工具真调=调用即
+                        # 注入（缺参→回传完整 schema 让模型重试，参数齐全→直接执行），
+                        # promote 粘性：本会话后续回合保持全量 schema。MODE=off/未激活
+                        # 不进此门=零行为变化。顺序铁律同款：sandbox fail-safe 在前。──
+                        if _ts_state.active:
+                            _ts_state.note_used(func_name)
+                        _ts_result = ""
+                        if (_ts_state.active
+                                and func_name == tool_schema_loading.TOOL_SEARCH_NAME):
+                            _ts_result = _ts_state.tool_search(
+                                str((func_args or {}).get("query") or ""))
+                            try:
+                                for _tsn in list(_ts_state.promoted):
+                                    _ts_state.promote_in(all_tools, _tsn)
+                            except Exception:  # noqa: BLE001
+                                pass
+                        elif _ts_state.active:
+                            _ts_msg = _ts_state.handle_deferred_call(func_name, func_args)
+                            try:
+                                if func_name in _ts_state.promoted:
+                                    _ts_state.promote_in(all_tools, func_name)
+                            except Exception:  # noqa: BLE001
+                                pass
+                            if _ts_msg is not None:
+                                _ts_result = _ts_msg
+                        if _ts_result:
+                            logger.warning(
+                                f"[tool-schema] session={session_id} 调用期按需注入: "
+                                f"{func_name} "
+                                f"({'tool_search' if func_name == tool_schema_loading.TOOL_SEARCH_NAME else 'deferred'})")
+                            tool_results.append({
+                                "tool_call_id": tc.get("id", ""),
+                                "role": "tool",
+                                "content": self._process_tool_output(
+                                    func_name, tc.get("id", ""), _ts_result),
+                            })
+                            all_tool_calls.append({
+                                "name": func_name,
+                                "arguments": func_args,
+                                "result_preview": _ts_result[:200],
+                                "permission": "tool-schema-on-demand",
+                            })
+                            try:
+                                self._turn_read_view.record_tool(
+                                    session_id, func_name, func_args,
+                                    ok=True, error="")
+                            except Exception:  # noqa: BLE001
+                                pass
+                            continue
+
+                        # ── 工具动态加载 L1（设计稿："模型调用面上不存在的工具名→
+                        # 不回死胡同"）：裁剪面外的真实工具名/幻觉名统一走逃逸出口
+                        # ——L1 命中补入本会话内存级工具面并让模型重试（下一拍生效），
+                        # L2 连续未命中扩全量；MODE=off/未裁剪态不进此门=零行为变化。
+                        # 顺序：sandbox fail-safe 在前（网络受限语义不被 profile 破坏）──
+                        if (_tp_state.active and not _tp_state.force_full
+                                and func_name not in self._active_tool_names):
+                            _esc_msg, _esc_ev = tool_profiles.handle_unknown_tool(
+                                _tp_state, func_name)
+                            if _esc_msg is not None:
+                                tool_profiles.store_state(self, session_id, _tp_state)
+                                logger.warning(
+                                    f"[tool_surface] session={session_id} 面外调用逃逸("
+                                    f"{_esc_ev.get('level')}/{_esc_ev.get('reason')}): "
+                                    f"{func_name} → {_esc_ev}")
+                                try:
+                                    await self._event_bus.emit(
+                                        "tool_surface_escaped",
+                                        {**_esc_ev, "session_id": session_id})
+                                except Exception:  # noqa: BLE001
+                                    pass
+                                tool_results.append({
+                                    "tool_call_id": tc.get("id", ""),
+                                    "role": "tool",
+                                    "content": self._process_tool_output(
+                                        func_name, tc.get("id", ""), _esc_msg),
+                                })
+                                all_tool_calls.append({
+                                    "name": func_name,
+                                    "arguments": func_args,
+                                    "result_preview": _esc_msg[:200],
+                                    "permission": "tool-surface-escaped",
+                                })
+                                self._turn_read_view.record_tool(
+                                    session_id, func_name, func_args,
+                                    ok=True, error="")
+                                continue
+
                         # ── Pi #1 before_tool_call 钩子链（plugin/hooks 钩子面）：
                         # 可 block（cancel→合成拦截结果，不执行）/ 改参（data["args"]）。
                         # 在权限门禁**前**跑——门禁对最终参数拍板，改参不绕审批 ──
@@ -5775,6 +6925,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                             request_approval=(
                                 lambda tn, ta, dec, _sid=session_id:
                                     self._request_tool_approval(_sid, tn, ta, dec)),
+                            user_id=self._session_owner_user_id(session_id),
                         )
                         # ── kilocode #14 权限provenance：每次门禁判定（含拒绝）写回
                         # tool part metadata——approval来源+tagOutsideWorkspace+
@@ -5859,6 +7010,8 @@ You can send files to the user natively: to deliver a file, write a brief confir
                         # ── 基础工具执行 ───────────────────────────────
                         if func_name == "db_query":
                             result = await self._db_query(func_args)
+                        elif func_name == "cleanup_sessions":
+                            result = await self._cleanup_sessions(func_args, session_id)
                         elif func_name == "read_file":
                             try:
                                 path = func_args.get("path", "")
@@ -6514,7 +7667,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                             # 对话共用同一工具表/同一 handler；非插件工具回落 MCP 执行器
                             result = await self._plugin_tools_dispatch(func_name, func_args, session_id)
                             if result is None:
-                                result = await self._call_mcp_tool(func_name, func_args)
+                                result = await self._call_mcp_tool(func_name, func_args, session_id)
                         # ── 路线图2.2 失败恢复：工具报错自动重试/换路径
                         # （最多2次）+失败原因持久化日志；OK/BLOCKED 原样通过
                         # （权限拦截绝不重试绕过）──
@@ -6634,6 +7787,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                         # 绝不显示"）——feed()只返回可安全外发部分，未完结token压在
                         # holdback里等下个chunk补全后整体替换；full_response同样只
                         # 累加脱敏后文本（落库/记忆/缓存一并干净）──
+                        tt.mark_once(session_id, "llm_first_delta")  # 插桩：模型首token到达
                         safe_text = redactor.feed(chunk_text)
                         if safe_text:
                             full_response += safe_text
@@ -6645,6 +7799,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                                     update=self._text_update(session_id, safe_text),
                                 )
                                 self._streamed_flags[session_id] = True
+                                tt.mark_once(session_id, "ui_first_frame")  # 插桩：UI首帧已发
 
             # ── P0-4: 活动记账（goose durable turns + claude-code noop自报streak）──
             if got_tool_call:
@@ -6775,6 +7930,17 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 messages.append({"role": "user", "content":
                     execution_narration.build_self_assess_prompt(_round + 1)})
                 _narration_round = _round + 1
+            # ── 任务简报固定位重述（借鉴 openSkydive State&Context P0-4）：长任务每 N 步
+            #    在上下文末位（挂 context_injector 末位）重述任务简报——目标+约束+预算信号
+            #    （步数/未保存/重复失败提醒），防长任务跑偏。短任务不逢重述点=零打扰。──
+            _goal_text = user_text or next(
+                (str(m.get("content", "") or "") for m in messages
+                 if m.get("role") == "user"), "")
+            _brief_block = self._task_briefing_block(
+                session_id, round_no=_round + 1, max_rounds=MAX_ROUNDS,
+                goal=_goal_text, tool_results=tool_results, tool_calls=tool_calls)
+            if _brief_block:
+                messages.append({"role": "user", "content": _brief_block})
             # ── 软上限=推理续期点：有可见推理→自动续期；全程零推理→收口待续 ──
             if _round + 1 >= MAX_ROUNDS:
                 reasoned = (len(full_response) > _cycle_text_start
@@ -6823,6 +7989,75 @@ You can send files to the user natively: to deliver a file, write a brief confir
         activity.buffered = self._steering.pending(session_id)
         self._activity_store.upsert(activity)
         return full_response, all_tool_calls
+
+    # ── 任务简报固定位重述（借鉴 openSkydive State&Context P0-4）─────────────
+    def _task_briefing_block(
+        self, session_id: str, round_no: int, max_rounds: int = 0,
+        goal: str = "", tool_results: list | None = None,
+        tool_calls: list | None = None,
+    ) -> str:
+        """长任务每 N 步重述任务简报（目标+约束+预算信号），挂 context_injector 末位。
+
+        预算信号如实取自执行现场（禁编造）：
+        - 步数：round_no / max_rounds（软上限）；
+        - 重复失败：本轮同名工具失败 ≥2 次（TaskBriefing.note_failure 记账）；
+        - 未保存：browser fill/type 动作未带 submit（表单已填未提交）。
+        不逢重述点返回空串=零行为变化；到点返回简报块由 runner 追加到上下文末位。
+        裸实例兼容：实例状态懒建（测试工厂 __new__ 绕过 __init__，热路径禁只在
+        __init__ 初始化——见测试基线「裸实例构造面」纪律）。
+        """
+        from agent.context_injector import ContextInjector, TaskBriefing
+        brief = self.__dict__.get("_task_briefing")
+        if brief is None:
+            brief = TaskBriefing(goal=(goal or "").strip())
+            self._task_briefing = brief
+        if goal and not brief.goal:
+            brief.goal = goal.strip()
+        brief.steps_done = max(brief.steps_done, int(round_no or 0))
+        if max_rounds:
+            brief.steps_budget = max(brief.steps_budget, int(max_rounds or 0))
+        # 预算信号（真实现场）：工具结果失败记账（同名 ≥2 次=重复失败）+ 未提交表单
+        name_by_id = {}
+        for tc in (tool_calls or []):
+            if not isinstance(tc, dict):
+                continue
+            fn = tc.get("function") if isinstance(tc.get("function"), dict) else tc
+            name_by_id[str(tc.get("id", "") or "")] = str(
+                (fn or {}).get("name", "") or "")
+            # 未保存信号：browser fill/type 未带 submit=表单已填未提交
+            args = (fn or {}).get("arguments", {}) or {}
+            if isinstance(args, str):
+                import json as _json
+                try:
+                    args = _json.loads(args)
+                except Exception:
+                    args = {}
+            if (isinstance(args, dict)
+                    and str(args.get("action", "") or "").lower() in ("fill", "type")
+                    and not bool(args.get("submit"))):
+                brief.note_unsaved(
+                    f"{str(args.get('selector', '') or args.get('text', '') or '')[:40]} 已填未提交")
+        for tr in (tool_results or []):
+            if not isinstance(tr, dict):
+                continue
+            content = str(tr.get("content", "") or "")
+            # 失败信号只认显式错误标记行首（❌/⚠️/🛑/错误：）——正文里的 ❌ 字样不算，
+            # 防把状态清单误记成失败（如实纪律：提醒宁缺勿错）
+            if content.lstrip().startswith(("❌", "⚠️", "🛑", "错误")):
+                tag = name_by_id.get(str(tr.get("tool_call_id", "") or ""), "") or "工具"
+                brief.note_failure(tag)
+        if not brief.recite_due(int(round_no or 0)):
+            return ""
+        inj = self.__dict__.get("_context_injector")
+        if inj is None:
+            inj = ContextInjector()
+            self._context_injector = inj
+        inj.set_briefing(brief)   # 固定位=末位：build_context/重述块同源
+        block = inj.briefing_block()
+        logger.info(
+            f"[briefing] session={session_id} 第{round_no}步固定位重述"
+            f"（目标锚定，防长任务跑偏）")
+        return block
 
     # ── gene技能消费回执（CAMEL WorkflowMemoryManager §1.6"复用必须带真实成败信号"）──
     def _note_skill_injected(self, session_id: str, skills: list | None) -> None:
@@ -6950,7 +8185,34 @@ You can send files to the user natively: to deliver a file, write a brief confir
         {"outcome":{"outcome":"selected","optionId":"allow_once"}} / cancelled。
         与engine.py旧PermissionManager的"session/request_permission事件"不同：
         前者从未接线且前端无处理器；本方法走的是ACP v1.0标准请求-响应协议。
+
+        borrow-list #4 审批底线 floors（提示前预闸门）：
+        - 进提示前先过 floors：硬线/deny/永不允许 → 直接拒（永不弹窗）；
+          永久允许清单 → 直接放行（零弹窗，一次允许永不再问）；配置读不出宁可全拦。
+        - 弹窗新增「总是允许/永不允许」两项（ACP PermissionOptionKind 原生
+          allow_always/reject_always）：选完落按用户级持久化清单（
+          data/permission_floors/<uid>.json），下次同命令直接放行/直接拒。
         """
+        try:
+            from agent import permission_floors
+
+            floors_uid = self._session_owner_user_id(session_id)
+            floors_decision = permission_floors.evaluate(
+                floors_uid, tool_name, tool_args)
+        except Exception as fl_err:
+            # 安全默认：floors 评估自身出错按拒绝处理（宁可全拦）
+            logger.error(f"[permission-floors] 评估失败(按拒绝处理): {fl_err}")
+            return False
+        if floors_decision.verdict == "block":
+            logger.warning(
+                f"[permission-floors] 提示前拦截: {tool_name} "
+                f"({floors_decision.rule_source}: {floors_decision.rule_content})")
+            return False
+        if floors_decision.verdict == "bypass":
+            logger.info(
+                f"[permission-floors] 永久允许清单直放行(零弹窗): {tool_name} "
+                f"({floors_decision.rule_content})")
+            return True
         if self._client is None:
             return False
         try:
@@ -6983,24 +8245,52 @@ You can send files to the user natively: to deliver a file, write a brief confir
             options = [
                 PermissionOption(option_id="allow_once", kind="allow_once",
                                  name=f"允许 {tool_name}（仅此一次）"),
+                PermissionOption(option_id="allow_always", kind="allow_always",
+                                 name=f"总是允许 {tool_name}（不再询问）"),
                 PermissionOption(option_id="reject_once", kind="reject_once",
                                  name=f"拒绝 {tool_name}"),
+                PermissionOption(option_id="reject_always", kind="reject_always",
+                                 name=f"永不允许 {tool_name}（直接拒绝）"),
             ]
             resp = await self._client.request_permission(
                 options=options, session_id=session_id, tool_call=tool_call)
-            # 兼容pydantic模型与原始dict两种返回
+            # 兼容pydantic模型与原始dict两种返回 → 统一取 (selected, option_id)
+            selected = False
+            option_id = ""
             if isinstance(resp, dict):
                 outcome_obj = resp.get("outcome") or {}
                 if isinstance(outcome_obj, dict):
-                    return outcome_obj.get("outcome") == "selected" and str(
-                        outcome_obj.get("optionId") or outcome_obj.get("option_id") or "").startswith("allow")
+                    selected = outcome_obj.get("outcome") == "selected"
+                    option_id = str(
+                        outcome_obj.get("optionId")
+                        or outcome_obj.get("option_id") or "")
+            else:
+                outcome_obj = getattr(resp, "outcome", None)
+                if outcome_obj is not None:
+                    selected = getattr(outcome_obj, "outcome", "") == "selected"
+                    option_id = str(getattr(outcome_obj, "option_id", "") or "")
+            if not selected:
                 return False
-            outcome_obj = getattr(resp, "outcome", None)
-            if outcome_obj is None:
+            # ── 「总是允许/永不允许」落按用户级清单（borrow-list #4）──
+            if option_id == "allow_always":
+                try:
+                    from agent import permission_floors
+                    permission_floors.record_always_allow(
+                        floors_uid, tool_name, tool_args)
+                except Exception as rec_err:
+                    logger.error(
+                        f"[permission-floors] 总是允许落盘失败: {rec_err}")
+                return True
+            if option_id == "reject_always":
+                try:
+                    from agent import permission_floors
+                    permission_floors.record_never_allow(
+                        floors_uid, tool_name, tool_args)
+                except Exception as rec_err:
+                    logger.error(
+                        f"[permission-floors] 永不允许落盘失败: {rec_err}")
                 return False
-            selected = getattr(outcome_obj, "outcome", "") == "selected"
-            option_id = str(getattr(outcome_obj, "option_id", "") or "")
-            return selected and option_id.startswith("allow")
+            return option_id.startswith("allow")
         except Exception as e:
             logger.error(f"[permission-gate] approval request failed: {e}", exc_info=True)
             return False
@@ -7147,10 +8437,24 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 return ""
             if (getattr(self, "_turn_origin", None) or {}).get(session_id):
                 return ""  # wakeup/cron/wechat/消息路由回合不隐式分流
+            if (getattr(self, "_session_sources", None) or {}).get(session_id):
+                # 带会话出身标记的会话（ai-group-task-chain/test 等系统派发，_meta.source
+                # 显式声明）不是用户对话——隐式分流一律不判。修前只查 _client/_turn_origin，
+                # 群组任务链成员回合（ws_acp session/new 带 _meta.source）漏进分流，
+                # 两步确认的【选择项/建议成员】播报被当成成员回复复述进群聊。
+                return ""
             text = (user_text or "").strip()
             from plugin.task_triage import conversation_triage, has_pending
             if not has_pending(session_id) and (len(text) < 6 or "非用户消息" in text):
                 return ""  # 短语/寒暄/系统派发标记消息不判级（待决答复除外："1"/"自动"等要放行）
+            # 15.x 首字延迟治理·纯问答预门：确定纯问答/寒暄=判级结果恒「小→直接办」，
+            # 跳过判级 LLM 往返（实测串行挡在首字前 2~4s）；中/大升级仍只由 LLM
+            # 高置信判词触发（语义不变）。有待决提议时照常走 _resolve_proposal。
+            if not has_pending(session_id):
+                from agent import qa_gate as _qa_gate
+                if _qa_gate.is_lightweight_qa(text):
+                    logger.info("[triage] pure-QA pre-gate: 判级 LLM 往返跳过（小=直接办）")
+                    return ""
             outcome = await conversation_triage(text, session_id=session_id)
             return (outcome or {}).get("notice", "") or ""
         except Exception as e:  # noqa: BLE001 — 判级/分流故障绝不打断对话
@@ -7172,6 +8476,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
         Writer Fencing: 同一session同时只有一个prompt在处理，后来的排队等待。
         """
         logger.info(f"[prompt] CALLED! session={session_id}, parts={len(prompt)}")
+        tt.begin(session_id)  # 插桩：回合起点（用户发出→UI首字归因锚点）
         # 2026-11-25 时间同源：本条用户消息的"显示时刻"=客户端发出时刻
         # （_meta.client_ts，epoch秒，acp router把_meta展开进kwargs，_prompt_inner
         # 落库时收取）；随后assistant消息时间由 _msg_stamp 首块定格
@@ -7205,7 +8510,25 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 self.resolve_choice(session_id, user_choice.strip())
                 # 返回成功，不继续处理
                 return PromptResponse(stop_reason="end_turn")
-        
+
+        # ── 蒸馏任务接线（OpenSoul _dispatch_distill 线协议）：识别即走 SoulMate
+        # 自家蒸馏能力（soulmate.services.distill，经 agent.distill_bridge 转交，
+        # 调用不拷贝），不经 LLM 聊天回合；回包即派发层落 result_summary 的文本 ──
+        try:
+            from agent.distill_bridge import try_distill_task as _try_distill
+            _du_text = ""
+            for _b in prompt:
+                if hasattr(_b, "text"):
+                    _du_text += str(_b.text or "")
+                elif isinstance(_b, dict) and _b.get("type") == "text":
+                    _du_text += str(_b.get("text", "") or "")
+            _dout = await _try_distill(_du_text)
+            if _dout is not None:
+                await self._notify_client(session_id, _dout)
+                return PromptResponse(stop_reason="end_turn")
+        except Exception:  # noqa: BLE001 —— 蒸馏接线故障绝不打断常规回合
+            pass
+
         session = self.sessions.get(session_id)
         if not session:
             # stale-session自愈（d439f163 HTTP路径同款，落地/ws/acp真实聊天路径）：
@@ -7234,6 +8557,21 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 return PromptResponse(stop_reason="end_turn")
         except Exception:  # noqa: BLE001 — 目标命令故障绝不打断常规回合
             logger.warning("[goal] command hook failed", exc_info=True)
+
+        # ── 三模式人机分工（openSkydive Top3-① 借鉴）：消息前缀=每任务切模式 ──
+        # [DRY RUN]/[GUIDE]/[ACT] 前缀随原文进 LLM（模型当回合即知模式），这里
+        # 只按真实 session_id 落会话级模式覆盖（permission_gate 每次工具调用读取）。
+        # 与 goal 命令同款钩子位：故障绝不打断常规回合。
+        try:
+            from agent import task_mode as _task_mode
+            _tm_mode, _tm_rest = _task_mode.parse_mode_prefix(
+                _task_mode.extract_text(prompt))
+            if _tm_mode:
+                _task_mode.set_session_mode(session_id, _tm_mode)
+                logger.info("[task-mode] session=%s 消息前缀切模式: %s",
+                            session_id, _tm_mode)
+        except Exception:  # noqa: BLE001 — 模式解析故障绝不打断常规回合
+            logger.warning("[task-mode] 前缀解析失败", exc_info=True)
 
         # ── Writer Fencing: 获取会话写入锁（通过架构增强系统）──
         writer_id = f"prompt:{message_id or id(prompt)}"
@@ -7273,6 +8611,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 return PromptResponse(stop_reason="end_turn")
             
             try:
+                self._turn_begin(session_id)  # ②在途回合计数（is_session_busy 判据）
                 return await self._prompt_inner(prompt, session_id, message_id, **kwargs)
             except Exception:
                 # kilocode #7：异常路径turn必须收尾（close_reason=error→按interrupted不digest），
@@ -7284,6 +8623,9 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 )
                 self._turn_read_view.clear(session_id)
                 raise
+            finally:
+                self._turn_end(session_id)
+                tt.end(session_id)  # 插桩：回合收口落 JSONL（never-raise）
 
     async def _prompt_inner(
         self,
@@ -7491,12 +8833,14 @@ You can send files to the user natively: to deliver a file, write a brief confir
         if not user_text.strip():
             return PromptResponse(stop_reason="end_turn")
 
+        tt.mark(session_id, "preamble")  # 插桩：prompt入口→会话就绪（含蒸馏/目标命令探测）
         # ── 隐式三级分流（2026-11-25 重裁定）：用户只在对话里说事，SoulMate 沟通中
         # 自己判级——小=直接干（走原回合），中/大=先给选择项征求同意（含"按建议自动"
         # 默认项），同意后给建议成员/角色，确认后才建群/起流程。
         # 带附件的消息不判（附件是给 SoulMate 直接处理的素材）。──
         if not file_parts and not audio_parts:
             _triage_notice = await self._implicit_triage(session_id, user_text)
+            tt.mark(session_id, "triage")  # 插桩：隐式分流（含判级LLM往返）
             if _triage_notice:
                 session["messages"].append({"role": "user", "content": user_text})
                 self._save_message(session_id, "user", user_text)
@@ -7526,6 +8870,17 @@ You can send files to the user natively: to deliver a file, write a brief confir
             session_id, message_id=message_id or "", user_text_len=len(user_text)
         )
         session["messages"].append({"role": "user", "content": user_text})
+        # ── 15.x：并行拉取组先行起跑（与落库/本地段并发，消费点在 ctx_bundle）──
+        _include_env = len(session.get("messages", [])) <= 1
+        try:
+            from agent import qa_gate as _qa_gate
+            _qa_mode = _qa_gate.is_lightweight_qa(user_text)
+        except Exception:  # noqa: BLE001 — 判定失败=按任务口径（保守）
+            _qa_mode = False
+        _bundle_task = asyncio.ensure_future(
+            self._prefetch_context_bundle(
+                session_id, user_text, _include_env, qa_mode=_qa_mode,
+                traj_root_id=traj_root_id or ""))
         # 2026-11-25 时间同源：用户消息时间=客户端发出时刻（合法窗口内），坏钟回落
         _client_ts = self._valid_client_ts(kwargs.get("client_ts"))
         _user_msg_id = self._save_message(
@@ -7538,6 +8893,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
         if _user_msg_id:
             self._turn_boundary[session_id] = _user_msg_id
         logger.info(f"Prompt [{session_id}]: {user_text[:100]}")
+        tt.mark(session_id, "history_save")  # 插桩：会话历史落库段
 
         # ── 意图分类（路由到最合适的处理策略）──
         intent_result = self._intent_clf.classify(user_text)
@@ -7585,10 +8941,9 @@ You can send files to the user natively: to deliver a file, write a brief confir
         # ── 技能匹配（6.2：检索入口收口 SkillLoader.match_for_task 单一真源）──
         # gate 语义逐条保留：短消息不匹配 / 文件请求跳过（MEDIA范式）/ 只认触发词
         # 命中忽略纯描述匹配（pitfall 30 防误触发）；命中带 match_reason 可观测
-        matched_skills = self._skill_loader().match_for_task(user_text)
-        if matched_skills:
-            logger.info(
-                f"Matched skills: {[(s['name'], s.get('match_reason', '')) for s in matched_skills]}")
+        # 15.x：检索并入预LLM并行组（skill_match 项），下方 ctx_bundle 消费点回填——
+        # 修前此处串行 ~1s（嵌入链+BM25）挡首字。
+        matched_skills: list = []
 
         # 构建上下文消息
         messages = session["messages"].copy()
@@ -7656,47 +9011,8 @@ You can send files to the user natively: to deliver a file, write a brief confir
             except Exception:
                 pass
 
-        # ── SoulBrain认知层：意图理解+风险评估 ──────────────
-        # 周期#677 brain 修复②③：端口 3100→8090（Brain API 真源=OpenSoul 8090）
-        # ＋租户语义=pinned default（无 token 禁自报租户，省略 tenant_id；
-        #   修前 tenant_id=openmate 被 bind_identity 403「self-report rejected」）
-        try:
-            brain_resp = await httpx.AsyncClient().post(
-                "http://127.0.0.1:8090/api/brain/think",
-                json={
-                    "agent_id": session_id[:8],
-                    "user_input": user_text,
-                    "repo_root": str(self._project_root) if self._project_root else "",
-                },
-                timeout=5,
-            )
-            if brain_resp.status_code == 200:
-                brain_data = brain_resp.json()
-                decision = brain_data.get("decision", {})
-                intent = brain_data.get("intent", {})
-                risk = brain_data.get("risk", {})
-
-                # 注入认知信息到系统提示
-                cognitive_context = (
-                    f"\n## 认知层分析\n"
-                    f"- 意图: {intent.get('goal', 'unknown')}\n"
-                    f"- 目标文件: {', '.join(intent.get('target_files', []))}\n"
-                    f"- 改动规模: {intent.get('change_size', 'small')}\n"
-                    f"- 风险等级: {risk.get('overall_level', 'low')}\n"
-                    f"- 编辑模式: {decision.get('edit_mode', 'patch')}\n"
-                    f"- 建议: {risk.get('recommendation', '正常执行')}\n"
-                )
-                if decision.get("execute_mode") == "confirm_required":
-                    cognitive_context += f"- ⚠️ 需要用户确认: {decision.get('confirm_prompt', '')}\n"
-                elif decision.get("execute_mode") == "deny":
-                    cognitive_context += f"- 🚫 操作被拒绝: {decision.get('confirm_prompt', '')}\n"
-
-                messages.insert(0, {"role": "system", "content": cognitive_context})
-                logger.info(f"[brain] 认知分析: goal={intent.get('goal')}, risk={risk.get('overall_level')}, execute={decision.get('execute_mode')}")
-        except Exception as e:
-            logger.debug(f"[brain] 认知层调用失败(非致命): {e}")
-
-        # ── P2前置处理：语义缓存+上下文压缩+记忆检索 ──────────
+        tt.mark(session_id, "enrich_local")  # 插桩：意图分类/偏好/图谱/记忆/技能/预算（本地段）
+        # ── P2前置处理：语义缓存+上下文压缩（检索/注入→并行组） ──────────
         # kilocode防记忆回声：收集本回合所有召回源的记忆id（collect→mark→digest跳过）
         recalled_ids: list[str] = []
         recalled_texts: list[str] = []  # kilocode #9 marker items（实际注入的召回内容）
@@ -7726,6 +9042,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 self._turn_read_view.clear(session_id)
                 # trajectory span收口：缓存命中回合无LLM段，root直接end
                 await self._traj_recorder.end_turn(session_id, traj_root_id, status="ok")
+                _bundle_task.cancel()  # 15.x：缓存命中短路，并行组不白拉
                 return PromptResponse(stop_reason="end_turn")
 
             # 2. 上下文压缩：消息过多时压缩历史（Pi #5 阶段交接压缩：业务摘要
@@ -7776,116 +9093,41 @@ You can send files to the user natively: to deliver a file, write a brief confir
                         )
                     messages = compressed
 
-            # 3. 本地记忆检索引擎（与OpenSoul LTM互补）
-            # 收敛版（2026-11-20）：召回统一走 OpenSoul（检索能力唯一正主），
-            # 不可达=空表如实（禁本地平行排名兜底）
-            local_memories = self._memory_engine.retrieve_opensoul(user_text, limit=3)
-            recalled_ids.extend(memory_echo.collect_recalled_ids(local_memories=local_memories))
-            recalled_texts.extend(getattr(m, "content", "") for m in local_memories[:3])
-            if local_memories:
-                mem_ctx = "\n".join([f"- {m.content}" for m in local_memories[:3]])
-                messages.insert(0, {"role": "system", "content": f"\n## 相关记忆\n{mem_ctx}\n"})
-
-            # 4. 知识蒸馏：检索相关经验
-            kd_context = self._knowledge_distiller.get_context_prompt(user_text)
-            if kd_context:
-                messages.insert(0, {"role": "system", "content": kd_context})
 
         except Exception as e:
             logger.debug(f"[p2-pre] 前置处理失败(非致命): {e}")
 
-        # ── OpenSoul 9模块上下文注入 ─────────────────────────
+        tt.mark(session_id, "p2_pre")  # 插桩：语义缓存/压缩段
+        # ── 15.x 首字延迟治理：预LLM上下文并行拉取组 ──────────────
+        # 记忆/知识/教训/蒸馏检索、SoulBrain 认知、OpenSoul 9模块注入、决策回读
+        # 互不依赖→并发拉（修前串行 26s+2s+2s…逐段挡首字，插桩实证）；组预算
+        # SOULMATE_PRELLM_BUDGET_S（默认2.0s）内等齐，超时项=既有降级路径（空段
+        # 如实/后台继续跑完暖缓存），注入布局与修前逐字节一致。语义不变：记忆/
+        # 画像/意图/决策注入内容与来源标注照旧，memory_echo reset→mark 时序保留
+        # （收口在 _prefetch_context_bundle 内），权限/审计链零改动。
+        _budget_s = float(os.environ.get("SOULMATE_PRELLM_BUDGET_S", "2.0") or 2.0)
+        _bundle: dict = {}
         try:
-            import httpx as _httpx
-            async with _httpx.AsyncClient() as _client:
-                # -1. 记忆echo守卫：回合边界清零（kilocode TurnOpen语义）
-                await memory_echo.reset_turn(_client)
-
-                # 0. 会话状态机：创建 + idle → thinking
-                await _client.post(
-                    "http://127.0.0.1:8090/api/trajectory/fsm/create",
-                    json={"session_id": session_id},
-                    timeout=2,
-                )
-                await _client.post(
-                    "http://127.0.0.1:8090/api/trajectory/fsm/transition",
-                    json={"session_id": session_id, "event": "user_message"},
-                    timeout=2,
-                )
-
-                # 1. 意图分类
-                intent_resp = await _client.post(
-                    "http://127.0.0.1:8090/api/intelligence/intent/classify",
-                    json={"text": user_text}, timeout=2,
-                )
-                if intent_resp.status_code == 200:
-                    intent_data = intent_resp.json()
-                    intent_ctx = (
-                        f"\n## 意图分类\n"
-                        f"- 意图: {intent_data.get('intent', 'unknown')}\n"
-                        f"- 置信度: {intent_data.get('confidence', 0):.0%}\n"
-                        f"- 建议工具: {', '.join(intent_data.get('suggested_tools', [])[:5])}\n"
-                    )
-                    messages.insert(0, {"role": "system", "content": intent_ctx})
-
-                # 2. 长期记忆召回（MEM-Semantic ③：mode=hybrid 语义+关键词混合——
-                # 「上周聊的X」类非字面查询命中；旧服务端忽略多余字段=兼容）
-                ltm_resp = await _client.post(
-                    "http://127.0.0.1:8090/api/hippo/ltm/context",
-                    json={"query": user_text, "limit": 3, "mode": "hybrid"}, timeout=2,
-                )
-                if ltm_resp.status_code == 200:
-                    ltm_data = ltm_resp.json()
-                    recalled_ids.extend(memory_echo.collect_recalled_ids(ltm_data=ltm_data))
-                    if ltm_data.get("context"):
-                        messages.insert(0, {"role": "system", "content": ltm_data["context"]})
-                        recalled_texts.append(ltm_data["context"])
-
-                # 2.5 记忆echo标记：本回合召回过记忆→digest必须跳过（kilocode防自我污染）
-                if recalled_ids:
-                    await memory_echo.mark_recall(_client, recalled_ids)
-
-                # 3. 用户偏好注入
-                pref_resp = await _client.get(
-                    "http://127.0.0.1:8090/api/mind/preference/context", timeout=2,
-                )
-                if pref_resp.status_code == 200:
-                    pref_data = pref_resp.json()
-                    if pref_data.get("context"):
-                        messages.insert(0, {"role": "system", "content": pref_data["context"]})
-
-                # 4. 技能推荐
-                # 消费遥测归因清单：先清上回合残留（recommend失败/空结果不留脏清单）
-                self._note_skill_injected(session_id, [])
-                skill_resp = await _client.post(
-                    "http://127.0.0.1:8090/api/gene/skill/recommend",
-                    json={"task_description": user_text}, timeout=2,
-                )
-                if skill_resp.status_code == 200:
-                    skill_data = skill_resp.json()
-                    if skill_data.get("skills"):
-                        # 本回合注入的技能记账→回合收口后按结局回执usage
-                        self._note_skill_injected(session_id, skill_data["skills"])
-                        # 6.2 加载补缺：此前只注入"可用技能: 名字"（描述/模板/成败率
-                        # 全丢），现经 SkillLoader 渲染内容注入段（预算内截断自报）
-                        skill_ctx = self._skill_loader().render_recommended(skill_data["skills"])
-                        if skill_ctx:
-                            messages.insert(0, {"role": "system", "content": skill_ctx})
-
-                # 5. 环境信息注入（首次会话时）
-                if len(session.get("messages", [])) <= 1:
-                    env_resp = await _client.get(
-                        "http://127.0.0.1:8090/api/sense/environment/context", timeout=2,
-                    )
-                    if env_resp.status_code == 200:
-                        env_data = env_resp.json()
-                        if env_data.get("context"):
-                            messages.insert(0, {"role": "system", "content": env_data["context"]})
-
-            logger.info("[opensoul] 9模块上下文注入完成")
-        except Exception as e:
-            logger.debug(f"[opensoul] 模块上下文注入失败(非致命): {e}")
-
+            _bundle = await asyncio.wait_for(asyncio.shield(_bundle_task), timeout=_budget_s)
+        except asyncio.TimeoutError:
+            logger.warning(
+                f"[ctx-bundle] 预LLM并行组超预算 {_budget_s}s：超时项按既有降级缺席（后台继续）")
+            _bundle_task.add_done_callback(
+                lambda _f: _f.exception() if not _f.cancelled() else None)
+        except Exception as _be:  # noqa: BLE001 — 并行组故障=全组降级缺席
+            logger.debug(f"[ctx-bundle] 并行组失败(降级缺席): {_be}")
+        tt.mark(session_id, "ctx_bundle")  # 插桩：并行拉取组（含预算等待）
+        if _bundle:
+            tt.set_extra(session_id, "ctx_bundle_ms", _bundle.get("durations") or {})
+            recalled_ids.extend(_bundle.get("recalled_ids") or [])
+            recalled_texts.extend(_bundle.get("recalled_texts") or [])
+            matched_skills = _bundle.get("matched_skills") or []
+            if matched_skills:
+                logger.info(
+                    f"Matched skills: {[(s['name'], s.get('match_reason', '')) for s in matched_skills]}")
+            for _sec_name, _sec_content in (_bundle.get("sections") or []):
+                messages.insert(0, {"role": "system", "content": _sec_content})
+        tt.mark(session_id, "opensoul9")  # 插桩：注入收口（并行项明细见 ctx_bundle_ms）
         # ── 任务状态判断（规则优先，LLM为辅）──────────────
         from agent.task_engine import StepStatus
         current_task = self._task_state_manager.get_current_task(session_id)
@@ -7922,8 +9164,10 @@ You can send files to the user natively: to deliver a file, write a brief confir
             self._task_state_manager.create_task(session_id, goal=user_text, entities=entities[:10])
 
 
+        tt.mark(session_id, "task_state")  # 插桩：任务状态判断段
         # ── 任务规划（OpenSoul DAG + 本地规划器）────────────
         plan = await self._task_planner.plan(user_text, session_id)
+        tt.mark(session_id, "task_plan")  # 插桩：任务规划段（含规划LLM往返）
         tool_calls_log = []  # 初始化，两条路径都会用到
 
         # 尝试用OpenSoul DAG规划器增强任务拆解
@@ -7974,6 +9218,15 @@ You can send files to the user natively: to deliver a file, write a brief confir
 
                 plan.current_step_idx = idx
                 self._task_planner.store.save_plan(plan)
+                # ③ 取消语义（不杀正在写盘的步骤）：run 已被同群同任务新 run 接管/
+                # 显式取消——上一步已收尾，后续步骤不再推进（run 保持 cancelled 收口）
+                if _lta is not None and _lta.is_cancelled():
+                    logger.info(f"[lta] run {_lta.run_id} cancelled，当前步收尾后停止推进后续步骤")
+                    lta_progress_card(
+                        _lta,
+                        f"⏹ 步 {idx + 1}/{len(plan.subtasks)} 起停止（同群同任务已有新 run 接管）",
+                    )
+                    break
                 # P0 长任务自治：轨迹 step_start + 检查点（观测性，不改控制流——
                 # 断点续跑由既有 plan store 驱动，本钩子只落 data/ 检查点+回放轨迹）
                 if _lta is not None:
@@ -7981,6 +9234,12 @@ You can send files to the user natively: to deliver a file, write a brief confir
                         _lta.on_step_start(idx, step.description, {"step_id": step.id}, step_id=step.id)
                     except Exception as _e:  # noqa: BLE001
                         logger.debug(f"[lta] step_start non-fatal: {_e}")
+                    # ① 步骤开始一行进度卡进群（▶ 步 i/N …中…）
+                    _lta._step_t0 = time.time()
+                    lta_progress_card(
+                        _lta,
+                        f"▶ 步 {idx + 1}/{len(plan.subtasks)} {step_brief(step.description)}中…",
+                    )
 
                 # 推送当前步骤
                 if self._client is not None:
@@ -8220,14 +9479,17 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 llm_start = time.time()
                 # trajectory span：本回合LLM段（round级子span由_run_llm_with_tools
                 # 内部落——段先建拿id，执行完end盖总账；tools账本由round承载）
-                _traj_seg = await self._traj_recorder.start_llm_span(
-                    session_id, traj_root_id,
-                    content=f"chat_turn: {(user_text or '')[:100]}")
+                _traj_seg = (_bundle.get("traj_span") or "")
+                if not _traj_seg:
+                    _traj_seg = await self._traj_recorder.start_llm_span(
+                        session_id, traj_root_id,
+                        content=f"chat_turn: {(user_text or '')[:100]}")
                 full_response, tool_calls_log = await self._run_llm_with_tools(
                     messages, session_id, matched_skills=matched_skills,
                     user_text=user_text, traj_seg_id=_traj_seg,
                     stream_progress=True,  # 0.1 simple路径流式增量落库
                     turn_key=_turn_key,  # 刀1：进度行按回合归属
+                    prep_bundle=(_bundle.get("prep") or None),  # 15.x 注入面预取
                 )
                 llm_duration = time.time() - llm_start
                 self._tracer.end_span(span_id, {"response_len": len(full_response), "tool_calls": len(tool_calls_log)})
@@ -8275,15 +9537,19 @@ You can send files to the user natively: to deliver a file, write a brief confir
                         update=self._text_update(session_id, full_response),
                     )
 
+        tt.mark(session_id, "post_begin")  # 插桩：LLM结束→回合收口（后处理段起点）
         # ── P2基础设施：检查点保存 ────────────────────────
         try:
+            # 快照=会话转录尾段（restore 可真实回放对话）；无会话态时回退请求消息尾段
+            _ckpt_msgs = (self.sessions.get(session_id) or {}).get("messages") or messages[-5:]
             self._checkpoint_mgr.create_checkpoint(
                 session_id=session_id,
-                state={"messages": messages[-5:], "response_len": len(full_response)},
+                state={"messages": _ckpt_msgs[-20:], "response_len": len(full_response)},
             )
         except Exception as e:
             logger.debug(f"[checkpoint] 保存失败(非致命): {e}")
 
+        tt.mark(session_id, "post_checkpoint")  # 插桩：检查点保存段
         # ── P2后置处理：输出验证+格式化+摘要+知识蒸馏+缓存 ────
         try:
             # 1. 输出类型识别（2026-11-25 起只分类不改写：format.content 恒=原文，
@@ -8334,6 +9600,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
         except Exception as e:
             logger.debug(f"[p2-post] 后置处理失败(非致命): {e}")
 
+        tt.mark(session_id, "post_process")  # 插桩：验证/格式化/摘要/蒸馏/缓存段
         # ── ⚡8.5c-②b 拒做补做（周期#42 诚实边界"拒做行为本身未强制重试"销账）────
         # 模型谎称点名工具"没注入/不在清单"而拒做（实测间歇复发，验收调研类 1/2 复现）：
         # 8.5c-② 更正声明只治"说"不治"做"。对"工具在册+用户明文点名+零成功执行"
@@ -8351,6 +9618,27 @@ You can send files to the user natively: to deliver a file, write a brief confir
         except Exception as e:
             logger.debug(f"[refusal-remedy] 目标判定失败(非致命): {e}")
             _remediate = []
+        # ── 工具动态加载 L2 触发器之三（设计稿 item5）：命中 report_evidence
+        # "缺工具拒做"话术（registration/generic 类声称）→ 立即重建全量工具面继续
+        # 任务（补做轮/下一回合不再被裁剪面卡住），事件留痕 tool_surface_escaped(L2)。
+        # MODE=off/未裁剪态 handle_refusal_claims 返回 None=零行为变化。──
+        try:
+            _rf_state = tool_profiles.state_for(self, session_id)
+            _rf_claims = [c for c in (getattr(_avail_pre, "claims", None) or [])
+                          if getattr(c, "kind", "") in ("registration", "generic")]
+            _rf_ev = tool_profiles.handle_refusal_claims(_rf_state, _rf_claims)
+            if _rf_ev is not None:
+                tool_profiles.store_state(self, session_id, _rf_state)
+                logger.warning(
+                    f"[tool_surface] session={session_id} L2 拒做话术扩全量: {_rf_ev}")
+                try:
+                    await self._event_bus.emit(
+                        "tool_surface_escaped",
+                        {**_rf_ev, "session_id": session_id})
+                except Exception:  # noqa: BLE001
+                    pass
+        except Exception:  # noqa: BLE001
+            pass
         if _remediate:
             _tool = _remediate[0]  # 有界1轮：只补做首个目标
             logger.warning(
@@ -8516,6 +9804,7 @@ You can send files to the user natively: to deliver a file, write a brief confir
         #    按同一 MEDIA 通道补到回复末行（不双轨，网关既有提取/校验/渲染面照走）──
         full_response = self._merge_pending_send_media(session_id, full_response)
 
+        tt.mark(session_id, "post_verify")  # 插桩：拒做补做/误报核验/自验段
         # ── 网关后处理：提取MEDIA标签、校验路径、下发文件 ──────
         media_paths = re.findall(r"MEDIA:([\w\-\/\.]+)", full_response)
         if media_paths:
@@ -8634,6 +9923,20 @@ You can send files to the user natively: to deliver a file, write a brief confir
             )
         except Exception as e:
             logger.debug(f"Experience sink skipped: {e}")
+
+        # ── 任务收尾自检「这流程可复用吗」→ 可复用即 skill_save 主动沉淀（P2）──
+        # 不等用户喊（自查报告 P2）：任务成功完成后确定性自检，同类第二次=必须沉淀
+        # （沉淀走 skill_save 真身/现有 ~/.openmate/skill-library，禁重复建库）；
+        # 每次自检留痕（沉淀了/跳过了+理由）→ data/skill_distill_audit.jsonl。
+        try:
+            self._skill_distiller().on_task_complete(
+                user_text=user_text,
+                tool_calls=tool_calls_log,
+                success=turn_outcome_success(full_response),
+                session_id=session_id,
+            )
+        except Exception as e:
+            logger.debug(f"Skill distill skipped: {e}")
 
         # ── 进化引擎观察 ──────────────────────────────────
         if self._evolution_engine:
@@ -8933,7 +10236,28 @@ You can send files to the user natively: to deliver a file, write a brief confir
                         "并在最终结果中明确说明所做假设；不要空等。")
             await self._push_choice_card(session_id, payload)
             answer = await self._await_choice(session_id)
-            return f"用户回答：{answer}"
+            # 决策记忆补接（接线矩阵 §3.1）：拍板落账 OpenSoul decision_log
+            # （写失败=如实注明"未记入"，禁冒充成功）
+            try:
+                from agent import decision_log_client as _dlc  # 局部导入防环
+
+                _dec = await _dlc.record_ask_user_decision(
+                    func_args.get("question", ""),
+                    func_args.get("options") or [],
+                    answer,
+                    session_id=session_id,
+                )
+            except Exception as _de:  # noqa: BLE001 — 落账绝不破坏宿主工具流
+                logger.warning("[decision] ask_user record failed: %s", _de)
+                _dec = None
+            if _dec and _dec.get("decision_id"):
+                return (f"用户回答：{answer}\n（决策已记入 OpenSoul decision_log，"
+                        f"decision_id={_dec['decision_id']}）")
+            if _dec and _dec.get("skipped"):
+                # 未做真尝试（pytest 禁真网络护栏）≠落账失败：原样返回，不谎报
+                return f"用户回答：{answer}"
+            return (f"用户回答：{answer}\n（决策未记入 OpenSoul decision_log："
+                    "落账失败，如实报告）")
         except Exception as e:
             return f"ask_user失败: {e}"
 
@@ -8974,6 +10298,14 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 reason, done=done, remaining=remaining)
             await self._push_choice_card(session_id, payload)
             answer = await self._await_choice(session_id)
+            # 决策记忆补接（接线矩阵 §3.1）：失败终止拍板同样落账 decision_log
+            try:
+                from agent import decision_log_client as _dlc  # 局部导入防环
+
+                await _dlc.record_failure_decision(
+                    reason, answer, session_id=session_id)
+            except Exception as _de:  # noqa: BLE001 — 落账绝不破坏宿主工具流
+                logger.warning("[decision] report_failure record failed: %s", _de)
             return (report + f"\n\n用户决定：{answer}\n（按用户决定执行：接受失败终止→"
                     "如实收尾并转述失败报告；继续尝试→继续推进；其他→按用户指导办）")
         except Exception as e:

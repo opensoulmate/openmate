@@ -1,7 +1,7 @@
 'use client';
 import MarkdownContent from "@/components/markdown-content";
 import { MessageBubble, resolveAgentAvatar, sessionTimeLabel } from '@/components/message-bubble';
-import { extractViewData, MessageViewTabs, MessageViews, renderAttachmentActions } from '@/components/message-views';
+import { extractViewData, MessageViewTabs, MessageViews, renderAttachmentActions, getFileDirectUrl } from '@/components/message-views';
 import { SOULMATE_LOGO, SOULMATE_ICON } from "@/lib/agent-brand";
 import { SuperAvatar } from "@/components/ui/super-ellipse";
 import { SecretScanBadge } from "@/components/secret-scan-badge";
@@ -11,24 +11,23 @@ import { TaskChoiceMenu, type ChoiceOption, type ChoiceQuestion } from "@/compon
 import { parseLetterCard } from "@/lib/letter-card";
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useAppStore } from '@/stores/app-store';
-import { AIGroupsTaskBoard } from '@/components/ai-groups-workspace';
-import { GroupManagePanel } from '@/components/group-manage-panel';
-import { WorkspaceClient } from '@/app/(app)/workspace/workspace-client';
-import { SidebarProvider } from '@/components/ui/sidebar';
 import { Send, Bot, User, Loader2, Paperclip, X, Wifi, WifiOff, FileText, Image as ImageIcon, CheckCircle2, AlertCircle, Info, ChevronDown, ChevronLeft, ChevronRight, Plus, Bookmark, RotateCcw, Zap, Brain, PanelLeft, Copy, ThumbsUp, ThumbsDown, Share2, RefreshCw, MoreHorizontal, Volume2, MessageSquare, FolderOpen, Video, Music, Link2, CalendarDays, LocateFixed, ListChecks, Settings } from "lucide-react";
-import { SkirtTabs, BoardPanel, TopbarLine } from "@opensoulmate/openface";
-import { getApiBaseUrl, getToken, getUserId } from '@/lib/api-client';
+import { SkirtTabs, TopbarLine, useAppStore as useShellStore } from "@opensoulmate/openface";
+import { getAcpBaseUrl, getApiBaseUrl, getToken, getUserId } from '@/lib/api-client';
 import { sendFileToAgent } from '@/lib/file-transport';
 import { copyToClipboard } from '@/lib/clipboard';
 import { Dialog } from '@/components/ui/dialog';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useSidebar } from '@/components/ui/sidebar';
 import { useTranslation } from 'react-i18next';
-import { ChatStream, MessageTimelineRail, deriveTimelineEntries, useTimelineActiveIndex, type TimelineMessage } from '@opensoulmate/openface';
+import { ChatStream, MessageTimelineRail, deriveTimelineEntries, type TimelineMessage, SessionLineageBar, type LineageCompressResult } from '@opensoulmate/openface';
 import { SmartPrompt } from '@/components/smart-prompt';
 import { AcpApprovalModal, type AcpApprovalRequest } from '@/components/acp-approval-modal';
 import { NetworkWaitBanner } from '@/components/network-wait-banner';
 import { buildUserMessage } from './user-message';
+import { broadcastHudEvent, onHudEvent, diffMessages, isHudWindow, type HudMessage } from '@/lib/hud-sync';
+import { derivePetActivity, PET_TRANSIENT_MS, type PetActivityState } from '@/lib/pet-activity';
+import { broadcastPetEvent, onPetEvent } from '@/lib/pet-sync';
 import { perfMark } from '@/lib/perf-marks';
 import { firstUnreadIndex } from '@/lib/unread-jump';
 import { flattenTreeSessions, pickDeleteLanding } from '@/lib/session-landing';
@@ -41,11 +40,31 @@ import { useRouter } from 'next/navigation';
 
 const getApiUrl = () => getApiBaseUrl();
 const getWsUrl = () => getApiUrl().replace('http', 'ws');
+// 稳定空引用：MarkdownContent(memo) 的 onCodeApply 传内联箭头=每次渲染破 memo→
+// ReactMarkdown 全量重解析+大表格整块重排（滚动闪烁根修②，2026-12-09）
+const NOOP_CODE_APPLY = () => {};
 
 // loadHistory 在途合并（2026-11-21 根修）：深链恢复与 activeSessionId 效应两条路径会
 // 在同一时刻各拉一次 messages+draft（实测 2×messages+3×draft 并发、2×全量解析+渲染，
 // 第二份响应被主线程渲染卡住 2.6s 才返回）。同会话在途期间的重复加载合并到同一次。
 const historyInflight = new Map<string, Promise<void>>();
+
+// 分页转录（2026-12-17 会话压缩谱系件）：每会话 before_id 游标 + 已加载页数
+// （冷恢复持活跃 tip + 分页回看；重新拉取时按已翻页深度取，已回看的页不蒸发）。
+const TRANSCRIPT_PAGE = 200;
+interface TranscriptPagerState {
+  sessionId: string;
+  hasMore: boolean;
+  nextBeforeId: number | null;
+  total: number;
+  pages: number;
+}
+const transcriptPagerMap = new Map<string, TranscriptPagerState>();
+
+// 会话命名（Hermes /new <name>，2026-12-17）：空态命名框的待用名——建会话链在
+// useAcpWebSocket hook 内、命名框在 ChatClient 内，跨 hook 共享用模块级 ref
+// （historyInflight 同款模块级单例口径：单页面单应用实例）。
+const newSessionNameRef = { current: '' };
 
 // 二进制安全文件获取：优先走 ACP Proxy(8092) 的 /api/file 直出字节流（MEDIA 卡片同款）。
 // 修复：8090 /api/file 返回 JSON 文本（二进制被按文本解码再编码），导致 docx/xlsx/pdf/图片下载损坏。
@@ -125,7 +144,7 @@ const validateAttachments = (files: any[]) => {
     return true;
   });
 }
-type AgentMode = 'plan' | 'act';
+type AgentMode = 'act' | 'dryrun' | 'guide';
 interface Message {
   id: string;
   role: 'user' | 'agent';
@@ -152,6 +171,56 @@ interface SessionData {
   promptFields?: { task: string; role: string; background: string; constraints: string; format: string };
   loading?: boolean;
 }
+
+/** DB 行→UI Message 映射（单一真源）：主转录 loadHistory 与「加载更早」分页共用。
+ * 2026-12-17 会话压缩谱系件抽出（分页转录回看）——逻辑与原 loadHistory 内联链逐句一致。 */
+const mapDbMessageRows = (rows: Array<Record<string, unknown>>): Message[] =>
+  rows
+    .filter((m: Record<string, unknown>) => {
+      const role = m.role as string;
+      const content = m.content as string;
+      if (role === 'user' && content) return true;
+      if (role === 'assistant' && content && content.trim()) return true;
+      return false;
+    })
+    .map((m: Record<string, unknown>) => {
+      const content = (m.content as string) || '';
+      const isAgent = m.role !== 'user';
+      const attachmentParts = ((m.attachments as Array<Record<string, unknown>>) || [])
+        .filter((a): a is Record<string, unknown> & { data: string } => typeof a.data === 'string' && a.data.length > 0)
+        .map(a => ({
+          type: (a.mime_type as string)?.startsWith('image/') ? 'image' : (a.mime_type as string)?.startsWith('audio/') ? 'audio' : 'file',
+          data: a.data as string,
+          name: a.name as string,
+          mime_type: a.mime_type as string,
+        }));
+      // choice 消息在库里存的是 JSON 文本——历史还原必须与流式路径同解，否则切页回来提问卡消失。
+      // 只对 JSON 形态内容做全量解析（修前每条普通文本都白跑一次 JSON.parse 抛错）
+      let choicePart: Message['parts'][number] | null = null;
+      if (content.trimStart().startsWith('{')) {
+        try {
+          const p = JSON.parse(content);
+          if (p && p.type === 'choice' && (p.choices || p.questions)) {
+            choicePart = { type: 'choice', text: p.text, choices: p.choices, questions: p.questions };
+          }
+        } catch { /* 非 JSON=普通文本 */ }
+      } else {
+        // 字母选项卡同解（与流式路径一致，切页回来菜单不丢）
+        const card = parseLetterCard(content);
+        if (card) {
+          choicePart = { type: 'choice', text: card.question, choices: card.choices, letter_reply: true };
+        }
+      }
+      return {
+        id: (m.id || Date.now()).toString(),
+        role: isAgent ? 'agent' : 'user',
+        parts: [choicePart ?? { type: 'text', text: content }, ...attachmentParts],
+        timestamp: m.timestamp ? new Date(m.timestamp as string) : null,
+        source: m.source as string,
+        fileChanges: isAgent ? parseFileChanges(content) : undefined,
+        memoryMarker: (m.memory_marker as MemoryMarker | null) || null,
+      };
+    });
 
 // Agent definitions with detection
 interface SourceGroup {
@@ -351,7 +420,6 @@ function useAcpWebSocket(params: {
     retryDelay: number;
     ws: WebSocket | null;
     promptRpcId: number | null; // 记录 session/prompt 的 RPC id
-    promptLastActivity: number; // 无响应哨兵活动戳：任一响应帧到达即续命（2026-11-21 根修③慢模型误报）
     steerRpcIds: Set<number>; // P1插话：运行中消息的RPC id集合（其响应≠任务完成）
   }>>(new Map());
   const [wsConnected, setWsConnected] = useState(false);
@@ -359,10 +427,13 @@ function useAcpWebSocket(params: {
   // ACP审批弹窗状态
   const [approvalRequest, setApprovalRequest] = useState<AcpApprovalRequest | null>(null);
   // P0-3: ACP v1.0标准 session/request_permission 的JSON-RPC请求上下文（agent→client请求-响应）
+  // borrow-list #4：optionId 全档位捕获（allow_once/allow_always/reject_once/reject_always）
   const approvalRpcRef = useRef<{
     id: string | number;
     ws: WebSocket;
     allowOptionId: string;
+    allowAlwaysOptionId: string;
+    rejectAlwaysOptionId: string;
   } | null>(null);
 
   // Get or create per-session state
@@ -381,7 +452,6 @@ function useAcpWebSocket(params: {
         retryDelay: 1000,
         ws: null as WebSocket | null,
         promptRpcId: null, // 记录 session/prompt 的 RPC id
-        promptLastActivity: 0, // 无响应哨兵活动戳（2026-11-21 根修③）
         steerRpcIds: new Set<number>(), // P1插话：运行中消息的RPC id（响应只代表已排队）
       };
       sessionStateMapRef.current.set(sessionId, state);
@@ -433,39 +503,11 @@ function useAcpWebSocket(params: {
       state.promptRpcId = id;
     }
     state.pendingRequests.set(id, { resolve: () => {}, reject: () => {} });
-    // 无响应哨兵（2026-11-20 用户铁律"绝不许气泡渲染零网络进虚空"）：prompt
-    // 发出后零响应帧（promptRpcId 未被清=死会话/子进程瞬死黑洞）→
-    // 可见报错+停转圈，"未确认送达"绝不静默。响应帧到达（836 行清 id）自动失效。
-    // 误报根修（2026-11-21 根修③，PLAN MODE 慢模型实证）：固定 25s 一刀切在慢
-    // 首 token（实测 58-99s）下必然误报"未确认送达"——改活动滑窗：
-    // ①任一响应帧到达=会话活着，哨兵从最后活动戳重新计 25s（流式期间永不误报）
-    // ②零帧首响预算放宽到 90s（慢模型/思考模式首 token 真实可达 60s+），
-    //   超过仍零帧才判死会话。
-    if (!opts?.steer) {
-      const tSend = Date.now();
-      state.promptLastActivity = tSend;
-      const armSentinel = (ms: number) => {
-        setTimeout(() => {
-          if (state.promptRpcId !== id) return; // 响应已到（清 id 处自动失效）
-          const last = state.promptLastActivity || tSend;
-          const budget = last > tSend ? 25000 : 90000;
-          const remain = last + budget - Date.now();
-          if (remain > 0) {
-            armSentinel(remain); // 活动续命，不误报
-            return;
-          }
-          state.promptRpcId = null;
-          setLoading(false);
-          updateSessionMessages(sessionId, prev => [...prev, {
-            id: `err-${Date.now()}`,
-            role: 'agent',
-            parts: [{ type: 'text', text: '⚠️ Agent 无响应（会话管道可能已断），消息未确认送达，请重试。' }],
-            timestamp: new Date(),
-          }]);
-        }, ms);
-      };
-      armSentinel(25000);
-    }
+    // 【哨兵已删除】2026-12-19 架构级根修（用户令②：协议保证而非超时兜底）：
+    // 旧「无响应哨兵」（25s/90s 超时猜"暂未响应/未送达"）整段删除——服务端
+    // 送达收敛保证每条被接受的消息恰一终态（回复，或显式失败 JSON-RPC error），
+    // UI 从状态机渲染（流式中=生成中；终态帧=完成/报错），不再靠超时猜状态。
+    // 「⏳ 已送达，Agent 暂未响应…」随哨兵一并绝迹（验收：零出现）。
     // 构建多模态 prompt 内容（文本 + 图片 + 文件）
     const promptParts: Array<Record<string, unknown>> = [{ type: 'text', text }];
     if (attachments && attachments.length > 0) {
@@ -490,7 +532,7 @@ function useAcpWebSocket(params: {
       params: { sessionId: sid, messageId, prompt: promptParts,
                 _meta: { client_ts: Date.now() / 1000 } },
     }));
-    // 不再用 setTimeout 删除 pending——等响应回来再处理
+    // 不再用 setTimeout 删除 pending——等响应回来再处理（终态由协议收敛保证）
   }, [getSessionState]);
 
   // ── Common message handlers (shared by session.event and session/update) ──
@@ -705,7 +747,10 @@ function useAcpWebSocket(params: {
       const msgs = getSessionMessages(newSessionId);
       const firstUserMsg = msgs.find((m: { role: string }) => m.role === 'user');
       const autoName = stripModePrefix(firstUserMsg?.parts?.find((p: { type: string; text?: string }) => p.type === 'text')?.text || '').slice(0, 20);
-      const displayName = autoName || '新会话';
+      // 会话命名（Hermes /new <name>，2026-12-17）：空态命名框优先，自动命名兜底
+      const nameOverride = newSessionNameRef.current.trim();
+      const displayName = nameOverride || autoName || '新会话';
+      newSessionNameRef.current = '';
       // 更新selectedSession和store
       const updated = { id: newSessionId, name: displayName, platform: 'hermes' } as Session;
       setSelectedSession(updated);
@@ -730,11 +775,11 @@ function useAcpWebSocket(params: {
         return { ...a, sessions, sourceGroups };
       }));
       // PATCH到后端，完成后再刷新sidebar
-      if (autoName) {
+      if (autoName || nameOverride) {
         fetch(`${getApiBaseUrl()}/api/sessions/${newSessionId}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json', Authorization: 'Be' + 'arer ' + (localStorage.getItem('openmate-token') || '') },
-          body: JSON.stringify({ title: autoName }),
+          body: JSON.stringify({ title: displayName }),
         }).then(() => useAppStore.getState().refreshSidebar()).catch(() => useAppStore.getState().refreshSidebar());
       } else {
         useAppStore.getState().refreshSidebar();
@@ -952,10 +997,7 @@ function useAcpWebSocket(params: {
         try {
           const data = JSON.parse(e.data);
           // 哨兵活动戳（2026-11-21 根修③）：任一服务端帧到达=会话管道活着，
-          // 无响应哨兵按活动滑窗续命（流式期间绝不误报"未确认送达"）
-          if (state.promptRpcId != null) {
-            state.promptLastActivity = Date.now();
-          }
+          // 【哨兵续命逻辑已删】终态由协议收敛保证（2026-12-19 架构级根修）
 
           // Token invalid detection
           if (data.id === null && data.error) {
@@ -997,6 +1039,19 @@ function useAcpWebSocket(params: {
             // session/prompt 的 RPC 响应 = agent 处理完成（SoulMate 不发 last:true）
             if (data.id === state.promptRpcId) {
               state.promptRpcId = null;
+              // 显式失败终态必须可见（协议收敛的 UI 半边）：error 应答渲染报错气泡，
+              // 用户永远看到"回复 或 显式失败"，绝无悬挂
+              if (data.error) {
+                setLoading(false);
+                streamingSessionIdRef.current = null;
+                const emsg = (data.error as { message?: string })?.message || '未知错误';
+                updateSessionMessages(sessionId, prev => [...prev, {
+                  id: `term-err-${Date.now()}`,
+                  role: 'agent',
+                  parts: [{ type: 'text', text: `⚠️ ${emsg}` }],
+                  timestamp: new Date(),
+                }]);
+              }
               // 用 acpSessionId（om-xxx），因为 sessionDataMap 已迁移到这个 key
               handleSessionComplete(state.acpSessionId || sessionId);
             }
@@ -1054,17 +1109,33 @@ function useAcpWebSocket(params: {
             const permRisk = /risk=(high|critical)/.test(permDesc)
               ? 'high'
               : /risk=medium/.test(permDesc) ? 'medium' : 'low';
-            const allowOpt = (permParams.options || []).find((o: any) => o.kind?.startsWith('allow'));
+            const permOptions = permParams.options || [];
+            const findOpt = (kind: string) =>
+              permOptions.find((o: any) => o.kind === kind || o.optionId === kind || o.option_id === kind);
+            const allowOpt = findOpt('allow_once')
+              || permOptions.find((o: any) => (o.kind || '').startsWith('allow') && !(o.kind || '').includes('always'));
+            const allowAlwaysOpt = findOpt('allow_always');
+            const rejectAlwaysOpt = findOpt('reject_always');
             approvalRpcRef.current = {
               id: data.id,
               ws,
-              allowOptionId: allowOpt?.optionId || 'allow_once',
+              allowOptionId: allowOpt?.optionId || allowOpt?.option_id || 'allow_once',
+              allowAlwaysOptionId: allowAlwaysOpt?.optionId || allowAlwaysOpt?.option_id || 'allow_always',
+              rejectAlwaysOptionId: rejectAlwaysOpt?.optionId || rejectAlwaysOpt?.option_id || 'reject_always',
             };
+            // 风险步 Allow/Skip（openSkydive Top3-① 借鉴）：permission_gate 风险确认
+            // 标记 [risk_step=1] → 弹窗两路（Allow 执行 / Skip 跳过），不落 floors
+            // 清单（每步一裁决，「每步必问」由 /api/task-mode 开关）→ 隐藏记忆行
+            const isRiskStep = /\[risk_step=1\]/.test(permDesc);
             setApprovalRequest({
               request_id: `perm:${data.id}`,
               tool_name: permToolCall.title || 'terminal',
               risk_level: permRisk,
               description: permDesc || '代理请求执行工具，需要你的确认',
+              // borrow-list #4：本流程选项回包落按用户级 floors 清单 → 弹窗可显示
+              // 「总是允许/永不允许」（旧 human.approval.required 流程不带此标志）
+              supports_always: !isRiskStep,
+              risk_step: isRiskStep,
             });
             console.log('[ACP] session/request_permission:', data.id, permToolCall.title);
           }
@@ -1227,20 +1298,25 @@ function useAcpWebSocket(params: {
     };
   }, [disconnectSession]);
 
-  // 发送ACP审批决议
-  const sendApproval = useCallback((requestId: string, action: 'approve' | 'reject', comment: string) => {
+  // 发送ACP审批决议（borrow-list #4：approve/reject + 总是允许/永不允许 四档）
+  const sendApproval = useCallback((requestId: string, action: 'approve' | 'reject' | 'approve_always' | 'reject_always', comment: string) => {
     // P0-3: ACP v1.0标准 request_permission — 以JSON-RPC响应直接答复agent
     // result: {"outcome":{"outcome":"selected","optionId":"allow_once"}} / {"outcome":{"outcome":"cancelled"}}
+    // 「总是允许」→ optionId allow_always（agent 落永久允许清单，同命令下次零打扰放行）；
+    // 「永不允许」→ optionId reject_always（agent 落 deny 清单，同命令下次直接拒）。
     if (requestId.startsWith('perm:') && approvalRpcRef.current) {
       const ctx = approvalRpcRef.current;
       approvalRpcRef.current = null;
-      const approved = action === 'approve';
+      const optionId = action === 'approve_always' ? ctx.allowAlwaysOptionId
+        : action === 'reject_always' ? ctx.rejectAlwaysOptionId
+        : ctx.allowOptionId;
+      const selected = action === 'approve' || action === 'approve_always' || action === 'reject_always';
       ctx.ws.send(JSON.stringify({
         jsonrpc: '2.0',
         id: ctx.id,
         result: {
-          outcome: approved
-            ? { outcome: 'selected', optionId: ctx.allowOptionId }
+          outcome: selected
+            ? { outcome: 'selected', optionId }
             : { outcome: 'cancelled' },
         },
       }));
@@ -1248,7 +1324,10 @@ function useAcpWebSocket(params: {
       setApprovalRequest(null);
       return;
     }
-    // 旧版 human.approval.required 流程：Use the active session's WebSocket for approval — read from store (single source of truth)
+    // 旧版 human.approval.required 流程（无持久化语义，总是允许/永不允许按单次批/驳代答）：
+    const legacyAction = action === 'approve_always' ? 'approve'
+      : action === 'reject_always' ? 'reject' : action;
+    // Use the active session's WebSocket for approval — read from store (single source of truth)
     const currentActiveSessionId = useAppStore.getState().activeSessionId;
     if (!currentActiveSessionId) {
       console.error('[ACP] 无法发送审批决议：无活跃会话');
@@ -1270,11 +1349,11 @@ function useAcpWebSocket(params: {
       params: {
         session_id: sid,
         request_id: requestId,
-        action,
+        action: legacyAction,
         comment,
       },
     }));
-    console.log(`[ACP] 审批决议已发送: ${action} request_id=${requestId}`);
+    console.log(`[ACP] 审批决议已发送: ${legacyAction} request_id=${requestId}`);
     setApprovalRequest(null);
     setTimeout(() => { state.pendingRequests.delete(id); }, 5000);
   }, [getSessionState]);
@@ -1337,7 +1416,7 @@ function ThinkingBlockComponent({ blocks, isStreaming }: { blocks: ThinkingBlock
       {/* 展开时显示思考内容 */}
       {expanded && (
         <div className="px-3 pb-2 pt-0.5">
-          <MarkdownContent content={content} onCodeApply={() => {}} />
+          <MarkdownContent content={content} onCodeApply={NOOP_CODE_APPLY} />
         </div>
       )}
     </div>
@@ -1454,7 +1533,6 @@ export function ChatClient() {
       return next;
     });
   }, []);
-  const [showScrollDown, setShowScrollDown] = useState(false);
   const agents = useAppStore((s) => s.sidebarAgents) as AgentInfo[];
   const setSidebarAgents = useAppStore((s) => s.setSidebarAgents);
   const [selectedSession, setSelectedSession] = useState<Session | null>(null);
@@ -1465,18 +1543,55 @@ export function ChatClient() {
   const [readingCount, setReadingCount] = useState(0); // 附件读取中计数（大文件base64异步读取，防止读取完成前发送空附件）
   const [smartPromptTask, setSmartPromptTask] = useState<string>('');
   const [agentMode, setAgentMode] = useState<AgentMode>('act');
-  // 检查点升 store（右列检查点面板渲染+聊天窗回滚共用真源）；showCheckpoints=右列家族互斥态派生
+  // 三模式（openSkydive Top3-① 借鉴）：默认态=服务端 /api/task-mode 真源（挂载读一次）；
+  // 每任务可切=输入条模式按钮循环 执行→演练→指导（发送带 [DRY RUN]/[GUIDE] 前缀
+  // + 会话级模式落真源，permission_gate 每个工具步骤读取）
+  const acpHttpBase = typeof window !== 'undefined' ? `http://${window.location.hostname}:8092` : 'http://127.0.0.1:8092';
+  useEffect(() => {
+    let alive = true;
+    fetch(`${acpHttpBase}/api/task-mode`)
+      .then((r) => r.json())
+      .then((d) => {
+        const m = String(d?.default_mode || '');
+        if (alive && (m === 'act' || m === 'dryrun' || m === 'guide')) setAgentMode(m as AgentMode);
+      })
+      .catch(() => { /* acp-proxy 不可达=保持缺省执行态 */ });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // 检查点升 store（右列检查点面板渲染+聊天窗回滚共用真源）；showCheckpoints=右列互斥态派生
   const checkpoints = useAppStore((s) => s.chatCheckpoints);
   const rightPanelView = useAppStore((s) => s.rightPanelView);
   const rightPanelOpenNow = useAppStore((s) => s.rightPanelOpen);
   const setRightPanelView = useAppStore((s) => s.setRightPanelView);
-  // 三按钮合并列（检查点/任务看板/群组设置，用户令「合并到一起，三个按钮点击哪个显示哪个」）——
-  // 本地弹出态（默认隐藏/点击向左滑入/与 rightpanel 互斥单开）；宽=256 与左栏对称
-  const [boardView, setBoardView] = useState<'checkpoints' | 'tasks' | 'groupManage' | 'files' | null>(null);
+  // 三按钮合并列（检查点/任务看板/群组设置/目录区）——2026-12-03 归位 openface O 契约：
+  // 四钮切换行在右列检查点列内（AppShell rightPanel=RightPanelColumn 标准件，列内自带切换行），
+  // 此处顶栏按钮=同一批入口的镜像（导航/入口零删减）；boardView 派生自 rightPanelView 单一真源。
+  const boardView: 'checkpoints' | 'tasks' | 'groupManage' | 'files' | null =
+    rightPanelOpenNow && rightPanelView
+      ? (rightPanelView as 'checkpoints' | 'tasks' | 'groupManage' | 'files')
+      : null;
+  // 容器契约（2026-12-03 薄代理后）：选槽≠开容器——开/关容器显式走壳 store setRightPanelOpen
+  const setBoardView = useCallback((v: 'checkpoints' | 'tasks' | 'groupManage' | 'files' | null) => {
+    if (v === null) {
+      useShellStore.getState().setRightPanelOpen(false);
+    } else {
+      setRightPanelView(v);
+      useShellStore.getState().setRightPanelOpen(true);
+    }
+  }, [setRightPanelView]);
   // 群组管理=标准整页（2026-11-23 用户令：按标准布局来，禁弹层）：入口 router.push 整页路由
   const router = useRouter();
   const showCheckpoints = boardView === 'checkpoints'; // 顶栏书签计数/TopbarLine 缩线沿用
-  const setShowCheckpoints = useCallback((next: boolean) => setBoardView(next ? 'checkpoints' : null), []);
+  // 只开合 rightpanel 容器本体（工作台弹出面不动）：回滚后/切会话/移动侧栏开=收列
+  const setShowCheckpoints = useCallback((next: boolean) => {
+    if (next) {
+      setRightPanelView('checkpoints');
+      useShellStore.getState().setRightPanelOpen(true);
+    } else {
+      useShellStore.getState().setRightPanelOpen(false);
+    }
+  }, [setRightPanelView]);
   // 思考过程/工具调用显示开关，默认显示，状态持久化到 localStorage
   const [showThinking, setShowThinking] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -1598,10 +1713,16 @@ export function ChatClient() {
   })), [messages]);
   const agentEntries = useMemo(() => deriveTimelineEntries(timelineMsgs, 'agent'), [timelineMsgs]);
   const userEntries = useMemo(() => deriveTimelineEntries(timelineMsgs, 'user'), [timelineMsgs]);
-  const agentActive = useTimelineActiveIndex(scrollRef, agentEntries);
-  const userActive = useTimelineActiveIndex(scrollRef, userEntries);
+  // 滚动当前刻度改由轨内自算（MessageTimelineRail scrollRef）——2026-12-09 上滑闪烁根修①：
+  // 修前 useTimelineActiveIndex state 在本组件，滚动跨界即整页 setState→全部消息重渲→
+  // 大表格/长消息整块重排（"一滑动屏幕就闪/滑不动"）。滚动状态绝不进消息列表渲染链。
   const timelineJump = useCallback((id: string) => {
     document.getElementById(`msg-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+  // 稳定引用：MarkdownContent(memo) 的 onCodeApply 若是内联箭头，每次渲染都破 memo→
+  // ReactMarkdown 全量重解析+大表格整块重排（滚动/任意 setState 都会踩）。单一真源。
+  const handleCodeApply = useCallback((code: string) => {
+    copyToClipboard(code);
   }, []);
   // 视图分类数据（共用 message-views 真源）
   const viewData = useMemo(() => extractViewData(messages), [messages]);
@@ -1647,43 +1768,39 @@ export function ChatClient() {
   // Checkpoint management（状态在 store：右列检查点面板渲染同一份；保存=当前会话消息快照）
   const saveCheckpoint = useCallback((messageId: string) => {
     const st = useAppStore.getState();
+    const localId = Date.now().toString();
     st.addChatCheckpoint({
-      id: Date.now().toString(),
+      id: localId,
       messageId,
       timestamp: Date.now(),
       messages: [...messages],
       label: `${t("chat.checkpoints")} ${st.chatCheckpoints.length + 1}`,
     });
-  }, [messages, t]);
+    // 保存即可见（2026-12-03 用户令「保存检查点不好使」根修）：开 rightpanel 容器并
+    // 切到检查点视图——原只写 store 零反馈=像没点
+    st.setRightPanelView('checkpoints');
+    st.setRightPanelOpen(true);
+    // 落后端真源（2026-12-11 检查点动作闭环）：批准/驳回/restore 都要有真 checkpoint_id
+    // 才能落到真状态；失败不挡本地书签（本地回滚照常，动作时还会补建）
+    void fetch(`${getAcpBaseUrl()}/api/checkpoints`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_id: selectedSession?.id ?? '',
+        label: `${t("chat.checkpoints")} ${st.chatCheckpoints.length + 1}`,
+        messages: [...messages],
+      }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((row) => {
+        if (row?.checkpoint_id) {
+          useAppStore.getState().updateChatCheckpoint(localId, { backendId: row.checkpoint_id });
+        }
+      })
+      .catch(() => {});
+  }, [messages, t, selectedSession]);
 
-  // 检查点列表（合并前原版样式，2026-11-22 用户令「把检查点恢复到合并之前的样式」）——
-  // 数据仍走 store 单一真源（保存/回滚链不动），渲染=原版逐字形
-  const renderCheckpointList = () => (
-    <div className="flex-1 overflow-y-auto p-3 space-y-2">
-      {checkpoints.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
-          <Bookmark className="w-8 h-8 mb-2 opacity-40" />
-          <p className="text-xs">{t("chat.noCheckpoints", "No checkpoints saved")}</p>
-          <p className="text-[10px] text-muted-foreground mt-1">{t("chat.checkpointHint", "Click the bookmark icon on any agent message to save a checkpoint")}</p>
-        </div>
-      ) : (
-        checkpoints.map(cp => (
-          <div key={cp.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium truncate">{cp.label}</p>
-              <p className="text-[10px] text-muted-foreground">{new Date(cp.timestamp).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 })} · {cp.messages.length} msgs</p>
-            </div>
-            <button
-              onClick={() => useAppStore.getState().rollbackChatCheckpoint(cp.id)}
-              className="shrink-0 ml-2 px-2.5 py-1.5 rounded-md text-xs text-primary hover:bg-primary/10 transition-colors"
-            >
-              {t("chat.rollback", "Rollback")}
-            </button>
-          </div>
-        ))
-      )}
-    </div>
-  );
+  // 检查点列表渲染=右列检查点列（openface CheckpointList 标准件，样式一份；数据/回滚链不变）
 
   // 回滚由右列检查点面板发起（store.pendingChatRollback）——聊天窗消费并落到消息链
   const pendingChatRollback = useAppStore((s) => s.pendingChatRollback);
@@ -1691,7 +1808,7 @@ export function ChatClient() {
     if (!pendingChatRollback) return;
     updateCurrentSessionMessages(() => pendingChatRollback.messages as Message[]);
     useAppStore.getState().consumeChatRollback();
-    setShowCheckpoints(false);
+    // 回滚后不收列（2026-12-03 用户令）：容器开合不被业务动作打扰
   }, [pendingChatRollback, updateCurrentSessionMessages, setShowCheckpoints]);
 
   // ── Session cumulative stats ────────────────────────────────
@@ -1813,6 +1930,40 @@ export function ChatClient() {
     setDeleteConfirm(null);
   }, [selectedSession, agents]);
 
+  // 分页转录游标态（当前会话）：驱动「加载更早」按钮（恢复载入有界 + 回看通道）
+  const [transcriptPager, setTranscriptPager] = useState<TranscriptPagerState | null>(null);
+  // 会话命名（Hermes /new <name>，2026-12-17）：空态命名框 → 首条消息建会话即命名
+  const [newSessionName, setNewSessionName] = useState('');
+  const loadOlderMessages = useCallback(async () => {
+    const pager = transcriptPager;
+    if (!pager || !pager.hasMore || pager.nextBeforeId == null) return;
+    const sid = pager.sessionId;
+    try {
+      const r = await fetch(
+        `${getApiUrl()}/api/sessions/${sid}/messages?limit=${TRANSCRIPT_PAGE}&before_id=${pager.nextBeforeId}`,
+        { headers: { Authorization: `Bearer ${getToken()}` } },
+      );
+      if (!r.ok) return;
+      const d = await r.json();
+      const older = mapDbMessageRows(d.messages || []);
+      updateSessionMessages(sid, (prev) => {
+        const seen = new Set(prev.map((m: Message) => m.id));
+        return [...older.filter(m => !seen.has(m.id)), ...prev];
+      });
+      const next: TranscriptPagerState = {
+        sessionId: sid,
+        hasMore: Boolean(d.has_more),
+        nextBeforeId: d.next_before_id != null ? Number(d.next_before_id) : null,
+        total: Number(d.session_total ?? pager.total),
+        pages: pager.pages + 1,
+      };
+      transcriptPagerMap.set(sid, next);
+      setTranscriptPager(next);
+    } catch (e) {
+      console.error('[loadOlderMessages] 失败:', e);
+    }
+  }, [transcriptPager, updateSessionMessages]);
+
   const loadHistory = useCallback((sessionId: string) => {
     // 新建的 temp session 不需要加载历史，也不要清空（消息已经在 onSend 里写入了）
     if (sessionId.startsWith('temp-')) return;
@@ -1828,55 +1979,23 @@ export function ChatClient() {
     }
     // 所有会话（包括 soulmate）都从 DB 加载历史
     try {
-      const r = await fetch(`${getApiUrl()}/api/sessions/${sessionId}/messages`, { headers: { Authorization: `Bearer ${getToken()}` } });
+      // 分页转录（2026-12-17 会话压缩谱系件）：冷恢复持活跃 tip + 分页回看——
+      // 首屏只物化最新 TRANSCRIPT_PAGE 条（恢复载入有界），更早历史经「加载更早」
+      // 按 before_id 游标翻页（mapDbMessageRows 单一映射真源）。
+      const keepPages = transcriptPagerMap.get(sessionId)?.pages ?? 1;
+      const r = await fetch(`${getApiUrl()}/api/sessions/${sessionId}/messages?limit=${Math.min(500, TRANSCRIPT_PAGE * keepPages)}`, { headers: { Authorization: `Bearer ${getToken()}` } });
       if (r.ok) {
         const d = await r.json();
-        const msgs: Message[] = (d.messages || [])
-          .filter((m: Record<string, unknown>) => {
-            const role = m.role as string;
-            const content = m.content as string;
-            if (role === 'user' && content) return true;
-            if (role === 'assistant' && content && content.trim()) return true;
-            return false;
-          })
-          .map((m: Record<string, unknown>) => {
-            const content = (m.content as string) || '';
-            const isAgent = m.role !== 'user';
-            const attachmentParts = ((m.attachments as Array<Record<string, unknown>>) || [])
-              .filter((a): a is Record<string, unknown> & { data: string } => typeof a.data === 'string' && a.data.length > 0)
-              .map(a => ({
-                type: (a.mime_type as string)?.startsWith('image/') ? 'image' : (a.mime_type as string)?.startsWith('audio/') ? 'audio' : 'file',
-                data: a.data as string,
-                name: a.name as string,
-                mime_type: a.mime_type as string,
-              }));
-            // choice 消息在库里存的是 JSON 文本——历史还原必须与流式路径同解，否则切页回来提问卡消失。
-            // 只对 JSON 形态内容做全量解析（修前每条普通文本都白跑一次 JSON.parse 抛错）
-            let choicePart: Message['parts'][number] | null = null;
-            if (content.trimStart().startsWith('{')) {
-              try {
-                const p = JSON.parse(content);
-                if (p && p.type === 'choice' && (p.choices || p.questions)) {
-                  choicePart = { type: 'choice', text: p.text, choices: p.choices, questions: p.questions };
-                }
-              } catch { /* 非 JSON=普通文本 */ }
-            } else {
-              // 字母选项卡同解（与流式路径一致，切页回来菜单不丢）
-              const card = parseLetterCard(content);
-              if (card) {
-                choicePart = { type: 'choice', text: card.question, choices: card.choices, letter_reply: true };
-              }
-            }
-            return {
-              id: (m.id || Date.now()).toString(),
-              role: isAgent ? 'agent' : 'user',
-              parts: [choicePart ?? { type: 'text', text: content }, ...attachmentParts],
-              timestamp: m.timestamp ? new Date(m.timestamp as string) : null,
-              source: m.source as string,
-              fileChanges: isAgent ? parseFileChanges(content) : undefined,
-              memoryMarker: (m.memory_marker as MemoryMarker | null) || null,
-            };
-          });
+        const msgs: Message[] = mapDbMessageRows(d.messages || []);
+        const pager: TranscriptPagerState = {
+          sessionId,
+          hasMore: Boolean(d.has_more),
+          nextBeforeId: d.next_before_id != null ? Number(d.next_before_id) : null,
+          total: Number(d.session_total ?? d.total ?? msgs.length),
+          pages: keepPages,
+        };
+        transcriptPagerMap.set(sessionId, pager);
+        setTranscriptPager(pager);
         // 跨端单一真源（2026-11-17）：消息记录以服务端 DB 为唯一真源。
         // 修前"本地更长就用本地"——本端流式/未落库的本地消息会被当记录留下，
         // 桌面与移动端各见各的（发送端多、另一端少）。现仅当本端正在流式
@@ -1949,9 +2068,34 @@ export function ChatClient() {
     // "本地已有消息先显示"从未生效（2026-11-20 全类审计洞⑤陈旧闭包）
   }, [sessionDataMap]);
 
+  // 压缩完成落位（Hermes compression lineages）：活跃会话切到续接段——侧栏一线
+  // 一行（被压缩旧段移出行，谱系导航回看）、activeSession/selectedSession 同步、
+  // 新段历史载入（续接段携压缩摘要，_load_messages_from_db 注入上文）。
+  const handleLineageCompress = useCallback((result: LineageCompressResult) => {
+    const curAgentId = selectedAgent?.id || activeAgentIdFromStore || 'soulmate';
+    const updated = { id: result.id, name: result.title, platform: 'hermes' } as Session;
+    setSelectedSession(updated);
+    selectedSessionRef.current = updated;
+    useAppStore.getState().setActiveSession(
+      result.id,
+      curAgentId === 'soulmate' ? null : curAgentId,
+      { sessionName: result.title },
+    );
+    useAppStore.getState().setSidebarAgents((prev: AgentInfo[]) => prev.map(a => {
+      if (a.id !== (curAgentId || 'soulmate')) return a;
+      const sess = { id: result.id, name: result.title, platform: 'hermes', unread: 0, updated_at: new Date().toISOString() } as unknown as Session;
+      const sessions = a.sessions.filter(s => s.id !== result.parent_session_id);
+      if (!sessions.some(s => s.id === result.id)) sessions.unshift(sess);
+      return { ...a, sessions };
+    }));
+    useAppStore.getState().refreshSidebar();
+    loadHistory(result.id);
+    console.log('[lineage] compressed →', result.id, result.title);
+  }, [selectedAgent, activeAgentIdFromStore, loadHistory, setSelectedSession]);
+
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-    setShowScrollDown(false);
+
   }, [messages]);
 
   // 未读徽标直达（2026-11-21 用户报障根修②）：badge 点击后定位到该会话第一条未读消息。
@@ -2017,7 +2161,8 @@ export function ChatClient() {
         id: activeAgentIdFromStore || 'soulmate', // SoulMate 的 activeAgentId 为 null，fallback 到 'soulmate'
         name: storeAgentName,
         icon: storeAgentIcon || SOULMATE_ICON,
-        logo: (!activeAgentIdFromStore || activeAgentIdFromStore === 'soulmate') ? SOULMATE_LOGO : undefined,
+        // 真 logo 一处真源（2026-12-04 用户令：新建会话顶栏=agent 真 logo，禁 emoji 顶替）
+        logo: resolveAgentAvatar(activeAgentIdFromStore || 'soulmate', storeAgentIcon) || SOULMATE_LOGO,
         description: '',
         installed: true,
         sessions: [],
@@ -2373,7 +2518,8 @@ export function ChatClient() {
     setSelectedAgent(agent);
     setDeleteConfirm(null);
     setEditingTitle(false);
-    setShowCheckpoints(false); // close checkpoints when switching sessions
+    // 切会话不收列（2026-12-03 用户令「自动折叠」根修）：rightpanel=常驻容器，
+    // 内容随上下文变、开合态不被会话切换打扰
     if (!isDm) {
       loadHistory(session.id);
       if (!isHistory) {
@@ -2458,427 +2604,9 @@ export function ChatClient() {
   // 不再早退换自建布局（那会甩掉③检查点列/标准顶栏=四栏丢），群内容（AIGroupsClient bare）
   // 嵌进下方标准模板的消息流位——①②③④ 与会话视图同壳同栏。
 
-  return (
-    <>
-      <div className="flex flex-col shrink-0">
-          <div className="h-12 flex items-center gap-1.5 lg:gap-2 min-w-0 px-3 lg:px-4">
-            <button onClick={(e) => { e.stopPropagation(); toggleSidebar(); if (isMobile) { setRightPanelOpen(false); setShowCheckpoints(false); } }} className="shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors text-muted-foreground touch-manipulation" aria-label="切换侧边栏">
-              <PanelLeft className="w-4 h-4" />
-            </button>
-            {(selectedAgent || storeAgentIcon) && (
-              <SuperAvatar
-                // DM 会话：顶栏头像=对方头像（peer 昵称在标题）；agent 会话维持官方 logo 解析
-                src={(isDmSessionId(selectedSession?.id) ? (selectedSession as { avatar?: string } | null)?.avatar : undefined) || selectedAgent?.logo || (!selectedAgent ? SOULMATE_LOGO : undefined) || selectedAgent?.icon || storeAgentIcon}
-                alt={selectedAgent?.name || 'SoulMate'}
-                size={20}
-                fallback={<span className="text-sm">{selectedAgent?.icon || storeAgentIcon}</span>}
-              />
-            )}
-            <div className="min-w-0 flex-1">
-              {editingTitle ? (
-                <input
-                  ref={titleInputRef}
-                  value={editTitleValue}
-                  onChange={e => setEditTitleValue(e.target.value)}
-                  onBlur={saveTitle}
-                  onKeyDown={e => { if (e.key === 'Enter') saveTitle(); if (e.key === 'Escape') setEditingTitle(false); }}
-                  className="font-medium text-sm bg-transparent border-b border-primary outline-none px-0.5 min-w-0 max-w-[140px] lg:max-w-[200px]"
-                />
-              ) : (
-                <span
-                  className={`font-medium text-sm truncate block ${selectedSession?.id ? 'cursor-pointer hover:text-primary' : ''}`}
-                  onClick={startEditTitle}
-                  title={selectedSession?.id ? '点击重命名' : undefined}
-                >
-                  {(() => { const fallbackTitle = messages.find(m => m.role === 'user')?.parts?.find((p: any) => p.type === 'text')?.text?.slice(0, 30) || ''; return (isGroupView ? selectedGroup?.name : undefined) || storeSessionName || selectedSession?.name || selectedSession?.title || fallbackTitle || (selectedAgent || storeAgentName ? `${selectedAgent?.name || storeAgentName} ${t('chat.newSession')}` : t('chat.newChat')); })()}
-                </span>
-              )}
-            </div>
-            {(selectedAgent || storeAgentName) && <span className="text-[10px] lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">{selectedAgent?.name || storeAgentName}</span>}
-            {/* 三按钮合并列切换（检查点/任务看板/群组设置）：点击哪个显示哪个，与 rightpanel 互斥 */}
-            <button
-              onClick={(e) => { e.stopPropagation(); const next = boardView !== 'checkpoints'; setBoardView(next ? 'checkpoints' : null); if (next) { setRightPanelView(null); if (isMobile && sidebarOpen) toggleSidebar(); } }}
-              className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${boardView === 'checkpoints' ? 'text-primary' : 'text-muted-foreground'}`}
-              aria-label="切换检查点"
-              title="检查点">
-              <Bookmark className="w-4 h-4" />
-              <span className="text-[10px] font-medium">{checkpoints.length}</span>
-            </button>
-            <button
-              onClick={(e) => { e.stopPropagation(); const next = boardView !== 'tasks'; setBoardView(next ? 'tasks' : null); if (next) { setRightPanelView(null); if (isMobile && sidebarOpen) toggleSidebar(); } }}
-              className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${boardView === 'tasks' ? 'text-primary' : 'text-muted-foreground'}`}
-              aria-label="切换任务看板"
-              title="任务看板">
-              <ListChecks className="w-4 h-4" />
-            </button>
-            <button
-              onClick={(e) => { e.stopPropagation(); const next = boardView !== 'groupManage'; setBoardView(next ? 'groupManage' : null); if (next) { setRightPanelView(null); if (isMobile && sidebarOpen) toggleSidebar(); } }}
-              className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${boardView === 'groupManage' ? 'text-primary' : 'text-muted-foreground'}`}
-              aria-label="切换群组设置"
-              title="群组设置">
-              <Settings className="w-4 h-4" />
-            </button>
-            {/* 第四项=目录区（一级菜单工作区的文件目录列表 WorkspaceClient 本尊；命名=目录区，勿叫工作区防与 rightpanel 混淆） */}
-            <button
-              onClick={(e) => { e.stopPropagation(); const next = boardView !== 'files'; setBoardView(next ? 'files' : null); if (next) { setRightPanelView(null); if (isMobile && sidebarOpen) toggleSidebar(); } }}
-              className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${boardView === 'files' ? 'text-primary' : 'text-muted-foreground'}`}
-              aria-label="切换目录区"
-              title="目录区">
-              <FolderOpen className="w-4 h-4" />
-            </button>
-            {/* 工作区=当前工作目录查看器（右列面板家族成员，用户拍板定义） */}
-            <button onClick={(e) => { e.stopPropagation(); const next = !(rightPanelOpenNow && rightPanelView === 'preview'); setRightPanelView(next ? 'preview' : null); if (next) setShowCheckpoints(false); if (isMobile && sidebarOpen) toggleSidebar(); }} className={`shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${rightPanelOpenNow && rightPanelView === 'preview' ? 'text-primary' : 'text-muted-foreground'}`} aria-label="切换工作区">
-              <PanelLeft className="w-4 h-4 scale-x-[-1]" />
-            </button>
-          </div>
-          {/* topbar 下边线（缩短行）：TopbarLine — 面板展开时线缩短、分类折叠钮随线平移居中 */}
-          <TopbarLine
-            panelOpen={boardView !== null}
-            width={256}
-            fullWidth={isMobile}
-            expanded={showViewTabs}
-            onToggleExpanded={() => setShowViewTabs(!showViewTabs)}
-            toggleTitle={showViewTabs ? '收起视图切换' : '展开视图切换'}
-          />
-      </div>
-
-    <div className="flex flex-1 min-h-0 relative">
-      {/* Chat Window */}
-      <div className={`flex flex-1 flex-col min-w-0 ${isMobile && showCheckpoints ? 'hidden' : ''}`}>
-          {showViewTabs && <>
-          <MessageViewTabs view={chatView} onChange={(id) => setChatView(id as any)} data={viewData} />          </>}
-        {/* Chat header */}
-
-
-
-        {/* DM 聊天窗（dm:<uuid>）：消息链复用 MessageBubble 同款气泡、WS 实时收发、已读回执 */}
-        {isGroupView ? (
-          <AIGroupsClient bare />
-        ) : isDmSessionId(selectedSession?.id) && selectedSession ? (
-          <DmChatView key={selectedSession.id} session={selectedSession as unknown as DmSessionLike} />
-        ) : (<>
-        {/* Messages */}
-        <ChatStream scrollRef={scrollRef} onScroll={(e) => {
-          const el = e.currentTarget;
-          const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-          setShowScrollDown(!atBottom);
-        }}
-        railLeft={<MessageTimelineRail entries={agentEntries} activeIndex={agentActive} onJump={timelineJump} side="left" className="relative" />}
-        railRight={<MessageTimelineRail entries={userEntries} activeIndex={userActive} onJump={timelineJump} side="right" className="absolute top-0 bottom-0 z-10 right-1.5" />}>
-          {chatView !== 'messages' && <MessageViews view={chatView} data={viewData} fallbackTime={timeFallback} onViewChange={(id) => setChatView(id as any)} />}
-          {chatView === 'messages' && (<>
-          {messages.length === 0 && urlSessionError && (
-            <div className="flex flex-col items-center [justify-content:safe_center] min-h-full">
-              <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">{urlSessionError}</div>
-            </div>
-          )}
-          {messages.length === 0 && !urlSessionError && (
-            <div className="flex flex-col items-center [justify-content:safe_center] min-h-full max-w-2xl mx-auto">
-              <h2 className="text-xl lg:text-2xl font-semibold mb-4 lg:mb-8">{t("chat.welcomeMessage")}</h2>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-3 w-full">
-                {[
-                  { icon: '📝', label: t('chat.quickReqDoc'), desc: t('chat.quickReqDocDesc') },
-                  { icon: '🎨', label: t('chat.quickPrototype'), desc: t('chat.quickPrototypeDesc') },
-                  { icon: '📊', label: t('chat.quickDataAnalysis'), desc: t('chat.quickDataAnalysisDesc') },
-                  { icon: '💻', label: t('chat.quickCoding'), desc: t('chat.quickCodingDesc') },
-                  { icon: '📋', label: t('chat.quickProjectPlan'), desc: t('chat.quickProjectPlanDesc') },
-                  { icon: '🧪', label: t('chat.quickTestCase'), desc: t('chat.quickTestCaseDesc') },
-                  { icon: '📄', label: t('chat.quickSolution'), desc: t('chat.quickSolutionDesc') },
-                  { icon: '🔍', label: t('chat.quickKnowledgeSearch'), desc: t('chat.quickKnowledgeSearchDesc') },
-                ].map(item => (
-                  <button key={item.label} onClick={() => setSmartPromptTask(item.desc)}
-                    className="flex flex-col items-center gap-1.5 lg:gap-2 p-3 lg:p-4 rounded-xl border bg-card hover:bg-muted/80 hover:border-primary/30 active:bg-muted transition-all group touch-manipulation">
-                    <span className="text-xl lg:text-2xl">{item.icon}</span>
-                    <span className="text-xs lg:text-sm font-medium">{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {messages.slice(renderStart).map(msg => (
-            <MessageBubble key={msg.id} id={`msg-${msg.id}`} role={msg.role} timestamp={msg.timestamp} fallbackTime={timeFallback}
-              avatar={msg.role === 'agent' ? resolveAgentAvatar(selectedAgent?.id || selectedAgent?.name, storeAgentIcon) : undefined}
-              text={getMessageText(msg)}
-              actions={msg.role === 'agent' ? {
-                onRegenerate: () => handleRegenerate(msg.id),
-                onCheckpoint: () => saveCheckpoint(msg.id),
-              } : {
-                onEdit: () => handleEditMessage(msg),
-                onDelete: () => handleDeleteMessage(msg.id),
-              }}>
-                {/* ── 思考过程区块（仅 agent 消息，有 thinking 数据时渲染）── */}
-                {showThinking && msg.role === 'agent' && msg.thinking && msg.thinking.length > 0 && (
-                  <ThinkingBlockComponent
-                    blocks={msg.thinking}
-                    isStreaming={msg.source === 'streaming' && msg.thinking.some(t => !t.isComplete)}
-                  />
-                )}
-                {/* ── 工具调用区块（仅 agent 消息，有 toolCalls 数据时渲染）── */}
-                {showThinking && msg.role === 'agent' && msg.toolCalls && msg.toolCalls.length > 0 && (
-                  <ToolCallBlockComponent toolCalls={msg.toolCalls} />
-                )}
-                {/* ── 记忆marker badge（kilocode #9："本回复用了记忆"，消息级可审计）── */}
-                {msg.role === 'agent' && <MemoryMarkerBadge marker={msg.memoryMarker} />}
-                {msg.parts.map((p, i) => (
-                  <div key={i}>
-                    {p.type === 'text' && (() => {
-                      // 线格式→文件卡复原（2026-11-23 刷新后卡片保真）：代理入库把消息拍平成
-                      // content 文本（attachments=null），指令行=自定义线格式（名/mime/大小/路径
-                      // 全在）——渲染层解析复原文件卡，指令原文对用户隐藏（Agent 收到的是原文）
-                      const raw = p.text || '';
-                      const m = raw.match(/用户发来大文件「(.+?)」（(.+?)，(.+?)），已存服务器磁盘，路径: (\S+?)。/);
-                      if (m && msg.role === 'user') {
-                        const rest = raw.replace(m[0], '').trim();
-                        return (
-                          <>
-                            {rest && <MarkdownContent content={rest} onCodeApply={(code: string) => { copyToClipboard(code); }} />}
-                            <div data-file-card className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
-                              <div className="px-3 py-2.5 flex items-center gap-2">
-                                <div className="relative shrink-0">
-                                  <FileText className="w-5 h-5 text-muted-foreground" />
-                                  <CheckCircle2 className="absolute -right-1.5 -bottom-1.5 w-3 h-3 text-emerald-500 bg-background rounded-full" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-medium truncate">{m[1]}</p>
-                                  <p className="text-[10px] text-emerald-500">{m[2]} · {m[3]} · 已发送</p>
-                                </div>
-                              </div>
-                            </div>
-                          </>
-                        );
-                      }
-                      return <MarkdownContent content={raw} onCodeApply={(code: string) => {
-                        // Handle code apply - 复制到剪贴板，HTTP环境下用fallback
-                        copyToClipboard(code);
-                      }} />;
-                    })()}
-                    {p.type === 'text' && msg.role === 'agent' && <SecretScanBadge text={p.text || ''} minRisk="high" />}
-                    {/* resource 部件→文件卡（2026-11-23 刷新后卡片保真根修）：历史回读的
-                        ACP resource 部件此前不渲染=文件卡蒸发；按 uri 名称/mime 复原文件卡 */}
-                    {p.type === 'resource' && (() => {
-                      const uri = (p as any).resource?.uri || '';
-                      const name = decodeURIComponent(uri.split('/').pop() || 'file');
-                      const mime = (p as any).resource?.mimeType;
-                      const data = (p as any).resource?.blob;
-                      return (
-                        <div data-file-card className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
-                          <div className="px-3 py-2.5 flex items-center gap-2">
-                            <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm font-medium truncate">{name}</p>
-                              {mime && <p className="text-[10px] text-muted-foreground/60">{mime} · 已发送</p>}
-                            </div>
-                            {data && <button onClick={(e) => {
-                              e.stopPropagation();
-                              const byteChars = atob(data); const bytes = new Uint8Array(byteChars.length);
-                              for (let k = 0; k < byteChars.length; k++) bytes[k] = byteChars.charCodeAt(k);
-                              const blob = new Blob([bytes], { type: mime || 'application/octet-stream' });
-                              const url = URL.createObjectURL(blob);
-                              const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
-                            }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-primary hover:bg-primary/10 transition-colors">下载</button>}
-                          </div>
-                        </div>
-                      );
-                    })()}
-                    {p.type === 'image' && p.data && <img src={`data:${p.mime_type || 'image/png'};base64,${p.data}`} alt={p.name || 'image'} className="max-w-xs w-auto max-h-64 rounded-lg mt-1 object-contain" />}
-                    {p.type === 'audio' && (
-                      <div className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
-                        {/* 日期在上（与文件视图音频卡片同布局，3e 统一布局铁律） */}
-                        <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                          <span className="text-[10px] text-muted-foreground/60">
-                            {msg.timestamp && !isNaN(msg.timestamp.getTime()) ? msg.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (timeFallback ?? '时间未记录')}
-                          </span>
-                        </div>
-                        {/* 音频信息 */}
-                        <div className="px-3 py-2.5 flex items-center gap-2">
-                          <Music className="w-5 h-5 text-muted-foreground shrink-0" />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium truncate">{p.name || 'voice'}</p>
-                            {p.mime_type && <p className="text-[10px] text-muted-foreground/60">{p.mime_type}</p>}
-                          </div>
-                        </div>
-                        {/* 播放器 */}
-                        {p.data && (
-                          <div className="px-3 pb-2">
-                            <audio controls className="w-full" preload="metadata">
-                              <source src={`data:${p.mime_type || 'audio/wav'};base64,${p.data}`} />
-                            </audio>
-                          </div>
-                        )}
-                        {/* 功能按钮在下 */}
-                        <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
-                          {renderAttachmentActions({ name: p.name || 'voice', data: p.data, mimeType: p.mime_type })}
-                        </div>
-                      </div>
-                    )}
-                    {p.type === 'choice' && (p.choices || p.questions) && (
-                      <TaskChoiceMenu
-                        question={p.text || "请选择："}
-                        options={p.choices || []}
-                        questions={p.questions}
-                        onSelect={(id, label) => {
-                          const send = (window as any).__openmate_send__;
-                          // 字母卡：点击=回字母（与微信同路由）；LLM提问卡：维持发标签
-                          if (send) send(p.letter_reply ? id : label);
-                        }}
-                        onCustomSubmit={(text) => {
-                          const send = (window as any).__openmate_send__;
-                          if (send) send(text);
-                        }}
-                        onSubmitAnswers={(text) => {
-                          // P1多问题/多选：一次提交全部作答（格式=每行『问题：选项』）
-                          const send = (window as any).__openmate_send__;
-                          if (send) send(text);
-                        }}
-                        disabled={false}
-                      />
-                    )}
-                    {p.type === 'file' && <div className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
-                      {/* 日期在上 */}
-                      <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-[10px] text-muted-foreground/60">
-                          {msg.timestamp && !isNaN(msg.timestamp.getTime()) ? msg.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (timeFallback ?? '时间未记录')}
-                        </span>
-                      </div>
-                      {/* 文件信息 + 上传状态（2026-11-23 微信式：进度三态随卡走，切页不丢） */}
-                      <div className="px-3 py-2.5 flex items-center gap-2">
-                        <div className="relative shrink-0">
-                          <FileText className="w-5 h-5 text-muted-foreground" />
-                          {(p as any).status === 'done' && <CheckCircle2 className="absolute -right-1.5 -bottom-1.5 w-3 h-3 text-emerald-500 bg-background rounded-full" />}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium truncate">{p.name || 'file'}</p>
-                          <p className={`text-[10px] ${(p as any).status === 'error' ? 'text-red-500' : (p as any).status === 'done' ? 'text-emerald-500' : 'text-muted-foreground/85'}`}>
-                            {p.mime_type}
-                            {(p as any).size != null ? ` · ${((p as any).size / 1048576).toFixed(1)}MB` : ''}
-                            {(p as any).status === 'uploading' ? ` · ${((p as any).progress || 0) >= 99.5 ? '正在保存到服务器…' : `上传中 ${Math.round((p as any).progress || 0)}%`}` : (p as any).status === 'error' ? ' · 上传失败' : (p as any).status === 'done' && (p as any).path ? ' · 已发送' : ''}
-                          </p>
-                        </div>
-                      </div>
-                      {(p as any).status && (p as any).status !== 'done' && (
-                        <div className="px-3 pb-2">
-                          <div className="h-1.5 rounded-full bg-border/50 overflow-hidden">
-                            <div className={`h-full rounded-full transition-all ${(p as any).status === 'error' ? 'bg-red-500' : 'bg-primary'}`} style={{ width: `${(p as any).status === 'error' ? 100 : ((p as any).progress || 0)}%` }} />
-                          </div>
-                        </div>
-                      )}
-                      {/* 功能按钮在下 */}
-                      <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
-                        <button onClick={(e) => {
-                          e.stopPropagation();
-                          const store = useAppStore.getState();
-                          const dataUrl = p.data ? `data:${p.mime_type || 'application/octet-stream'};base64,${p.data}` : undefined;
-                          if (dataUrl) {
-                            store.setPendingFilePreview({ url: dataUrl, name: p.name || 'File Preview', mimeType: p.mime_type });
-                            store.setRightPanelOpen(true);
-                          }
-                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-primary hover:bg-primary/10 transition-colors">
-                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                          预览
-                        </button>
-                        {p.data && <button onClick={(e) => {
-                          e.stopPropagation();
-                          const byteChars = atob(p.data!);
-                          const bytes = new Uint8Array(byteChars.length);
-                          for (let i = 0; i < byteChars.length; i++) bytes[i] = byteChars.charCodeAt(i);
-                          const blob = new Blob([bytes], { type: p.mime_type || 'application/octet-stream' });
-                          const url = URL.createObjectURL(blob);
-                          const a = document.createElement('a'); a.href = url; a.download = p.name || 'file'; a.click(); URL.revokeObjectURL(url);
-                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
-                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                          下载
-                        </button>}
-                        {(p as any).status === 'error' && (p as any)._file && (
-                          <button onClick={(e) => {
-                            e.stopPropagation();
-                            retryFilePart(msg.id, (p as any)._file, useAppStore.getState().activeSessionId || 'default');
-                          }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-red-500 hover:bg-red-500/10 transition-colors">
-                            重试上传
-                          </button>
-                        )}
-                        <button onClick={(e) => {
-                          e.stopPropagation();
-                          if (p.data) { navigator.clipboard.writeText(atob(p.data!)); }
-                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
-                          <Copy className="w-3 h-3" />
-                          复制
-                        </button>
-                      </div>
-                    </div>}
-                  </div>
-                ))}
-                {/* Multi-file diff view for agent messages with file changes */}
-                {msg.role === 'agent' && msg.fileChanges && msg.fileChanges.length > 0 && (
-                  <MultiFileDiff
-                    files={msg.fileChanges}
-                    onAccept={(path, content) => {
-                      // Handle accept - copy to clipboard
-                      copyToClipboard(content);
-                    }}
-                    onReject={(path) => {
-                      console.log('Rejected:', path);
-                    }}
-                    onAcceptAll={() => {
-                      console.log('Accepted all files');
-                    }}
-                    onRejectAll={() => {
-                      console.log('Rejected all files');
-                    }}
-                  />
-                )}
-            </MessageBubble>
-          ))}
-          {loading && (
-            <div className="flex gap-2 lg:gap-3">
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center"><Bot className="w-4 h-4 text-primary" /></div>
-              <div className="bg-muted rounded-xl px-4 py-2.5"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
-            </div>
-          )}
-          {/* Scroll-to-bottom FAB */}
-          {showScrollDown && (
-            <button
-              onClick={() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })}
-              className="sticky bottom-2 left-1/2 -translate-x-1/2 flex items-center justify-center w-8 h-8 rounded-full bg-background border border-border shadow-md hover:bg-muted active:scale-95 transition-all z-10"
-              aria-label="滚动到底部"
-            >
-              <ChevronDown className="w-4 h-4 text-muted-foreground" />
-            </button>
-          )}
-          </>)} {/* End Messages view */}
-
-        </ChatStream>
-        <div className="px-3 lg:px-4 pt-3 pb-6 shrink-0">
-          {isReadOnlySession && (
-            <div className="flex items-center gap-1.5 mb-2 px-2 py-1.5 bg-muted/60 text-muted-foreground rounded text-xs">
-              <span>📜 {t("chat.historyReadonly", "历史会话 · 只读（原 Agent 已下架）——内容一条不删不改，可查不可续聊")}</span>
-            </div>
-          )}
-          {/* 附件芯片条已拆（2026-11-23 用户令）：文件直接进对话流，状态随消息卡走 */}
-          <div className="space-y-2 min-h-[80px]">
-            <input ref={fileRef} type="file" multiple className="hidden" onChange={handleFile} />
-            <SmartPrompt
-              hasAttachments={false}
-              isReadingFiles={readingCount > 0}
-              readOnly={isReadOnlySession}
-              initialTask={smartPromptTask}
-              sessionFields={effectiveSessionId ? sessionDataMap.get(effectiveSessionId)?.promptFields : undefined}
-              sessionId={effectiveSessionId || undefined}
-              clearTrigger={clearTrigger}
-              loadFieldsTrigger={loadFieldsTrigger}
-              statsText={sessionStats.msgCount > 0 ? `${sessionStats.msgCount}条 · $${sessionStats.totalCost.toFixed(3)}` : undefined}
-              onFieldsChange={(newFields) => {
-                const sid = useAppStore.getState().activeSessionId;
-                if (!sid) return;
-                setSessionDataMap(prev => {
-                  const next = new Map(prev);
-                  const data = next.get(sid) || { messages: [], unreadCount: 0 };
-                  next.set(sid, { ...data, promptFields: newFields });
-                  return next;
-                });
-                // 草稿跨端同步（账号分区）：防抖落服务端，任一端可见同一份
-                saveSessionDraft(sid, JSON.stringify(newFields));
-              }}
-              onSend={(assembled) => {
+  // ── 发送链单一真源（HUD 互通 relay 与本窗输入共用；forceSid=HUD 指定会话，
+  //    不建新会话不改道）──────────────────────────────────────
+  const handleSendText = (assembled: string, forceSid?: string) => {
                 if (isReadOnlySession) return; // 历史归档只读：不发送、不连接、不顶替
                 // P1插话（Khoj interrupt_queue/goose Steer）：任务运行中发送=插话排队注入，不拒绝
                 const isSteer = loading;
@@ -2886,7 +2614,7 @@ export function ChatClient() {
                 if (!assembled.trim()) return; // 文件已各自入流（微信模型），文本发送独立
                 const text = assembled.trim();
                 const userMsg: Message = { id: Date.now().toString(), role: 'user', parts: [{ type: 'text', text }], timestamp: new Date() };
-                let currentSessionId = activeSessionIdFromStore;
+                let currentSessionId = forceSid || activeSessionIdFromStore;
                 // 默认名会话自动命名（如 ACP 直建的 "xxx 会话" 不走 temp 转正命名的洞）：
                 // 按首条用户消息前20字命名，与临时会话转正同语义；已命名则不重复 PATCH
                 if (currentSessionId) {
@@ -2944,9 +2672,18 @@ export function ChatClient() {
                   useAppStore.getState().setActiveSession(currentSessionId, useAppStore.getState().activeAgentId, { sessionName: autoTitle });
                 }
                 setLoading(true);
-                // 计划模式添加前缀
-                const messageText = agentMode === 'plan' ? `[PLAN MODE] ${text}` : text;
-                streamingSessionIdRef.current = selectedSession?.id || null;
+                // 三模式每任务可切：前缀随原文进 LLM + 会话级模式落真源
+                // （permission_gate 每个工具步骤按会话读取；前缀兜底=agent 侧同款解析）
+                const modePrefix = agentMode === 'dryrun' ? '[DRY RUN] ' : agentMode === 'guide' ? '[GUIDE] ' : '';
+                const messageText = modePrefix ? `${modePrefix}${text}` : text;
+                try {
+                  fetch(`${acpHttpBase}/api/task-mode`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mode: agentMode, session_id: currentSessionId }),
+                  }).catch(() => { /* 不可达=消息前缀仍会在 agent 侧解析生效 */ });
+                } catch { /* 发送链不受模式上报影响 */ }
+                streamingSessionIdRef.current = forceSid || selectedSession?.id || null;
                 // 始终走 connectSession + waitForConnection，避免僵尸WebSocket（readyState=OPEN但对端已死）
                 // agent 身份来源：会话自带 > store > 空白入口默认 soulmate（默认只许在这一处）
                 const spAgentId2 = useAppStore.getState().activeAgentId || (selectedSessionRef.current as { agentId?: string } | null)?.agentId || 'soulmate';
@@ -2964,13 +2701,597 @@ export function ChatClient() {
                     timestamp: new Date(),
                   }]);
                 }
+  };
+  const handleSendTextRef = useRef(handleSendText);
+  handleSendTextRef.current = handleSendText;
+
+  // ── HUD 悬浮窗互通桥（Hermes 借鉴清单第 4 件：同会话实时互通+草稿共享+会话交接）──
+  // 本窗=ACP 传输与消息真源（ws_acp 单观察窗：同会话一条 socket，双窗各开必互踢 4000）；
+  // HUD=/hud 同源镜像窗：收=消息态差量广播（含在途流式尾巴），发=relay 回
+  // handleSendText 单一发送链，草稿=服务端 session_drafts 真源+总线即时互推，
+  // HUD 关窗=handoff 主窗接回（在途回合本就跑在本窗传输上=提交迁移零丢失）。
+  const sessionDataMapRef = useRef<Map<string, SessionData>>(sessionDataMap);
+  useEffect(() => { sessionDataMapRef.current = sessionDataMap; }, [sessionDataMap]);
+  const hudAttachedSidRef = useRef<string | null>(null);
+  const prevMsgMapRef = useRef<Map<string, Message[]>>(new Map());
+  const prevLoadingRef = useRef<Map<string, boolean>>(new Map());
+
+  // 消息态差量广播（sessionDataMap 单一漏斗→引用相等差分→append/patch/replace；
+  // 只播 HUD 订阅的那个会话=切会话不串的结构保证）
+  useEffect(() => {
+    const target = hudAttachedSidRef.current;
+    if (!target) return;
+    const next = sessionDataMap.get(target)?.messages || [];
+    const prev = prevMsgMapRef.current.get(target) || [];
+    if (next !== prev) {
+      for (const ev of diffMessages(prev, next, target)) broadcastHudEvent(ev);
+      prevMsgMapRef.current.set(target, next);
+    }
+    const loadingNow = !!sessionDataMap.get(target)?.loading;
+    if (prevLoadingRef.current.get(target) !== loadingNow) {
+      prevLoadingRef.current.set(target, loadingNow);
+      broadcastHudEvent({ t: 'loading', sid: target, loading: loadingNow });
+    }
+  }, [sessionDataMap]);
+
+  // ── 桌面宠物活动广播（Hermes 借鉴清单第 8 件）────────────────────────
+  // 活动真源=本窗会话态（loading/工具执行/错误前缀），推导=lib/pet-activity 纯函数；
+  // 宠物窗 /pet-overlay 经 lib/pet-sync 总线收听（纯监听），/hud 镜像窗不播。
+  const prevPetLoadingRef = useRef<boolean>(false);
+  const lastPetStateRef = useRef<PetActivityState>('idle');
+  const lastTransientAtRef = useRef<number>(0);
+  const lastAgentTextRef = useRef<string>('');
+  const turnStartAgentTextRef = useRef<string>('');
+  useEffect(() => {
+    if (isHudWindow()) return;
+    const target = activeSessionIdFromStore;
+    const data = target ? sessionDataMap.get(target) : undefined;
+    const messages = data?.messages || [];
+    const loading = !!data?.loading;
+    let lastAgent: Message | undefined;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === 'agent') { lastAgent = messages[i]; break; }
+    }
+    const agentText = (lastAgent?.parts || []).map((p) => p.text || '').join(' ');
+    const changed = agentText !== lastAgentTextRef.current;
+    // 回合起点快照（loading 假→真那一拍）：收尾时文本没变过=空回合，不算完成
+    if (loading && !prevPetLoadingRef.current) turnStartAgentTextRef.current = agentText;
+    const state = derivePetActivity({
+      loading,
+      prevLoading: prevPetLoadingRef.current,
+      runningTool: (lastAgent?.toolCalls || []).some((tc) => tc.state === 'running'),
+      lastAgentText: agentText,
+      errorPrefixes: ['⚠️', t('chat.error'), t('chat.connectionLost'), t('chat.sessionExpired')],
+      lastAgentChanged: changed,
+      turnProducedReply: agentText !== turnStartAgentTextRef.current,
+    });
+    lastAgentTextRef.current = agentText;
+    prevPetLoadingRef.current = loading;
+    if (state !== lastPetStateRef.current) {
+      // done/error 是瞬时态：展示窗内不被紧随的 idle 广播打断（拆拍竞态实测：
+      // error 广播后 100ms 内的 idle 会把它掐死）——渲染层到点自落 idle。
+      const holding = (lastPetStateRef.current === 'done' || lastPetStateRef.current === 'error')
+        && Date.now() - lastTransientAtRef.current < PET_TRANSIENT_MS + 500;
+      if (state === 'idle' && holding) return;
+      if (state === 'done' || state === 'error') lastTransientAtRef.current = Date.now();
+      lastPetStateRef.current = state;
+      broadcastPetEvent({ t: 'activity', state, from: 'main' });
+    }
+  }, [sessionDataMap, activeSessionIdFromStore, t]);
+
+  // 宠物窗 hello 握手（晚开的窗拿当前态）+ 离页回 idle（防思考态残留）
+  useEffect(() => {
+    if (isHudWindow()) return;
+    const off = onPetEvent((ev) => {
+      if (ev.t === 'hello') broadcastPetEvent({ t: 'activity', state: lastPetStateRef.current, from: 'main' });
+    });
+    return () => {
+      off();
+      lastPetStateRef.current = 'idle';
+      broadcastPetEvent({ t: 'activity', state: 'idle', from: 'main' });
+    };
+  }, []);
+
+  // 活跃会话广播（HUD 自动跟随=「同会话」语义）
+  useEffect(() => {
+    if (isHudWindow()) return;
+    broadcastHudEvent({
+      t: 'active-session',
+      sid: activeSessionIdFromStore,
+      agentId: activeAgentIdFromStore,
+      title: useAppStore.getState().activeSessionName || undefined,
+    });
+  }, [activeSessionIdFromStore, activeAgentIdFromStore, storeSessionName]);
+
+  // HUD 事件桥（hello=握手回快照 / attach=订阅 / send=relay / draft=草稿互推 / handoff=交接）
+  useEffect(() => {
+    if (isHudWindow()) return; // /hud 窗自己接线（hud-client），本桥只归主窗
+    return onHudEvent((ev) => {
+      if (ev.t === 'hello') {
+        if (ev.from !== 'hud') return;
+        const cur = useAppStore.getState().activeSessionId;
+        broadcastHudEvent({
+          t: 'active-session',
+          sid: cur,
+          agentId: useAppStore.getState().activeAgentId,
+          title: useAppStore.getState().activeSessionName || undefined,
+        });
+        const target = hudAttachedSidRef.current ?? cur;
+        if (target) {
+          const data = sessionDataMapRef.current.get(target);
+          broadcastHudEvent({ t: 'state-full', sid: target, messages: (data?.messages || []) as unknown as HudMessage[], loading: !!data?.loading });
+        }
+        return;
+      }
+      if (ev.t === 'hud-attach') {
+        hudAttachedSidRef.current = ev.sid;
+        prevMsgMapRef.current = new Map();
+        prevLoadingRef.current = new Map();
+        if (ev.sid) {
+          const data = sessionDataMapRef.current.get(ev.sid);
+          broadcastHudEvent({ t: 'state-full', sid: ev.sid, messages: (data?.messages || []) as unknown as HudMessage[], loading: !!data?.loading });
+        }
+        return;
+      }
+      if (ev.t === 'hud-detach') { hudAttachedSidRef.current = null; return; }
+      if (ev.t === 'send') {
+        if (!ev.sid || !ev.text.trim()) return;
+        handleSendTextRef.current(ev.text, ev.sid);
+        return;
+      }
+      if (ev.t === 'draft' && ev.from === 'hud') {
+        // 草稿互推=只改内存态（落盘真源在编辑端 session_drafts；SmartPrompt 经 sessionFields 跟随，
+        // 其内部同步不触发 onFieldsChange=无回环）
+        setSessionDataMap(prev => {
+          const next = new Map(prev);
+          const data = next.get(ev.sid) || { messages: [], unreadCount: 0 };
+          next.set(ev.sid, { ...data, promptFields: ev.fields });
+          return next;
+        });
+        return;
+      }
+      if (ev.t === 'handoff') {
+        // 会话交接（提交迁移）：主窗接回 HUD 结束的那个会话 + 草稿重绘
+        const target = ev.sid;
+        if (!target) return;
+        if (useAppStore.getState().activeSessionId !== target) {
+          useAppStore.getState().setActiveSession(target, useAppStore.getState().activeAgentId);
+        }
+        void loadSessionDraft(target);
+      }
+    });
+  }, []);
+
+  return (
+    <>
+      <div className="flex flex-col shrink-0">
+          <div className="h-12 flex items-center gap-1.5 lg:gap-2 min-w-0 px-3 lg:px-4">
+            <button onClick={(e) => { e.stopPropagation(); toggleSidebar(); if (isMobile) { setRightPanelOpen(false); setShowCheckpoints(false); } }} className="shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors text-muted-foreground touch-manipulation" aria-label="切换侧边栏">
+              <PanelLeft className="w-4 h-4" />
+            </button>
+            {(selectedAgent || storeAgentIcon) && (
+              <SuperAvatar
+                // DM 会话：顶栏头像=对方头像（peer 昵称在标题）；agent 会话维持官方 logo 解析
+                src={(isDmSessionId(selectedSession?.id) ? (selectedSession as { avatar?: string } | null)?.avatar : undefined) || selectedAgent?.logo || resolveAgentAvatar(selectedAgent?.id || selectedAgent?.name || activeAgentIdFromStore || 'soulmate', storeAgentIcon) || SOULMATE_LOGO}
+                alt={selectedAgent?.name || 'SoulMate'}
+                size={20}
+                fallback={<span className="text-sm">{selectedAgent?.icon || storeAgentIcon}</span>}
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              {editingTitle ? (
+                <input
+                  ref={titleInputRef}
+                  value={editTitleValue}
+                  onChange={e => setEditTitleValue(e.target.value)}
+                  onBlur={saveTitle}
+                  onKeyDown={e => { if (e.key === 'Enter') saveTitle(); if (e.key === 'Escape') setEditingTitle(false); }}
+                  className="font-medium text-sm bg-transparent border-b border-primary outline-none px-0.5 min-w-0 max-w-[140px] lg:max-w-[200px]"
+                />
+              ) : (
+                <span
+                  className={`font-medium text-sm truncate block ${selectedSession?.id ? 'cursor-pointer hover:text-primary' : ''}`}
+                  onClick={startEditTitle}
+                  title={selectedSession?.id ? '点击重命名' : undefined}
+                >
+                  {(() => { const fallbackTitle = messages.find(m => m.role === 'user')?.parts?.find((p: any) => p.type === 'text')?.text?.slice(0, 30) || ''; return (isGroupView ? selectedGroup?.name : undefined) || storeSessionName || selectedSession?.name || selectedSession?.title || fallbackTitle || (selectedAgent || storeAgentName ? `${selectedAgent?.name || storeAgentName} ${t('chat.newSession')}` : t('chat.newChat')); })()}
+                </span>
+              )}
+            </div>
+            {(selectedAgent || storeAgentName) && <span className="text-[10px] lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">{selectedAgent?.name || storeAgentName}</span>}
+            {/* 检查点/任务看板/群组设置/目录区四钮已撤（2026-12-03 用户令）：功能只在
+                rightpanel 列内切换行（RightPanelSwitcher），MainPanel header 不再放功能钮 */}
+            {/* rightpanel 折叠钮（用户定稿 2026-12-03：折叠钮=开合容器本体，不弹工作台——
+                工作台只从右下角工作台钮进出；原「切换工作区」映射已删=血训根修） */}
+            <button onClick={(e) => { e.stopPropagation(); toggleRightPanel(); if (isMobile && sidebarOpen) toggleSidebar(); }} className={`shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${rightPanelOpenNow ? 'text-primary' : 'text-muted-foreground'}`} aria-label="切换 rightpanel" title="rightpanel（容器面板）">
+              <PanelLeft className="w-4 h-4 scale-x-[-1]" />
+            </button>
+          </div>
+          {/* topbar 下边线（缩短行）：TopbarLine — 面板展开时线缩短、分类折叠钮随线平移居中 */}
+          <TopbarLine
+            panelOpen={boardView !== null}
+            width={256}
+            fullWidth={isMobile}
+            expanded={showViewTabs}
+            onToggleExpanded={() => setShowViewTabs(!showViewTabs)}
+            toggleTitle={showViewTabs ? '收起视图切换' : '展开视图切换'}
+          />
+      </div>
+
+    <div className="flex flex-1 min-h-0 relative">
+      {/* Chat Window — pt-3=TopbarLine 折叠钮下垂 11px 的安全带（2026-12-04 遮内容首行根修：
+          钮 z-10 悬在分割线上，内容滚动必经其下垂区，静带上移可视起点=永不压字） */}
+      <div className={`flex flex-1 flex-col min-w-0 pt-3 ${isMobile && showCheckpoints ? 'hidden' : ''}`}>
+          {showViewTabs && <>
+          <MessageViewTabs view={chatView} onChange={(id) => setChatView(id as any)} data={viewData} />          </>}
+        {/* Chat header */}
+
+
+
+        {/* DM 聊天窗（dm:<uuid>）：消息链复用 MessageBubble 同款气泡、WS 实时收发、已读回执 */}
+        {isGroupView ? (
+          <AIGroupsClient bare />
+        ) : isDmSessionId(selectedSession?.id) && selectedSession ? (
+          <DmChatView key={selectedSession.id} session={selectedSession as unknown as DmSessionLike} />
+        ) : (<>
+        {/* 会话压缩谱系（常驻入口）：谱系导航+旧段分页回看+压缩（temp 会话未落库不显示） */}
+        {selectedSession?.id && !selectedSession.id.startsWith('temp-') && (
+          <SessionLineageBar
+            sessionId={selectedSession.id}
+            apiBase={getApiUrl()}
+            token={getToken() || undefined}
+            onCompress={handleLineageCompress}
+          />
+        )}
+        {/* Messages */}
+        <ChatStream scrollRef={scrollRef} onScroll={(e) => {
+          const el = e.currentTarget;
+          const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+
+        }}
+        railLeft={<MessageTimelineRail entries={agentEntries} scrollRef={scrollRef} onJump={timelineJump} side="left" className="relative" />}
+        railRight={<MessageTimelineRail entries={userEntries} scrollRef={scrollRef} onJump={timelineJump} side="right" className="absolute top-0 bottom-0 z-10 right-1.5" />}>
+          {chatView !== 'messages' && <MessageViews view={chatView} data={viewData} agentAvatar={resolveAgentAvatar(selectedAgent?.id || selectedAgent?.name, storeAgentIcon)} fallbackTime={timeFallback} onViewChange={(id) => setChatView(id as any)} />}
+          {chatView === 'messages' && (<>
+          {messages.length === 0 && urlSessionError && (
+            <div className="flex flex-col items-center [justify-content:safe_center] min-h-full">
+              <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">{urlSessionError}</div>
+            </div>
+          )}
+          {messages.length === 0 && !urlSessionError && (
+            <div className="flex flex-col items-center [justify-content:safe_center] min-h-full max-w-2xl mx-auto">
+              {/* 会话命名（Hermes /new <name>，2026-12-17）：可选命名框——空则首条消息自动命名 */}
+              <div className="w-full mb-3 lg:mb-4">
+                <input
+                  value={newSessionName}
+                  onChange={e => { newSessionNameRef.current = e.target.value; setNewSessionName(e.target.value); }}
+                  placeholder="会话命名（可选）— 如 payments-refactor"
+                  className="w-full h-9 px-3 rounded-lg border border-border bg-muted/40 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                  aria-label="会话命名（可选）"
+                />
+              </div>
+              <h2 className="text-xl lg:text-2xl font-semibold mb-4 lg:mb-8">{t("chat.welcomeMessage")}</h2>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-3 w-full">
+                {[
+                  { icon: '📝', label: t('chat.quickReqDoc'), desc: t('chat.quickReqDocDesc') },
+                  { icon: '🎨', label: t('chat.quickPrototype'), desc: t('chat.quickPrototypeDesc') },
+                  { icon: '📊', label: t('chat.quickDataAnalysis'), desc: t('chat.quickDataAnalysisDesc') },
+                  { icon: '💻', label: t('chat.quickCoding'), desc: t('chat.quickCodingDesc') },
+                  { icon: '📋', label: t('chat.quickProjectPlan'), desc: t('chat.quickProjectPlanDesc') },
+                  { icon: '🧪', label: t('chat.quickTestCase'), desc: t('chat.quickTestCaseDesc') },
+                  { icon: '📄', label: t('chat.quickSolution'), desc: t('chat.quickSolutionDesc') },
+                  { icon: '🔍', label: t('chat.quickKnowledgeSearch'), desc: t('chat.quickKnowledgeSearchDesc') },
+                ].map(item => (
+                  <button key={item.label} onClick={() => setSmartPromptTask(item.desc)}
+                    className="flex flex-col items-center gap-1.5 lg:gap-2 p-3 lg:p-4 rounded-xl border bg-card hover:bg-muted/80 hover:border-primary/30 active:bg-muted transition-all group touch-manipulation">
+                    <span className="text-xl lg:text-2xl">{item.icon}</span>
+                    <span className="text-xs lg:text-sm font-medium">{item.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {/* 加载更早（分页转录回看）：还有更早页时顶置翻页钮（2026-12-17 谱系件） */}
+          {transcriptPager && transcriptPager.hasMore && transcriptPager.sessionId === (selectedSession?.id || activeSessionIdFromStore) && (
+            <div className="flex justify-center py-2">
+              <button
+                onClick={loadOlderMessages}
+                className="h-8 px-3 rounded text-xs border bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/60 touch-manipulation transition-colors"
+              >
+                加载更早的消息（共 {transcriptPager.total} 条）
+              </button>
+            </div>
+          )}
+          {messages.slice(renderStart).map(msg => (
+            <MessageBubble key={msg.id} id={`msg-${msg.id}`} role={msg.role} timestamp={msg.timestamp} fallbackTime={timeFallback}
+              avatar={msg.role === 'agent' ? resolveAgentAvatar(selectedAgent?.id || selectedAgent?.name, storeAgentIcon) : undefined}
+              thinking={msg.role === 'agent' && msg.source === 'streaming'}
+              text={getMessageText(msg)}
+              actions={msg.role === 'agent' ? {
+                onRegenerate: () => handleRegenerate(msg.id),
+                onCheckpoint: () => saveCheckpoint(msg.id),
+              } : {
+                onEdit: () => handleEditMessage(msg),
+                onDelete: () => handleDeleteMessage(msg.id),
+              }}>
+                {/* ── 思考过程区块（仅 agent 消息，有 thinking 数据时渲染）── */}
+                {showThinking && msg.role === 'agent' && msg.thinking && msg.thinking.length > 0 && (
+                  <ThinkingBlockComponent
+                    blocks={msg.thinking}
+                    isStreaming={msg.source === 'streaming' && msg.thinking.some(t => !t.isComplete)}
+                  />
+                )}
+                {/* ── 工具调用区块（仅 agent 消息，有 toolCalls 数据时渲染）── */}
+                {showThinking && msg.role === 'agent' && msg.toolCalls && msg.toolCalls.length > 0 && (
+                  <ToolCallBlockComponent toolCalls={msg.toolCalls} />
+                )}
+                {/* ── 记忆marker badge（kilocode #9："本回复用了记忆"，消息级可审计）── */}
+                {msg.role === 'agent' && <MemoryMarkerBadge marker={msg.memoryMarker} />}
+                {msg.parts.map((p, i) => (
+                  <div key={i}>
+                    {p.type === 'text' && (() => {
+                      // 线格式→文件卡复原（2026-11-23 刷新后卡片保真）：代理入库把消息拍平成
+                      // content 文本（attachments=null），指令行=自定义线格式（名/mime/大小/路径
+                      // 全在）——渲染层解析复原文件卡，指令原文对用户隐藏（Agent 收到的是原文）
+                      const raw = p.text || '';
+                      const m = raw.match(/用户发来大文件「(.+?)」（(.+?)，(.+?)），已存服务器磁盘，路径: (\S+?)。/);
+                      if (m && msg.role === 'user') {
+                        const rest = raw.replace(m[0], '').trim();
+                        return (
+                          <>
+                            {rest && <MarkdownContent content={rest} onCodeApply={handleCodeApply} />}
+                            <div data-file-card className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
+                              <div className="px-3 py-2.5 flex items-center gap-2">
+                                <div className="relative shrink-0">
+                                  <FileText className="w-5 h-5 text-muted-foreground" />
+                                  <CheckCircle2 className="absolute -right-1.5 -bottom-1.5 w-3 h-3 text-emerald-500 bg-background rounded-full" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-medium truncate">{m[1]}</p>
+                                  <p className="text-[10px] text-emerald-500">{m[2]} · {m[3]} · 已发送</p>
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      }
+                      return <MarkdownContent content={raw} onCodeApply={handleCodeApply} />;
+                    })()}
+                    {p.type === 'text' && msg.role === 'agent' && <SecretScanBadge text={p.text || ''} minRisk="high" />}
+                    {/* resource 部件→文件卡（2026-11-23 刷新后卡片保真根修）：历史回读的
+                        ACP resource 部件此前不渲染=文件卡蒸发；按 uri 名称/mime 复原文件卡 */}
+                    {p.type === 'resource' && (() => {
+                      const uri = (p as any).resource?.uri || '';
+                      const name = decodeURIComponent(uri.split('/').pop() || 'file');
+                      const mime = (p as any).resource?.mimeType;
+                      const data = (p as any).resource?.blob;
+                      return (
+                        <div data-file-card className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
+                          <div className="px-3 py-2.5 flex items-center gap-2">
+                            <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium truncate">{name}</p>
+                              {mime && <p className="text-[10px] text-muted-foreground/60">{mime} · 已发送</p>}
+                            </div>
+                            {data && <button onClick={(e) => {
+                              e.stopPropagation();
+                              const byteChars = atob(data); const bytes = new Uint8Array(byteChars.length);
+                              for (let k = 0; k < byteChars.length; k++) bytes[k] = byteChars.charCodeAt(k);
+                              const blob = new Blob([bytes], { type: mime || 'application/octet-stream' });
+                              const url = URL.createObjectURL(blob);
+                              const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
+                            }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-primary hover:bg-primary/10 transition-colors">下载</button>}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                    {/* 图片部件：base64 与落盘路径（大件只带 path）都要能出图 */}
+                    {p.type === 'image' && (p.data || (p as any).path) && (
+                      <img
+                        src={p.data ? `data:${p.mime_type || 'image/png'};base64,${p.data}` : getFileDirectUrl((p as any).path)}
+                        alt={p.name || 'image'}
+                        className="max-w-xs w-auto max-h-64 rounded-lg mt-1 object-contain"
+                      />
+                    )}
+                    {p.type === 'audio' && (
+                      <div className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
+                        {/* 日期在上（与文件视图音频卡片同布局，3e 统一布局铁律） */}
+                        <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
+                          <span className="text-[10px] text-muted-foreground/60">
+                            {msg.timestamp && !isNaN(msg.timestamp.getTime()) ? msg.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (timeFallback ?? '时间未记录')}
+                          </span>
+                        </div>
+                        {/* 音频信息 */}
+                        <div className="px-3 py-2.5 flex items-center gap-2">
+                          <Music className="w-5 h-5 text-muted-foreground shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium truncate">{p.name || 'voice'}</p>
+                            {p.mime_type && <p className="text-[10px] text-muted-foreground/60">{p.mime_type}</p>}
+                          </div>
+                        </div>
+                        {/* 播放器 */}
+                        {p.data && (
+                          <div className="px-3 pb-2">
+                            <audio controls className="w-full" preload="metadata">
+                              <source src={`data:${p.mime_type || 'audio/wav'};base64,${p.data}`} />
+                            </audio>
+                          </div>
+                        )}
+                        {/* 功能按钮在下 */}
+                        <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
+                          {renderAttachmentActions({ name: p.name || 'voice', data: p.data, filePath: (p as any).path, mimeType: p.mime_type })}
+                        </div>
+                      </div>
+                    )}
+                    {p.type === 'choice' && (p.choices || p.questions) && (
+                      <TaskChoiceMenu
+                        question={p.text || "请选择："}
+                        options={p.choices || []}
+                        questions={p.questions}
+                        onSelect={(id, label) => {
+                          const send = (window as any).__openmate_send__;
+                          // 字母卡：点击=回字母（与微信同路由）；LLM提问卡：维持发标签
+                          if (send) send(p.letter_reply ? id : label);
+                        }}
+                        onCustomSubmit={(text) => {
+                          const send = (window as any).__openmate_send__;
+                          if (send) send(text);
+                        }}
+                        onSubmitAnswers={(text) => {
+                          // P1多问题/多选：一次提交全部作答（格式=每行『问题：选项』）
+                          const send = (window as any).__openmate_send__;
+                          if (send) send(text);
+                        }}
+                        disabled={false}
+                      />
+                    )}
+                    {p.type === 'file' && <div className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
+                      {/* 日期在上 */}
+                      <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
+                        <span className="text-[10px] text-muted-foreground/60">
+                          {msg.timestamp && !isNaN(msg.timestamp.getTime()) ? msg.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (timeFallback ?? '时间未记录')}
+                        </span>
+                      </div>
+                      {/* 文件信息 + 上传状态（2026-11-23 微信式：进度三态随卡走，切页不丢） */}
+                      <div className="px-3 py-2.5 flex items-center gap-2">
+                        <div className="relative shrink-0">
+                          <FileText className="w-5 h-5 text-muted-foreground" />
+                          {(p as any).status === 'done' && <CheckCircle2 className="absolute -right-1.5 -bottom-1.5 w-3 h-3 text-emerald-500 bg-background rounded-full" />}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium truncate">{p.name || 'file'}</p>
+                          <p className={`text-[10px] ${(p as any).status === 'error' ? 'text-red-500' : (p as any).status === 'done' ? 'text-emerald-500' : 'text-muted-foreground/85'}`}>
+                            {p.mime_type}
+                            {(p as any).size != null ? ` · ${((p as any).size / 1048576).toFixed(1)}MB` : ''}
+                            {(p as any).status === 'uploading' ? ` · ${((p as any).progress || 0) >= 99.5 ? '正在保存到服务器…' : `上传中 ${Math.round((p as any).progress || 0)}%`}` : (p as any).status === 'error' ? ' · 上传失败' : (p as any).status === 'done' && (p as any).path ? ' · 已发送' : ''}
+                          </p>
+                        </div>
+                      </div>
+                      {(p as any).status && (p as any).status !== 'done' && (
+                        <div className="px-3 pb-2">
+                          <div className="h-1.5 rounded-full bg-border/50 overflow-hidden">
+                            <div className={`h-full rounded-full transition-all ${(p as any).status === 'error' ? 'bg-red-500' : 'bg-primary'}`} style={{ width: `${(p as any).status === 'error' ? 100 : ((p as any).progress || 0)}%` }} />
+                          </div>
+                        </div>
+                      )}
+                      {/* 功能按钮在下 */}
+                      <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
+                        {/* 预览=工作台打开（setPendingFilePreview + openWorkspacePreview）；
+                            大文件上传件只落盘不带 base64（path），预览回退真实文件 URL；
+                            两者皆无=无从预览，按钮不渲染（禁死按钮） */}
+                        {(p.data || (p as any).path) && <button onClick={(e) => {
+                          e.stopPropagation();
+                          const store = useAppStore.getState();
+                          const url = p.data
+                            ? `data:${p.mime_type || 'application/octet-stream'};base64,${p.data}`
+                            : getFileDirectUrl((p as any).path);
+                          store.setPendingFilePreview({ url, name: p.name || 'File Preview', mimeType: p.mime_type });
+                          store.openWorkspacePreview();
+                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-primary hover:bg-primary/10 transition-colors">
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                          预览
+                        </button>}
+                        {p.data && <button onClick={(e) => {
+                          e.stopPropagation();
+                          const byteChars = atob(p.data!);
+                          const bytes = new Uint8Array(byteChars.length);
+                          for (let i = 0; i < byteChars.length; i++) bytes[i] = byteChars.charCodeAt(i);
+                          const blob = new Blob([bytes], { type: p.mime_type || 'application/octet-stream' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a'); a.href = url; a.download = p.name || 'file'; a.click(); URL.revokeObjectURL(url);
+                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                          下载
+                        </button>}
+                        {(p as any).status === 'error' && (p as any)._file && (
+                          <button onClick={(e) => {
+                            e.stopPropagation();
+                            retryFilePart(msg.id, (p as any)._file, useAppStore.getState().activeSessionId || 'default');
+                          }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-red-500 hover:bg-red-500/10 transition-colors">
+                            重试上传
+                          </button>
+                        )}
+                        <button onClick={(e) => {
+                          e.stopPropagation();
+                          if (p.data) { navigator.clipboard.writeText(atob(p.data!)); }
+                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
+                          <Copy className="w-3 h-3" />
+                          复制
+                        </button>
+                      </div>
+                    </div>}
+                  </div>
+                ))}
+                {/* Multi-file diff view for agent messages with file changes */}
+                {msg.role === 'agent' && msg.fileChanges && msg.fileChanges.length > 0 && (
+                  <MultiFileDiff
+                    files={msg.fileChanges}
+                    onAccept={(path, content) => {
+                      // Handle accept - copy to clipboard
+                      copyToClipboard(content);
+                    }}
+                    onReject={(path) => {
+                      console.log('Rejected:', path);
+                    }}
+                    onAcceptAll={() => {
+                      console.log('Accepted all files');
+                    }}
+                    onRejectAll={() => {
+                      console.log('Rejected all files');
+                    }}
+                  />
+                )}
+            </MessageBubble>
+          ))}
+          {loading && (
+            <div className="flex gap-2 lg:gap-3">
+              <div className="w-8 h-8 squircle bg-primary/10 flex items-center justify-center"><Bot className="w-4 h-4 text-primary" /></div>
+              <div className="bg-muted rounded-xl px-4 py-2.5"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
+            </div>
+          )}
+          </>)} {/* End Messages view */}
+
+        </ChatStream>
+        <div className="px-3 lg:px-4 pt-3 pb-6 shrink-0 relative">
+          {isReadOnlySession && (
+            <div className="flex items-center gap-1.5 mb-2 px-2 py-1.5 bg-muted/60 text-muted-foreground rounded text-xs">
+              <span>📜 {t("chat.historyReadonly", "历史会话 · 只读（原 Agent 已下架）——内容一条不删不改，可查不可续聊")}</span>
+            </div>
+          )}
+          {/* 附件芯片条已拆（2026-11-23 用户令）：文件直接进对话流，状态随消息卡走 */}
+          <div className="space-y-2 min-h-[80px]">
+            <input ref={fileRef} type="file" multiple className="hidden" onChange={handleFile} />
+            <SmartPrompt
+              hasAttachments={false}
+              isReadingFiles={readingCount > 0}
+              readOnly={isReadOnlySession}
+              initialTask={smartPromptTask}
+              sessionFields={effectiveSessionId ? sessionDataMap.get(effectiveSessionId)?.promptFields : undefined}
+              sessionId={effectiveSessionId || undefined}
+              clearTrigger={clearTrigger}
+              loadFieldsTrigger={loadFieldsTrigger}
+              statsText={sessionStats.msgCount > 0 ? `${sessionStats.msgCount}条 · $${sessionStats.totalCost.toFixed(3)}` : undefined}
+              onFieldsChange={(newFields) => {
+                const sid = useAppStore.getState().activeSessionId;
+                if (!sid) return;
+                setSessionDataMap(prev => {
+                  const next = new Map(prev);
+                  const data = next.get(sid) || { messages: [], unreadCount: 0 };
+                  next.set(sid, { ...data, promptFields: newFields });
+                  return next;
+                });
+                // 草稿跨端同步（账号分区）：防抖落服务端，任一端可见同一份
+                saveSessionDraft(sid, JSON.stringify(newFields));
+                // HUD 悬浮窗草稿即时互推（服务端为落盘真源，总线只做即时跟随）
+                broadcastHudEvent({ t: 'draft', sid, fields: newFields, from: 'main' });
               }}
+              onSend={(assembled) => handleSendText(assembled)}
               isLoading={loading}
               placeholder={t("chat.inputPlaceholder", "输入任务，点 ✨ 展开字段（Enter 发送，Shift+Enter 换行）")}
               onFileClick={() => fileRef.current?.click()}
               onPaste={handlePaste}
               controls={{
-                mode: { value: agentMode, onToggle: () => setAgentMode(prev => prev === 'plan' ? 'act' : 'plan') },
+                mode: { value: agentMode, onToggle: () => setAgentMode(prev => (prev === 'act' ? 'dryrun' : prev === 'dryrun' ? 'guide' : 'act')) },
                 thinking: { show: showThinking, onToggle: () => setShowThinking(prev => !prev) },
               }}
             />
@@ -2978,27 +3299,8 @@ export function ChatClient() {
         </div>
         </>)}
       </div>
-      {/* 三按钮合并列 — BoardPanel 行内滑出（检查点/任务看板/群组设置 点哪个显哪个，宽 256=左栏对称） */}
-        <BoardPanel
-          open={boardView !== null}
-          width={256}
-          fullWidth={isMobile}
-          icon={boardView === 'tasks' ? <ListChecks className="w-3.5 h-3.5 text-primary" /> : boardView === 'groupManage' ? <Settings className="w-3.5 h-3.5 text-primary" /> : boardView === 'files' ? <FolderOpen className="w-3.5 h-3.5 text-primary" /> : <Bookmark className="w-3.5 h-3.5 text-primary" />}
-          title={boardView === 'tasks' ? "任务看板" : boardView === 'groupManage' ? "群组设置" : boardView === 'files' ? "目录区" : t("chat.checkpoints", "检查点")}
-          count={boardView === 'checkpoints' ? `${checkpoints.length} 个检查点` : undefined}
-          hideHeader={boardView === 'groupManage' || boardView === 'tasks'}
-          extra={boardView === 'files' ? (
-            <button
-              onClick={() => window.dispatchEvent(new CustomEvent("om-workspace-create"))}
-              className="flex items-center gap-1 px-2 py-1 rounded-md border border-border text-xs text-foreground hover:bg-muted/50 transition-colors"
-              aria-label="创建目录"
-              title="创建目录">
-              <Plus className="w-3.5 h-3.5" /> 创建目录
-            </button>
-          ) : undefined}
-        >
-          {boardView === 'tasks' ? <AIGroupsTaskBoard /> : boardView === 'groupManage' ? <GroupManagePanel /> : boardView === 'files' ? <SidebarProvider><WorkspaceClient bare /></SidebarProvider> : renderCheckpointList()}
-        </BoardPanel>
+      {/* 三按钮合并列内容已归位右列检查点列（AppShell rightPanel=RightPanelColumn 标准件，
+          O 四钮切换行在列内）：检查点/任务看板/群组设置/目录区 四面在列内互斥切换，页内不再重复列 */}
       {/* Delete Confirmation Dialog */}
       <Dialog
         open={!!deleteConfirm}
@@ -3021,11 +3323,14 @@ export function ChatClient() {
       {/* 网络等待交互卡 — kilocode人工拒绝窗口：断网park期间可见+可拒绝 */}
       <NetworkWaitBanner />
 
-      {/* ACP审批弹窗 — human.approval.required事件触发 */}
+      {/* ACP审批弹窗 — human.approval.required事件触发；ACP request_permission 流程带
+          「总是允许/永不允许」（borrow-list #4，选完落按用户级 floors 清单） */}
       <AcpApprovalModal
         request={approvalRequest}
         onApprove={(requestId, comment) => sendApproval(requestId, 'approve', comment)}
         onReject={(requestId, comment) => sendApproval(requestId, 'reject', comment)}
+        onApproveAlways={(requestId, comment) => sendApproval(requestId, 'approve_always', comment)}
+        onRejectAlways={(requestId, comment) => sendApproval(requestId, 'reject_always', comment)}
         onClose={() => {/* 弹窗内部已通过sendApproval清理状态 */}}
       />
     </div>

@@ -13,6 +13,12 @@ from agent.permission_gate import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _floors_isolated(tmp_path, monkeypatch):
+    """floors 审批底线清单隔离到临时目录（禁读写真实 data/permission_floors）"""
+    monkeypatch.setenv("SOULMATE_FLOORS_DIR", str(tmp_path / "floors"))
+
+
 def run(coro):
     return asyncio.run(coro)
 
@@ -55,18 +61,21 @@ class TestAllowDeny:
         assert fake.calls[0][2] == "s1"
 
     def test_deny_blocks_with_provenance(self):
+        # 2026-12 borrow-list #4：`rm -rf /` 之类毁机形已被 floors 预闸门先拦
+        # （见 test_permission_floors.py），这里测的是「引擎 deny 的 provenance
+        # 格式」——用一条 floors 放行、引擎 deny 的命令走引擎路径
         gate, fake = make_gate({
-            "behavior": "deny", "decision_reason": "Hard rule: rm -rf /",
-            "rule_source": "builtin", "rule_content": "rm -rf /",
+            "behavior": "deny", "decision_reason": "Hard rule: deploy blocked",
+            "rule_source": "builtin", "rule_content": "deploy prod*",
             "mode": "accept_edits", "decision_id": "d1",
             "suggested_rules": [{"tool_name": "terminal", "rule_content": "npm run:*"}],
         })
-        r = run(gate.check("s1", "terminal", {"command": "rm -rf /"}))
+        r = run(gate.check("s1", "terminal", {"command": "deploy prod --now"}))
         assert r.allowed is False
         assert "[PERMISSION DENIED]" in r.blocked_reason
-        assert "rm -rf /" in r.blocked_reason          # provenance规则内容
-        assert "builtin" in r.blocked_reason            # provenance来源
-        assert "npm run:*" in r.blocked_reason          # 建议规则（怎么放行）
+        assert "deploy prod*" in r.blocked_reason        # provenance规则内容
+        assert "builtin" in r.blocked_reason             # provenance来源
+        assert "npm run:*" in r.blocked_reason           # 建议规则（怎么放行）
         assert "勿重复调用" in r.blocked_reason          # 教模型不要原样重试
         assert gate.stats["denied"] == 1
 
@@ -188,8 +197,11 @@ class TestDegraded:
         assert gate.stats["degraded"] == 1
 
     def test_degraded_catastrophic_command_denied(self):
+        # 2026-12 borrow-list #4：毁机形（rm -rf / 等）已被 floors 硬线先拦
+        # （test_permission_floors.py 覆盖）；这里测降级模式自身的本地硬否决——
+        # 用一条 floors 不拦、降级镜像拦的自毁形（killall soulmate 自保规则）
         gate, fake = make_gate(raise_exc=ConnectionError("refused"))
-        r = run(gate.check("s1", "terminal", {"command": "rm -rf / --no-preserve-root"}))
+        r = run(gate.check("s1", "terminal", {"command": "killall soulmate"}))
         assert r.allowed is False
         assert "DEGRADED LOCAL RULE" in r.blocked_reason
 

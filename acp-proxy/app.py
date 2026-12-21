@@ -26,6 +26,7 @@ from routes.architecture import router as architecture_router
 from routes.routing import router as routing_router
 from routes.reflex import router as reflex_router
 from routes.pulse import router as pulse_router
+from routes.checkpoints import router as checkpoints_router
 
 logger = logging.getLogger("acp-proxy.app")
 
@@ -201,6 +202,21 @@ async def lifespan(app: FastAPI):
     instance_id = os.environ.get("INSTANCE_ID", "a")
     logger.info(f"ACP Proxy instance {instance_id} starting")
 
+    # 2026-12-01 根修：事件环滞留监视线程（环被堵死>15s 旁路直写日志文件留证）
+    try:
+        from agent.log_pipeline import start_loop_monitor
+        start_loop_monitor(asyncio.get_running_loop())
+    except Exception as _lm_err:
+        logger.warning(f"loop-lag monitor start failed: {_lm_err}")
+
+    # 产品面就绪门（2026-12-19 用户令③）：常驻通道开机即预热——agent 只有实证
+    # 就绪（READY）才出现在可对话列表，用户永远不可能把话发进死胡同。
+    try:
+        from ws_acp import kick_channel_prewarm
+        kick_channel_prewarm()
+    except Exception as _pw_err:
+        logger.warning(f"channel prewarm kick failed: {_pw_err}")
+
     loaded_plugins = load_plugins(app)
     if loaded_plugins:
         logger.info("已加载 %d 个插件: %s", len(loaded_plugins), ", ".join(loaded_plugins))
@@ -356,6 +372,8 @@ app.include_router(architecture_router)
 app.include_router(routing_router)
 app.include_router(reflex_router)
 app.include_router(pulse_router)
+# 检查点动作端点（批准/驳回/restore，2026-12-11 断头修复 A#12/#14）
+app.include_router(checkpoints_router)
 
 
 # 流程引擎 + 插件锻造坊 API（docs/plugin-system-design.md §5/§7）
@@ -446,6 +464,10 @@ async def ws_mcp_route(websocket: WebSocket):
 from browser_bridge import install as _install_browser_bridge
 _install_browser_bridge(app)
 
+# ── 三模式人机分工（Act/Dry run/Guide）真源 API（openSkydive Top3-① 借鉴）──
+from agent.task_mode import install as _install_task_mode
+_install_task_mode(app)
+
 
 # ── P0-4: agent活动观测（goose peek三指标 + claude-code noop自报 + 插话队列）──
 # soulmate agent以stdio子进程运行，活动快照持久化在SQLite，本进程跨进程读取。
@@ -498,19 +520,49 @@ async def agent_tool_output_stats():
         return {"error": str(e)}
 
 
-def _token_attribution_stats(limit: int | None = None):
+def _token_attribution_stats(limit: int | None = None, session_id: str | None = None):
     """P1: 上下文逐项token归因（claude-code SDKContextUsage移植）——"上下文被什么吃掉了"。
-    soulmate agent子进程写JSONL账本，本进程跨进程读取（与tool_output账本同模式，共享文件系统真源）。"""
+    soulmate agent子进程写JSONL账本，本进程跨进程读取（与tool_output账本同模式，共享文件系统真源）。
+    session_id：会话级隔离（2026-12-16）——只回该会话的归因记录，供输入框压缩线按会话取数。"""
     from agent.token_attribution import AttributionLedger
-    return AttributionLedger().get_stats(limit=limit)
+    return AttributionLedger().get_stats(limit=limit, session_id=session_id)
 
 
 @app.get("/api/agent/token-attribution")
-async def agent_token_attribution(limit: int = 20):
+async def agent_token_attribution(limit: int = 20, session_id: str | None = None):
     """P1: 上下文逐项token归因——每个工具定义/每条记忆/每个skill/系统提示各多少token，
-    top_consumers=什么最吃上下文，over_limit区分hard_limit/compaction_window两种超限性质"""
+    top_consumers=什么最吃上下文，over_limit区分hard_limit/compaction_window两种超限性质。
+    session_id（可选）：只返回该会话的记录（无记录=新会话，前端0%起步）；
+    顶层 context_window/compaction_tokens=窗口真源口径（前端百分比分母/压缩线）。"""
     try:
-        return _token_attribution_stats(limit=min(max(limit, 1), 100))
+        return _token_attribution_stats(
+            limit=min(max(limit, 1), 100), session_id=session_id)
+    except Exception as e:
+        return {"error": str(e)}
+
+
+@app.get("/api/agent/subagent-status")
+async def agent_subagent_status(session_id: str):
+    """子智能体状态条真源（输入框上方「N 个子智能体 / 以往任务 N/M」）——
+    会话隔离铁律（压缩线 144% 血训）：session_id 必填，只回该会话口径，禁全局态。
+    active=该会话正在跑的子代理 worker（goal=任务摘要，供状态条摘要行）；
+    tasks_done/tasks_total=成功数/总任务数（以往任务 N/M）。数据=subagent_runs
+    落库真行（SubagentManager running 行起跑落、收尾改终态），禁假数据禁写死。"""
+    try:
+        from agent.subagent_manager import get_subagent_manager
+        return get_subagent_manager().session_status(session_id)
+    except Exception as e:
+        return {"error": str(e)}
+
+
+@app.get("/api/usage/transparency")
+async def usage_transparency():
+    """用量与缓存透明条数据面（只读聚合三个既有账本：token_usage/cost_records/cache_entries）。
+    今日/本周 token+费用台账、语义缓存命中率与生命周期 TTL、预算告警状态；
+    无真源字段 status=unavailable 如实报缺口，禁假 0（agent/usage_transparency.py 单一实现）。"""
+    try:
+        from agent.usage_transparency import build_payload
+        return build_payload()
     except Exception as e:
         return {"error": str(e)}
 

@@ -780,7 +780,11 @@
     "localDeploy": "ローカル配置",
     "backToList": "リストに戻る",
     "customModelName": "カスタムモデル名",
-    "vault": "認証情報ボールト"
+    "vault": "認証情報ボールト",
+    "taskDefaultMode": "タスク既定モード（3モード）",
+    "taskDefaultModeDesc": "実行=agent が操作；ドライラン=計画のみ実操作ゼロ；ガイド=各ステップのヒントカードを提示し自分で操作。入力欄のモードボタンでタスクごとに切替",
+    "askEveryStep": "全ステップ確認（Allow/Skip）",
+    "askEveryStepDesc": "オンにすると変更系操作の前に Allow/Skip を確認。オフ時は意味的リスク操作（送信/削除/支払/提出）のみ確認。記述ベースのリスク判定は漏れうるため、審査フロアとエンジン審査が兜底"
   },
   "search": {
     "title": "すべてを検索",

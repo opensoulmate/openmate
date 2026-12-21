@@ -5,6 +5,21 @@
 // 同一扇窗语义：用户随时手动接管（真实输入立刻生效）；接管检测=页面输入时间戳 > AI 动作
 // 结束时刻 → 执行器暂停（⏸），直到 agent 调 resume（用户说"继续"）。
 // 窗口折叠=webview 隐藏照跑，展开=用户实时观看（真浏览器画面，不是截图流）。
+//
+// 凭据保险柜（Hermes 借鉴清单第 10 件）：vault 动作在此解析凭据引用并直写页面字段——
+// **明文只在本执行器与页面字段之间短暂存在**，WS/bridge/回执/agent 上下文只见引用与
+// 计数；已代填的值注册进本地脱敏器，后续任何页面读取（snapshot/eval）回吐前一律 ***。
+
+import {
+  listCredentials,
+  resolveCredential,
+  touchCredential,
+  emitVaultAudit,
+  isSensitiveFieldKey,
+  type CredentialPublic,
+} from './credential-vault';
+import { generateTotp } from './totp';
+import { registerFilledSecrets, scrubText, scrubDeep } from './secret-redactor';
 
 type Bridge = {
   webviewExec: (tabId: number, code: string) => Promise<{ ok: boolean; result?: any; error?: string }>;
@@ -53,7 +68,7 @@ const INJECT_BEHAVIOR_LOG = `(() => {
       push({ type: 'hover', target: describe(el), x: x, y: y, url: location.href });
     }, 400);
   }, { capture: true, passive: true });
-  var SECRET = /password|passwd|pwd|secret|token|otp|captcha|验证码|密码|密钥|口令/i;
+  var SECRET = /password|passwd|pwd|secret|token|otp|captcha|验证码|密码|密钥|口令|card|cvv|iban|卡号|信用卡|安全码|expir/i;
   var VALUE_OK = /search|query|keyword|^q$|搜索|查找/i;
   var timers = new WeakMap();
   window.addEventListener('input', function (e) {
@@ -183,14 +198,19 @@ async function aliveTabId(b: Bridge): Promise<number | null> {
   return null;
 }
 
-/** 开浏览器标签并等 webview 注册就绪（有界 ~6s，禁无限等）。
- *  与「打开浏览器」按钮/外链新标签同一条代码路径（__omOpenWebTab → workspace web-browser 标签）。 */
+/** 开浏览器标签并等 webview 注册就绪（有界 ~15s，禁无限等）。
+ *  与「打开浏览器」按钮/外链新标签同一条代码路径（__omOpenWebTab → workspace web-browser 标签）。
+ *  两个真实坑（实测）：①非 http(s) 网址（about:blank/空串）不会开 web-browser 标签——
+ *  统一换中性 https 落点；②workspace 对同一 URL 一次性消费（lastHandledWebUrlRef 去重），
+ *  重开同 URL 会被忽略——补唯一 fragment 绕过（goto 随后 webviewNav 会按目标 URL 导航）。 */
 async function openWebTabAndWait(b: Bridge, url?: string): Promise<number | null> {
   const opener = (window as any).__omOpenWebTab;
   if (!opener) return null;
-  opener(String(url || 'about:blank'));
-  for (let i = 0; i < 20; i++) {
-    await new Promise((r) => setTimeout(r, 300));
+  const u = String(url || '').trim();
+  const base = /^https?:/i.test(u) ? u : 'https://example.com';
+  opener(base + (base.includes('#') ? '&' : '#') + 'om-open-' + Date.now());
+  for (let i = 0; i < 30; i++) {
+    await new Promise((r) => setTimeout(r, 500));
     const id = await aliveTabId(b);
     if (id) return id;
   }
@@ -205,7 +225,13 @@ async function pickTab(b: Bridge, params: any): Promise<number | null> {
 }
 
 async function execOn(b: Bridge, tabId: number, code: string): Promise<any> {
-  const res = await b.webviewExec(tabId, code);
+  // 有界求值（10s）：webview 导航中 executeJavaScript 会一直挂着等加载完（实测慢站
+  // 60s+）——不加界会把整个任务拖过应用通道预算。超时如实报错，调用方各自兜底。
+  const res = await Promise.race([
+    b.webviewExec(tabId, code),
+    new Promise<{ ok: false; error: string }>((resolve) =>
+      setTimeout(() => resolve({ ok: false, error: '页面求值超时（10s）——页面导航中/卡死' }), 10000)),
+  ]);
   if (!res?.ok) throw new Error(res?.error || 'webview 求值失败');
   return res.result;
 }
@@ -228,7 +254,34 @@ async function waitSettled(b: Bridge, tabId: number, timeoutMs = 15000): Promise
   }
 }
 
-class TaskRunner {
+// ── 三模式（openSkydive Top3-①）run 控制区常量/取模式 ───────────────
+// 改动性动作（演练/指导零执行）；snapshot/screenshot 只读观察照常。
+const MUTATING_ACTIONS = new Set(['goto', 'click', 'type', 'fill', 'back', 'eval', 'vault']);
+
+/** 会话当前模式（acp-proxy /api/task-mode 真源）：5s 内存缓存；取不到=act（缺省）。 */
+let _taskModeCache: { sid: string; mode: string; at: number } | null = null;
+async function fetchTaskMode(sessionId: string): Promise<string> {
+  const now = Date.now();
+  if (_taskModeCache && _taskModeCache.sid === sessionId && now - _taskModeCache.at < 5000) {
+    return _taskModeCache.mode;
+  }
+  try {
+    const host = typeof location !== 'undefined' ? location.hostname : '127.0.0.1';
+    const res = await fetch(`http://${host}:8092/api/task-mode?session_id=${encodeURIComponent(sessionId)}`);
+    const d = await res.json();
+    const mode = String(d?.mode || 'act');
+    _taskModeCache = { sid: sessionId, mode: mode === 'dryrun' || mode === 'guide' ? mode : 'act', at: now };
+    return _taskModeCache.mode;
+  } catch {
+    return 'act'; // 真源不可达=缺省执行态（服务端 gate 仍兜底拦截）
+  }
+}
+
+// ── 操作后核验区（Verifying After Acting，openSkydive Top3-②）关键步集合 ──
+const KEY_VERIFY_ACTIONS = new Set(['fill', 'type', 'goto', 'click']);
+
+// export 仅供验证 harness 直驱核验区（validation/verify_acting_runner_node.cjs）
+export class TaskRunner {
   private ws: WebSocket | null = null;
   private paused = false;
   private lastActionEnd = 0;
@@ -237,6 +290,7 @@ class TaskRunner {
   private _lastAction = '';
   private _suppressReport = false; // set-control 广播处理中：不回报（避免 acp-proxy 回环）
   private _lastTabId = 0; // 最近活 webview（远程输入直达用，避免每次 aliveTabId 探针）
+  private _taskChain: Promise<void> = Promise.resolve(); // 任务串行队列（同一 webview 禁并发）
 
   /** 状态广播：浏览器标签的 UI 显示「▶ 自动执行中 / ⏸ 已接管」+ 继续按钮 */
   private notifyState(action: string, paused: boolean) {
@@ -376,8 +430,11 @@ class TaskRunner {
     ws.onmessage = (e) => {
       let msg: any = null;
       try { msg = JSON.parse(e.data); } catch { return; }
-      if (msg?.type === 'task') this.runTask(msg);
-      else if (msg?.type === 'control' && msg?.cmd === 'ensure-webview') this.ensureWebview(msg);
+      // 任务串行执行（同一扇 webview，动作必须排队——并发跑会互踩：上一任务导航中
+      // 下一任务就开始打字，值打进半加载页面全丢，held-check 实测抓到）
+      if (msg?.type === 'task') {
+        this._taskChain = this._taskChain.then(() => this.runTask(msg)).catch(() => { /* runTask 自回执 */ });
+      } else if (msg?.type === 'control' && msg?.cmd === 'ensure-webview') this.ensureWebview(msg);
       else if (msg?.type === 'control' && msg?.cmd === 'set-control') this.setControl(msg);
       else if (msg?.type === 'control' && msg?.cmd === 'capture-frame') this.captureFrame(msg);
       else if (msg?.type === 'control' && msg?.cmd === 'remote-input') this.remoteInput(msg);
@@ -459,9 +516,10 @@ class TaskRunner {
     try { await b.webviewInput(tabId, msg.event || {}); } catch { /* 过渡期忽略 */ }
   }
 
-  private async runTask(task: { task_id: string; action: string; params: any }) {
+  private async runTask(task: { task_id: string; action: string; params: any; session_id?: string }) {
+    // 回复一律过脱敏器：vault 代填过的值绝不会出现在 agent 可见的 result/error 里
     const reply = (ok: boolean, result: any = {}, error = '') =>
-      this.send({ type: 'result', task_id: task.task_id, ok, result, error });
+      this.send({ type: 'result', task_id: task.task_id, ok, result: scrubDeep(result), error: scrubText(error) });
     try {
       const b = bridge();
       if (!b) return reply(false, {}, '应用无内置浏览器桥（非 Electron 壳）');
@@ -473,6 +531,24 @@ class TaskRunner {
           this.seenHumanAt = 0;
         }
         return reply(true, { note: '已恢复自动操作' });
+      }
+      // ── 三模式（openSkydive Top3-①）run 控制区门：演练/指导=真操作零执行 ──
+      // 服务端 permission_gate 已拦 agent 工具调用；这里是最后一道（flow 直投等
+      // 绕过工具面的通道同样零操作）——只动 run 控制区，核验/代填区不碰。
+      const taskMode = await fetchTaskMode(String(task.session_id || ''));
+      if (taskMode !== 'act' && MUTATING_ACTIONS.has(String(task.action || ''))) {
+        if (taskMode === 'dryrun') {
+          return reply(true, {
+            executed: false, dry_run: true, mode: taskMode,
+            planned_action: task.action,
+            note: '演练模式（Dry run）：计划步骤已记录、零真实操作。切「执行」模式后再动手。',
+          });
+        }
+        return reply(true, {
+          executed: false, guide: true, mode: taskMode,
+          planned_action: task.action,
+          note: '指导模式（Guide）：请给用户出步骤提示卡（📌 步骤 N｜做什么｜在哪操作｜要点），用户自己操作。',
+        });
       }
       const tabId = await pickTab(b, task.params);
       if (!tabId) return reply(false, {}, '内置浏览器标签未就绪（workspace 未打开浏览器标签）');
@@ -490,7 +566,13 @@ class TaskRunner {
         return reply(false, {}, '⏸ 用户已接管浏览器（正在手动操作）。停手等待，用户说"继续"后调 browser(action=resume) 再继续。');
       }
       this.notifyState(task.action, false);
-      const result = await this.execute(b, tabId, task.action, task.params || {});
+      let result = await this.execute(b, tabId, task.action, task.params || {}, {
+        task_id: task.task_id,
+        session_id: String(task.session_id || ''),
+      });
+      // ── 操作后核验区（Verifying After Acting，openSkydive Top3-②）：关键步动作
+      //    后读回/拉新帧核验效果——核验不过抛「核验未通过」走 reply(false) 停在该步 ──
+      result = await this.verifyAfterActing(b, tabId, task.action, task.params || {}, result);
       this.lastActionEnd = Date.now();
       reply(true, result);
     } catch (e: any) {
@@ -499,14 +581,31 @@ class TaskRunner {
     }
   }
 
-  private async execute(b: Bridge, tabId: number, action: string, p: any): Promise<any> {
+  private async execute(
+    b: Bridge,
+    tabId: number,
+    action: string,
+    p: any,
+    ctx: { task_id?: string; session_id?: string } = {},
+  ): Promise<any> {
     switch (action) {
       case 'goto': {
         const url = String(p.url || '').trim();
         if (!url) throw new Error('缺少 url');
         await b.webviewNav(tabId, url);
-        await waitSettled(b, tabId);
-        return pageTitleUrl(b, tabId);
+        // 慢站如实等待（实测：导航未完时 executeJavaScript 一直挂到加载完，整任务会被
+        // 拖过应用通道预算）——有界重试直到页面可求值；约 60s 仍不行=如实报加载超时
+        let lastErr = '';
+        for (let i = 0; i < 6; i++) {
+          try {
+            await waitSettled(b, tabId, 8000);
+            return await pageTitleUrl(b, tabId);
+          } catch (e) {
+            lastErr = String((e as Error)?.message || e);
+            await new Promise((r) => setTimeout(r, 1500));
+          }
+        }
+        throw new Error(`页面加载超时（约 60s 有界）：${lastErr}`);
       }
       case 'snapshot':
         return execOn(b, tabId, SNAPSHOT_SCRIPT);
@@ -536,7 +635,8 @@ class TaskRunner {
         await b.webviewInput(tabId, { type: 'mouseUp', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
         await new Promise((r) => setTimeout(r, 400));
         await execOn(b, tabId, INJECT_BEHAVIOR_LOG).catch(() => null);
-        const pu = await pageTitleUrl(b, tabId);
+        // 点击触发导航时尾读可能撞上加载窗——点击已发生（如实成功），标题/URL 尽力而为
+        const pu = await pageTitleUrl(b, tabId).catch(() => ({ title: '', url: '' }));
         return { clicked: sel, ...pu };
       }
       case 'type': {
@@ -554,7 +654,7 @@ class TaskRunner {
           await waitSettled(b, tabId, 8000).catch(() => null);
         }
         await execOn(b, tabId, INJECT_BEHAVIOR_LOG).catch(() => null);
-        const pu = await pageTitleUrl(b, tabId);
+        const pu = await pageTitleUrl(b, tabId).catch(() => ({ title: '', url: '' }));
         return { chars: text.length, typed_into: sel, submitted: submit, ...pu };
       }
       case 'fill': {
@@ -571,7 +671,7 @@ class TaskRunner {
           return true;
         })()`);
         await execOn(b, tabId, INJECT_BEHAVIOR_LOG).catch(() => null);
-        const pu = await pageTitleUrl(b, tabId);
+        const pu = await pageTitleUrl(b, tabId).catch(() => ({ title: '', url: '' }));
         return { chars: text.length, typed_into: sel, submitted: false, ...pu };
       }
       case 'eval': {
@@ -594,9 +694,376 @@ class TaskRunner {
       }
       case 'close':
         throw new Error('close 在内置浏览器未启用（标签由 workspace 管理，可直接关闭标签页）');
+      case 'vault':
+        return this.executeVault(b, tabId, p, ctx);
       default:
         throw new Error('未知 action: ' + action);
     }
+  }
+
+  // ── 操作后核验区（Verifying After Acting，openSkydive Top3-②）──────────────
+  // 契约：关键步（fill/type/goto/click）动作后核验效果，出 ✓/× 显式回执（result.note
+  // 首行，agent 工具输出头行可见）：
+  // - fill/type：页面内值比对（比对在页面里完成，只回传结论与长度——值永不出页面，
+  //   密码/卡号零回显）；submit 提交后页面可能跳转，值读回不可比 → 拉新帧留证；
+  // - goto：URL 读回比对；
+  // - click：无可读回效果 → 拉新帧留证（复用既有 webviewCapture，帧随结果过桥落盘）。
+  // 核验不过=抛「× 核验未通过…停在该步（不自夸完成）」，链路（桥回执→agent）如实
+  // 停步；核验通道不可用=如实「⚠ 未核验」（动作照算成功，不装过）。
+  private async verifyAfterActing(
+    b: Bridge,
+    tabId: number,
+    action: string,
+    p: any,
+    result: any,
+  ): Promise<any> {
+    const act = String(action || '');
+    if (!KEY_VERIFY_ACTIONS.has(act)) return result;
+    const note0 = (result && result.note ? '\n' + String(result.note) : '');
+    const pass = (extra: object, line: string) => ({
+      ...result, ...extra, verify: 'passed', verify_detail: line, note: line + note0,
+    });
+    if (act === 'fill' || act === 'type') {
+      const sel = String(p.selector || '');
+      const exp = String(p.text ?? p.value ?? '');
+      if (p.submit || p.press_enter) {
+        // 提交步：页面可能已跳转，值读回不再可比 → 新帧留证（不误判停步）
+        return this.frameEvidence(b, tabId, result, note0, '提交步值读回不可比，新帧留证');
+      }
+      const verdict = await execOn(b, tabId, `(() => {
+        const el = document.querySelector(${JSON.stringify(sel)});
+        if (!el) return 'NO_ELEMENT';
+        const norm = (s) => String(s == null ? '' : s).replace(/\\u00a0|\\u3000/g, ' ').trim();
+        const got = norm(el.value), want = norm(${JSON.stringify(exp)});
+        return got === want ? 'MATCH' : 'MISMATCH:' + want.length + ':' + got.length;
+      })()`).catch((e) => 'CHANNEL_DOWN:' + String((e as Error)?.message || e).slice(0, 60));
+      if (typeof verdict !== 'string' || verdict.startsWith('CHANNEL_DOWN')) {
+        const line = `⚠ 未核验：读回通道不可用（${String(verdict).slice(0, 80)}）`;
+        return { ...result, verify: 'unverified', verify_detail: line, note: line + note0 };
+      }
+      if (verdict === 'MATCH') {
+        return pass({}, `✓ 核验：读回一致（${exp.length} 字符）`);
+      }
+      if (verdict === 'NO_ELEMENT') {
+        throw new Error(`× 核验未通过：目标元素不存在（selector=${sel}）——操作未生效，`
+          + '已停在该步（不自夸完成）');
+      }
+      const [, wantLen, gotLen] = verdict.split(':');
+      throw new Error(`× 核验未通过：读回不一致（预期 ${wantLen} 字符，实际 ${gotLen} 字符）`
+        + '——已停在该步（不自夸完成）');
+    }
+    if (act === 'goto') {
+      const want = String(p.url || '').replace(/\/+$/, '');
+      const got = String(result?.url || '').replace(/\/+$/, '');
+      if (got && (got === want || got.startsWith(want + '/') || got.startsWith(want + '?'))) {
+        return pass({}, '✓ 核验：URL 读回一致');
+      }
+      throw new Error(`× 核验未通过：URL 读回不一致（预期 ${want.slice(0, 60)} 实际 ${got.slice(0, 60)}）`
+        + '——已停在该步（不自夸完成）');
+    }
+    // click：效果无可读回 → 新帧留证
+    return this.frameEvidence(b, tabId, result, note0, '效果见新帧');
+  }
+
+  /** 拉新帧留证（复用既有 webviewCapture，禁平行造串流）：帧随结果过桥落盘。
+   *  拉不到=如实「⚠ 未核验」（动作照算，不装过）；值永不出页面，帧不含回显文本。 */
+  private async frameEvidence(
+    b: Bridge,
+    tabId: number,
+    result: any,
+    note0: string,
+    detail: string,
+  ): Promise<any> {
+    try {
+      const res = await b.webviewCapture(tabId);
+      if (res?.ok && res.dataUrl) {
+        const line = `✓ 核验：新帧留证（${detail}）`;
+        return {
+          ...result, data_url: res.dataUrl,
+          verify: 'passed', verify_detail: line, note: line + note0,
+        };
+      }
+      const line = `⚠ 未核验：新帧拉取失败（${res?.error || '无帧'}）`;
+      return { ...result, verify: 'unverified', verify_detail: line, note: line + note0 };
+    } catch (e) {
+      const line = `⚠ 未核验：新帧拉取异常（${String((e as Error)?.message || e).slice(0, 60)}）`;
+      return { ...result, verify: 'unverified', verify_detail: line, note: line + note0 };
+    }
+  }
+
+  // ── 凭据保险柜代填（vault 铁律）────────────────────────────────────────
+  // 解析与明文都在本执行器内：值直写页面字段（密码/卡号=直写字段非逐键敲入，
+  // 账号=可信输入逐键敲入，Hermes 同款），回执只报计数/键名/origin。每笔代填
+  // 发 vault-audit（不记值）；代填值登记进脱敏器，后续页面读取回吐自动 ***。
+
+  private async executeVault(
+    b: Bridge,
+    tabId: number,
+    p: any,
+    ctx: { task_id?: string; session_id?: string },
+  ): Promise<any> {
+    const op = String(p?.op || '').trim();
+    if (op === 'list') {
+      const list = (await listCredentials()).map((c: CredentialPublic) => ({
+        id: c.id,
+        label: c.label,
+        kind: c.kind,
+        sites: c.sites,
+        field_keys: c.fieldKeys,
+      }));
+      return { op, credentials: list };
+    }
+    const ref = String(p?.credential || '').trim();
+    const all = await listCredentials();
+    const meta = all.find((c) => c.id === ref) || all.find((c) => c.label === ref);
+    const audit = (fields: string[], ok: boolean, error = '', origin = '') => {
+      this.send({
+        type: 'control',
+        cmd: 'vault-audit',
+        audit: {
+          ts: Date.now() / 1000,
+          actor: 'agent',
+          session_id: String(ctx.session_id || ''),
+          task_id: String(ctx.task_id || ''),
+          credential_id: String(meta?.id || ref),
+          label: String(meta?.label || ''),
+          kind: String(meta?.kind || ''),
+          op,
+          fields,
+          origin,
+          ok,
+          error,
+        },
+      });
+    };
+    if (!meta) {
+      audit([], false, 'credential-not-found');
+      throw new Error(
+        `凭据不存在: ${ref}` +
+          (all.length ? `（可用: ${all.map((c) => `${c.id}=${c.label}`).join(', ')}）` : '（保险柜为空）'),
+      );
+    }
+    const resolved = await resolveCredential(meta.id);
+    if (!resolved.ok) {
+      audit([], false, resolved.reason);
+      throw new Error(resolved.reason);
+    }
+    const cred = resolved.credential;
+    // 站点绑定（权限最小化）：页面 origin 不在凭据 sites → 拒绝代填（nothing inferred）
+    const pu = await pageTitleUrl(b, tabId);
+    let origin = '';
+    try {
+      origin = new URL(pu.url).origin;
+    } catch {
+      /* about:blank 等非 URL → origin 空 */
+    }
+    if (!cred.sites.includes(origin)) {
+      audit([], false, 'origin-mismatch', origin);
+      throw new Error(
+        `凭据「${cred.label}」只绑定 ${cred.sites.join(', ') || '(未绑定)'}，当前页面 ` +
+          `${origin || pu.url} —— 拒绝代填（站点绑定，vault 铁律）`,
+      );
+    }
+    // 页面稳定再落笔（慢站资源流中打字会丢字——held-check 实测）；等不齐也照填，
+    // 由「填完才算数」复核兜底成败
+    await waitSettled(b, tabId, 15000).catch(() => null);
+    let filled: { key: string; selector: string; secret: boolean; value: string }[] = [];
+    let identifierFilled = false;
+    let submitted = false;
+    let note = '';
+    try {
+      if (op === 'fill_login') {
+        ({ filled, identifierFilled, submitted, note } = await this.vaultFillLogin(b, tabId, cred.fields, p));
+      } else if (op === 'fill_fields') {
+        ({ filled, note } = await this.vaultFillFields(b, tabId, cred.fields, p));
+      } else if (op === 'fill_code') {
+        ({ filled, note } = await this.vaultFillCode(b, tabId, cred.fields, p));
+      } else {
+        audit([], false, 'unknown-op', origin);
+        throw new Error(`vault op 未知: ${op}`);
+      }
+    } catch (e: any) {
+      const msg = String(e?.message || e);
+      audit(filled.map((f) => f.key), false, msg.slice(0, 160), origin);
+      throw e;
+    }
+    // 代填值全部登记脱敏器（含账号/地址——凭据值一律不出边界，宁可多脱不可漏脱）
+    registerFilledSecrets(filled.map((f) => f.value).filter(Boolean));
+    await touchCredential(meta.id);
+    audit(filled.map((f) => f.key), true, '', origin);
+    return {
+      op,
+      credential_id: meta.id,
+      label: cred.label,
+      kind: cred.kind,
+      origin,
+      fields_filled: filled.map((f) => f.key),
+      filled_fields: filled.length,
+      ...(op === 'fill_login' ? { identifier_filled: identifierFilled, submitted } : {}),
+      ...(note ? { note } : {}),
+    };
+  }
+
+  /** 直写字段（值进 DOM value + input/change 事件）——密码/卡号/验证码走这条（非按键流）。 */
+  private async vaultWriteField(b: Bridge, tabId: number, selector: string, value: string): Promise<void> {
+    const ok = await execOn(b, tabId, `(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return false;
+      el.focus();
+      el.value = ${JSON.stringify(value)};
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    if (!ok) throw new Error('未找到输入框: ' + selector);
+  }
+
+  /** 可信输入逐键敲入（账号类）——框架受控表单更稳（Hermes：identifier typed as
+   *  trusted browser input）。值只走 sendInputEvent（应用内 IPC），不经页面 JS 字符串。
+   *  逐字符发（实测：整串一个 char 事件只落 3/7 字符——held-check 抓到的真实 bug）。 */
+  private async vaultTypeField(b: Bridge, tabId: number, selector: string, value: string): Promise<void> {
+    const ok = await execOn(b, tabId, `!!document.querySelector(${JSON.stringify(selector)})?.focus()`);
+    if (ok === undefined || ok === null) throw new Error('未找到输入框: ' + selector);
+    for (const ch of value) {
+      await b.webviewInput(tabId, { type: 'char', keyCode: ch });
+      await new Promise((r) => setTimeout(r, 15));
+    }
+  }
+
+  /** 「填完才算数」复核（Hermes 同款）：等一拍后只核长度（不读值），被页面改写/清空=拒绝视为成功。 */
+  private async vaultCheckHeld(b: Bridge, tabId: number, items: { selector: string; value: string }[]): Promise<void> {
+    await new Promise((r) => setTimeout(r, 350));
+    for (const it of items) {
+      const len = await execOn(b, tabId, `String((document.querySelector(${JSON.stringify(it.selector)}) || {}).value || '').length`);
+      if (Number(len) !== it.value.length) {
+        throw new Error(
+          `页面改写了填写值/焦点被夺走（${it.selector} 持有 ${Number(len)} 字符 ≠ ${it.value.length}）——拒绝视为成功，请用用户接管`,
+        );
+      }
+    }
+  }
+
+  private async vaultFillLogin(
+    b: Bridge,
+    tabId: number,
+    fields: Record<string, string>,
+    p: any,
+  ): Promise<{ filled: { key: string; selector: string; secret: boolean; value: string }[]; identifierFilled: boolean; submitted: boolean; note: string }> {
+    const passKey = ['password', 'passwd', 'pwd', 'pass'].find((k) => fields[k]) || '';
+    if (!passKey) throw new Error('凭据没有密码字段（password）');
+    const userKey = ['username', 'email', 'account', 'user', 'login', 'phone'].find((k) => fields[k]) || '';
+    // 选择器：显式优先；缺省在页面自动定位（密码框=首个可见 password input）
+    let pwSel = String(p.password_selector || '').trim();
+    if (!pwSel) {
+      pwSel = await execOn(b, tabId, `(() => {
+        const els = Array.from(document.querySelectorAll('input[type="password"]'));
+        const el = els.find((e) => e.offsetParent !== null) || els[0];
+        if (!el) return '';
+        if (!el.id) el.id = '__om_vault_pw';
+        return '#' + el.id;
+      })()`);
+    }
+    if (!pwSel) throw new Error('页面没有密码输入框');
+    let userSel = String(p.username_selector || '').trim();
+    if (!userSel && userKey) {
+      userSel = await execOn(b, tabId, `(() => {
+        const cands = Array.from(document.querySelectorAll('input[type="email"], input[type="text"], input[type="tel"], input:not([type])'));
+        const el = cands.find((e) => e.offsetParent !== null &&
+          /user|login|mail|account|phone|账号|用户|手机|邮箱/i.test((e.name || '') + (e.id || '') + (e.placeholder || '') + (e.autocomplete || '')));
+        if (!el) return '';
+        if (!el.id) el.id = '__om_vault_user';
+        return '#' + el.id;
+      })()`);
+    }
+    const filled: { key: string; selector: string; secret: boolean; value: string }[] = [];
+    const held: { selector: string; value: string }[] = [];
+    let identifierFilled = false;
+    let note = '';
+    if (userKey && userSel) {
+      await this.vaultTypeField(b, tabId, userSel, fields[userKey]);
+      filled.push({ key: userKey, selector: userSel, secret: false, value: fields[userKey] });
+      held.push({ selector: userSel, value: fields[userKey] });
+      identifierFilled = true;
+    } else if (userKey && !userSel) {
+      note = '表单无单一账号框——账号请先 type 填入再提交（Hermes 同款跳过语义）';
+    }
+    await this.vaultWriteField(b, tabId, pwSel, fields[passKey]);
+    filled.push({ key: passKey, selector: pwSel, secret: true, value: fields[passKey] });
+    held.push({ selector: pwSel, value: fields[passKey] });
+    await this.vaultCheckHeld(b, tabId, held);
+    let submitted = false;
+    if (p.submit) {
+      await b.webviewInput(tabId, { type: 'keyDown', keyCode: 'Enter' });
+      await b.webviewInput(tabId, { type: 'keyUp', keyCode: 'Enter' });
+      await waitSettled(b, tabId, 8000).catch(() => null);
+      submitted = true;
+    }
+    return { filled, identifierFilled, submitted, note };
+  }
+
+  private async vaultFillFields(
+    b: Bridge,
+    tabId: number,
+    fields: Record<string, string>,
+    p: any,
+  ): Promise<{ filled: { key: string; selector: string; secret: boolean; value: string }[]; note: string }> {
+    const map = (p.map || {}) as Record<string, string>;
+    const filled: { key: string; selector: string; secret: boolean; value: string }[] = [];
+    const held: { selector: string; value: string }[] = [];
+    const missing: string[] = [];
+    for (const [sel, key] of Object.entries(map)) {
+      const value = fields[String(key)];
+      if (typeof value !== 'string' || !value) {
+        missing.push(String(key));
+        continue;
+      }
+      const secret = isSensitiveFieldKey(String(key));
+      if (!secret && /^(username|email|account|user|login)$/.test(String(key))) {
+        await this.vaultTypeField(b, tabId, String(sel), value);
+      } else {
+        await this.vaultWriteField(b, tabId, String(sel), value);
+      }
+      filled.push({ key: String(key), selector: String(sel), secret, value });
+      held.push({ selector: String(sel), value });
+    }
+    if (!filled.length) throw new Error(`凭据没有可代填字段（需要: ${missing.join(', ')}）`);
+    await this.vaultCheckHeld(b, tabId, held);
+    return {
+      filled,
+      note: missing.length ? `（凭据没有字段: ${missing.join(', ')}）` : '',
+    };
+  }
+
+  private async vaultFillCode(
+    b: Bridge,
+    tabId: number,
+    fields: Record<string, string>,
+    p: any,
+  ): Promise<{ filled: { key: string; selector: string; secret: boolean; value: string }[]; note: string }> {
+    const sel = String(p.selector || '').trim();
+    if (!sel) throw new Error('缺 selector（2FA 码输入框）');
+    let code = '';
+    let key = '';
+    let source = '';
+    if (fields.totp_secret) {
+      const t = await generateTotp(fields.totp_secret);
+      if (!t) throw new Error('2FA 自动码生成失败（种子非法或 WebCrypto 不可用）——请用户接管手输');
+      code = t;
+      key = 'totp';
+      source = 'totp';
+    } else if (fields.code) {
+      code = String(fields.code);
+      key = 'code';
+      source = 'stored';
+    } else {
+      throw new Error('凭据没有 totp_secret/code 字段，无法代填 2FA 码');
+    }
+    await this.vaultWriteField(b, tabId, sel, code);
+    await this.vaultCheckHeld(b, tabId, [{ selector: sel, value: code }]);
+    return {
+      filled: [{ key, selector: sel, secret: true, value: code }],
+      note: `2FA 码来源: ${source === 'totp' ? 'TOTP 自动生成' : '已存码'}`,
+    };
   }
 }
 

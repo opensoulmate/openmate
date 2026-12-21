@@ -573,6 +573,132 @@ def t7_webview_selfheal():
     check("⑥两层防线互认：已自救错误不再二次重试", cnt2["n"] == 1, str(cnt2))
 
 
+# ══ ⑧ 操作回执 ✓/× + 操作后核验（Verifying After Acting）+ 任务简报重述 ═══════
+
+def t8_acting_verify_and_briefing():
+    print("⑧ 操作回执 ✓/× + 操作后新帧核验 + 任务简报固定位重述（openSkydive Top3-②）")
+    import re as _re
+    from agent.context_injector import BRIEFING_MARKER, ContextInjector, TaskBriefing
+
+    class FakeDom:
+        """忠实假 DOM：fill 写值 / eval 读回 / screenshot 新帧落盘（真 extract_* 格式）。"""
+
+        def __init__(self, tamper_sel=""):
+            self.values, self.url = {}, "https://demo.example.com/form"
+            self.tamper_sel = tamper_sel
+            self.actions = []
+
+        def run(self, a, p, s=False):
+            self.actions.append(a)
+            if a in ("fill", "type"):
+                sel, text = str(p.get("selector", "")), str(p.get("text", ""))
+                if self.tamper_sel and sel == self.tamper_sel:
+                    self.values["#name"] = text          # 填错格子
+                    self.values.setdefault(sel, "")
+                else:
+                    self.values[sel] = text
+                return True, f"✅ 已输入 {len(text)} 字符到 {sel}"
+            if a == "goto":
+                self.url = str(p.get("url", "") or self.url)
+                return True, f"✅ 已打开 {self.url}\n标题: T"
+            if a == "click":
+                return True, f"✅ 已点击 {p.get('selector', '')}"
+            if a == "eval":
+                m = _re.search(r'document\.querySelector\((".*?")\)', str(p.get("js", "")))
+                if m:
+                    sel = json.loads(m.group(1))
+                    body = "__NO_SUCH_ELEMENT__" if sel not in self.values else self.values[sel]
+                else:
+                    body = self.url
+                return True, f"JS 执行结果:\n{body}"
+            if a == "screenshot":
+                fp = Path(p.get("path", ""))
+                fp.parent.mkdir(parents=True, exist_ok=True)
+                fp.write_bytes(b"\x89PNG-fake")
+                return True, f"📸 截图已保存: {fp}（{fp.stat().st_size} 字节）\n页面: T"
+            return True, "ok"
+
+    steps = [{"action": "goto", "url": "https://demo.example.com/form"},
+             {"action": "fill", "selector": "#name", "value": "张三"},
+             {"action": "fill", "selector": "#amount", "value": "300"},
+             {"action": "click", "selector": "#submit"}]
+
+    # ✓/× 显式回执 + 全对全核验通过（新帧落盘读回）
+    fresh_env()
+    dom = FakeDom()
+    out = fr.execute_flow_steps(steps, {}, dom.run, engine="headless", flow_name="报销",
+                                verify=fr.make_run_action_verifier(dom.run))
+    check("⑧每步 ✓ 显式回执",
+          all("✓回执" in r for r in out["results"] if _re.match(r"^\d+\. ", r)), str(out["results"]))
+    rc = fr.get_receipts(0)
+    check("⑧关键步核验通过（verify=passed）",
+          [r["verify"] for r in rc] == ["passed"] * 4, str(rc))
+    check("⑧操作后新帧落盘读回（帧>0字节）",
+          all(r["frame"] and Path(r["frame"]).exists() and Path(r["frame"]).stat().st_size > 0
+              for r in rc), str(rc))
+
+    # 填错一步 → 核验抓住并停在该步（不自夸完成）
+    fresh_env()
+    dom2 = FakeDom(tamper_sel="#amount")
+    out2 = fr.execute_flow_steps(steps, {}, dom2.run, engine="headless", flow_name="报销",
+                                 verify=fr.make_run_action_verifier(dom2.run))
+    check("⑧填错真拦：核验未通过整体失败", not out2["ok"] and "核验未通过" in out2["error"],
+          out2["error"])
+    check("⑧停在该步不自夸完成",
+          "第3步" in out2["error"] and "停在该步" in out2["error"]
+          and "不自夸完成" in out2["error"], out2["error"])
+    check("⑧后续步未执行（第4步未派发）",
+          out2["executed"] == 3 and "click" not in dom2.actions, str(dom2.actions))
+    rec3 = [r for r in fr.get_receipts(0) if r["step_index"] == 3][0]
+    check("⑧回执如实记 verify=failed", rec3["verify"] == "failed"
+          and "读回不一致" in rec3["verify_detail"], str(rec3))
+    check("⑧凭证点名核验未通过（未执行步骤显式）",
+          "操作核验未通过" in out2["report"] and "未执行步骤" in out2["report"], out2["report"])
+
+    # 核验通道不可用=如实「未核验」，不装过
+    fresh_env()
+
+    def broken(i, s, p):
+        raise RuntimeError("读回通道挂了")
+
+    out3 = fr.execute_flow_steps([{"action": "fill", "selector": "#a", "value": "1"}], {},
+                                 lambda a, p, s=False: (True, "ok"),
+                                 engine="headless", flow_name="坏核验", verify=broken)
+    check("⑧通道异常=未核验（动作不停、如实标注）",
+          out3["ok"] and fr.get_receipts(0)[0]["verify"] == "unverified"
+          and "⚠未核验" in out3["report"], str(out3["report"]))
+
+    # 任务简报固定位重述：30 步长任务末段简报还在（目标+约束+预算信号）
+    brief = TaskBriefing(goal="把 10 张发票填进报销单", constraints=["金额不超过 5000"],
+                         steps_budget=30, every_n=8)
+    recites = []
+    for i in range(1, 31):
+        brief.note_step(i, action="fill", selector=f"#row{i}", submit=(i == 30))
+        if i in (15, 17):
+            brief.note_failure("browser.click")
+        if brief.recite_due(i):
+            recites.append((i, brief.block()))
+    check("⑧每 N 步重述+预算末步（8/16/24/30）",
+          [i for i, _ in recites] == [8, 16, 24, 30], str([i for i, _ in recites]))
+    last = recites[-1][1] if recites else ""
+    check("⑧30 步末段简报还在（目标锚定）",
+          BRIEFING_MARKER in last and "把 10 张发票填进报销单" in last, last)
+    check("⑧预算信号（步数）", "已执行 30 步 / 预算 30 步" in last, last)
+    check("⑧重复失败提醒（≥2 次才算重复）",
+          "重复失败提醒" in last and "browser.click" in last, last)
+    check("⑧未保存提醒（填未提交，submit 后清账）",
+          "未保存提醒" in dict(recites)[24] and "未保存提醒" not in last,
+          dict(recites)[24])
+
+    # 简报挂 context_injector 末位（固定位：预算截断不砍它）
+    inj = ContextInjector(max_total_tokens=100)
+    inj.register_source("mem", "记忆", priority=90, max_tokens=500)
+    inj.update_source("mem", "记忆" * 500)
+    inj.set_briefing(brief)
+    ctx = inj.build_context("base")
+    check("⑧简报固定位=末位（截断也不掉）", ctx.rstrip().endswith(brief.block()), ctx[-200:])
+
+
 if __name__ == "__main__":
     t1_receipts_and_report()
     t2_context_inference()
@@ -581,5 +707,6 @@ if __name__ == "__main__":
     t5_masking()
     t6_execution_driver_and_bridge()
     t7_webview_selfheal()
+    t8_acting_verify_and_briefing()
     print(f"\n== 结果: {PASS} PASS / {FAIL} FAIL ==")
     sys.exit(0 if FAIL == 0 else 1)

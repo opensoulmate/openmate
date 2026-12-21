@@ -33,6 +33,8 @@ from flow_receipts import (  # noqa: F401  (re-export：agent 侧统一从 brows
     record_receipt,
     skill_md_for,
 )
+# 凭据保险柜使用审计（谁何时用了哪个凭据，不记值——白名单构造见 vault_audit）
+from vault_audit import get_vault_audit, record_vault_use
 
 # 任务信箱：task_id -> rec（done=threading.Event，WS 线程与 HTTP 线程共享）
 _TASKS: dict = {}
@@ -52,8 +54,9 @@ _SCREEN: dict = {"mode": "agent", "action": "", "by": "", "updated": 0.0, "frame
 # 屏幕帧按需拉取：request_id -> {"event", "result"}（WS capture-frame ⇄ frame 回执）
 _SCREEN_WAITERS: dict = {}
 
-# 任务执行上限（应用端单动作）；长轮询上限必须大于它，让真实错误先回来如实报因
-TASK_TIMEOUT_S = 45.0
+# 任务执行上限（应用端单动作）；长轮询上限必须大于它，让真实错误先回来如实报因。
+# 75s=慢站实测（国际站整页加载可到 60s+，导航中 executeJavaScript 挂到加载完）。
+TASK_TIMEOUT_S = 75.0
 # webview 自救等待上限（webview-ready 有界等待，禁无限等）
 ENSURE_WEBVIEW_TIMEOUT_S = 10.0
 
@@ -136,7 +139,12 @@ def status() -> dict:
 # 同条代码路径）→ webview 就绪回 webview-ready。等待有界（默认 10s），禁无限等。
 
 def _on_control(msg: dict) -> None:
-    """应用侧控制回执（webview-ready / capture-frame 等）：唤醒对应等待者（request_id 配对）。"""
+    """应用侧控制回执（webview-ready / capture-frame / vault-audit 等）：唤醒对应等待者
+    （request_id 配对）或入账（vault-audit=凭据使用审计，白名单不记值）。"""
+    if str(msg.get("cmd", "") or "") == "vault-audit":
+        # 凭据代填审计上报（runner 每次代填后送）：只落白名单字段，值结构性进不来
+        record_vault_use(msg.get("audit") or {})
+        return
     rid = str(msg.get("request_id", "") or "")
     with _LOCK:
         w = _ENSURE_WAITERS.get(rid)
@@ -310,9 +318,12 @@ def _complete(tid: str, ok: bool, result: dict | None = None, error: str = "") -
         res, err = rec.get("result") or {}, rec.get("error", "")
         rec_action = rec.get("receipt_action") or action
         fail_note = str(rec.get("fail_note", "") or "")
+        verify = str(res.get("verify", "") or "") if ok else ""
+        verify_detail = str(res.get("verify_detail", "") or "")[:200] if ok else ""
     record_receipt(task_id=tid, action=rec_action, params=params, ok=ok,
                    error=("" if ok else err + fail_note), summary=(_digest(res) if ok else ""),
-                   duration=time.time() - created, engine="app", secret=secret)
+                   duration=time.time() - created, engine="app", secret=secret,
+                   verify=verify, verify_detail=verify_detail)
 
 
 def _save_shot(data_url: str) -> str:
@@ -335,7 +346,8 @@ def _pop_pending_task(session_id: str):
             if rec.get("session_id") and session_id and rec["session_id"] != session_id:
                 continue
             rec["_dispatched"] = True
-            return {"type": "task", "task_id": tid, "action": rec["action"], "params": rec["params"]}
+            return {"type": "task", "task_id": tid, "action": rec["action"], "params": rec["params"],
+                    "session_id": rec.get("session_id", "")}
     return None
 
 
@@ -467,6 +479,18 @@ def install(app) -> None:
     async def _receipts(since: float = 0.0):
         # 执行回执（服务端派发实录）：since=<ts> 取该时刻后的回执——凭证的唯一数据源
         return {"receipts": get_receipts(since)}
+
+    # ── 凭据保险柜使用审计（谁何时用了哪个凭据，不记值）──────────────
+    # 应用侧 runner 代填→WS control vault-audit 入账；UI 增删改→POST 入账；
+    # 查询面供设置页「凭据保险柜」审计视图（字段只有 id/label/op/字段键名/origin）。
+
+    @app.get("/api/browser/vault-audit")
+    async def _vault_audit(since: float = 0.0):
+        return {"audit": get_vault_audit(since)}
+
+    @app.post("/api/browser/vault-audit")
+    async def _vault_audit_post(body: dict):
+        return {"ok": True, "audit": record_vault_use(body or {})}
 
     @app.post("/api/browser/receipt")
     async def _receipt_post(body: dict):

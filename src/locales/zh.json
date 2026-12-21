@@ -830,7 +830,11 @@
     "followSystem": "跟随系统",
     "thirdPartyBinding": "第三方登录绑定",
     "thirdPartyBindingDesc": "绑定微信/QQ 后可一键登录",
-    "vault": "凭据保险柜"
+    "vault": "凭据保险柜",
+    "taskDefaultMode": "任务默认模式（三模式）",
+    "taskDefaultModeDesc": "执行=agent 动手；演练=只出计划零操作；指导=每步出提示卡你自己做。输入条模式按钮可每任务切换",
+    "askEveryStep": "每步必问（Allow/Skip）",
+    "askEveryStepDesc": "开启后每个改动性操作都先弹 Allow/Skip 确认；关闭时只对语义风险步（发送/删除/支付/提交类）先问一步。按描述判风险会漏，兜底是审批底线与引擎审批"
   },
   "search": {
     "title": "搜索一切",

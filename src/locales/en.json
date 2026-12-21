@@ -830,7 +830,11 @@
     "agentBindingDesc": "Once bound, messages route only to the assigned agent/profile (Ekko-style routing)",
     "thirdPartyBinding": "Third-party Login Binding",
     "thirdPartyBindingDesc": "Bind WeChat/QQ for one-click login",
-    "vault": "Credential Vault"
+    "vault": "Credential Vault",
+    "taskDefaultMode": "Default Task Mode (3 modes)",
+    "taskDefaultModeDesc": "Act=agent does it; Dry run=plan only, zero real operations; Guide=step hint cards for you to do it. Per-task switch via the input-bar mode button",
+    "askEveryStep": "Ask Every Step (Allow/Skip)",
+    "askEveryStepDesc": "When on, every mutating step pops Allow/Skip first; when off, only semantic risk steps (send/delete/pay/submit) ask first. Risk judged by description can miss; the floors and engine approvals remain the backstop"
   },
   "search": {
     "title": "Search Everything",

@@ -108,11 +108,36 @@ interface SmartPromptProps {
  * 渲染顺序固定：Plan/Act → 思考 → 清空 → 历史 → 上下文环 → 统计 → 语音输入。
  */
 export interface PromptControls {
-  /** Plan/Act 模式切换 */
-  mode?: { value: 'plan' | 'act'; onToggle: () => void };
+  /** 三模式切换（openSkydive Top3-①：执行/演练/指导，同一枚按钮循环切换）。
+   *  'plan'=AI 群组页的接话模式双态（定点@接话），沿用旧按钮形态。 */
+  mode?: { value: 'act' | 'dryrun' | 'guide' | 'plan'; onToggle: () => void };
   /** 思考过程显示开关 */
   thinking?: { show: boolean; onToggle: () => void };
 }
+
+/** 三模式文案/图标（按钮本体唯一代码源，会话页与群组页同款） */
+const MODE_DISPLAY: Record<'act' | 'dryrun' | 'guide' | 'plan', { label: string; title: string; cls: string }> = {
+  act: {
+    label: '执行',
+    title: '执行模式：agent 动手做（点击切到演练）',
+    cls: 'text-green-400 hover:bg-green-500/10',
+  },
+  dryrun: {
+    label: '演练',
+    title: '演练模式（Dry run）：只输出计划步骤、零真实操作（点击切到指导）',
+    cls: 'text-blue-400 hover:bg-blue-500/10',
+  },
+  guide: {
+    label: '指导',
+    title: '指导模式（Guide）：每步出提示卡、用户自己动手（点击切到执行）',
+    cls: 'text-amber-400 hover:bg-amber-500/10',
+  },
+  plan: {
+    label: '计划',
+    title: '计划模式：先制定计划再执行（点击切到执行）',
+    cls: 'text-blue-400 hover:bg-blue-500/10',
+  },
+};
 
 // ── Field Definitions ────────────────────────────────────────────
 
@@ -719,18 +744,21 @@ export function SmartPrompt({
         </div>
 
         {/* ── 输入框附属全部按钮的唯一代码源（顺序固定，与会话页原顺序一致） ── */}
-        {controls?.mode && (
-          <button
-            onClick={controls.mode.onToggle}
-            title={controls.mode.value === 'plan' ? '切换到执行模式' : '切换到计划模式'}
-            className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              controls.mode.value === 'plan' ? 'text-blue-400 hover:bg-blue-500/10' : 'text-green-400 hover:bg-green-500/10'
-            }`}
-          >
-            {controls.mode.value === 'plan' ? <Brain className="w-4 h-4" /> : <Zap className="w-4 h-4" />}
-            <span className="hidden lg:inline">{controls.mode.value === 'plan' ? '计划' : '执行'}</span>
-          </button>
-        )}
+        {controls?.mode && (() => {
+          const md = MODE_DISPLAY[controls.mode.value] || MODE_DISPLAY.act;
+          return (
+            <button
+              onClick={controls.mode.onToggle}
+              title={md.title}
+              className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors ${md.cls}`}
+            >
+              {controls.mode.value === 'dryrun' || controls.mode.value === 'plan' ? <Brain className="w-4 h-4" />
+                : controls.mode.value === 'guide' ? <FileText className="w-4 h-4" />
+                : <Zap className="w-4 h-4" />}
+              <span className="hidden lg:inline">{md.label}</span>
+            </button>
+          );
+        })()}
         {controls?.thinking && (
           <button
             onClick={controls.thinking.onToggle}
