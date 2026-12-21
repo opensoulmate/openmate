@@ -468,6 +468,12 @@ _install_browser_bridge(app)
 from agent.task_mode import install as _install_task_mode
 _install_task_mode(app)
 
+# ── 应用级偏好（Notes for one app）+ 隐私模式真源 API（openSkydive Top3-③ 借鉴）──
+from agent.app_preferences import install as _install_app_prefs
+_install_app_prefs(app)
+from agent.privacy_mode import install as _install_privacy_mode
+_install_privacy_mode(app)
+
 
 # ── P0-4: agent活动观测（goose peek三指标 + claude-code noop自报 + 插话队列）──
 # soulmate agent以stdio子进程运行，活动快照持久化在SQLite，本进程跨进程读取。

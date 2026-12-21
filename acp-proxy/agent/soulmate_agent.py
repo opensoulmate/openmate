@@ -741,6 +741,13 @@ class SoulMateAgent:
             rows = sess.setdefault("_progress_rows", {})
             pid = rows.get(turn_key)
             if pid:
+                # 隐私模式不入历史（Top3-③）：增量 UPDATE 同样过净化真源——
+                # 只堵 _save_message INSERT 会从这里把流式全文漏进历史（实测实证）
+                try:
+                    from agent import privacy_mode as _pm_prog
+                    text, _ = _pm_prog.redact_row(text)[:2]
+                except Exception:  # noqa: BLE001
+                    pass
                 db = self._get_db()
                 try:
                     db.execute("UPDATE agent_messages SET content=? WHERE id=?", (text, pid))
@@ -761,11 +768,19 @@ class SoulMateAgent:
         pid = (sess.get("_progress_rows") or {}).pop(turn_key, None)
         if pid:
             try:
+                # 隐私模式不入历史（Top3-③）：最终接管 UPDATE 同样过净化真源
+                # （接管会把完整回复写进增量行——第二条 UPDATE 漏口，实测实证）
+                _text, _meta = text, self._merge_session_meta(session_id, metadata)
+                try:
+                    from agent import privacy_mode as _pm_final
+                    _text, _meta, _ = _pm_final.redact_row(_text, _meta)
+                except Exception:  # noqa: BLE001
+                    pass
                 db = self._get_db()
                 try:
                     db.execute(
                         "UPDATE agent_messages SET content=?, metadata=? WHERE id=?",
-                        (text, self._merge_session_meta(session_id, metadata), pid),
+                        (_text, _meta, pid),
                     )
                     db.commit()
                 finally:
@@ -885,6 +900,14 @@ class SoulMateAgent:
         """
         if ts is None and role == "assistant":
             ts = self._msg_stamp(session_id)
+        # ── 隐私模式不入历史（openSkydive Top3-③）：隐私任务内容不落会话记录——
+        #    落库只留占位注记（内容/附件真值不落）；直播展示不受影响。统一净化真源
+        #    =privacy_mode.redact_row（增量 UPDATE/最终接管 UPDATE 同样过它）。
+        try:
+            from agent import privacy_mode as _pm_hist
+            content, metadata, attachments = _pm_hist.redact_row(content, metadata, attachments)
+        except Exception:  # noqa: BLE001 — 隐私判定失败不毁正常落库路径
+            pass
         try:
             db = self._get_db()
             # 懒注册+归属盖章（2026-11-17）：首条消息即落 agent_sessions 行并盖
@@ -2061,6 +2084,10 @@ class SoulMateAgent:
                     return _cm_msg
                 _ok, _cm_msg = self._persistent_memory.append(func_args.get("entry", ""))
                 return _cm_msg
+            # 应用级偏好（openSkydive Top3-③ Notes for one app）：批内同样可用
+            if func_name == "app_pref":
+                from agent import app_preferences as _ap_disp
+                return _ap_disp.dispatch(func_args)
             if func_name in ("profile_record", "profile_read", "profile_audit"):
                 if func_name == "profile_audit":
                     return self._profile_audit_dispatch(func_args)
@@ -3205,7 +3232,20 @@ class SoulMateAgent:
             self._browser_tools_inst = tools
         action = str(func_args.get("action", "") or "").strip().lower()
         params = {k: v for k, v in func_args.items() if k != "action" and v is not None}
-        return tools.run(action, params)
+        out = tools.run(action, params)
+        # ── 应用级偏好的作用域注入（openSkydive Top3-③ Notes for one app）：本步
+        #    目标命中的那个应用自己的偏好随结果带给模型——A 应用带上、B 应用不带；
+        #    与 MEMORY.md 全局层不混写（prompt_section_for_target 是唯一取数口）。
+        try:
+            from agent import app_preferences as _ap_scope
+            _scope_target = (str(params.get("url") or params.get("target_url") or "")
+                             or getattr(tools, "_last_url", ""))
+            _scope_sec = _ap_scope.prompt_section_for_target(_scope_target)
+            if _scope_sec:
+                out = f"{out}\n\n{_scope_sec}"
+        except Exception:  # noqa: BLE001 — 偏好注入失败不毁工具结果
+            pass
+        return out
 
     def _browser_flow_dispatch(self, func_name: str, func_args: dict) -> str:
         """browser_flow_list/browser_flow_execute 统一入口（主循环与 code-mode 内层共用）。
@@ -4230,6 +4270,7 @@ ACP代理目录: {cwd}/acp-proxy（后端 Python 代码在此）
 - execute_code: 执行 Python 代码，code 参数必填
 - batch_execute: Code Mode批量执行，script 参数必填——Python脚本，会话内工具函数可直接调用（如 read_file(path=...), terminal(command=...)），最终结果赋给 result 变量。≥3次独立工具调用时优先使用；每次内层工具调用仍逐条过权限审核
 - memory_read / memory_write / memory_append: 持久记忆MEMORY.md（跨会话、人类可读）的读取/整体改写/追加条目。需要跨会话记住的重要事实、用户明确的偏好、经验教训，用 memory_append 记录；查看用 memory_read；整理重写用 memory_write
+- app_pref: 应用级偏好（只在某个应用内生效的小习惯，如「在钉钉里填周报记得抄送李工」）——与 MEMORY.md 分开存放不混写，只对指定应用生效不串应用；有界（10 应用×5 条×200 字）；**偏好不改变任何安全确认**（风险步照常弹 Allow/Skip、审批照走）
 - profile_record / profile_read: 用户画像（偏好/环境事实/身份，跨会话自动注入系统提示）。用户告知或纠正偏好、环境事实（操作系统/机器/常用工具/部署位置）、身份（角色/技能水平）→ 立即 profile_record 显式记录（fact_type=preference/environment/identity）；需要了解用户背景时用 profile_read
 - profile_audit: 用户画像审计/清理。action=list 可见复盘全部画像条目（含噪音嫌疑标记）；用户明确要求清理画像时 action=delete（先 confirm 缺省预览，用户确认后 confirm=true 执行）。⚠️ 禁止擅自清库，删除必须用户明确要求
 - system_checkup: 系统状态一键体检（只读，不改系统）。服务运行状态/端口监听/磁盘占用/内存/负载/进程（内存TopN+僵尸）六项一次查全；用户问系统/服务/磁盘/负载现状或需要运维判断时使用。sections 参数可只查部分分区
@@ -4504,6 +4545,21 @@ You can send files to the user natively: to deliver a file, write a brief confir
                 ))
         except Exception as e:
             logger.debug(f"[persistent_memory] load error: {e}")
+
+        # 注入应用级偏好（openSkydive Top3-③ Notes for one app，轻量作用域偏好层）：
+        # 只带本轮目标任务命中的那个应用自己的偏好（A 应用带上、B 应用不带），
+        # 与上面 MEMORY.md 全局层不混写（一个功能一个家）；隔离条目不注入。
+        try:
+            from agent import app_preferences as _ap_pref
+            _ap_sec = _ap_pref.prompt_section_for_target(user_text)
+            if _ap_sec:
+                system_prompt += "\n\n" + _ap_sec + "\n"
+                attr_items.append(ContextItem(
+                    kind=KIND_PREFERENCE, name="app_prefs", source="app_preferences",
+                    tokens=estimate_tokens(_ap_sec),
+                ))
+        except Exception as e:
+            logger.debug(f"[app_prefs] load error: {e}")
 
         # 注入反思改进建议
         if improvement_ctx:
@@ -4967,6 +5023,53 @@ You can send files to the user natively: to deliver a file, write a brief confir
             },
         }]
         builtin_tools.extend(memory_tools)
+
+        # ── 应用级偏好工具（openSkydive Top3-③ Notes for one app）──────────
+        # 作用域单应用的小偏好（per-app），与 MEMORY.md 全局层分开、不混写；
+        # 小而有界（10 应用×5 条×200 字）；偏好不改变任何安全确认（写入口拒收
+        # 「不用确认/自动批准」类内容，确认门从不读偏好）。
+        app_pref_tool = {
+            "type": "function",
+            "function": {
+                "name": "app_pref",
+                "description": (
+                    "应用级偏好（只在某个应用内生效的小习惯，如「在钉钉里填周报记得抄送李工」）。"
+                    "与 MEMORY.md 全局记忆分开存放不混写；只对指定应用（按应用名/域名识别）生效，"
+                    "不会串到其他应用。有界：最多 10 个应用×每应用 5 条×每条 200 字。"
+                    "铁律：偏好不改变任何安全确认——风险步照常弹 Allow/Skip、审批照走，"
+                    "「不用确认/自动批准/直接发送」类内容会被拒收。"
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["add", "list", "remove"],
+                            "description": "add=记住一条偏好；list=查看；remove=删除条目",
+                        },
+                        "app": {
+                            "type": "string",
+                            "description": "应用名（如：钉钉）——偏好只在该应用内生效",
+                        },
+                        "text": {
+                            "type": "string",
+                            "description": "偏好内容（add 必填，≤200 字，一句话说清工作习惯）",
+                        },
+                        "domains": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                            "description": "应用域名（如 dingtalk.com），用于浏览器内自动识别应用（可选）",
+                        },
+                        "id": {
+                            "type": "string",
+                            "description": "偏好条目 id（remove 用；list 返回里有）",
+                        },
+                    },
+                    "required": ["action"],
+                },
+            },
+        }
+        builtin_tools.append(app_pref_tool)
 
         # ── 用户画像工具（路线图 1.4）────────────────────────────
         # 偏好/环境事实/身份独立存储（UserPreferenceLearner），每次会话注入系统提示。
@@ -7409,6 +7512,15 @@ You can send files to the user natively: to deliver a file, write a brief confir
                                 else:  # memory_append
                                     _ok, result = self._persistent_memory.append(
                                         func_args.get("entry", ""))
+                            except Exception as e:
+                                te = self._tool_error_handler.handle_error(
+                                    session_id, func_name, e, func_args)
+                                result = te.to_model_message()
+                        elif func_name == "app_pref":
+                            # ── 应用级偏好（Top3-③ Notes for one app）────────
+                            try:
+                                from agent import app_preferences as _ap_disp
+                                result = _ap_disp.dispatch(func_args)
                             except Exception as e:
                                 te = self._tool_error_handler.handle_error(
                                     session_id, func_name, e, func_args)

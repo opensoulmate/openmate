@@ -432,6 +432,15 @@ class UnifiedMessageRouter:
         """
         meta = {"turn_origin": MSG_TURN_ORIGIN, "channel": CHANNEL_OPENMATE}
         atts = list(media or [])
+        # 隐私模式不入历史（Top3-③）：消息通道落库行同样只留占位（内容/附件真值不落）
+        try:
+            from agent import privacy_mode as _pm_route
+            if _pm_route.is_enabled():
+                meta["privacy_redacted"] = True
+                atts = []
+                text = _pm_route.HISTORY_PLACEHOLDER
+        except Exception:  # noqa: BLE001
+            pass
         content = str(text)
         if atts:
             tags = "\n".join(f"MEDIA:{a.path}" for a in atts)

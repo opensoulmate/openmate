@@ -125,6 +125,14 @@ def _store_agent_message(session_id: str, role: str, content: str, metadata: str
     坏JSON原文保全在raw_metadata下）；未出身会话metadata原样返回（零标记零变化）。
     metadata列probe+ALTER幂等迁移同款。
     """
+    # 隐私模式不入历史（openSkydive Top3-③）：隐私任务内容不落会话记录（占位注记；
+    # 与 soulmate_agent._save_message 同一语义——两条历史写入路径都收口）
+    try:
+        from agent import privacy_mode as _pm_chat
+        if _pm_chat.is_enabled():
+            content = _pm_chat.HISTORY_PLACEHOLDER
+    except Exception:  # noqa: BLE001 — 判定失败不毁正常落库路径
+        pass
     db = _get_agent_db()
     try:
         now = time.time()
