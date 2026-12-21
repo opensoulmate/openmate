@@ -22,6 +22,19 @@ from pathlib import Path
 import time
 from uuid import UUID
 
+# ── 通道层（agent/agent_channel.py）：spawn/pty/就绪门/送达收敛/收尸一处归一 ──
+# 架构（2026-12-19 用户令"消灭脆弱层"）：会话消息押在**常驻通道**上，不押在
+# 冷启动 CLI 子进程的命上；启动期补更任务在结构上不可能挡会话（HERMES_SUPERVISED_
+# CHILD=1 监管子进程契约）；每条被接受的消息收敛到唯一终态（回复或显式失败）；
+# 看门狗只收尸。详见 agent/agent_channel.py 模块头（逐条出处）。
+from agent.agent_channel import (
+    MANAGER as CHANNEL_MANAGER,
+    PINNED_HERMES_BIN as _HERMES_PINNED,
+    ChannelDeadError,
+    ChannelNotReadyError,
+    SpawnSourceError,
+)
+
 import jwt
 import websockets
 from starlette.websockets import WebSocket, WebSocketDisconnect
@@ -261,7 +274,13 @@ JWT_ALGORITHM = "HS256"
 AGENT_ROUTES = {
     # 原生 ACP（各自独立的大脑）
     "soulmate":  {"cmd": [sys.executable, "-m", "agent.start", "--stdio"], "cwd": _ACPPROXY_DIR},
-    "hermes":    {"cmd": ["hermes", "acp"], "cwd": _USER_HOME, "transport": "pty"},
+    # hermes（2026-12-19 启动源真源化 + 常驻通道）：启动二进制钉死正版入口
+    # publish_launchers 产物 ~/.hermes/hermes-agent/.hermes/bin/hermes（git install，
+    # 托管 Python 3.14.9）——~/.local/bin/hermes（pip 残留）与 venv/bin/hermes
+    # （陈旧 3.11 venv、acp extras 缺失）实测均拒；channel=shared=Desktop 同款
+    # 常驻通道（多会话共享一个通道进程，消息不押冷启动进程的命上）。
+    "hermes":    {"cmd": [_HERMES_PINNED, "acp"], "cwd": _USER_HOME, "transport": "pty",
+                  "channel": "shared", "pin_binary": "hermes"},
     "mimo":  {"cmd": ["mimo", "acp"], "cwd": _USER_HOME},
     "opencode":  {"cmd": ["opencode", "acp"], "cwd": _USER_HOME},
     # 自研适配器（ollama 无生态桥，已实测可用）。
@@ -490,6 +509,55 @@ async def _fetch_stored_assistant(sid: str, token: str) -> list[tuple]:
     return out
 
 
+# ── 子进程启动 env 唯一真源（初始 spawn / 重建 / 预热共用一处）────────────
+def _build_agent_env(agent_id: str, route: dict, user_id) -> dict:
+    env = dict(os.environ)
+    env["EVOLUTION_API_URL"] = "http://127.0.0.1:8092"
+    _inject_cred_env(env, actor=f"acp:{agent_id}")  # gland 口径凭据（mimo 当大脑，2026-11-20）
+    env.update(route.get("env") or {})  # 路由级 env（如 ollama 模型指定）
+    _apply_brain_env(route, env, actor=f"acp:{agent_id}")  # 路由级大脑 env 推导（copilot BYOK 等）
+    # 归属盖章（2026-11-17）：把登录账号传给 agent 子进程——懒注册会话行时
+    # 盖 user_id，杜绝"无主行"按写入端分裂记录（账号是唯一分区键）。
+    env["SOULMATE_USER_ID"] = str(user_id)
+    # 15.x 首字延迟治理：工具Schema按需加载部署默认（topk=检索top-16全量schema+
+    # 其余 name-only stub + tool_search 按需拉取，真调 stub 缺参回传 schema 重试，
+    # 降级安全禁丢工具）。实测95工具全量schema≈148KB、TTFT +0.4~0.5s挡首字。
+    # 显式 env（.env/启动器）优先覆盖；逃生门 SOULMATE_TOOL_SCHEMA_FORCE_FULL=1；
+    # 模块级缺省 off 不变（直接使用者/测试零感知）。
+    env.setdefault("SOULMATE_TOOL_SCHEMA_MODE", "topk")
+    logger.info(f"[ACP] spawn env check for {agent_id}: "
+                f"PI_ACP_PI_COMMAND={env.get('PI_ACP_PI_COMMAND')} "
+                f"OLLAMA_MODEL={env.get('OLLAMA_MODEL')} "
+                f"XIAOMI_API_KEY={'set' if env.get('XIAOMI_API_KEY') else 'missing'} "
+                f"COPILOT_PROVIDER_API_KEY={'set' if env.get('COPILOT_PROVIDER_API_KEY') else 'missing'} "
+                f"GEMINI_API_KEY={'set' if env.get('GEMINI_API_KEY') else 'missing'}")
+    return env
+
+
+def _settle_unanswered_explicit(ledger: "_InflightLedger", entry: dict) -> None:
+    """通道死亡后账本残帧的显式结清（③ 恰一终态的兜底）：
+
+    未应答请求帧=显式失败终态（JSON-RPC error）——绝不盲重放（Hermes sessions
+    文档同款："interrupted work becomes `unknown` rather than being automatically
+    replayed"）；通知帧=写入已接受即终态，直接销账。
+    """
+    for _rid, _raw, _ts in ledger.replay_items():
+        if _rid is None:
+            continue
+        fail = {"jsonrpc": "2.0", "id": _rid, "error": {
+            "code": -32603,
+            "message": "Agent 通道已断开：本条消息未获回复（显式失败终态），请重试",
+            "data": {"code": "AGENT_CHANNEL_DIED"}}}
+        for _ws_t in list(entry.get("subs") or ()):
+            try:
+                asyncio.create_task(_send_acp(_ws_t, fail))
+            except Exception:  # noqa: BLE001
+                pass
+        ledger.ack({"id": _rid, "error": {}})
+        entry.get("prompt_ids", set()).discard(_rid)
+    ledger.settle_replayed_notifications()
+
+
 class _StdinDead(Exception):
     """子进程写管道死亡信号：帧已抢救进防丢账本，主循环必须走 respawn 重放，
     绝不能误判成 WS 摘除（旧代码兜底 except 吞掉写异常 → t1 正常结束 →
@@ -570,17 +638,24 @@ _DETACH_TTL = 30 * 60  # 观察窗摘除后，输出静默超过30分钟才回�
 
 
 async def _reap_detached(reg_key: str, entry: dict) -> None:
-    """兜底回收：已摘窗且输出静默超TTL的子进程才结束；仍在流动则顺延。"""
+    """兜底回收（④ 下水道：只收尸）：已摘窗且输出静默超TTL的通道才结束；
+    仍在流动则顺延。收尸动作=通道组杀（agent/agent_channel.py 归一）。"""
     await asyncio.sleep(_DETACH_TTL)
     try:
+        ch = entry.get("channel")
         proc = entry.get("proc")
-        if entry.get("subs") or proc is None or proc.returncode is not None:
-            return  # 已接回观察窗 / 已自然结束
+        if entry.get("subs") or ch is None:
+            return  # 已接回观察窗 / 无通道
+        if proc is not None and proc.returncode is not None:
+            return  # 已自然结束
         if time.time() - float(entry.get("last") or 0) < _DETACH_TTL:
             asyncio.create_task(_reap_detached(reg_key, entry))  # 仍在输出，顺延检查
             return
-        logger.info(f"[ACP] reap idle detached subprocess pid={proc.pid} key={reg_key}")
-        proc.terminate()
+        logger.info(f"[ACP] reap idle detached channel key={reg_key}")
+        try:
+            await ch.close()
+        except Exception:
+            pass
         # 会话真正终结才收口 relay（观察窗早已摘除但后台回合可能仍在记账）
         _tr = entry.get("traj_relay")
         if _tr is not None:
@@ -818,9 +893,13 @@ async def ws_acp_endpoint(client_ws: WebSocket):
         entry = e
     reattached = entry is not None
     proc = None
+    channel = None
+    sub = None
     use_pty = route.get("transport") == "pty"  # 传输=配置（能力是数据不是代码）
     master_fd = None
     if reattached:
+        channel = entry.get("channel")
+        sub = entry.get("sub")
         proc = entry["proc"]
         use_pty = entry["use_pty"]
         master_fd = entry.get("master_fd")
@@ -849,57 +928,34 @@ async def ws_acp_endpoint(client_ws: WebSocket):
         _provision_config_files(agent_id)  # 统一配置：配置文件跟随中央 provider 地址
     try:
         if reattached:
-            logger.info(f"[ACP] reuse detached subprocess (pid={proc.pid})")
-        elif use_pty:
-            import pty, termios, tty as tty_mod
-            master_fd, slave_fd = pty.openpty()
-            # 禁用 echo 和行缓冲，防止输入被回显到 stdout
-            attrs = termios.tcgetattr(slave_fd)
-            attrs[3] &= ~termios.ECHO & ~termios.ICANON  # lflag: 关闭 ECHO 和 CANONICAL
-            termios.tcsetattr(slave_fd, termios.TCSANOW, attrs)
-            proc = await asyncio.create_subprocess_exec(
-                *route["cmd"],
-                stdin=slave_fd,
-                stdout=slave_fd,
-                stderr=slave_fd,
-                cwd=route.get("cwd"),
-            )
-            os.close(slave_fd)  # 子进程已fork，关闭slave端
+            logger.info(f"[ACP] reuse detached channel (pid={proc.pid})")
         else:
-            # 传递进化引擎API地址给子进程
-            # （P0修复2026-10-02：此处原有函数内"import os"，把os变成函数局部
-            # 变量——pty分支（hermes）的os.close/os.write在其执行前引用即
-            # UnboundLocalError"cannot access local variable 'os'"，hermes路由
-            # 每次启动子进程必炸。os已由模块顶部import，删除局部import即可。）
-            env = dict(os.environ)
-            env["EVOLUTION_API_URL"] = "http://127.0.0.1:8092"
-            _inject_cred_env(env, actor=f"acp:{agent_id}")  # gland 口径凭据（mimo 当大脑，2026-11-20）
-            env.update(route.get("env") or {})  # 路由级 env（如 ollama 模型指定）
-            _apply_brain_env(route, env, actor=f"acp:{agent_id}")  # 路由级大脑 env 推导（copilot BYOK 等）
-            logger.info(f"[ACP] spawn env check for {agent_id}: "
-                        f"PI_ACP_PI_COMMAND={env.get('PI_ACP_PI_COMMAND')} "
-                        f"OLLAMA_MODEL={env.get('OLLAMA_MODEL')} "
-                        f"XIAOMI_API_KEY={'set' if env.get('XIAOMI_API_KEY') else 'missing'} "
-                        f"COPILOT_PROVIDER_API_KEY={'set' if env.get('COPILOT_PROVIDER_API_KEY') else 'missing'} "
-                        f"GEMINI_API_KEY={'set' if env.get('GEMINI_API_KEY') else 'missing'}")
-            # 归属盖章（2026-11-17）：把登录账号传给 agent 子进程——懒注册会话行时
-            # 盖 user_id，杜绝"无主行"按写入端分裂记录（账号是唯一分区键）。
-            env["SOULMATE_USER_ID"] = str(user_id)
-            proc = await asyncio.create_subprocess_exec(
-                *route["cmd"],
-                stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                cwd=route.get("cwd"),
-                env=env,
-            )
-            # 增大 readline 限制（某些 agent 输出超长单行，如 opencode）
-            proc.stdout._limit = 1024 * 1024  # 1MB
+            # spawn 收编进通道层（agent/agent_channel.py，一个功能一个家）：
+            # 注册表真源自检（显式拒绝 PATH 漂移/pip 残留二进制）→ 常驻通道拉起
+            # （pty/PIPE/进程组收尸细节全在通道层）→ 就绪门（initialize 实证握手）
+            # 通过才返回 READY。启动期补更由 HERMES_SUPERVISED_CHILD=1 结构性排除
+            # 在会话通道外（venv_sync._supervised_child 平台契约）；卡死补更尾由
+            # StuckTailReaper 收尸（超龄 30min 整树收割，Desktop 同款上限）——
+            # 消息路径与补更零耦合。
+            env = _build_agent_env(agent_id, route, user_id)
+            channel, sub = await CHANNEL_MANAGER.acquire(
+                agent_id, route, _key_client or f"user{user_id}", env)
+            proc = channel.proc
+            use_pty = channel.use_pty
+            master_fd = channel.master_fd
         logger.info(f"[ACP] Started {agent_id} subprocess (pid={proc.pid}, pty={use_pty})")
+    except SpawnSourceError as e:
+        # 启动源自检失败=显式拒启动（禁静默退回错误二进制）
+        logger.error(f"[ACP] spawn source check refused {agent_id}: {e}")
+        await _send_acp(client_ws, {"jsonrpc": "2.0", "id": session_msg.get("id"),
+                                    "error": {"code": -32603,
+                                              "message": f"Agent {agent_id} 启动源自检失败，拒绝启动：{e}",
+                                              "data": {"code": "SPAWN_SOURCE_REFUSED"}}})
+        await client_ws.close()
+        return
     except Exception as e:
         logger.error(f"[ACP] Failed to start {agent_id}: {e}")
-        # 子进程可能已spawn成功但后续步骤炸了（如P0 os遮蔽案例：create_*
-        # 成功后os.close抛UnboundLocalError）——不清理会留孤儿进程占pty
+        # 子进程可能已spawn成功但后续步骤炸了——不清理会留孤儿进程占pty
         if proc is not None and proc.returncode is None:
             try:
                 proc.terminate()
@@ -912,6 +968,7 @@ async def ws_acp_endpoint(client_ws: WebSocket):
     if entry is None:
         entry = {"proc": proc, "use_pty": use_pty,
                  "master_fd": master_fd if use_pty else None,
+                 "channel": channel, "sub": sub,
                  "subs": {client_ws}, "last": time.time(), "keys": set(),
                  "traj_relay": traj_relay,
                  "prompt_ids": set()}  # 在途 session/prompt id（会话级：跨观察窗共享）
@@ -931,7 +988,9 @@ async def ws_acp_endpoint(client_ws: WebSocket):
     try:
         for msg in buffered_msgs:
             if msg.get("method") == "initialize":
-                msg.setdefault("params", {})["protocolVersion"] = 1
+                # 就绪门已在通道内完成 initialize（Desktop READY 宣告同款，通道层
+                # 收口）——不向子进程二次 initialize（双 initialize 会话语义未定义）
+                continue
             # session/new|load 的 agent_id 是给proxy路由用的，子进程不认识，去掉
             if msg.get("method") in ("session/new", "session/load"):
                 msg.setdefault("params", {}).pop("agent_id", None)
@@ -951,14 +1010,13 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                         p["session_id"] = _sid_v
             _msg = json.dumps(msg, ensure_ascii=False)
             ledger.record(msg.get("id"), _msg)  # 防丢账本：初始帧同样在途对账
-            if use_pty:
-                os.write(master_fd, (_msg + "\n").encode())
-            else:
-                proc.stdin.write((_msg + "\n").encode())
-                await proc.stdin.drain()
+            await channel.write(_msg, owner=sub, rid=msg.get("id"))
     except Exception as e:
         logger.error(f"[ACP] Failed to forward initial messages: {e}")
-        proc.terminate()
+        try:
+            await channel.close()
+        except Exception:
+            pass
         await client_ws.close()
         return
 
@@ -1064,33 +1122,75 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                         traj_relay.observe_client(json.loads(raw))
                     except (json.JSONDecodeError, ValueError):
                         pass
-                # ── 防丢帧写路径（2026-11-21 根修死亡缝隙丢帧）──
-                # 写前记账（消费与否不可知也保在途），写失败/被取消帧绝不静默丢：
-                # 留账本随 respawn 重放；写管道死亡抛 _StdinDead 让主循环走重启
-                # 重放（旧代码兜底 except 吞帧+误判 WS 摘除=挂死 240s 实证）。
+                # ── 送达收敛写路径（2026-12-19 架构级根修：恰一终态）──────────
+                # 账目纪律：通道 ticket=主账（写前挂账，死亡时合成显式失败帧）；
+                # 账本=接受后备（**写入成功后**才记——未写入的帧由写路径自己出终态，
+                # 绝不进重放/结清通道，杜绝双终态）。「已送达但永无回复」在结构上
+                # 不可能：每帧恰一终态（回复 或 显式失败），无悬挂态。
                 _rid = _m.get("id") if isinstance(_m, dict) else None
-                _seq = ledger.record(_rid, raw)
                 if (isinstance(_m, dict) and _m.get("method") == "session/prompt"
                         and _rid is not None):
                     # 在途回合账本（铁律"打开=只读"判据 + 三重对账）：prompt 上线即记，
                     # 同 id 纯应答（回合结束帧）销账——空账时内容类帧=历史回放不投递
                     entry.setdefault("prompt_ids", set()).add(_rid)
                 try:
-                    if use_pty:
-                        os.write(master_fd, (raw + "\n").encode())
-                    else:
-                        proc.stdin.write((raw + "\n").encode())
-                        await proc.stdin.drain()
+                    # 就绪门是接受点：门未过绝不收下；重建窗口有界等门后重写；
+                    # 写路径死亡=显式失败终态——绝不盲重放。
+                    await channel.write(raw, owner=sub, rid=_rid)
+                except ChannelNotReadyError as e:
+                    # 通道重建窗口（死亡→重建→就绪门，秒级）：有界等门后重写。
+                    # 等待=尚未接受（非悬挂）；门在预算内不过=显式失败终态。
+                    logger.warning(f"[ACP] 通道未就绪，有界等门重写 id={_rid}: {e}")
+                    _deadline = time.time() + 45.0
+                    _done = False
+                    while time.time() < _deadline and not _done:
+                        await asyncio.sleep(0.3)
+                        try:
+                            await channel.write(raw, owner=sub, rid=_rid)
+                            _done = True
+                        except ChannelNotReadyError:
+                            continue
+                        except (ChannelDeadError, BrokenPipeError, OSError) as _we:  # noqa: BLE001
+                            # 重写尝试撞上管道死亡：恰一显式失败终态（ticket 已被
+                            # 通道失败路径弹出，这里补终态防丢失），随即走主循环重建
+                            logger.warning(f"[ACP] 等门重写命中通道死亡 id={_rid}: {_we!r}")
+                            entry.get("prompt_ids", set()).discard(_rid)
+                            await _send_acp(client_ws, {"jsonrpc": "2.0", "id": _rid, "error": {
+                                "code": -32603,
+                                "message": "Agent 通道已断开：本条消息未获回复（显式失败终态），请重试",
+                                "data": {"code": "AGENT_CHANNEL_DIED"}}})
+                            raise _StdinDead(str(_we)) from _we
+                        except Exception as _we:  # noqa: BLE001
+                            logger.warning(f"[ACP] 等门重写失败 id={_rid}: {_we!r}")
+                            break
+                    if not _done:
+                        logger.warning(f"[ACP] 等门超时，显式失败终态 id={_rid}")
+                        entry.get("prompt_ids", set()).discard(_rid)
+                        await _send_acp(client_ws, {"jsonrpc": "2.0", "id": _rid, "error": {
+                            "code": -32603,
+                            "message": "Agent 通道就绪门未通过（等门超时），消息未被接受，请重试",
+                            "data": {"code": "AGENT_CHANNEL_NOT_READY"}}})
+                        continue
                 except asyncio.CancelledError:
-                    # 重启环取消本泵：帧已收、写入与否不可知→留账本随重放
-                    logger.warning(f"[ACP] ws_to_stdin 写路径被取消，帧入防丢账本待重放 id={_rid}")
+                    # 本泵取消（连接拆卸）：帧在途与否不可知，但 ticket 在通道手里——
+                    # 通道死亡必出合成终态；未死亡则 agent 侧自会作答（落库可见）。
+                    logger.warning(f"[ACP] ws_to_stdin 写路径被取消 id={_rid}（终态由通道 ticket 收敛）")
                     raise
-                except (BrokenPipeError, ConnectionResetError, OSError, ValueError) as e:
-                    # 死亡缝隙：帧死在旧管道→留账本随重放，并报告子进程死亡
-                    logger.warning(f"[ACP] 子进程写路径死亡，帧入防丢账本待重放 id={_rid}: {e!r}")
+                except (ChannelDeadError, BrokenPipeError, ConnectionResetError, OSError, ValueError) as e:
+                    # 写入尝试后管道死亡：该帧 ticket 已被通道失败路径弹出，这里补上
+                    # 恰一显式失败终态（绝不静默、绝不双终态），再走主循环重建。
+                    logger.warning(f"[ACP] 子进程写路径死亡 id={_rid}: {e!r}（显式失败终态即刻交付）")
+                    if _rid is not None:
+                        entry.get("prompt_ids", set()).discard(_rid)
+                        await _send_acp(client_ws, {"jsonrpc": "2.0", "id": _rid, "error": {
+                            "code": -32603,
+                            "message": "Agent 通道已断开：本条消息未获回复（显式失败终态），请重试",
+                            "data": {"code": "AGENT_CHANNEL_DIED"}}})
                     raise _StdinDead(str(e)) from e
+                # 写入成功=消息已被接受：账本记账（通道死亡时的恰一终态兜底）
+                _seq = ledger.record(_rid, raw)
                 if _rid is None:
-                    ledger.drop(_seq)  # 通知帧写入成功即销账（请求帧留账等应答）
+                    ledger.drop(_seq)  # 通知帧写入成功即终态（请求帧留账等应答）
         except _StdinDead:
             raise  # 写路径死亡必须传给主循环走 respawn 重放，不得吞掉
         except (WebSocketDisconnect, ConnectionError):
@@ -1194,107 +1294,26 @@ async def ws_acp_endpoint(client_ws: WebSocket):
             if m.get("method") == "initialize":
                 init_ids.add(m.get("id"))
         logger.info(f"[{agent_id}] initialize request ids to filter: {init_ids}")
-        loop = asyncio.get_event_loop()
-        line_buf = ""  # pty 模式下的行缓冲
-        byte_buf = b""  # 非 pty 字节行缓冲（无行长上限，_feed_line_buf 残片续传）
+        if sub is None:
+            logger.error(f"[{agent_id}] stdout_to_ws: 无通道订阅（entry 缺 sub），输出泵退出")
+            return
         try:
-            while True:
-                if use_pty:
-                    # pty模式：用run_in_executor避免阻塞
-                    raw = await loop.run_in_executor(None, os.read, master_fd, 65536)
-                    if not raw:
-                        break
-                    # 清理 ANSI 转义码和 \r
-                    decoded = ansi_escape.sub("", raw.decode(errors="replace"))
-                    line_buf += decoded
-                    # 按行分割，最后一段可能不完整，保留在 buffer 里
-                    while "\n" in line_buf:
-                        line, line_buf = line_buf.split("\n", 1)
-                        msg = line.strip()
-                        if msg:
-                            await _pump_line(msg, init_ids, agent_id, entry)
-                else:
-                    # 分块读+字节切行（2026-12-01 根修）：readline() 受 StreamReader
-                    # 长度限制，超长单行抛 ValueError 会杀死输出泵→子进程 stdout
-                    # 无人排空→写满冻结。read(65536) 无行长限制，任意行长安全。
-                    raw = await proc.stdout.read(65536)
-                    if not raw:
-                        break
-                    lines, byte_buf = _feed_line_buf(byte_buf, raw)
-                    for line in lines:
-                        msg = line.decode(errors="replace").strip()
-                        if msg:
-                            await _pump_line(msg, init_ids, agent_id, entry)
-            # EOF 兜底：进程退出时残片（没换行的尾行）也要投递
-            if byte_buf.strip() and not use_pty:
-                await _pump_line(byte_buf.decode(errors="replace").strip(),
-                                 init_ids, agent_id, entry)
+            # 帧来源=通道订阅队列（读路径/字节切行/ANSI 清洗已收编进
+            # agent/agent_channel.py——一个功能一个家）。订阅流结束=通道死亡
+            # （死亡时通道已为在途 id 合成显式失败终态，主循环走重建）。
+            async for msg in sub.frames():
+                await _pump_line(msg, init_ids, agent_id, entry)
         except (WebSocketDisconnect, ConnectionError):
             pass
         except Exception as e:
             logger.debug(f"[{user_id}] stdout_to_ws: {e}")
 
     async def stderr_drain():
-        """subprocess stderr → log（同款分块切行，stderr 写满同样冻结子进程）。
-
-        2026-12-01 根修：中继限流——LLM 流 token 级 DEBUG 洪峰（[LLM STREAM]/
-        httpcore/httpx 逐 token 一行）曾把 journal socket 打满，同步日志写阻塞
-        把整个事件环拖死（0 字节 I/O 45min 实例）。规则：DEBUG 噪声行聚合计数
-        （每 30s 一条汇总），其余行令牌桶限流 200 行/s（突发 400），超限丢弃计数；
-        WARNING/ERROR 行永远直通；单行截断 2000 字符。"""
-        ebuf = b""
-        budget = 400.0          # 令牌桶：突发 400 行
-        refill = 200.0          # 持续 200 行/s
-        last_ts = time.time()
-        dropped = 0
-        noise: dict[str, int] = {}
-        last_summary = time.time()
-
-        def _flush_summary():
-            nonlocal dropped, noise, last_summary
-            if dropped or noise:
-                top = sorted(noise.items(), key=lambda kv: -kv[1])[:3]
-                logger.info(
-                    f"[{agent_id}] stderr 中继聚合: 丢弃 {dropped} 行"
-                    + (f"｜噪声 top={top}" if top else ""))
-            dropped = 0
-            noise = {}
-            last_summary = time.time()
-
-        try:
-            while True:
-                raw = await proc.stderr.read(65536)
-                if not raw:
-                    break
-                lines, ebuf = _feed_line_buf(ebuf, raw)
-                now = time.time()
-                budget = min(400.0, budget + (now - last_ts) * refill)
-                last_ts = now
-                for line in lines:
-                    s = line.decode(errors="replace").strip()
-                    if not s:
-                        continue
-                    if len(s) > 2000:
-                        s = s[:2000] + "…(stderr截断)"
-                    is_noise = ("DEBUG" in s or "[LLM STREAM]" in s
-                                or "httpcore." in s or "[httpx]" in s)
-                    if "WARNING" in s or "ERROR" in s or "CRITICAL" in s:
-                        pass  # 告警级永远直通
-                    elif is_noise:
-                        key = "LLM STREAM" if "[LLM STREAM]" in s else (
-                            "httpcore/httpx" if ("httpcore." in s or "[httpx]" in s) else "debug")
-                        noise[key] = noise.get(key, 0) + 1
-                        continue
-                    if budget >= 1:
-                        budget -= 1
-                        logger.info(f"[{agent_id}] stderr: {s}")
-                    else:
-                        dropped += 1
-                if now - last_summary > 30:
-                    _flush_summary()
-        except Exception:
-            pass
-        _flush_summary()
+        """【已迁移】stderr 中继（分块切行+令牌桶限流+噪声聚合，2026-12-01 根修
+        语义）已收编进 agent/agent_channel.py::AgentChannel._stderr_drain——通道
+        自管 stderr 排空（常驻通道多会话共享一个进程，stderr 只能有一个消费者）。
+        本桩保留任务接线（entry["stderr_task"]/t3）零行为变化。"""
+        return
 
     # 接回观察窗：输出泵（stdout_to_ws/stderr_drain）仍在原处理器里常驻运行，
     # 这里只跑本WS的输入泵；WS断开同样只是摘窗。
@@ -1358,146 +1377,59 @@ async def ws_acp_endpoint(client_ws: WebSocket):
                 logger.warning(f"[ACP] max restarts ({max_restarts}) exceeded, closing")
                 break
 
-            # 清理旧子进程
-            if proc.returncode is None:
-                try:
-                    proc.terminate()
-                    await asyncio.wait_for(proc.wait(), timeout=5)
-                except Exception:
-                    proc.kill()
-
-            # 重启子进程（与初始路由相同命令）；重放initialize+session/load
-            # 恢复进程内会话连续性（遗留#1闭环）：agent侧load_session支持
-            # SQLite恢复（soulmate_agent._reload_session_from_db）；即使重放
-            # 失败，下一条session/prompt在agent侧仍会自愈——双重保险
+            # ── 通道重建（2026-12-19 新契约：显式终态收敛，绝不盲重放）────────
+            # 在途帧已由通道收敛为显式失败终态（AGENT_CHANNEL_DIED 合成帧），
+            # 账本残帧同款显式结清（_settle_unanswered_explicit）。语义对齐 Hermes
+            # sessions 文档："interrupted work becomes `unknown` rather than being
+            # automatically replayed"——崩溃的在途工作=显式未知/失败，不自动重放。
+            # 会话连续性由 session/load 重绑恢复（Desktop session resume 同款：
+            # 消息历史在服务端 state.db，重建通道即见）。
             sid_for_restart = acp_state.get("acp_sid")
+            _settle_unanswered_explicit(ledger, entry)
             logger.info(
-                f"[ACP] subprocess exited, respawning route cmd for {agent_id} "
+                f"[ACP] channel died, rebuilding for {agent_id} "
                 f"(attempt {restart_count}, acpSessionId={sid_for_restart})"
             )
-            _restart_env = _inject_cred_env(dict(os.environ), actor=f"acp:{agent_id}")
-            _restart_env.update(route.get("env") or {})
-            _apply_brain_env(route, _restart_env, actor=f"acp:{agent_id}")  # 与初始 spawn 同款大脑 env 推导
-            if use_pty:
-                # pty 路由 respawn 必须重开 pty（旧代码重启用 PIPE 起进程却继续往
-                # 旧 master_fd 写=写进死 pty 静默丢帧，hermes 路 respawn 全坏）
-                import pty, termios
-                master_fd, slave_fd = pty.openpty()
-                _attrs = termios.tcgetattr(slave_fd)
-                _attrs[3] &= ~termios.ECHO & ~termios.ICANON
-                termios.tcsetattr(slave_fd, termios.TCSANOW, _attrs)
-                new_proc = await asyncio.create_subprocess_exec(
-                    *route["cmd"],
-                    stdin=slave_fd,
-                    stdout=slave_fd,
-                    stderr=slave_fd,
-                    cwd=str(route["cwd"]),
-                    env=_restart_env,
-                )
-                os.close(slave_fd)
-            else:
-                new_proc = await asyncio.create_subprocess_exec(
-                    *route["cmd"],
-                    cwd=str(route["cwd"]),  # 所有route都定义了cwd
-                    stdin=asyncio.subprocess.PIPE,
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE,
-                    env=_restart_env,
-                )
-            if new_proc.returncode is not None:
-                err = await new_proc.stderr.read() if new_proc.stderr else b""
-                logger.error(f"[ACP] subprocess failed to restart: {err.decode()[:500]}")
+            try:
+                _restart_env = _build_agent_env(agent_id, route, user_id)
+                channel, sub = await CHANNEL_MANAGER.acquire(
+                    agent_id, route, _key_client or f"user{user_id}", _restart_env)
+            except Exception as _e:
+                logger.error(f"[ACP] channel rebuild failed (显式失败已交付): {_e}")
                 break
-            proc = new_proc
-            if not use_pty:
-                proc.stdout._limit = 1024 * 1024  # 与初始 spawn 同款（opencode 超长单行）
-            # 注册表同步新进程（不更新的话 _reap_detached/新 WS 重连看到的是死进程，
+            proc = channel.proc
+            use_pty = channel.use_pty
+            master_fd = channel.master_fd
+            # 注册表同步新通道（不更新的话 _reap_detached/新 WS 重连看到的是死进程，
             # 会误判"无后台进程"再造一个=双生成器）
             entry["proc"] = proc
-            if use_pty:
-                entry["master_fd"] = master_fd
-            logger.info(f"[ACP] subprocess restarted: {agent_id}, pid={proc.pid}")
+            entry["channel"] = channel
+            entry["sub"] = sub
+            entry["use_pty"] = use_pty
+            entry["master_fd"] = master_fd if use_pty else None
+            logger.info(f"[ACP] channel rebuilt: {agent_id}, pid={getattr(proc, 'pid', '?')}")
             if sid_for_restart:
                 try:
-                    reinit_id = f"proxy-reinit-{restart_count}"
-                    extra_filter_ids.add(reinit_id)
-                    replay = [
-                        {"jsonrpc": "2.0", "id": reinit_id, "method": "initialize",
-                         "params": {"protocolVersion": 1}},
-                        {"jsonrpc": "2.0", "id": f"proxy-reload-{restart_count}",
-                         "method": "session/load",
-                         "params": {"sessionId": sid_for_restart,
-                                    "cwd": route.get("cwd", _USER_HOME),
-                                    "mcpServers": []}},
-                    ]
-                    for _m in replay:
-                        proc.stdin.write((json.dumps(_m, ensure_ascii=False) + "\n").encode())
-                    await proc.stdin.drain()
-                    logger.info(f"[ACP] replayed initialize+session/load for {sid_for_restart} after respawn")
+                    reload_id = f"proxy-reload-{restart_count}"
+                    extra_filter_ids.add(reload_id)
+                    load_frame = {"jsonrpc": "2.0", "id": reload_id, "method": "session/load",
+                                  "params": {"sessionId": sid_for_restart,
+                                             "cwd": route.get("cwd", _USER_HOME),
+                                             "mcpServers": []}}
+                    _lm = json.dumps(load_frame, ensure_ascii=False)
+                    ledger.record(reload_id, _lm)
+                    _tk = await channel.write(_lm, owner=sub, rid=reload_id)
+                    # 重绑就绪门（2026-12-19 真机实测踩坑）：hermes 网关侧 session/load
+                    # 是并发请求——用户帧若在重绑收敛前进入会拿到 not_found。等重绑
+                    # 恰一终态（有界 20s）才放行输入泵，语义=「新通道对该会话就绪」。
+                    if _tk is not None:
+                        _ok = await _tk.settled(20.0)
+                        logger.info(f"[ACP] session/load 重绑{'已收敛' if _ok else '等门超时'} "
+                                    f"for {sid_for_restart} after rebuild")
                 except Exception as _e:
-                    logger.warning(f"[ACP] session/load replay failed after respawn: {_e}")
+                    logger.warning(f"[ACP] session/load 重绑失败 after rebuild: {_e}")
             else:
-                logger.info("[ACP] no ACP sessionId captured yet, skip session replay (prompt侧仍可自愈)")
-            # 防丢帧重放（2026-11-21 根修死亡缝隙丢帧；同帧全局恰好一次=铁律①）：
-            # 在途未应答请求+写失败抢救帧按发送原序处理。顺序纪律：先
-            # initialize/session/load 恢复会话连续性，再处理用户帧。
-            # 铁律①三重对账（应答销账/进程存活/回合结束帧 + 落库面对账）：prompt
-            # 帧重放前先对账落库面——assistant 行时间戳晚于发送时刻=agent 已答过
-            # （回复已落库但客户端没收到）→ 绝不重新 prompt，把已有回复以
-            # chunk+同 id 应答补投观察窗并销账（恰一次；重新 prompt=用户看到重复回复）。
-            _items = ledger.replay_items()
-            if _items:
-                try:
-                    _stored = await _fetch_stored_assistant(
-                        acp_state.get("acp_sid") or "", token)
-                    _claimed = [False] * len(_stored)
-                    _rewrite: list[str] = []
-                    for _rid, _raw, _ts in _items:
-                        _m = None
-                        try:
-                            _m = json.loads(_raw)
-                        except (json.JSONDecodeError, ValueError):
-                            pass
-                        _hit = None
-                        if (isinstance(_m, dict) and _m.get("method") == "session/prompt"
-                                and _rid is not None):
-                            for _i, (_sts, _sc) in enumerate(_stored):
-                                if not _claimed[_i] and _sts >= _ts:
-                                    _hit, _claimed[_i] = _sc, True
-                                    break
-                        if _hit is not None:
-                            for _ws_t in list(entry.get("subs") or ()):
-                                try:
-                                    await _send_acp(_ws_t, {
-                                        "jsonrpc": "2.0", "method": "session/update",
-                                        "params": {"sessionId": acp_state.get("acp_sid"),
-                                                   "update": {"sessionUpdate": "agent_message_chunk",
-                                                              "content": {"type": "text",
-                                                                          "text": _hit}}}})
-                                    await _send_acp(_ws_t, {
-                                        "jsonrpc": "2.0", "id": _rid,
-                                        "result": {"stopReason": "endTurn"}})
-                                except Exception:
-                                    pass
-                            ledger.ack({"id": _rid, "result": {}})
-                            entry.get("prompt_ids", set()).discard(_rid)
-                            logger.info(
-                                f"[ACP] 防丢帧·补投已有回复（不再重prompt，恰一次） id={_rid}")
-                        else:
-                            _rewrite.append(_raw)
-                    for _raw in _rewrite:
-                        if use_pty:
-                            os.write(master_fd, (_raw + "\n").encode())
-                        else:
-                            proc.stdin.write((_raw + "\n").encode())
-                    if not use_pty:
-                        await proc.stdin.drain()
-                    ledger.settle_replayed_notifications()
-                    if _rewrite:
-                        logger.info(
-                            f"[ACP] 防丢帧重放 {len(_rewrite)} 帧（死亡缝隙写入未应答/写失败）")
-                except Exception as _e:
-                    logger.warning(f"[ACP] 防丢帧重放失败（帧保留账本，下次重启续放）: {_e}")
+                logger.info("[ACP] no ACP sessionId captured yet, skip session rebind (prompt侧仍可自愈)")
             # 循环继续，重新创建t1/t2/t3
         except Exception as e:
             logger.error(f"[ACP] restart loop error: {e}")
@@ -1636,6 +1568,36 @@ def _agent_display_name(aid: str, route: dict) -> str:
     return base
 
 
+# ── 产品面就绪门（2026-12-19 用户令③）：不就绪的入口就不该存在 ──────────────
+_PREWARM_TASKS: set = set()
+
+
+async def _prewarm_channel(aid: str, route: dict) -> None:
+    """常驻通道预热：拉起+过就绪门即挂后台（与会话通道同一条）。"""
+    try:
+        _ch, _sub = await CHANNEL_MANAGER.acquire(
+            aid, route, "prewarm", _build_agent_env(aid, route, "prewarm"))
+        try:
+            _ch.unsubscribe(_sub)  # 预热订阅不消费帧（防无人队列积压）
+        except Exception:
+            pass
+        logger.info(f"[ACP] channel prewarm ready: {aid} (pid={_ch.proc.pid if _ch.proc else '?'})")
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"[ACP] channel prewarm failed for {aid}: {e}")
+
+
+def kick_channel_prewarm() -> None:
+    """开机/列表刷新时踢一次预热（幂等：READY/STARTING 不重复起）。"""
+    for aid, route in AGENT_ROUTES.items():
+        if route.get("channel") != "shared":
+            continue
+        state = CHANNEL_MANAGER.readiness(aid, route)["state"]
+        if state in ("cold", "dead"):
+            t = asyncio.create_task(_prewarm_channel(aid, route))
+            _PREWARM_TASKS.add(t)
+            t.add_done_callback(_PREWARM_TASKS.discard)
+
+
 @agents_router.get("/agents")
 async def list_agents():
     """注册表=唯一真源：返回已注册agent及其二进制安装状态+连接来源（本机/远程）。"""
@@ -1645,6 +1607,17 @@ async def list_agents():
     for aid, route in AGENT_ROUTES.items():
         cmd = route["cmd"]
         first = cmd[0]
+        # 产品面就绪门（2026-12-19 用户令③）：常驻通道未实证就绪=不进可对话列表
+        # （不就绪的入口就不该存在——用户永远不可能把话发进死胡同）；顺手踢预热，
+        # 就绪后下轮列表自然出现。on-demand 路径不受门限（会话创建时自走就绪门）。
+        channel_state = "on-demand"
+        if route.get("channel") == "shared":
+            kick_channel_prewarm()
+            _ready = CHANNEL_MANAGER.readiness(aid, route)
+            channel_state = _ready["state"]
+            if not _ready["ready"]:
+                logger.info(f"[ACP] list gate: {aid} channel={channel_state}，未就绪暂不入列")
+                continue
         # npx 桥包：检查 npm 生态而非本地二进制
         if first in ("npx", "bun"):
             installed = True  # 桥包按需下载
@@ -1658,6 +1631,8 @@ async def list_agents():
                     # 会话树只收 kind=agent（裸模型入口撤下；路由保留，能力不删）
                     "kind": route.get("kind", "agent"),
                     "transport": route.get("transport", "stdio"),
+                    # 通道就绪态（可观测）：shared=常驻通道已实证就绪
+                    "channel_state": channel_state,
                     # 连接来源（本机/远程）：实测记录字段，无记录=本机代理拉起
                     **_conn_fields(conn_store, aid)})
     # connections 全量图：注册表外但已被连接/探测观察过的 id 同样带来源，供各列表按 id 合并
