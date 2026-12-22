@@ -1,0 +1,67 @@
+[
+ {
+  "label": "SoulMate",
+  "img": "/soulmate.svg",
+  "file": "after-logo-soulmate.png"
+ },
+ {
+  "label": "Aider",
+  "img": "/agent-logos/aider.png",
+  "file": "after-logo-aider.png"
+ },
+ {
+  "label": "Codex CLI",
+  "img": "/agent-logos/codex.svg",
+  "file": "after-logo-codex-cli.png"
+ },
+ {
+  "label": "Hermes Agent",
+  "img": "/agent-logos/hermes.png",
+  "file": "after-logo-hermes-agent.png"
+ },
+ {
+  "label": "DeepSeek Harness",
+  "img": "/agent-logos/deepseek.svg",
+  "file": "after-logo-deepseek-harness.png"
+ },
+ {
+  "label": "Claude Code",
+  "img": "/agent-logos/claude.svg",
+  "file": "after-logo-claude-code.png"
+ },
+ {
+  "label": "MiMo Code",
+  "img": "/agent-logos/mimo.svg",
+  "file": "after-logo-mimo-code.png"
+ },
+ {
+  "label": "OpenCode",
+  "img": "/agent-logos/opencode.svg",
+  "file": "after-logo-opencode.png"
+ },
+ {
+  "label": "GitHub Copilot",
+  "img": "/agent-logos/copilot.svg",
+  "file": "after-logo-github-copilot.png"
+ },
+ {
+  "label": "Qwen Coder",
+  "img": "/agent-logos/qwen.svg",
+  "file": "after-logo-qwen-coder.png"
+ },
+ {
+  "label": "Open Interpreter",
+  "img": "/agent-logos/open-interpreter.png",
+  "file": "after-logo-open-interpreter.png"
+ },
+ {
+  "label": "OpenClaw",
+  "img": "/agent-logos/openclaw.svg",
+  "file": "after-logo-openclaw.png"
+ },
+ {
+  "label": "Pi Agent",
+  "img": "/agent-logos/pi-agent.svg",
+  "file": "after-logo-pi-agent.png"
+ }
+]

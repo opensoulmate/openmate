@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { MessageSquare, ChevronDown, ChevronRight, Plus, Trash2, Loader2 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SuperAvatar } from "@/components/ui/super-ellipse";
+import { AgentLogoMark } from "@/components/ui/agent-logo";
 import { AgentConnectionBadge } from "@/components/agent-connection-badge";
 import { perfMark } from "@/lib/perf-marks";
 
@@ -195,7 +196,14 @@ export function ConversationTree({
                 {agent.expanded
                   ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
                   : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />}
-                <SuperAvatar src={agent.logo || agent.icon} alt={agent.name} size={20} fallback={<span className="text-sm">{agent.icon}</span>} />
+                {/* 集成 agent logo 呈现层试点（用户令 2026-12-22）：超椭圆暗底托+官方品牌标+
+                    同族 monogram+统一饱和度档。自家 SoulMate 标（已拍板超椭圆定稿方向，在途
+                    任务）与私聊块不动。用户点头后再铺其余出现面。 */}
+                {agent.id === 'soulmate' || agent.kind === 'dm' ? (
+                  <SuperAvatar src={agent.logo || agent.icon} alt={agent.name} size={20} fallback={<span className="text-sm">{agent.icon}</span>} />
+                ) : (
+                  <AgentLogoMark src={agent.logo || undefined} name={agent.name} id={agent.id} size={20} />
+                )}
                 {/* truncate 行内全名悬浮可读（TitleTips 同款 .om-tip）：徽标占宽后长名截断不丢信息 */}
                 <span className="text-sm font-medium truncate" title={agent.name}>{agent.name}</span>
                 {/* 本机/远程连接标识（同组件复用 agent 管理页同款徽标）；DM 块非 agent 不标 */}
