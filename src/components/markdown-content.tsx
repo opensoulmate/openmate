@@ -15,6 +15,7 @@ import { InlineMedia } from './media-player';
 import { useTranslation } from 'react-i18next';
 import { previewDeliverable, downloadDeliverable } from '@/components/message-views';
 import { mediaMimeType, extractMediaSegments } from '@/lib/media-tag';
+import { escapeSingleTildes } from '@/lib/escape-single-tilde';
 
 // Lazy load Monaco editor to avoid SSR issues
 const MonacoEditor = lazy(() => import('@monaco-editor/react'));
@@ -314,7 +315,18 @@ const MarkdownContent = memo(function MarkdownContent({ content, onCodeApply }: 
   }), [onCodeApply, t]);
 
   // MEDIA 标签拦截：文本段照常走 markdown 渲染，文件段渲染下载卡片（消息视图）
-  const segments = useMemo(() => extractMediaSegments(content), [content]);
+  // ── 单波浪号字面量（渲染层一处预处理，全消息流生效）────────────────────
+  // 病灶：remark-gfm 把成对单 `~` 当删除线（~文字~），区间温标「-8~-2℃」两个
+  // `~` 之间的正文被整段划掉。修法：渲染前把非删除线语法的 `~` 转义成 `\~`
+  // （显示一字不差），`~~text~~` 删除线照旧。只转义文本段——MEDIA 文件路径
+  // 可含 `~/`，转义会毁路径。禁逐条消息堵漏，本组件是聊天/群组/私聊/技能/
+  // devlog/hud 全部消息流的唯一渲染入口，此处修一处全流生效。
+  const segments = useMemo(
+    () => extractMediaSegments(content).map((s) =>
+      s.type === 'text' ? { ...s, text: escapeSingleTildes(s.text) } : s
+    ),
+    [content]
+  );
   const hasMedia = useMemo(() => segments.some(s => s.type === 'file'), [segments]);
 
   if (hasMedia) {
@@ -345,7 +357,8 @@ const MarkdownContent = memo(function MarkdownContent({ content, onCodeApply }: 
         rehypePlugins={[rehypeSecretMask]}
         components={components}
       >
-        {content}
+        {/* 无 MEDIA 时 segments 恒为单文本段（已做单波浪号转义） */}
+        {segments.length > 0 && segments[0].type === 'text' ? segments[0].text : ''}
       </ReactMarkdown>
     </div>
   );
