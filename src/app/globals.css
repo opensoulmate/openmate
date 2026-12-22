@@ -23,7 +23,19 @@
   --text-h3: 0.875rem;       /* 14px — 卡片标题 */
   --text-body: 0.875rem;     /* 14px — 正文 */
   --text-caption: 0.75rem;   /* 12px — 辅助说明 */
-  --text-overline: 0.625rem; /* 10px — 标签/徽章 */
+  --text-overline: 0.6875rem; /* 11px — 标签/徽章（v3.6 拍板③：10px 废除并入 11px 封底） */
+
+  /* ─── M3 字阶 15 级消费口（v3.6 §13：text-[Npx] 任意值迁此阶梯；11px 封底）
+     用法：text-title-md / text-body-sm / text-label-sm …（Tailwind v4 类名直连） ─── */
+  --text-title-lg: 22px;  --text-title-lg--line-height: 28px;  --text-title-lg--letter-spacing: 0px;
+  --text-title-md: 16px;  --text-title-md--line-height: 24px;  --text-title-md--letter-spacing: 0.15px;
+  --text-title-sm: 14px;  --text-title-sm--line-height: 20px;  --text-title-sm--letter-spacing: 0.1px;
+  --text-body-lg: 16px;   --text-body-lg--line-height: 24px;   --text-body-lg--letter-spacing: 0.5px;
+  --text-body-md: 14px;   --text-body-md--line-height: 20px;   --text-body-md--letter-spacing: 0.25px;
+  --text-body-sm: 12px;   --text-body-sm--line-height: 16px;   --text-body-sm--letter-spacing: 0.4px;
+  --text-label-lg: 14px;  --text-label-lg--line-height: 20px;  --text-label-lg--letter-spacing: 0.1px;
+  --text-label-md: 12px;  --text-label-md--line-height: 16px;  --text-label-md--letter-spacing: 0.5px;
+  --text-label-sm: 11px;  --text-label-sm--line-height: 16px;  --text-label-sm--letter-spacing: 0.5px;
 
   /* ─── 圆角（批次④ 2026-11-22 v2：Tailwind v4 语义=类名直连 --radius-<slot>）──
      rounded-sm=4 徽章 / md=8 按钮·输入 / lg=12 卡片 / xl=16 大卡·菜单 / 2xl·3xl=28 弹窗·Sheet */
@@ -50,28 +62,41 @@
   --space-8: 32px;
   --space-12: 48px;
 
-  /* ─── 过渡动画 ─── */
+  /* ─── 过渡动画（v3.6 两曲线单轨：弹簧白名单=弹窗/抽屉/导航；高频小件=快曲线无回弹） ─── */
   --transition-fast: 150ms ease;
   --transition-normal: 200ms ease;
   --transition-slow: 300ms ease;
 
-  /* ─── M3 动效系统（Material 3 emphasized，2026-11-22 夜间设计完善） ─── */
-  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);            /* 常规强调动效 */
-  --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1); /* 入场减速 */
-  --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15); /* 出场加速 */
+  /* ─── M3 动效系统（v3.6 拍板⑧：两曲线；旧三线仅历史兼容） ─── */
+  --ease-spring: cubic-bezier(0.42, 1.67, 0.21, 0.90); /* Expressive 弹簧：弹窗/抽屉/导航，仅此三处 */
+  --ease-fast: cubic-bezier(0.34, 0.80, 0.34, 1.00);   /* 高频小件快曲线（无回弹） */
+  --duration-spring: 350ms;
+  --duration-fast: 200ms;
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);            /* 历史兼容 */
+  --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1); /* 历史兼容 */
+  --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15); /* 历史兼容 */
   --duration-short: 200ms;
   --duration-medium: 300ms;
   --duration-long: 500ms;
 
-  /* ─── M3 状态层（hover/press/focus 覆盖透明度，交互一致性） ─── */
+  /* ─── M3 状态层（v3.6 拍板⑦：hover 8% / press 10% / focus 10%——M3 现行真值） ─── */
   --state-hover: 0.08;
-  --state-press: 0.12;
-  --state-focus: 0.12;
+  --state-press: 0.10;
+  --state-focus: 0.10;
 
-  /* ─── M3 阴影级（elevation 1/2/3，弹层/浮层/抽屉） ─── */
-  --elevation-1: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
-  --elevation-2: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15);
-  --elevation-3: 0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px 0 rgba(0, 0, 0, 0.3);
+  /* ─── 阴影两级 token（v3.6 §13.3：4 层接触→环境 + 发丝描边配对；杀 shadow-2xl 类黑雾） ─── */
+  --shadow-float:
+    0 1px 1px -0.5px color-mix(in srgb, #000 8%, transparent),
+    0 2px 4px -1px color-mix(in srgb, #000 8%, transparent),
+    0 4px 10px -2px color-mix(in srgb, #000 6%, transparent),
+    0 10px 24px -4px color-mix(in srgb, #000 6%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, currentColor 3%, transparent);
+  --shadow-overlay:
+    0 1px 1px -0.5px color-mix(in srgb, #000 12%, transparent),
+    0 2px 6px -1px color-mix(in srgb, #000 12%, transparent),
+    0 6px 16px -2px color-mix(in srgb, #000 10%, transparent),
+    0 16px 40px -6px color-mix(in srgb, #000 10%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, currentColor 3%, transparent);
 
   /* ─── v3.2 规范令牌（design-spec.md，2026-11-22） ─── */
   /* surface 五层（分层唯一手段，Dracula 派生 ±8~15 明度） */
@@ -79,10 +104,10 @@
   --surface-container: #2f3140;        /* 卡片/列表容器/侧栏 */
   --surface-container-high: #373a49;   /* 选中/激活面板/浮层底 */
   --surface-container-highest: #44475a; /* 弹窗/Sheet/悬浮菜单 */
-  /* 磨砂玻璃三级（镶边装饰层，不参与分层；高饱和底层 saturate 降 120） */
-  --glass-low-blur: 16px;  --glass-low-bg: rgba(255, 255, 255, 0.10);  --glass-low-border: rgba(255, 255, 255, 0.25);
-  --glass-mid-blur: 24px;  --glass-mid-bg: rgba(255, 255, 255, 0.20);  --glass-mid-border: rgba(255, 255, 255, 0.35);
-  --glass-high-blur: 40px; --glass-high-bg: rgba(255, 255, 255, 0.30); --glass-high-border: rgba(255, 255, 255, 0.45);
+  /* 磨砂玻璃三级（v3.6 拍板⑤：blur low 8 / mid 16 / high 24；镶边装饰层，不参与分层；高饱和底层 saturate 降 120） */
+  --glass-low-blur: 8px;   --glass-low-bg: rgba(255, 255, 255, 0.10);  --glass-low-border: rgba(255, 255, 255, 0.25);
+  --glass-mid-blur: 16px;  --glass-mid-bg: rgba(255, 255, 255, 0.20);  --glass-mid-border: rgba(255, 255, 255, 0.35);
+  --glass-high-blur: 24px; --glass-high-bg: rgba(255, 255, 255, 0.30); --glass-high-border: rgba(255, 255, 255, 0.45);
   --glass-saturate: 150%;
   /* 图标阶梯（Lucide，线宽默认 2 / ≤14px 用 1.5） */
   --icon-xs: 12px; --icon-sm: 14px; --icon-md: 16px; --icon-lg: 20px; --icon-xl: 24px;
@@ -111,15 +136,15 @@
   --color-popover: #44475a;
   --color-popover-foreground: #f8f8f2;
   --color-primary: #bd93f9;
-  --color-primary-foreground: #f8f8f2;
+  --color-primary-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 primary 6.8:1） */
   --color-secondary: #44475a;
   --color-secondary-foreground: #6272a4;
   --color-muted: #373a49;
-  --color-muted-foreground: #6272a4;
+  --color-muted-foreground: #bebebd; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #44475a;
   --color-accent-foreground: #f8f8f2;
   --color-destructive: #ff5555;
-  --color-destructive-foreground: #f8f8f2;
+  --color-destructive-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 destructive 5.2:1） */
   --color-border: #44475a;
   --color-input: #44475a;
   --color-ring: #bd93f9;
@@ -129,13 +154,20 @@
 
   /* ─── 文字颜色层级（v2.0 新增） ─── */
   --color-text-primary: var(--color-foreground);       /* 主要文字 100% */
-  --color-text-secondary: var(--color-muted-foreground); /* 次要文字 60% */
-  --color-text-tertiary: rgba(248, 248, 242, 0.4);     /* 辅助文字 40% */
+  --color-text-secondary: #bebebd; /* v3.6 墨阶 72% 实色 ≥4.5:1 */ /* 次要文字 60% */
+  --color-text-tertiary: #a5a6a7; /* v3.6 墨阶 60% 实色 ≥4.5:1 */     /* 辅助文字 40% */
 
   /* ─── 表面色（v2.0 三层体系：次级层 20%） ─── */
   --color-surface: var(--color-card);
   --color-surface-hover: rgba(255, 255, 255, 0.05);
   --color-border-hover: rgba(255, 255, 255, 0.15);
+  /* surface 色栈消费口（v3.6：bg-surface-low 等类名直连，分层只靠色不靠阴影） */
+  --color-surface-low: var(--surface-container-low);
+  --color-surface-high: var(--surface-container-high);
+  --color-surface-highest: var(--surface-container-highest);
+  /* 用户气泡（v3.6 §13.4：accent 系半实色填充 + 发丝描边常在，逐主题派生；原 message-bubble 内联借色 hack 收归 token） */
+  --color-bubble-user: color-mix(in srgb, var(--color-thinking-border) 15%, transparent);
+  --color-bubble-user-border: color-mix(in srgb, var(--color-thinking-border) 25%, transparent);
 
   /* ─── 语义色 ─── */
   --color-success: #50fa7b;
@@ -172,9 +204,20 @@
   --color-tool-label: #8be9fd;
   --color-tool-result-text: #f8f8f2;
   --color-code-bg: #282a36;
-
-  --radius: 0.625rem;
-}
+  /* v3.6 语法 token（代码块工艺 §13.4）：Dracula 规范语法色（禁 oneDark 第二色板） */
+  --color-syntax-keyword: #ff79c6;
+  --color-syntax-string: #f1fa8c;
+  --color-syntax-number: #bd93f9;
+  --color-syntax-comment: #9aa5c4; /* #6272a4 向前景提亮 55%：注释也过 ≥4.5:1 */
+  --color-syntax-function: #50fa7b;
+  /* v3.6 拍板③⑨：此处原有 --radius: 0.625rem（10px 随手值）已删——全局默认圆角唯一真源=§三 阶梯 --radius-lg 12 */
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(255, 255, 255, 0.08);
+  --color-state-press: rgba(255, 255, 255, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 600，全站统一、禁随手加粗 */
+  --font-body-weight: 500;
+  --font-title-weight: 600;
+  }
 
 * {
   border-color: var(--color-border);
@@ -190,7 +233,32 @@ body {
 
 /* ─── Scrollbar：全站统一标准唯一定义处=openface styles/scrollbar.css（顶部 @import）── */
 
-/* ═══════════════════════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════════════════
+ * v3.6 样式工艺工具类（design-spec §十三）
+ * ═══════════════════════════════════════════════════════════════════════ */
+/* 用户气泡：accent 系半实色 + 发丝描边常在（拍板④收归 token）。
+   注意：顶部 `* { border-color: var(--color-border) }` 为无层规则，会盖过
+   Tailwind 的 border-* 工具类（工具类在 @layer utilities）——故本类显式声明
+   border-color 于无层区（类选择器特异性 0,1,0 胜 `*`）。 */
+.bg-bubble-user {
+  background-color: var(--color-bubble-user);
+  border-color: var(--color-bubble-user-border);
+}
+/* focus 环：2px primary + offset 2（拍板⑦；替代 ring-[3px]/50 半透明双环） */
+.focus-ring:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+/* 弹窗/抽屉/导航入场：Expressive 弹簧 350ms（拍板⑧ 白名单三处） */
+.anim-spring-in {
+  animation: om-spring-in 350ms cubic-bezier(0.42, 1.67, 0.21, 0.9) both;
+}
+@keyframes om-spring-in {
+  from { opacity: 0; transform: scale(0.95) translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
  * 移动端适配（≤768px）
  * 字号更大、圆角更大、触摸目标更大
  * ═══════════════════════════════════════════════════════════════ */
@@ -205,11 +273,11 @@ body {
     --text-caption: 0.8125rem; /* 13px */
     --text-overline: 0.6875rem;/* 11px */
 
-    /* 圆角：移动端更圆润 */
-    --radius-xs: 6px;
-    --radius-sm: 10px;
-    --radius-md: 14px;
-    --radius-lg: 20px;
+    /* 圆角：移动端更圆润（v3.6 拍板⑨：只准 6 级阶梯，上移一档取值） */
+    --radius-xs: 8px;
+    --radius-sm: 12px;
+    --radius-md: 16px;
+    --radius-lg: 28px;
     --radius-bubble: 16px;
   }
 
@@ -272,15 +340,15 @@ html.light {
   --color-popover: #fafafa;
   --color-popover-foreground: #18181b;
   --color-primary: #6366f1;
-  --color-primary-foreground: #ffffff;
+  --color-primary-foreground: #000000; /* v3.6 实心彩底自动对比字色（对 primary 4.7:1） */ /* v3.6 实心彩底自动对比字色（对 primary 4.2:1） */
   --color-secondary: #f4f4f5;
   --color-secondary-foreground: #71717a;
   --color-muted: #f4f4f5;
-  --color-muted-foreground: #71717a;
+  --color-muted-foreground: #59595b; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #f4f4f5;
   --color-accent-foreground: #18181b;
   --color-destructive: #ef4444;
-  --color-destructive-foreground: #ffffff;
+  --color-destructive-foreground: #18181b; /* v3.6 实心彩底自动对比字色（对 destructive 4.7:1） */
   --color-border: #e4e4e7;
   --color-input: #e4e4e7;
   --color-ring: #6366f1;
@@ -307,7 +375,15 @@ html.light {
   --color-tool-label: #2563eb;
   --color-tool-result-text: #18181b;
   --color-code-bg: #f4f4f5;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(0, 0, 0, 0.08);
+  --color-state-press: rgba(0, 0, 0, 0.10);
+  --color-text-secondary: #59595b; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #707072; /* v3.6 墨阶 62% 实色 ≥4.5:1 */
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 500，全站统一、禁随手加粗 */
+  --font-body-weight: 400;
+  --font-title-weight: 500;
+  }
 
 /* ─── Purple Theme ────────────────────────────────────────────────────── */
 .theme-purple {
@@ -318,15 +394,15 @@ html.light {
   --color-popover: #130a1f;
   --color-popover-foreground: #e8e0f0;
   --color-primary: #a855f7;
-  --color-primary-foreground: #fafafa;
+  --color-primary-foreground: #000000; /* v3.6 实心彩底自动对比字色（对 primary 5.3:1） */ /* v3.6 实心彩底自动对比字色（对 primary 4.1:1） */
   --color-secondary: #1e1230;
   --color-secondary-foreground: #a78bbc;
   --color-muted: #160d24;
-  --color-muted-foreground: #8b72a0;
+  --color-muted-foreground: #aaa3b2; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #1e1230;
   --color-accent-foreground: #e8e0f0;
   --color-destructive: #ef4444;
-  --color-destructive-foreground: #fafafa;
+  --color-destructive-foreground: #000000; /* v3.6 实心彩底自动对比字色（对 destructive 5.6:1） */ /* v3.6 实心彩底自动对比字色（对 destructive 4.4:1） */
   --color-border: #2a1a40;
   --color-input: #2a1a40;
   --color-ring: #a855f7;
@@ -353,7 +429,15 @@ html.light {
   --color-tool-label: #a855f7;
   --color-tool-result-text: #e8e0f0;
   --color-code-bg: #160d24;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(255, 255, 255, 0.08);
+  --color-state-press: rgba(255, 255, 255, 0.10);
+  --color-text-secondary: #aaa3b2; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #908898; /* v3.6 墨阶 60% 实色 ≥4.5:1 */
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 600，全站统一、禁随手加粗 */
+  --font-body-weight: 500;
+  --font-title-weight: 600;
+  }
 /* ═══════════════════════════════════════════════════════════════════════
    多主题系统 — 7 套主题（6 标准 + 1 自定义）
    每套主题含暗色版 + 浅色版，自定义主题默认值 = Cream Mocha
@@ -368,15 +452,15 @@ html.light {
   --color-popover: #1c2437;
   --color-popover-foreground: #cdd6f4;
   --color-primary: #7aa2f7;
-  --color-primary-foreground: #121826;
+  --color-primary-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 primary 6.5:1） */
   --color-secondary: #252f46;
   --color-secondary-foreground: #a9b1d6;
   --color-muted: #1c2437;
-  --color-muted-foreground: #7d88a8;
+  --color-muted-foreground: #99a1ba; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #252f46;
   --color-accent-foreground: #cdd6f4;
   --color-destructive: #f7768e;
-  --color-destructive-foreground: #121826;
+  --color-destructive-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 destructive 6.2:1） */
   --color-border: #252f46;
   --color-input: #252f46;
   --color-ring: #7aa2f7;
@@ -388,8 +472,8 @@ html.light {
   --color-surface-hover: rgba(255, 255, 255, 0.05);
   --color-border-hover: rgba(255, 255, 255, 0.12);
   --color-text-primary: #cdd6f4;
-  --color-text-secondary: #7d88a8;
-  --color-text-tertiary: rgba(205, 214, 244, 0.4);
+  --color-text-secondary: #99a1ba; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #828aa2; /* v3.6 墨阶 60% 实色 ≥4.5:1 */
   --color-success: #9ece6a;
   --color-warning: #e0af68;
   --color-error: #f7768e;
@@ -409,7 +493,13 @@ html.light {
   --color-tool-status-running: #7dcfff;
   --color-tool-status-done: #9ece6a;
   --color-tool-status-fail: #f7768e;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(255, 255, 255, 0.08);
+  --color-state-press: rgba(255, 255, 255, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 600，全站统一、禁随手加粗 */
+  --font-body-weight: 500;
+  --font-title-weight: 600;
+  }
 .theme-deep-abyss-light {
   --color-background: #f1f5fc;
   --color-foreground: #20293d;
@@ -418,15 +508,15 @@ html.light {
   --color-popover: #e4ebf7;
   --color-popover-foreground: #20293d;
   --color-primary: #2b5cb8;
-  --color-primary-foreground: #f1f5fc;
+  --color-primary-foreground: #f8f8f2; /* v3.6 实心彩底自动对比字色（对 primary 5.9:1） */
   --color-secondary: #dce3f2;
   --color-secondary-foreground: #565f89;
   --color-muted: #e4ebf7;
-  --color-muted-foreground: #7d88a8;
+  --color-muted-foreground: #5b6272; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #dce3f2;
   --color-accent-foreground: #20293d;
   --color-destructive: #c53b4e;
-  --color-destructive-foreground: #f1f5fc;
+  --color-destructive-foreground: #f8f8f2; /* v3.6 实心彩底自动对比字色（对 destructive 4.8:1） */
   --color-border: #d0d8ec;
   --color-input: #d0d8ec;
   --color-ring: #2b5cb8;
@@ -438,8 +528,8 @@ html.light {
   --color-surface-hover: rgba(0, 0, 0, 0.03);
   --color-border-hover: rgba(0, 0, 0, 0.1);
   --color-text-primary: #20293d;
-  --color-text-secondary: #565f89;
-  --color-text-tertiary: rgba(32, 41, 61, 0.4);
+  --color-text-secondary: #5b6272; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #636a7a; /* v3.6 墨阶 68% 实色 ≥4.5:1 */
   --color-success: #2e7d32;
   --color-warning: #e65100;
   --color-error: #c53b4e;
@@ -459,7 +549,13 @@ html.light {
   --color-tool-status-running: #2b5cb8;
   --color-tool-status-done: #387028;
   --color-tool-status-fail: #c53b4e;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(0, 0, 0, 0.08);
+  --color-state-press: rgba(0, 0, 0, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 500，全站统一、禁随手加粗 */
+  --font-body-weight: 400;
+  --font-title-weight: 500;
+  }
 
 /* ─── 主题2：奶油摩卡 Cream Mocha（暖棕低饱和） ──────── */
 .theme-cream-mocha {
@@ -470,15 +566,15 @@ html.light {
   --color-popover: #26273a;
   --color-popover-foreground: #cdd6f4;
   --color-primary: #89b4fa;
-  --color-primary-foreground: #1e1e2e;
+  --color-primary-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 primary 7.8:1） */
   --color-secondary: #313244;
   --color-secondary-foreground: #a6adc8;
   --color-muted: #26273a;
-  --color-muted-foreground: #6c7086;
+  --color-muted-foreground: #afa8a6; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #313244;
   --color-accent-foreground: #cdd6f4;
   --color-destructive: #f38ba8;
-  --color-destructive-foreground: #1e1e2e;
+  --color-destructive-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 destructive 7.1:1） */
   --color-border: #313244;
   --color-input: #313244;
   --color-ring: #89b4fa;
@@ -490,8 +586,8 @@ html.light {
   --color-surface-hover: rgba(255, 255, 255, 0.05);
   --color-border-hover: rgba(255, 255, 255, 0.12);
   --color-text-primary: #e8ddd4;
-  --color-text-secondary: #a89888;
-  --color-text-tertiary: rgba(232, 221, 212, 0.4);
+  --color-text-secondary: #afa8a6; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #979192; /* v3.6 墨阶 60% 实色 ≥4.5:1 */
   --color-success: #81c784;
   --color-warning: #e0af68;
   --color-error: #e57373;
@@ -511,7 +607,13 @@ html.light {
   --color-tool-status-running: #89dceb;
   --color-tool-status-done: #a6e3a1;
   --color-tool-status-fail: #f38ba8;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(255, 255, 255, 0.08);
+  --color-state-press: rgba(255, 255, 255, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 600，全站统一、禁随手加粗 */
+  --font-body-weight: 500;
+  --font-title-weight: 600;
+  }
 .theme-cream-mocha-light {
   --color-background: #eff1f5;
   --color-foreground: #4c4f69;
@@ -520,15 +622,15 @@ html.light {
   --color-popover: #e6e9ef;
   --color-popover-foreground: #4c4f69;
   --color-primary: #3e7fb6;
-  --color-primary-foreground: #eff1f5;
+  --color-primary-foreground: #000000; /* v3.6 实心彩底自动对比字色（对 primary 4.9:1） */ /* v3.6 实心彩底自动对比字色（对 primary 4.0:1） */
   --color-secondary: #dce0e8;
   --color-secondary-foreground: #8c8fa1;
   --color-muted: #e6e9ef;
-  --color-muted-foreground: #8c8fa1;
+  --color-muted-foreground: #70605e; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #dce0e8;
   --color-accent-foreground: #4c4f69;
   --color-destructive: #d20f39;
-  --color-destructive-foreground: #eff1f5;
+  --color-destructive-foreground: #f8f8f2; /* v3.6 实心彩底自动对比字色（对 destructive 5.1:1） */
   --color-border: #ccd0da;
   --color-input: #ccd0da;
   --color-ring: #3e7fb6;
@@ -540,8 +642,8 @@ html.light {
   --color-surface-hover: rgba(0, 0, 0, 0.03);
   --color-border-hover: rgba(0, 0, 0, 0.1);
   --color-text-primary: #3e2723;
-  --color-text-secondary: #8d6e63;
-  --color-text-tertiary: rgba(62, 39, 35, 0.4);
+  --color-text-secondary: #70605e; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #756664; /* v3.6 墨阶 69% 实色 ≥4.5:1 */
   --color-success: #2e7d32;
   --color-warning: #e65100;
   --color-error: #c62828;
@@ -561,7 +663,13 @@ html.light {
   --color-tool-status-running: #3e7fb6;
   --color-tool-status-done: #40a02b;
   --color-tool-status-fail: #d20f39;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(0, 0, 0, 0.08);
+  --color-state-press: rgba(0, 0, 0, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 500，全站统一、禁随手加粗 */
+  --font-body-weight: 400;
+  --font-title-weight: 500;
+  }
 
 /* ─── 主题3：北欧极夜 Nord Night（冷灰极简） ──────── */
 .theme-nord-night {
@@ -572,15 +680,15 @@ html.light {
   --color-popover: #3b4252;
   --color-popover-foreground: #eceff4;
   --color-primary: #81a1c1;
-  --color-primary-foreground: #2e3440;
+  --color-primary-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 primary 6.1:1） */
   --color-secondary: #434c5e;
   --color-secondary-foreground: #d8dee9;
   --color-muted: #3b4252;
-  --color-muted-foreground: #93a1b2;
+  --color-muted-foreground: #a8aeba; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #434c5e;
   --color-accent-foreground: #eceff4;
   --color-destructive: #bf616a;
-  --color-destructive-foreground: #eceff4;
+  --color-destructive-foreground: #000000; /* v3.6 实心彩底自动对比字色（对 destructive 5.1:1） */ /* v3.6 实心彩底自动对比字色（对 destructive 4.0:1） */
   --color-border: #3b4252;
   --color-input: #3b4252;
   --color-ring: #81a1c1;
@@ -592,8 +700,8 @@ html.light {
   --color-surface-hover: rgba(255, 255, 255, 0.05);
   --color-border-hover: rgba(255, 255, 255, 0.12);
   --color-text-primary: #d8dee9;
-  --color-text-secondary: #7b88a1;
-  --color-text-tertiary: rgba(216, 222, 233, 0.4);
+  --color-text-secondary: #a8aeba; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #a8aeba; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-success: #a3be8c;
   --color-warning: #ebcb8b;
   --color-error: #bf616a;
@@ -613,7 +721,13 @@ html.light {
   --color-tool-status-running: #88c0d0;
   --color-tool-status-done: #a3be8c;
   --color-tool-status-fail: #bf616a;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(255, 255, 255, 0.08);
+  --color-state-press: rgba(255, 255, 255, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 600，全站统一、禁随手加粗 */
+  --font-body-weight: 500;
+  --font-title-weight: 600;
+  }
 .theme-nord-night-light {
   --color-background: #eceff4;
   --color-foreground: #2e3440;
@@ -622,15 +736,15 @@ html.light {
   --color-popover: #e5e9f0;
   --color-popover-foreground: #2e3440;
   --color-primary: #5e81ac;
-  --color-primary-foreground: #eceff4;
+  --color-primary-foreground: #000000; /* v3.6 实心彩底自动对比字色（对 primary 5.2:1） */ /* v3.6 实心彩底自动对比字色（对 primary 4.1:1） */
   --color-secondary: #d8dee9;
   --color-secondary-foreground: #616e88;
   --color-muted: #e5e9f0;
-  --color-muted-foreground: #616e88;
+  --color-muted-foreground: #636872; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #d8dee9;
   --color-accent-foreground: #2e3440;
   --color-destructive: #a84848;
-  --color-destructive-foreground: #eceff4;
+  --color-destructive-foreground: #f8f8f2; /* v3.6 实心彩底自动对比字色（对 destructive 5.3:1） */
   --color-border: #d8dee9;
   --color-input: #d8dee9;
   --color-ring: #5e81ac;
@@ -642,8 +756,8 @@ html.light {
   --color-surface-hover: rgba(0, 0, 0, 0.03);
   --color-border-hover: rgba(0, 0, 0, 0.1);
   --color-text-primary: #2e3440;
-  --color-text-secondary: #616e88;
-  --color-text-tertiary: rgba(46, 52, 64, 0.4);
+  --color-text-secondary: #636872; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #636872; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-success: #3b7a3e;
   --color-warning: #c9820a;
   --color-error: #b34040;
@@ -663,7 +777,13 @@ html.light {
   --color-tool-status-running: #5e81ac;
   --color-tool-status-done: #4c7248;
   --color-tool-status-fail: #a84848;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(0, 0, 0, 0.08);
+  --color-state-press: rgba(0, 0, 0, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 500，全站统一、禁随手加粗 */
+  --font-body-weight: 400;
+  --font-title-weight: 500;
+  }
 
 /* ─── 主题4：青空黑曜石 Obsidian Cyan（青蓝科技风） ──────── */
 .theme-obsidian-cyan {
@@ -674,15 +794,15 @@ html.light {
   --color-popover: #1a2933;
   --color-popover-foreground: #d8e6ec;
   --color-primary: #5ccfe6;
-  --color-primary-foreground: #111b21;
+  --color-primary-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 primary 9.0:1） */
   --color-secondary: #223542;
   --color-secondary-foreground: #b0c4ce;
   --color-muted: #1a2933;
-  --color-muted-foreground: #7a96a5;
+  --color-muted-foreground: #89afab; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #223542;
   --color-accent-foreground: #d8e6ec;
   --color-destructive: #ff6b6b;
-  --color-destructive-foreground: #111b21;
+  --color-destructive-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 destructive 5.9:1） */
   --color-border: #223542;
   --color-input: #223542;
   --color-ring: #5ccfe6;
@@ -694,8 +814,8 @@ html.light {
   --color-surface-hover: rgba(255, 255, 255, 0.05);
   --color-border-hover: rgba(255, 255, 255, 0.12);
   --color-text-primary: #b8e8e0;
-  --color-text-secondary: #6fa8a0;
-  --color-text-tertiary: rgba(184, 232, 224, 0.4);
+  --color-text-secondary: #89afab; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #759694; /* v3.6 墨阶 60% 实色 ≥4.5:1 */
   --color-success: #66bb6a;
   --color-warning: #e0af68;
   --color-error: #ef5350;
@@ -715,7 +835,13 @@ html.light {
   --color-tool-status-running: #5ccfe6;
   --color-tool-status-done: #62d2a2;
   --color-tool-status-fail: #ff6b6b;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(255, 255, 255, 0.08);
+  --color-state-press: rgba(255, 255, 255, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 600，全站统一、禁随手加粗 */
+  --font-body-weight: 500;
+  --font-title-weight: 600;
+  }
 .theme-obsidian-cyan-light {
   --color-background: #f4f9fb;
   --color-foreground: #1a2933;
@@ -724,15 +850,15 @@ html.light {
   --color-popover: #e6f1f5;
   --color-popover-foreground: #1a2933;
   --color-primary: #0d96b0;
-  --color-primary-foreground: #f4f9fb;
+  --color-primary-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 primary 4.7:1） */
   --color-secondary: #d8e8ef;
   --color-secondary-foreground: #547485;
   --color-muted: #e6f1f5;
-  --color-muted-foreground: #547485;
+  --color-muted-foreground: #4c605d; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #d8e8ef;
   --color-accent-foreground: #1a2933;
   --color-destructive: #e03e3e;
-  --color-destructive-foreground: #f4f9fb;
+  --color-destructive-foreground: #000000; /* v3.6 实心彩底自动对比字色（对 destructive 4.9:1） */ /* v3.6 实心彩底自动对比字色（对 destructive 4.0:1） */
   --color-border: #c8dae3;
   --color-input: #c8dae3;
   --color-ring: #0d96b0;
@@ -744,8 +870,8 @@ html.light {
   --color-surface-hover: rgba(0, 0, 0, 0.03);
   --color-border-hover: rgba(0, 0, 0, 0.1);
   --color-text-primary: #0a2520;
-  --color-text-secondary: #3d7068;
-  --color-text-tertiary: rgba(10, 37, 32, 0.4);
+  --color-text-secondary: #4c605d; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #5c6f6d; /* v3.6 墨阶 65% 实色 ≥4.5:1 */
   --color-success: #2e7d32;
   --color-warning: #e65100;
   --color-error: #c62828;
@@ -765,7 +891,13 @@ html.light {
   --color-tool-status-running: #0d96b0;
   --color-tool-status-done: #239968;
   --color-tool-status-fail: #e03e3e;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(0, 0, 0, 0.08);
+  --color-state-press: rgba(0, 0, 0, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 500，全站统一、禁随手加粗 */
+  --font-body-weight: 400;
+  --font-title-weight: 500;
+  }
 
 /* ─── 主题5：暮光紫罗兰 Twilight Violet（紫调优雅） ──────── */
 .theme-twilight-violet {
@@ -776,15 +908,15 @@ html.light {
   --color-popover: #2f2a48;
   --color-popover-foreground: #e0def4;
   --color-primary: #c4a7e7;
-  --color-primary-foreground: #242038;
+  --color-primary-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 primary 7.8:1） */
   --color-secondary: #3b345a;
   --color-secondary-foreground: #c2c0d6;
   --color-muted: #2f2a48;
-  --color-muted-foreground: #908caa;
+  --color-muted-foreground: #a396b7; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #3b345a;
   --color-accent-foreground: #e0def4;
   --color-destructive: #eb6f92;
-  --color-destructive-foreground: #242038;
+  --color-destructive-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 destructive 5.6:1） */
   --color-border: #3b345a;
   --color-input: #3b345a;
   --color-ring: #c4a7e7;
@@ -796,8 +928,8 @@ html.light {
   --color-surface-hover: rgba(255, 255, 255, 0.05);
   --color-border-hover: rgba(255, 255, 255, 0.12);
   --color-text-primary: #d4c4e8;
-  --color-text-secondary: #9080a8;
-  --color-text-tertiary: rgba(212, 196, 232, 0.4);
+  --color-text-secondary: #a396b7; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #9c90b0; /* v3.6 墨阶 68% 实色 ≥4.5:1 */
   --color-success: #a5d6a7;
   --color-warning: #e0af68;
   --color-error: #ef9a9a;
@@ -817,7 +949,13 @@ html.light {
   --color-tool-status-running: #9ccfd8;
   --color-tool-status-done: #9ccfd8;
   --color-tool-status-fail: #eb6f92;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(255, 255, 255, 0.08);
+  --color-state-press: rgba(255, 255, 255, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 600，全站统一、禁随手加粗 */
+  --font-body-weight: 500;
+  --font-title-weight: 600;
+  }
 .theme-twilight-violet-light {
   --color-background: #f4f0f8;
   --color-foreground: #242038;
@@ -826,15 +964,15 @@ html.light {
   --color-popover: #e9e2f1;
   --color-popover-foreground: #242038;
   --color-primary: #8c68b8;
-  --color-primary-foreground: #f4f0f8;
+  --color-primary-foreground: #000000; /* v3.6 实心彩底自动对比字色（对 primary 4.8:1） */ /* v3.6 实心彩底自动对比字色（对 primary 4.1:1） */
   --color-secondary: #ddd4ea;
   --color-secondary-foreground: #726e8c;
   --color-muted: #e9e2f1;
-  --color-muted-foreground: #726e8c;
+  --color-muted-foreground: #635274; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #ddd4ea;
   --color-accent-foreground: #242038;
   --color-destructive: #d64770;
-  --color-destructive-foreground: #f4f0f8;
+  --color-destructive-foreground: #000000; /* v3.6 实心彩底自动对比字色（对 destructive 5.0:1） */ /* v3.6 实心彩底自动对比字色（对 destructive 3.9:1） */
   --color-border: #d4c9e3;
   --color-input: #d4c9e3;
   --color-ring: #8c68b8;
@@ -846,8 +984,8 @@ html.light {
   --color-surface-hover: rgba(0, 0, 0, 0.03);
   --color-border-hover: rgba(0, 0, 0, 0.1);
   --color-text-primary: #2a1540;
-  --color-text-secondary: #7b5e90;
-  --color-text-tertiary: rgba(42, 21, 64, 0.4);
+  --color-text-secondary: #635274; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #6f5f7f; /* v3.6 墨阶 66% 实色 ≥4.5:1 */
   --color-success: #388e3c;
   --color-warning: #e65100;
   --color-error: #c62828;
@@ -867,7 +1005,13 @@ html.light {
   --color-tool-status-running: #8c68b8;
   --color-tool-status-done: #3c7c91;
   --color-tool-status-fail: #d64770;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(0, 0, 0, 0.08);
+  --color-state-press: rgba(0, 0, 0, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 500，全站统一、禁随手加粗 */
+  --font-body-weight: 400;
+  --font-title-weight: 500;
+  }
 
 /* ─── 主题6：沙丘黄昏 Dune Sand（暖灰工业风） ──────── */
 .theme-dune-sand {
@@ -878,15 +1022,15 @@ html.light {
   --color-popover: #39322d;
   --color-popover-foreground: #e6ddd4;
   --color-primary: #e69875;
-  --color-primary-foreground: #2c2622;
+  --color-primary-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 primary 7.1:1） */
   --color-secondary: #473f38;
   --color-secondary-foreground: #c8bfb6;
   --color-muted: #39322d;
-  --color-muted-foreground: #a89a8e;
+  --color-muted-foreground: #b3a394; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #473f38;
   --color-accent-foreground: #e6ddd4;
   --color-destructive: #e76f51;
-  --color-destructive-foreground: #2c2622;
+  --color-destructive-foreground: #1e1e2e; /* v3.6 实心彩底自动对比字色（对 destructive 5.3:1） */
   --color-border: #473f38;
   --color-input: #473f38;
   --color-ring: #e69875;
@@ -898,8 +1042,8 @@ html.light {
   --color-surface-hover: rgba(255, 255, 255, 0.05);
   --color-border-hover: rgba(255, 255, 255, 0.12);
   --color-text-primary: #e8d4c0;
-  --color-text-secondary: #a89080;
-  --color-text-tertiary: rgba(232, 212, 192, 0.4);
+  --color-text-secondary: #b3a394; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #a8998a; /* v3.6 墨阶 66% 实色 ≥4.5:1 */
   --color-success: #81c784;
   --color-warning: #ffb74d;
   --color-error: #e57373;
@@ -919,7 +1063,13 @@ html.light {
   --color-tool-status-running: #e69875;
   --color-tool-status-done: #8fb391;
   --color-tool-status-fail: #e76f51;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(255, 255, 255, 0.08);
+  --color-state-press: rgba(255, 255, 255, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 600，全站统一、禁随手加粗 */
+  --font-body-weight: 500;
+  --font-title-weight: 600;
+  }
 .theme-dune-sand-light {
   --color-background: #f7f2ee;
   --color-foreground: #2c2622;
@@ -928,15 +1078,15 @@ html.light {
   --color-popover: #ede5df;
   --color-popover-foreground: #2c2622;
   --color-primary: #c96c43;
-  --color-primary-foreground: #f7f2ee;
+  --color-primary-foreground: #000000; /* v3.6 实心彩底自动对比字色（对 primary 5.7:1） */ /* v3.6 实心彩底自动对比字色（对 primary 4.5:1） */
   --color-secondary: #e2d9d1;
   --color-secondary-foreground: #7c7067;
   --color-muted: #ede5df;
-  --color-muted-foreground: #7c7067;
+  --color-muted-foreground: #72605c; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
   --color-accent: #e2d9d1;
   --color-accent-foreground: #2c2622;
   --color-destructive: #c94b31;
-  --color-destructive-foreground: #f7f2ee;
+  --color-destructive-foreground: #ffffff; /* v3.6 实心彩底自动对比字色（对 destructive 4.6:1） */ /* v3.6 实心彩底自动对比字色（对 destructive 4.3:1） */
   --color-border: #d8cfc7;
   --color-input: #d8cfc7;
   --color-ring: #c96c43;
@@ -948,8 +1098,8 @@ html.light {
   --color-surface-hover: rgba(0, 0, 0, 0.03);
   --color-border-hover: rgba(0, 0, 0, 0.1);
   --color-text-primary: #3e2723;
-  --color-text-secondary: #8d6e63;
-  --color-text-tertiary: rgba(62, 39, 35, 0.4);
+  --color-text-secondary: #72605c; /* v3.6 墨阶 72% 实色 ≥4.5:1 */
+  --color-text-tertiary: #74625e; /* v3.6 墨阶 71% 实色 ≥4.5:1 */
   --color-success: #2e7d32;
   --color-warning: #e65100;
   --color-error: #c62828;
@@ -969,7 +1119,13 @@ html.light {
   --color-tool-status-running: #c96c43;
   --color-tool-status-done: #4c704e;
   --color-tool-status-fail: #c94b31;
-}
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
+  --color-state-hover: rgba(0, 0, 0, 0.08);
+  --color-state-press: rgba(0, 0, 0, 0.10);
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 500，全站统一、禁随手加粗 */
+  --font-body-weight: 400;
+  --font-title-weight: 500;
+  }
 
 /* ─── 主题7：自定义 Custom（用户自选，默认值 = Cream Mocha） ──────── */
 .theme-custom {
@@ -1002,7 +1158,10 @@ html.light {
   --color-border-hover: rgba(255, 255, 255, 0.12);
   --color-text-primary: #cdd6f4;
   --color-text-secondary: #a6adc8;
-  --color-text-tertiary: rgba(205, 214, 244, 0.4);
+  --color-text-tertiary: color-mix(in srgb, var(--color-text-primary, #cdd6f4) 60%, var(--color-background, #1e1e2e)); /* v3.6 墨阶 60% 实色，随自定义色联动 ≥4.5:1 */
+  /* v3.6 状态层（拍板⑦）：hover 8% / press 10%（custom 主题缺省=暗底白叠加；用户自定义亮底时由 --custom-state-* 可覆写） */
+  --color-state-hover: var(--custom-state-hover, rgba(255, 255, 255, 0.08));
+  --color-state-press: var(--custom-state-press, rgba(255, 255, 255, 0.10));
   --color-success: #a6e3a1;
   --color-warning: #f9e2af;
   --color-error: #f38ba8;
@@ -1022,7 +1181,10 @@ html.light {
   --color-tool-status-running: var(--custom-accent, #89b4fa);
   --color-tool-status-done: var(--custom-success, #a6e3a1);
   --color-tool-status-fail: var(--custom-danger, #f38ba8);
-}
+  /* v3.6 字重条款（拍板②）：暗底上移一档 body 400/title 600，全站统一、禁随手加粗 */
+  --font-body-weight: 500;
+  --font-title-weight: 600;
+  }
 
 /* ─── Safe Area (iOS notch/home indicator) ─────────────────────── */
 .safe-area-top {
@@ -1057,41 +1219,117 @@ html.tauri-shell.tauri-maximized body { border-radius: 0; }
 @import "@xterm/xterm/css/xterm.css";
 
 
-/* ── Markdown 渲染样式（聊天消息） ── */
-.markdown-body { line-height: 1.7; font-size: 14px; }
-.markdown-body h1 { font-size: 1.4em; font-weight: 700; margin: 0.8em 0 0.4em; }
-.markdown-body h2 { font-size: 1.25em; font-weight: 700; margin: 0.7em 0 0.35em; }
-.markdown-body h3 { font-size: 1.1em; font-weight: 600; margin: 0.6em 0 0.3em; }
-.markdown-body h4, .markdown-body h5, .markdown-body h6 { font-size: 1em; font-weight: 600; margin: 0.5em 0 0.25em; }
-.markdown-body p { margin: 0.4em 0; }
-.markdown-body ul, .markdown-body ol { margin: 0.4em 0; padding-left: 1.5em; }
-.markdown-body li { margin: 0.15em 0; }
-.markdown-body ul { list-style: disc; }
-.markdown-body ol { list-style: decimal; }
-.markdown-body strong { font-weight: 700; }
-.markdown-body em { font-style: italic; }
+/* ── Markdown 渲染样式（聊天消息，v3.6 §13.4 消息显示工艺）──────────────────
+   真源类名=.markdown-content（旧 .markdown-body 块=死代码已删，pitfall 43）。
+   排版：14px/行高 1.7、字重走 --font-body-weight/--font-title-weight（拍板② 暗底上移一档+禁随手加粗）、
+   小字字距配平；描边=token 发丝，状态层=8%/10%（拍板⑦）；11px 封底（拍板③）。 */
+.markdown-content {
+  line-height: 1.7;
+  font-size: 14px;
+  font-weight: var(--font-body-weight, 400);
+  overflow-x: auto;
+  max-width: 100%;
+}
+.markdown-content h1 { font-size: 1.15em; font-weight: var(--font-title-weight, 500); letter-spacing: -0.01em; margin: 0.85em 0 0.4em; }
+.markdown-content h2 { font-size: 1.07em; font-weight: var(--font-title-weight, 500); letter-spacing: -0.005em; margin: 0.75em 0 0.35em; }
+.markdown-content h3 { font-size: 1em; font-weight: var(--font-title-weight, 500); margin: 0.65em 0 0.3em; }
+.markdown-content h4, .markdown-content h5, .markdown-content h6 { font-size: 1em; font-weight: var(--font-title-weight, 500); margin: 0.55em 0 0.25em; }
+.markdown-content p { margin: 0.45em 0; }
+.markdown-content ul, .markdown-content ol { margin: 0.45em 0; padding-left: 1.5em; }
+.markdown-content li { margin: 0.2em 0; }
+.markdown-content ul { list-style: disc; }
+.markdown-content ol { list-style: decimal; }
+/* 字重条款（拍板②）：strong 只上一档（600/500），禁 700 随手加粗 */
+.markdown-content strong { font-weight: var(--font-title-weight, 500); }
+.markdown-content em { font-style: italic; }
 /* 链接=primary 角色（design-spec §1.1：链接归主强调色，禁第二套色板硬编码蓝） */
-.markdown-body a { color: var(--color-primary); text-decoration: underline; }
-.markdown-body a:hover { opacity: 0.85; }
-.markdown-body blockquote { border-left: 3px solid rgba(255,255,255,0.2); padding-left: 0.8em; margin: 0.5em 0; opacity: 0.8; }
-.markdown-body hr { border: none; border-top: 1px solid rgba(255,255,255,0.15); margin: 0.8em 0; }
-.markdown-body code:not(pre code) { background: rgba(255,255,255,0.1); padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.9em; font-family: 'JetBrains Mono', monospace; overflow-wrap: break-word; }
-.markdown-content code:not(pre code) { overflow-wrap: break-word; }
-.markdown-body { overflow-x: auto; max-width: 100%; }
-.markdown-body table { border-collapse: collapse; margin: 0.6em 0; width: 100%; font-size: 0.85em; table-layout: fixed; }
-.markdown-body th, .markdown-body td { word-break: break-word; overflow-wrap: break-word; }
-.markdown-body thead th { background: rgba(255,255,255,0.08); font-weight: 600; text-align: left; padding: 0.5em 0.6em; border: 1px solid rgba(255,255,255,0.15); word-break: break-word; }
-.markdown-body tbody td { padding: 0.45em 0.75em; border: 1px solid rgba(255,255,255,0.1); }
-.markdown-body tbody tr:nth-child(even) { background: rgba(255,255,255,0.03); }
-.markdown-body tbody tr:hover { background: rgba(255,255,255,0.06); }
-
-/* ── markdown-content table styles (chat messages) ── */
+.markdown-content a { color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; }
+.markdown-content a:hover { opacity: 0.85; }
+/* 引用块：发丝左线 + 实色次级墨（v3.6：禁 opacity 压整块——对比度崩） */
+.markdown-content blockquote {
+  border-left: 2px solid var(--color-border);
+  padding-left: 0.8em;
+  margin: 0.5em 0;
+  color: var(--color-text-secondary);
+}
+.markdown-content hr { border: none; border-top: 1px solid var(--color-border); margin: 0.8em 0; }
+/* 行内代码：5% 底 + 88% 墨（Hermes 同款配方，对暗底），mono + 4px 阶梯圆角 */
+.markdown-content code:not(pre code) {
+  background: color-mix(in srgb, var(--color-foreground) 5%, transparent);
+  color: color-mix(in srgb, var(--color-foreground) 88%, var(--color-background));
+  padding: 0.15em 0.4em;
+  border-radius: var(--radius-xs);
+  font-size: 0.875em;
+  font-family: 'JetBrains Mono', monospace;
+  overflow-wrap: break-word;
+}
+/* 表格：表头=状态层 8% 底、分隔=token 发丝、斑马/hover=状态层（拍板⑦） */
 .markdown-content table { border-collapse: collapse; margin: 0.6em 0; width: 100%; table-layout: auto; font-size: 0.85em; }
 .markdown-content th, .markdown-content td { word-break: break-word; overflow-wrap: anywhere; }
-.markdown-content thead th { background: rgba(255,255,255,0.08); font-weight: 600; text-align: left; padding: 0.5em 0.6em; border: 1px solid rgba(255,255,255,0.15); }
-.markdown-content tbody td { padding: 0.45em 0.75em; border: 1px solid rgba(255,255,255,0.1); }
-.markdown-content tbody tr:nth-child(even) { background: rgba(255,255,255,0.03); }
-.markdown-content tbody tr:hover { background: rgba(255,255,255,0.06); }
+.markdown-content thead th {
+  background: var(--color-state-hover);
+  font-weight: var(--font-title-weight, 500);
+  text-align: left;
+  padding: 0.5em 0.6em;
+  border-bottom: 1px solid var(--color-border);
+}
+.markdown-content tbody td { padding: 0.45em 0.75em; border: 1px solid var(--color-border); }
+.markdown-content tbody tr:nth-child(even) { background: color-mix(in srgb, var(--color-foreground) 3%, transparent); }
+.markdown-content tbody tr:hover { background: var(--color-state-hover); }
+
+/* ── 代码块工艺（v3.6 §13.4 / 消息显示解剖表 #6：底=container-low 实色、发丝描边、
+   mono 字阶 12/1.7、语法色走主题 --color-syntax-*（禁 oneDark 外部色板刺眼色）、
+   头部 chrome 11px；纯样式层，组件结构零改动） ── */
+.markdown-content pre {
+  background: var(--surface-container-low) !important;
+  padding: 10px 14px !important;
+  margin: 0 !important;
+}
+.markdown-content pre code {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0;
+  color: color-mix(in srgb, var(--color-foreground) 92%, var(--color-background));
+  background: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* 语法 token：主题语法角色逐主题联动（--color-syntax-* 各主题自定义；!important=压过
+   react-syntax-highlighter 内联主题色（oneDark 外部色板）） */
+.markdown-content pre .token.comment,
+.markdown-content pre .token.prolog,
+.markdown-content pre .token.cdata { color: var(--color-syntax-comment) !important; font-style: italic; }
+.markdown-content pre .token.keyword,
+.markdown-content pre .token.atrule,
+.markdown-content pre .token.tag,
+.markdown-content pre .token.selector,
+.markdown-content pre .token.important { color: var(--color-syntax-keyword) !important; }
+.markdown-content pre .token.string,
+.markdown-content pre .token.char,
+.markdown-content pre .token.attr-value,
+.markdown-content pre .token.regex { color: var(--color-syntax-string) !important; }
+.markdown-content pre .token.number,
+.markdown-content pre .token.constant,
+.markdown-content pre .token.boolean,
+.markdown-content pre .token.symbol { color: var(--color-syntax-number) !important; }
+.markdown-content pre .token.function,
+.markdown-content pre .token.class-name,
+.markdown-content pre .token.entity { color: var(--color-syntax-function) !important; }
+.markdown-content pre .token.operator,
+.markdown-content pre .token.punctuation { color: color-mix(in srgb, var(--color-foreground) 62%, var(--color-background)) !important; }
+.markdown-content pre .token.variable,
+.markdown-content pre .token.property { color: color-mix(in srgb, var(--color-foreground) 86%, var(--color-background)) !important; }
+.markdown-content pre .token.deleted { color: var(--color-destructive) !important; }
+.markdown-content pre .token.inserted { color: var(--color-success) !important; }
+/* 代码块头部条（语言标签/操作钮行）：chrome=11px、墨阶 72 档 + 发丝下线（Hermes 同款克制） */
+.markdown-content [class*="--color-secondary"] {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  background: color-mix(in srgb, var(--color-foreground) 5%, var(--surface-container-low)) !important;
+  color: var(--color-muted-foreground);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-foreground) 6%, transparent);
+}
 
 /* ─── 工作流画布（节点卡=wf-node-card 与左栏面板同规格 / 连线；鹰眼图见 workflow-minimap.tsx） ─── */
 /* ─── 工作流节点卡（左栏节点面板与画布节点同规格：普通圆角矩形，一套样式两处用） ─── */
@@ -1464,77 +1702,13 @@ select:focus,
   -webkit-backdrop-filter: blur(var(--glass-high-blur)) saturate(var(--glass-saturate));
 }
 
-/* ─── Scrollbar 统一自动隐藏样式 ─────────────────────────── */
-* {
-  /* scrollbar-width:thin 会把 ::-webkit 定宽盖成 10px（Blink 实测）——只给 Firefox */
-}
+/* ─── Scrollbar：全站统一标准唯一定义处=openface 基座 styles/scrollbar.css（v3.6 滚动条单点收口）
+   宽 8px/全圆 thumb/主题派生色/显影不改宽度/Firefox thin+scrollbar-color，参数与实现都在基座一份。
+   本文件只 import 不定义；任何页面/组件禁再造滚动条样式（禁局部 ::-webkit-scrollbar / scrollbar-width /
+   隐藏类）。.chat-scrollbar 只管布局稳定（scrollbar-gutter），不定义滚动条观感。 */
+@import '@opensoulmate/openface/styles/scrollbar.css';
 
-*:hover {
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 3px;
-  transition: background 0.3s ease;
-}
-
-*:hover::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
-}
-
-/* Chat 消息区保留 scrollbar-gutter 防止布局抖动；滚动条定宽 6px（历史刻度轨贴其内侧） */
+/* Chat 消息区保留 scrollbar-gutter 防止布局抖动（布局稳定≠滚动条样式） */
 .chat-scrollbar {
   scrollbar-gutter: stable;
-}
-.chat-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-.chat-scrollbar::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--color-muted-foreground, #888) 35%, transparent);
-  border-radius: 999px;
-}
-
-html.light * {
-}
-
-html.light *:hover {
-}
-
-html.light *:hover::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
-}
-
-html.light ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.3);
-}
-
-@media (max-width: 768px) {
-  /* 隐藏滚动条但保留滚动 */
-  * {
-  }
-  ::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-
-/* Firefox 专用：thin 只给 FF（Blink 会盖掉 ::-webkit 定宽变 10px） */
-@supports (-moz-appearance: none) {
-  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-  *:hover { scrollbar-color: rgba(255, 255, 255, 0.15) transparent; }
-  html.light * { scrollbar-color: transparent transparent; }
-  html.light *:hover { scrollbar-color: rgba(0, 0, 0, 0.15) transparent; }
 }

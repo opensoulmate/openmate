@@ -47,7 +47,7 @@ export function MemoryMarkerBadge({ marker }: { marker?: MemoryMarker | null }) 
       {/* Trigger badge — 紧凑内联（kilocode："本回复用了记忆"） */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className="inline-flex items-center gap-1.5 rounded-md border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[11px] font-medium text-violet-600 dark:text-violet-400 transition-colors hover:opacity-80"
+        className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-label-sm font-medium text-primary dark:text-primary transition-colors hover:opacity-80"
         title={`本回复用了记忆（${typeLabel}）— 点击查看详情`}
       >
         <Brain className="h-3 w-3" />
@@ -59,25 +59,25 @@ export function MemoryMarkerBadge({ marker }: { marker?: MemoryMarker | null }) 
       {/* Expanded detail panel — 消息级可审计明细 */}
       {expanded && (
         <div className="mt-1.5 rounded-lg border border-border bg-background/95 p-2.5 shadow-sm">
-          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="mb-1.5 flex items-center gap-1.5 text-label-sm text-muted-foreground">
             <Database className="h-3 w-3" />
             <span>记忆注入审计 — 本回复上下文来自记忆库</span>
           </div>
-          <div className="space-y-1 text-[11px]">
+          <div className="space-y-1 text-label-sm">
             <div className="flex items-center justify-between gap-2 rounded-md bg-muted/50 px-2 py-1">
               <span className="text-foreground/80">类型</span>
-              <span className="font-mono text-[10px] text-muted-foreground">{typeLabel}（{marker.type}）</span>
+              <span className="font-mono text-label-sm text-muted-foreground">{typeLabel}（{marker.type}）</span>
             </div>
             <div className="flex items-center justify-between gap-2 rounded-md bg-muted/50 px-2 py-1">
               <span className="text-foreground/80">条数 / token估算</span>
-              <span className="font-mono text-[10px] text-muted-foreground">{count} 条 · ~{marker.tokens || 0} tokens</span>
+              <span className="font-mono text-label-sm text-muted-foreground">{count} 条 · ~{marker.tokens || 0} tokens</span>
             </div>
             {files.length > 0 && (
               <div className="rounded-md bg-muted/50 px-2 py-1">
                 <div className="text-foreground/80 mb-0.5">记忆来源（{files.length}）</div>
                 <div className="space-y-px">
                   {files.map((f, i) => (
-                    <div key={`${f}-${i}`} className="truncate font-mono text-[10px] text-muted-foreground" title={f}>{f}</div>
+                    <div key={`${f}-${i}`} className="truncate font-mono text-label-sm text-muted-foreground" title={f}>{f}</div>
                   ))}
                 </div>
               </div>
@@ -87,13 +87,13 @@ export function MemoryMarkerBadge({ marker }: { marker?: MemoryMarker | null }) 
                 <div className="text-foreground/80 mb-0.5">注入片段（{items.length}）</div>
                 <div className="space-y-px">
                   {items.map((it, i) => (
-                    <div key={i} className="text-[10px] text-muted-foreground/80">{it}</div>
+                    <div key={i} className="text-label-sm text-muted-foreground/80">{it}</div>
                   ))}
                 </div>
               </div>
             )}
           </div>
-          <div className="mt-1.5 text-[10px] text-muted-foreground/70">
+          <div className="mt-1.5 text-label-sm text-muted-foreground">
             来源：kilocode marker-meta（synthetic+ignored part，消息级审计标记）。内容片段仅verbose模式落盘。
           </div>
         </div>

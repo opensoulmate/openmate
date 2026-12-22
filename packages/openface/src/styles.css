@@ -2,8 +2,9 @@
 @source "./components";
 /* 主题变量块（.theme-* 全套 + html.light）——唯一实现 */
 @import "../styles/themes.css";
-/* 滚动条全站统一标准——唯一定义处（8px/圆角 4px/thumb 主题 token/track 透明/
-   hover 渐显/Firefox thin+scrollbar-color；含 Monaco 自绘滚动条适配） */
+/* 滚动条全站统一标准——唯一定义处=styles/scrollbar.css（v3.6 滚动条单点收口：
+   宽 8px/全圆 thumb/主题派生色/显影不改宽度/Firefox thin+scrollbar-color） */
+@import "../styles/scrollbar.css";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * Design Token 体系 —— 唯一实现（真源逐字：openmate src/app/globals.css @theme）
@@ -248,61 +249,7 @@ html.no-animations *::after {
   }
 }
 
-/* ─── Scrollbar 统一自动隐藏样式（真源 openmate globals.css 逐像素同款）───
-   chrome 一份实现在 openface：左栏/主区/右栏滚动条全部走这套（6px、悬停浮现）。 */
-* {
-  /* scrollbar-width:thin 会把 ::-webkit 定宽盖成 10px（Blink 实测）——只给 Firefox */
-}
-
-*:hover {
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 3px;
-  transition: background 0.3s ease;
-}
-
-*:hover::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
-}
-
-/* Light theme scrollbars */
-.light * {
-}
-
-.light *:hover {
-}
-
-.light *:hover::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
-}
-
-.light ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.3);
-}
-
-
-/* Firefox 专用：thin 只给 FF（Blink 会盖掉 ::-webkit 定宽变 10px） */
-@supports (-moz-appearance: none) {
-  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-  *:hover { scrollbar-color: rgba(255, 255, 255, 0.15) transparent; }
-  html.light * { scrollbar-color: transparent transparent; }
-  html.light *:hover { scrollbar-color: rgba(0, 0, 0, 0.15) transparent; }
-}
+/* ─── Scrollbar：v3.6 单点收口——观感实现只在 styles/scrollbar.css 一份（本块旧 6px 副本已删）─── */
 
 /* ═══ Tooltip/tips 全站统一标准（同名规则镜像；真源=openmate src/app/globals.css 的
    .om-tip 块——2026-12-17 用户拍板：视觉基准=ContextRing 压缩线 tooltip。openface

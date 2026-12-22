@@ -44,7 +44,7 @@ export function InlineEditor({ code, language, fileName, readOnly = false, onApp
         <div className="flex items-center gap-2">
           <span>{language || 'text'}</span>
           {fileName && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground/80">
+            <span className="text-label-sm px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground/80">
               {fileName}
             </span>
           )}
@@ -53,17 +53,17 @@ export function InlineEditor({ code, language, fileName, readOnly = false, onApp
           {!readOnly && !isEditing && (
             <button
               onClick={() => setIsEditing(true)}
-              className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-muted/50"
+              className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-state-hover"
             >
-              <Pencil className="w-3 h-3" />
+              <Pencil className="w-3 h-3" strokeWidth={1.5} />
               <span>{t('markdown.edit')}</span>
             </button>
           )}
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-muted/50"
+            className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:text-foreground px-1.5 py-0.5 rounded hover:bg-state-hover"
           >
-            {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+            {copied ? <Check className="w-3 h-3" strokeWidth={1.5} /> : <Copy className="w-3 h-3" strokeWidth={1.5} />}
             {copied ? t('markdown.copied') : t('markdown.copy')}
           </button>
         </div>
@@ -93,8 +93,8 @@ export function InlineEditor({ code, language, fileName, readOnly = false, onApp
               scrollbar: {
                 vertical: 'auto',
                 horizontal: 'auto',
-                verticalScrollbarSize: 6,
-                horizontalScrollbarSize: 6,
+                verticalScrollbarSize: 8,
+                horizontalScrollbarSize: 8,
               },
             }}
           />
@@ -102,9 +102,9 @@ export function InlineEditor({ code, language, fileName, readOnly = false, onApp
           <div className="flex items-center justify-end gap-2 px-3 py-2 bg-[var(--color-secondary)] border-t border-border/30">
             <button
               onClick={handleCancel}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-state-hover transition-colors"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" strokeWidth={1.5} />
               {t('markdown.cancel')}
             </button>
             {onApply && (
@@ -112,7 +112,7 @@ export function InlineEditor({ code, language, fileName, readOnly = false, onApp
                 onClick={handleApply}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
               >
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-3.5 h-3.5" strokeWidth={1.5} />
                 {t('markdown.apply')}
               </button>
             )}
@@ -141,8 +141,8 @@ export function InlineEditor({ code, language, fileName, readOnly = false, onApp
             scrollbar: {
               vertical: 'auto',
               horizontal: 'auto',
-              verticalScrollbarSize: 6,
-              horizontalScrollbarSize: 6,
+              verticalScrollbarSize: 8,
+              horizontalScrollbarSize: 8,
             },
           }}
         />

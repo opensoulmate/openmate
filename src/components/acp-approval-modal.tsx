@@ -41,23 +41,23 @@ interface AcpApprovalModalProps {
 // 风险等级对应的颜色和图标配置
 const RISK_CONFIG: Record<string, { color: string; bgColor: string; borderColor: string; label: string; labelKey: string }> = {
   low: {
-    color: 'text-blue-500',
-    bgColor: 'bg-blue-500/10',
-    borderColor: 'border-blue-500/30',
+    color: 'text-info',
+    bgColor: 'bg-info/10',
+    borderColor: 'border-info/30',
     label: '低风险',
     labelKey: '低风险',
   },
   medium: {
-    color: 'text-amber-500',
-    bgColor: 'bg-amber-500/10',
-    borderColor: 'border-amber-500/30',
+    color: 'text-warning',
+    bgColor: 'bg-warning/10',
+    borderColor: 'border-warning/30',
     label: '中风险',
     labelKey: '中风险',
   },
   high: {
-    color: 'text-red-500',
-    bgColor: 'bg-red-500/10',
-    borderColor: 'border-red-500/30',
+    color: 'text-destructive',
+    bgColor: 'bg-destructive/10',
+    borderColor: 'border-destructive/30',
     label: '高风险',
     labelKey: '高风险',
   },
@@ -165,7 +165,7 @@ export function AcpApprovalModal({ request, onApprove, onReject, onApproveAlways
     // 遮罩层 — 半透明黑色背景，点击不关闭（审批必须显式操作）
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
       {/* 弹窗主体 */}
-      <div className="relative w-full max-w-md mx-4 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[85vh] flex flex-col">
+      <div className="relative w-full max-w-md mx-4 bg-card border border-border rounded-2xl shadow-overlay overflow-hidden anim-spring-in max-h-[85vh] flex flex-col">
 
         {/* ── 顶部风险标识条 ── */}
         <div className={`flex items-center gap-2 px-5 py-3 ${riskConfig.bgColor} border-b ${riskConfig.borderColor}`}>
@@ -183,7 +183,7 @@ export function AcpApprovalModal({ request, onApprove, onReject, onApproveAlways
 
           {/* 审批结果反馈（提交后显示） */}
           {result && (
-            <div className={`flex flex-col items-center gap-3 py-6 ${result === 'approve' || result === 'approve_always' ? 'text-green-500' : 'text-red-500'}`}>
+            <div className={`flex flex-col items-center gap-3 py-6 ${result === 'approve' || result === 'approve_always' ? 'text-success' : 'text-destructive'}`}>
               {result === 'approve' || result === 'approve_always' ? (
                 <CheckCircle className="w-12 h-12" />
               ) : (
@@ -209,7 +209,7 @@ export function AcpApprovalModal({ request, onApprove, onReject, onApproveAlways
                 </span>
               </div>
               {isLongTool && (
-                <pre className="text-xs font-mono bg-muted/50 border border-border rounded-lg p-3 max-h-44 overflow-auto whitespace-pre-wrap break-all leading-relaxed">
+                <pre className="text-xs font-mono bg-surface-low border border-border rounded-lg p-3 max-h-44 overflow-auto whitespace-pre-wrap break-all leading-relaxed">
                   {request.tool_name}
                 </pre>
               )}
@@ -225,14 +225,14 @@ export function AcpApprovalModal({ request, onApprove, onReject, onApproveAlways
               {/* 操作描述 */}
               <div className="space-y-1.5">
                 <span className="text-xs text-muted-foreground">操作说明</span>
-                <div className="text-sm bg-muted/50 border border-border rounded-lg p-3 leading-relaxed max-h-44 overflow-y-auto whitespace-pre-wrap break-words">
+                <div className="text-sm bg-surface-low border border-border rounded-lg p-3 leading-relaxed max-h-44 overflow-y-auto whitespace-pre-wrap break-words">
                   {request.description || '（无详细说明）'}
                 </div>
               </div>
 
               {/* 高风险警告 */}
               {request.risk_level === 'high' && (
-                <div className="flex items-start gap-2 text-xs text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+                <div className="flex items-start gap-2 text-xs text-warning dark:text-warning bg-warning/10 border border-warning/20 rounded-lg px-3 py-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>此操作风险较高，请仔细确认后再批准。拒绝后Agent将跳过此操作。</span>
                 </div>
@@ -246,7 +246,7 @@ export function AcpApprovalModal({ request, onApprove, onReject, onApproveAlways
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="输入审批备注..."
                   rows={2}
-                  className="w-full text-sm bg-muted/50 border border-border rounded-lg px-3 py-2 outline-none focus:border-primary/50 resize-none transition-colors"
+                  className="w-full text-sm bg-surface-low border border-border rounded-lg px-3 py-2 outline-none focus:border-primary/50 resize-none transition-colors"
                 />
               </div>
             </>
@@ -255,7 +255,7 @@ export function AcpApprovalModal({ request, onApprove, onReject, onApproveAlways
 
         {/* ── 底部操作按钮（提交前显示）：记忆行（总是允许/永不允许）+ 主行（拒绝/批准） ── */}
         {!result && (
-          <div className="px-5 py-4 border-t border-border bg-muted/30 space-y-2">
+          <div className="px-5 py-4 border-t border-border bg-surface-low space-y-2">
             {showAlways && (
               <>
                 <div className="flex items-center gap-2">
@@ -265,20 +265,20 @@ export function AcpApprovalModal({ request, onApprove, onReject, onApproveAlways
                     className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-destructive/30 bg-card text-destructive hover:bg-destructive/10 disabled:opacity-50 transition-all"
                     title="拒绝并记住：此类命令以后一律直接拒绝，不再弹窗"
                   >
-                    <ShieldOff className="w-3.5 h-3.5" />
+                    <ShieldOff className="w-3.5 h-3.5" strokeWidth={1.5} />
                     永不允许
                   </button>
                   <button
                     onClick={handleApproveAlways}
                     disabled={submitting}
-                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-green-500/30 bg-card text-green-600 dark:text-green-400 hover:bg-green-500/10 disabled:opacity-50 transition-all"
+                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-success/30 bg-card text-success dark:text-success hover:bg-success/10 disabled:opacity-50 transition-all"
                     title="批准并记住：同命令以后直接放行，不再弹窗"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
                     总是允许
                   </button>
                 </div>
-                <p className="text-[11px] text-muted-foreground text-center leading-relaxed">
+                <p className="text-label-sm text-muted-foreground text-center leading-relaxed">
                   总是允许＝同命令下次直接放行；永不允许＝同命令下次直接拒绝（写入你的审批底线清单）
                 </p>
               </>

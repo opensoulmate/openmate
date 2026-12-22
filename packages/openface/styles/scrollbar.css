@@ -1,0 +1,43 @@
+/* ─── OpenFace 滚动条基座（全站唯一定义处）──────────────────────────────
+   标准（design-spec v3.6 §13 / 拍板）：
+   - 宽 8px、thumb 全圆（999px）、track 透明
+   - thumb=主题派生中性色（muted-foreground 派生，跟随主题），显影不改宽度
+   - hover 显影（静止=隐形），过渡只动 background
+   - Firefox：thin + scrollbar-color（::-webkit 系不生效）
+   - 任何页面/组件禁再造滚动条样式（禁局部 ::-webkit-scrollbar / scrollbar-width /
+     scrollbar-gutter / 隐藏类）；布局稳定用 scrollbar-gutter 的容器类在产品侧另置
+   Chromium 121+ 坑：scrollbar-width:thin 会把 ::-webkit 定宽盖成 10px——thin 只给 Firefox。 */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+  transition: background 200ms cubic-bezier(0.34, 0.8, 0.34, 1);
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-muted-foreground, #888) 38%, transparent);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-muted-foreground, #888) 62%, transparent);
+}
+
+/* Firefox 专用：thin 只给 FF（Blink 会盖掉 ::-webkit 定宽变 10px） */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  *:hover {
+    scrollbar-color: color-mix(in srgb, var(--color-muted-foreground, #888) 38%, transparent) transparent;
+  }
+}

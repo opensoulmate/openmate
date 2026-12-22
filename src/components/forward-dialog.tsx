@@ -82,22 +82,22 @@ export function ForwardDialog({ open, onClose, text }: { open: boolean; onClose:
       <div className="space-y-2 max-h-[60vh] overflow-y-auto">
         {/* 会话 */}
         {sessions.map((s) => (
-          <label key={s.id} className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${target === `session:${s.id}` ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}>
+          <label key={s.id} className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${target === `session:${s.id}` ? 'border-primary bg-primary/5' : 'border-border hover:bg-state-hover'}`}>
             <input type="radio" className="accent-[var(--color-primary)]" checked={target === `session:${s.id}`} onChange={() => setTarget(`session:${s.id}`)} />
             <span className="text-sm">{s.name || s.id}</span>
-            <span className="text-[10px] text-muted-foreground ml-auto">{s.agentName}</span>
+            <span className="text-label-sm text-muted-foreground ml-auto">{s.agentName}</span>
           </label>
         ))}
         {/* 群组 */}
         {(groups || []).map((g) => (
-          <label key={g.id} className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${target === `group:${g.id}` ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}>
+          <label key={g.id} className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${target === `group:${g.id}` ? 'border-primary bg-primary/5' : 'border-border hover:bg-state-hover'}`}>
             <input type="radio" className="accent-[var(--color-primary)]" checked={target === `group:${g.id}`} onChange={() => setTarget(`group:${g.id}`)} />
             <span className="text-sm">{g.name}</span>
-            <span className="text-[10px] text-muted-foreground ml-auto">{g.agents?.length || 0} Agent</span>
+            <span className="text-label-sm text-muted-foreground ml-auto">{g.agents?.length || 0} Agent</span>
           </label>
         ))}
         {/* 新建群组 */}
-        <label className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${target === 'new' ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}>
+        <label className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${target === 'new' ? 'border-primary bg-primary/5' : 'border-border hover:bg-state-hover'}`}>
           <input type="radio" className="accent-[var(--color-primary)]" checked={target === 'new'} onChange={() => setTarget('new')} />
           <span className="text-sm">新建群组</span>
         </label>
@@ -134,10 +134,10 @@ export function ForwardDialog({ open, onClose, text }: { open: boolean; onClose:
           </div>
         )}
         {/* 外部 */}
-        <label className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${target === 'external' ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}>
+        <label className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${target === 'external' ? 'border-primary bg-primary/5' : 'border-border hover:bg-state-hover'}`}>
           <input type="radio" className="accent-[var(--color-primary)]" checked={target === 'external'} onChange={() => setTarget('external')} />
           <span className="text-sm">外部分享</span>
-          <span className="text-[10px] text-muted-foreground ml-auto">系统分享 / 复制</span>
+          <span className="text-label-sm text-muted-foreground ml-auto">系统分享 / 复制</span>
         </label>
       </div>
     </Dialog>

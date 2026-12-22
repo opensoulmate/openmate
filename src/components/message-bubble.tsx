@@ -1,5 +1,5 @@
 import { Bot, User, Copy, Volume2, ThumbsUp, ThumbsDown, Share2, RefreshCw, Bookmark, MoreHorizontal, RotateCcw, X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAppStore } from '@/stores/app-store';
 import { SOULMATE_LOGO } from '@/lib/agent-brand';
 import { SuperAvatar } from '@/components/ui/super-ellipse';
@@ -38,6 +38,7 @@ export const AGENT_ICONS: Record<string, string> = {
   ollama: '🦙', wechat: '💬', telegram: '✈️', openclaw: '🦞',
 };
 import { getApiBaseUrl, getToken } from '@/lib/api-client';
+import { copyToClipboard } from '@/lib/clipboard';
 import { ForwardDialog } from '@/components/forward-dialog';
 
 // 注意：'Bearer ' 字面量会被写入链路的脱敏层替换掉导致语法错误——拼接生成
@@ -68,21 +69,23 @@ export async function favoriteToKnowledge(text: string) {
   }
 }
 
-/** 点赞/踩 反馈（共用） */
+/** 点赞/踩 反馈（共用）— 落库真源=knowledge 表 content_type='feedback' 行
+ * （/api/feedback/entries|stats 读同一真源；POST /api/feedback 不存在=修前 404 静默吞零落库） */
 export async function sendFeedback(id: string, text: string, type: 'like' | 'dislike') {
   try {
-    await fetch(`${getApiBaseUrl()}/api/feedback`, {
+    await fetch(`${getApiBaseUrl()}/api/knowledge/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...AUTH_HDR() },
-      body: JSON.stringify({ message_id: id, type, content: text.slice(0, 200) }),
+      body: JSON.stringify({
+        content: text.slice(0, 200),
+        content_type: 'feedback',
+        title: `消息${type === 'like' ? '点赞' : '踩'} ${new Date().toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 })}`,
+        metadata: { feedback_type: type, message_id: id },
+      }),
     });
   } catch (e) {
     console.error('Feedback error:', e);
   }
-}
-
-function copyText(text: string) {
-  navigator.clipboard?.writeText(text).catch(() => {});
 }
 
 function readAloud(text: string) {
@@ -102,7 +105,7 @@ export interface MessageActions {
   onDelete?: () => void;
 }
 
-const BTN = 'p-1.5 rounded hover:bg-muted-foreground/10 text-muted-foreground/60 hover:text-muted-foreground transition-colors';
+const BTN = 'p-1.5 rounded focus-ring hover:bg-state-hover text-muted-foreground hover:text-foreground transition-colors duration-fast ease-fast';
 
 function ActionButton({ onClick, title, hover, children }: { onClick: () => void; title: string; hover?: string; children: ReactNode }) {
   return (
@@ -120,6 +123,7 @@ export function MessageBubble({
   avatar,
   id,
   text,
+  thinking,
   actions,
   children,
 }: {
@@ -134,24 +138,40 @@ export function MessageBubble({
   id?: string;
   /** 消息纯文本——复制/朗读/反馈/分享/收藏等通用操作用 */
   text: string;
+  /** 流式思考中（正文吐字前）：头像加 om-breath 呼吸动画，保留真头像不跳机器人图标 */
+  thinking?: boolean;
   /** 页面特有行为（重新生成/检查点/修改/删除） */
   actions?: MessageActions;
   children: ReactNode;
 }) {
   const isUser = role === 'user';
   const [fwdOpen, setFwdOpen] = useState(false);
+  // 复制反馈：明确「已复制 / 复制失败」，替代旧静默 copyText（移动端点了没反应的根因）
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
+  const copyTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (copyTimer.current) window.clearTimeout(copyTimer.current); }, []);
+  const handleCopy = useCallback(async () => {
+    const ok = await copyToClipboard(text);
+    setCopyState(ok ? 'copied' : 'error');
+    if (copyTimer.current) window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopyState('idle'), 1600);
+  }, [text]);
+  const copyFeedback = copyState === 'copied'
+    ? <span className="ml-1 px-1.5 py-0.5 rounded bg-success/15 text-success text-label-sm whitespace-nowrap" role="status" aria-live="polite">已复制</span>
+    : copyState === 'error'
+      ? <span className="ml-1 px-1.5 py-0.5 rounded bg-error/15 text-error text-label-sm whitespace-nowrap" role="status" aria-live="polite">复制失败</span>
+      : null;
   return (
-    <div id={id} className={`flex gap-2 lg:gap-3 rounded-xl transition-all duration-300 ${isUser ? 'justify-end' : ''}`}>
+    <div id={id} className={`flex gap-2 lg:gap-3 rounded-xl transition-colors duration-fast ease-fast ${isUser ? 'justify-end' : ''}`}>
       {!isUser && (
-        <SuperAvatar src={avatar} size={32} bg="bg-primary/10" fallback={<Bot className="w-4 h-4 text-primary" />} />
+        <SuperAvatar src={avatar} size={32} bg="bg-primary/10" className={thinking ? 'om-breath' : undefined} fallback={<Bot className="w-4 h-4 text-primary" />} />
       )}
       <div
-        className={`max-w-[85%] lg:max-w-[70%] rounded-xl px-3 lg:px-4 py-2 lg:py-2.5 text-sm ${isUser ? 'text-foreground' : 'bg-card text-card-foreground border border-border'}`}
-        style={isUser ? { backgroundColor: 'color-mix(in srgb, var(--color-thinking-border) 15%, transparent)', borderColor: 'color-mix(in srgb, var(--color-thinking-border) 25%, transparent)', borderWidth: '1px', borderStyle: 'solid' } : undefined}
+        className={`max-w-[85%] lg:max-w-[70%] rounded-lg px-3 lg:px-4 py-2 lg:py-2.5 text-sm border ${isUser ? 'text-foreground bg-bubble-user' : 'bg-card text-card-foreground border-border'}`}
       >
         {/* ── 时间戳（消息内容上方） ── */}
-        <div className="text-[10px] text-muted-foreground/40 mb-1">
-          {name && <><span className="text-muted-foreground/70">{name}</span><span className="mx-1">·</span></>}
+        <div className="text-label-sm text-text-tertiary mb-1">
+          {name && <><span className="text-muted-foreground">{name}</span><span className="mx-1">·</span></>}
           {timestamp && !isNaN(timestamp.getTime()) ? timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 }) : (fallbackTime ?? '时间未记录')}
         </div>
         {children}
@@ -159,23 +179,25 @@ export function MessageBubble({
         {/* 页面特有钮只在真回调存在时渲染（DM 等无对应能力的面=不落哑按钮）；chat/ai-groups 全量注入=按钮不变 */}
         {!isUser && (
           <div className="flex items-center gap-0.5 mt-1.5 -mb-1">
-            <ActionButton onClick={() => copyText(text)} title="复制"><Copy className="w-3.5 h-3.5" /></ActionButton>
-            <ActionButton onClick={() => readAloud(text)} title="朗读"><Volume2 className="w-3.5 h-3.5" /></ActionButton>
-            <ActionButton onClick={() => id && sendFeedback(id, text, 'like')} title="喜欢" hover="hover:text-green-500"><ThumbsUp className="w-3.5 h-3.5" /></ActionButton>
-            <ActionButton onClick={() => id && sendFeedback(id, text, 'dislike')} title="不喜欢" hover="hover:text-red-500"><ThumbsDown className="w-3.5 h-3.5" /></ActionButton>
-            <ActionButton onClick={() => setFwdOpen(true)} title="转发"><Share2 className="w-3.5 h-3.5" /></ActionButton>
-            {actions?.onRegenerate && <ActionButton onClick={() => actions?.onRegenerate?.()} title="重新生成"><RefreshCw className="w-3.5 h-3.5" /></ActionButton>}
-            {actions?.onCheckpoint && <ActionButton onClick={() => actions?.onCheckpoint?.()} title="保存检查点"><Bookmark className="w-3.5 h-3.5" /></ActionButton>}
-            {actions && <ActionButton onClick={() => {}} title="更多"><MoreHorizontal className="w-3.5 h-3.5" /></ActionButton>}
+            <ActionButton onClick={handleCopy} title={copyState === 'copied' ? '已复制' : '复制'}><Copy className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
+            {copyFeedback}
+            <ActionButton onClick={() => readAloud(text)} title="朗读"><Volume2 className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
+            <ActionButton onClick={() => id && sendFeedback(id, text, 'like')} title="喜欢" hover="hover:text-success"><ThumbsUp className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
+            <ActionButton onClick={() => id && sendFeedback(id, text, 'dislike')} title="不喜欢" hover="hover:text-destructive"><ThumbsDown className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
+            <ActionButton onClick={() => setFwdOpen(true)} title="转发"><Share2 className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
+            {actions?.onRegenerate && <ActionButton onClick={() => actions?.onRegenerate?.()} title="重新生成"><RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>}
+            {actions?.onCheckpoint && <ActionButton onClick={() => actions?.onCheckpoint?.()} title="保存检查点"><Bookmark className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>}
+            {actions && <ActionButton onClick={() => {}} title="更多"><MoreHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>}
           </div>
         )}
         {isUser && (
           <div className="flex items-center gap-0.5 mt-1.5 -mb-1 justify-end">
-            <ActionButton onClick={() => copyText(text)} title="复制"><Copy className="w-3.5 h-3.5" /></ActionButton>
-            <ActionButton onClick={() => setFwdOpen(true)} title="分享"><Share2 className="w-3.5 h-3.5" /></ActionButton>
-            {actions?.onEdit && <ActionButton onClick={() => actions?.onEdit?.()} title="修改"><RotateCcw className="w-3.5 h-3.5" /></ActionButton>}
-            <ActionButton onClick={() => favoriteToKnowledge(text)} title="收藏" hover="hover:text-yellow-500"><Bookmark className="w-3.5 h-3.5" /></ActionButton>
-            {actions?.onDelete && <ActionButton onClick={() => actions?.onDelete?.()} title="删除" hover="hover:text-red-500"><X className="w-3.5 h-3.5" /></ActionButton>}
+            <ActionButton onClick={handleCopy} title={copyState === 'copied' ? '已复制' : '复制'}><Copy className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
+            {copyFeedback}
+            <ActionButton onClick={() => setFwdOpen(true)} title="分享"><Share2 className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
+            {actions?.onEdit && <ActionButton onClick={() => actions?.onEdit?.()} title="修改"><RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>}
+            <ActionButton onClick={() => favoriteToKnowledge(text)} title="收藏" hover="hover:text-warning"><Bookmark className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
+            {actions?.onDelete && <ActionButton onClick={() => actions?.onDelete?.()} title="删除" hover="hover:text-destructive"><X className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>}
           </div>
         )}
       </div>

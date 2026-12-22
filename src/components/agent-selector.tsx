@@ -17,10 +17,10 @@ interface AgentInfo {
 
 // Agent visual config
 const AGENT_STYLES: Record<string, { icon: typeof Bot; gradient: string; accent: string }> = {
-  hermes: { icon: Workflow, gradient: 'from-cyan-500 to-blue-600', accent: 'text-cyan-400' },
-  mimo: { icon: Zap, gradient: 'from-purple-500 to-pink-600', accent: 'text-purple-400' },
+  hermes: { icon: Workflow, gradient: 'from-cyan-500 to-blue-600', accent: 'text-info' },
+  mimo: { icon: Zap, gradient: 'from-purple-500 to-pink-600', accent: 'text-primary' },
   claude: { icon: MessageSquare, gradient: 'from-orange-500 to-red-600', accent: 'text-orange-400' },
-  codex: { icon: Code2, gradient: 'from-emerald-500 to-teal-600', accent: 'text-emerald-400' },
+  codex: { icon: Code2, gradient: 'from-emerald-500 to-teal-600', accent: 'text-success' },
   aider: { icon: Bot, gradient: 'from-pink-500 to-rose-600', accent: 'text-pink-400' },
 };
 
@@ -93,7 +93,7 @@ export function AgentSelector({ onSelect, selectedAgent }: AgentSelectorProps) {
                   <button
                     key={agent.id}
                     onClick={() => onSelect(agent)}
-                    className={`group relative w-full text-left p-4 rounded-xl border transition-all duration-200 hover:shadow-md ${
+                    className={`group relative w-full text-left p-4 rounded-xl border transition-[box-shadow,border-color,background-color] duration-fast ease-fast hover:shadow-float ${
                       isSelected
                         ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary/30'
                         : 'border-border bg-card hover:border-primary/50'

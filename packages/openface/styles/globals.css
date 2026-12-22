@@ -143,41 +143,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ─── Scrollbar ────────────────────────────────────────────────────────── */
+/* ─── Scrollbar：v3.6 单点收口——唯一定义处=scrollbar.css（本块旧副本已删）─── */
+@import "./scrollbar.css";
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-
-*:hover {
-  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 3px;
-  transition: background 0.3s ease;
-}
-
-*:hover::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
-}
-
-/* Chat scrollbar: stable gutter prevents layout shift */
+/* Chat scrollbar: stable gutter prevents layout shift（布局稳定≠滚动条观感） */
 .chat-scrollbar {
   scrollbar-gutter: stable;
 }
@@ -187,24 +156,7 @@ body {
 ::selection {
   background: color-mix(in srgb, var(--color-primary) 30%, transparent);
 }
-
-/* ─── Light theme scrollbars ───────────────────────────────────────────── */
-
-.light * {
-  scrollbar-color: transparent transparent;
-}
-
-.light *:hover {
-  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
-}
-
-.light *:hover::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
-}
-
-.light ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.3);
-}
+/* 滚动条亮暗双态已由 scrollbar.css 主题派生色一份收口（旧 .light 副本已删） */
 
 /* ─── Safe Area (iOS notch / home indicator) ───────────────────────────── */
 

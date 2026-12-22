@@ -120,22 +120,22 @@ const MODE_DISPLAY: Record<'act' | 'dryrun' | 'guide' | 'plan', { label: string;
   act: {
     label: '执行',
     title: '执行模式：agent 动手做（点击切到演练）',
-    cls: 'text-green-400 hover:bg-green-500/10',
+    cls: 'text-success hover:bg-success/10',
   },
   dryrun: {
     label: '演练',
     title: '演练模式（Dry run）：只输出计划步骤、零真实操作（点击切到指导）',
-    cls: 'text-blue-400 hover:bg-blue-500/10',
+    cls: 'text-info hover:bg-info/10',
   },
   guide: {
     label: '指导',
     title: '指导模式（Guide）：每步出提示卡、用户自己动手（点击切到执行）',
-    cls: 'text-amber-400 hover:bg-amber-500/10',
+    cls: 'text-warning hover:bg-warning/10',
   },
   plan: {
     label: '计划',
     title: '计划模式：先制定计划再执行（点击切到执行）',
-    cls: 'text-blue-400 hover:bg-blue-500/10',
+    cls: 'text-info hover:bg-info/10',
   },
 };
 
@@ -599,20 +599,20 @@ export function SmartPrompt({
                   data-at-item
                   onMouseDown={(e) => { e.preventDefault(); selectAt(item); }}
                   onMouseEnter={() => setAtIndex(idx)}
-                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-left transition-colors ${idx === Math.min(atIndex, atItems.length - 1) ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}
+                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-left transition-colors ${idx === Math.min(atIndex, atItems.length - 1) ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-state-hover'}`}
                 >
-                  {item.icon ?? (item.kind === 'file' ? <FileText className="w-3.5 h-3.5 shrink-0" />
-                    : item.kind === 'dir' ? <Folder className="w-3.5 h-3.5 shrink-0" />
-                    : item.kind === 'url' ? <Link2 className="w-3.5 h-3.5 shrink-0" />
-                    : item.kind === 'diff' ? <GitBranch className="w-3.5 h-3.5 shrink-0" />
+                  {item.icon ?? (item.kind === 'file' ? <FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                    : item.kind === 'dir' ? <Folder className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                    : item.kind === 'url' ? <Link2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                    : item.kind === 'diff' ? <GitBranch className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
                     : null)}
                   <span className="truncate">{item.label}</span>
-                  <span className="ml-auto text-[10px] text-muted-foreground/60 truncate max-w-[45%]">{item.hint}</span>
+                  <span className="ml-auto text-label-sm text-muted-foreground truncate max-w-[45%]">{item.hint}</span>
                 </button>
               ))}
               {ctxLoading && (
-                <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] text-muted-foreground/70 border-t" style={{ borderColor: 'var(--tip-border)' }}>
-                  <Loader2 className="w-3 h-3 animate-spin" />
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-label-sm text-muted-foreground border-t" style={{ borderColor: 'var(--tip-border)' }}>
+                  <Loader2 className="w-3 h-3 animate-spin" strokeWidth={1.5} />
                   <span>搜索中…</span>
                 </div>
               )}
@@ -620,8 +620,8 @@ export function SmartPrompt({
           )}
           {/* Generating indicator */}
           {(generating || resolving) && (
-            <div className="absolute right-0 top-0 flex items-center gap-1 text-[10px] text-muted-foreground">
-              <Loader2 className="w-3 h-3 animate-spin" />
+            <div className="absolute right-0 top-0 flex items-center gap-1 text-label-sm text-muted-foreground">
+              <Loader2 className="w-3 h-3 animate-spin" strokeWidth={1.5} />
               <span>{resolving ? '提取上下文...' : '分析中...'}</span>
             </div>
           )}
@@ -632,7 +632,7 @@ export function SmartPrompt({
         {/* 报错整行展示（塞进工具条一行会被 375px 压成 3 字符不可读）。
             误触轻提示已改由按钮就地显示（HoldToTalkButton notice），不再占行防跳变 */}
         {voice.error && (
-          <div className="px-3 pt-2 text-[11px] leading-snug text-red-500">{voice.error}</div>
+          <div className="px-3 pt-2 text-label-sm leading-snug text-destructive">{voice.error}</div>
         )}
         {expanded && (
         <div className="px-3 pb-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border pt-2">
@@ -647,10 +647,10 @@ export function SmartPrompt({
                 value={fields[def.key]}
                 onChange={(e) => updateField(def.key, e.target.value)}
                 placeholder={def.placeholder}
-                className="flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground/50 border-b border-transparent hover:border-border focus:border-primary transition-colors py-0.5 min-w-0"
+                className="flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground border-b border-transparent hover:border-border focus:border-primary transition-colors py-0.5 min-w-0"
               />
               {generated && fields[def.key] && (
-                <span title="AI生成"><Sparkles className="w-3 h-3 text-amber-500 shrink-0" /></span>
+                <span title="AI生成"><Sparkles className="w-3 h-3 text-warning shrink-0" strokeWidth={1.5} /></span>
               )}
 
             </div>
@@ -686,7 +686,7 @@ export function SmartPrompt({
           </ChatToolButton>
         )}
         {genError && (
-          <span className="text-[10px] text-red-500 max-w-[200px] truncate" title={genError}>{genError}</span>
+          <span className="text-label-sm text-destructive max-w-[200px] truncate" title={genError}>{genError}</span>
         )}
         {/* Regenerate button (only when expanded) */}
         {expanded && (
@@ -694,7 +694,7 @@ export function SmartPrompt({
             onClick={() => {
               if (fields.task.trim().length >= 5) autoGenerate(fields.task);
             }}
-            className="p-1.5 rounded bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 transition-colors"
+            className="p-1.5 rounded bg-warning/10 text-warning hover:bg-warning/20 transition-colors"
             title="重新生成扩展字段"
             disabled={generating}
           >
@@ -724,19 +724,19 @@ export function SmartPrompt({
             <Settings2 className="w-4 h-4" />
           </ChatToolButton>
           {showSendMenu && (
-            <div className="absolute bottom-full right-0 mb-1 bg-popover border border-border rounded-lg shadow-lg py-1 min-w-[180px] z-50">
+            <div className="absolute bottom-full right-0 mb-1 bg-popover border border-border rounded-lg shadow-float py-1 min-w-[180px] z-50">
               <button
                 onClick={() => { setSendMode('enter'); localStorage.setItem('openmate-send-mode', 'enter'); setShowSendMenu(false); }}
                 className="flex items-center gap-2 w-full px-3 py-1.5 text-sm text-left hover:bg-accent transition-colors"
               >
-                <span className="w-4">{sendMode === 'enter' && <Check className="w-3.5 h-3.5" />}</span>
+                <span className="w-4">{sendMode === 'enter' && <Check className="w-3.5 h-3.5" strokeWidth={1.5} />}</span>
                 按 Enter 键发送消息
               </button>
               <button
                 onClick={() => { setSendMode('ctrl-enter'); localStorage.setItem('openmate-send-mode', 'ctrl-enter'); setShowSendMenu(false); }}
                 className="flex items-center gap-2 w-full px-3 py-1.5 text-sm text-left hover:bg-accent transition-colors"
               >
-                <span className="w-4">{sendMode === 'ctrl-enter' && <Check className="w-3.5 h-3.5" />}</span>
+                <span className="w-4">{sendMode === 'ctrl-enter' && <Check className="w-3.5 h-3.5" strokeWidth={1.5} />}</span>
                 按 Ctrl+Enter 键发送消息
               </button>
             </div>
@@ -762,7 +762,7 @@ export function SmartPrompt({
         {controls?.thinking && (
           <button
             onClick={controls.thinking.onToggle}
-            className={`p-1.5 rounded transition-colors ${controls.thinking.show ? 'bg-muted/50 text-[var(--color-thinking-border)] hover:bg-muted/70' : 'text-muted-foreground/40 hover:bg-muted/30 hover:text-muted-foreground'}`}
+            className={`p-1.5 rounded transition-colors ${controls.thinking.show ? 'bg-state-press text-[var(--color-thinking-border)] hover:bg-state-hover' : 'text-text-tertiary hover:bg-state-hover hover:text-muted-foreground'}`}
             title={controls.thinking.show ? '隐藏思考过程' : '显示思考过程'}
           >
             <Brain className="w-4 h-4" />
@@ -773,7 +773,7 @@ export function SmartPrompt({
         </ChatToolButton>
         <ContextRing sessionId={sessionId} />
         {statsText && (
-          <span className="text-[9px] text-muted-foreground/30 whitespace-nowrap">{statsText}</span>
+          <span className="text-label-sm text-text-tertiary whitespace-nowrap">{statsText}</span>
         )}
         {/* 输入模式切换钮（微信/豆包式，原发送按钮键位不变）：点一下 文字 ↔ 语音，图标随模式变
             （键盘图标↔麦克风图标），模式状态会话级持久；语音模式下输入区=「按住 说话」大按钮，

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { MessageSquare, ChevronDown, ChevronRight, Plus, Trash2, Loader2 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SuperAvatar } from "@/components/ui/super-ellipse";
+import { AgentConnectionBadge } from "@/components/agent-connection-badge";
 import { perfMark } from "@/lib/perf-marks";
 
 // ── Types ────────────────────────────────────────────────────────
@@ -61,13 +62,16 @@ export interface AgentInfo {
    * kind='dm'：用户私聊块（会话=DM 会话，peer 昵称+头像+未读徽标，与 agent 会话同列表共存）。
    */
   kind?: string;
+  /** 连接来源（本机/远程）：真源=acp-proxy GET /agents 的 connection_* 字段 */
+  connection_origin?: string;
+  connection_addr?: string;
 }
 
 // ── Unread badge ─────────────────────────────────────────────────
 
 function UnreadBadge({ count, onClick }: { count: number; onClick?: (e: MouseEvent) => void }) {
   if (count <= 0) return null;
-  const cls = "inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none shrink-0";
+  const cls = "inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-destructive text-white text-label-sm font-bold leading-none shrink-0";
   // 未读徽标直达（2026-11-21 用户报障根修）：badge 可点击=跳到对应未读消息（用户令②）
   if (onClick) {
     return (
@@ -186,17 +190,22 @@ export function ConversationTree({
   const renderAgentBlock = (agent: AgentInfo) => (
           <div key={agent.id}>
             {/* Agent header */}
-            <div className={`flex items-center justify-between px-2 py-2 lg:py-1.5 h-12 overflow-hidden hover:bg-muted/50 active:bg-muted/70 group touch-manipulation${agent.needsCredentials ? ' opacity-60' : ''}`}>
+            <div className={`flex items-center justify-between px-2 py-2 lg:py-1.5 h-12 overflow-hidden hover:bg-state-hover active:bg-state-press group touch-manipulation${agent.needsCredentials ? ' opacity-60' : ''}`}>
               <button onClick={() => onToggleAgent(agent.id)} className="flex items-center gap-1.5 flex-1 min-w-0">
                 {agent.expanded
-                  ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                  : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
+                  ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                  : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" strokeWidth={1.5} />}
                 <SuperAvatar src={agent.logo || agent.icon} alt={agent.name} size={20} fallback={<span className="text-sm">{agent.icon}</span>} />
-                <span className="text-sm font-medium truncate">{agent.name}</span>
+                {/* truncate 行内全名悬浮可读（TitleTips 同款 .om-tip）：徽标占宽后长名截断不丢信息 */}
+                <span className="text-sm font-medium truncate" title={agent.name}>{agent.name}</span>
+                {/* 本机/远程连接标识（同组件复用 agent 管理页同款徽标）；DM 块非 agent 不标 */}
+                {agent.kind !== 'dm' && (
+                  <AgentConnectionBadge origin={agent.connection_origin} addr={agent.connection_addr} />
+                )}
                 {agent.needsCredentials && (
                   <span
                     data-testid="needs-credentials-badge"
-                    className="shrink-0 text-[9px] leading-none px-1 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    className="shrink-0 text-label-sm leading-none px-1 py-0.5 rounded border border-warning/40 bg-warning/10 text-warning dark:text-warning"
                     title={t("sidebar.needsCredentialsHint", "缺 API 凭据，补齐后可对话")}
                   >
                     {t("sidebar.needsCredentials", "需凭据")}
@@ -213,14 +222,14 @@ export function ConversationTree({
                     if (target) onUnreadJump?.(target, agent, getUnread(target));
                   }} />
                 ) : (
-                  <span className="text-[10px] text-muted-foreground shrink-0">{agent.sessions.length}</span>
+                  <span className="text-label-sm text-muted-foreground shrink-0">{agent.sessions.length}</span>
                 );
               })()}
               {/* 缺凭据=禁新建会话（不进新建）：不渲染 + 按钮；DM 块无"新建会话"语义（发起私聊走用户目录选人） */}
               {!agent.needsCredentials && agent.kind !== 'dm' && (
                 <button
                   onClick={(e) => { e.stopPropagation(); onNewSession?.(agent.id); }}
-                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-all shrink-0"
+                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-[color,background-color,opacity] shrink-0"
                   title={t("sidebar.newChat", "新建会话")}
                 >
                   <Plus size={13} />
@@ -233,10 +242,10 @@ export function ConversationTree({
               agent.sourceGroups.map(group => (
                 <div key={group.source}>
                   <button onClick={() => onToggleSourceGroup(agent.id, group.source)}
-                    className="w-full flex items-center gap-1.5 pl-6 pr-3 py-2 lg:py-1.5 h-12 overflow-hidden hover:bg-muted/40 active:bg-muted/60 touch-manipulation transition-colors">
+                    className="w-full flex items-center gap-1.5 pl-6 pr-3 py-2 lg:py-1.5 h-12 overflow-hidden hover:bg-state-hover active:bg-state-press touch-manipulation transition-colors">
                     {group.expanded
-                      ? <ChevronDown className="w-3 h-3 text-muted-foreground shrink-0" />
-                      : <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0" />}
+                      ? <ChevronDown className="w-3 h-3 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                      : <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0" strokeWidth={1.5} />}
                     <span className="text-xs">{group.icon}</span>
                     <span className="text-xs font-medium text-muted-foreground">{group.label}</span>
                     {(() => {
@@ -248,7 +257,7 @@ export function ConversationTree({
                           if (target) onUnreadJump?.(target, agent, getUnread(target));
                         }} /></span>
                       ) : (
-                        <span className="text-[10px] text-muted-foreground ml-auto">{group.sessions.length}</span>
+                        <span className="text-label-sm text-muted-foreground ml-auto">{group.sessions.length}</span>
                       );
                     })()}
                   </button>
@@ -261,7 +270,7 @@ export function ConversationTree({
                         onClick={(e) => { e.stopPropagation(); onSelectSession(session, agent); }}
                         onKeyDown={(e) => { if (e.key === 'Enter') onSelectSession(session, agent); }}
                         className={cn(
-                          "group w-full text-left pl-8 lg:pl-12 pr-3 py-1.5 h-12 overflow-hidden hover:bg-muted/80 active:bg-muted transition-colors cursor-pointer touch-manipulation",
+                          "group w-full text-left pl-8 lg:pl-12 pr-3 py-1.5 h-12 overflow-hidden hover:bg-state-hover active:bg-muted transition-colors cursor-pointer touch-manipulation",
                           isActive && "bg-primary/12 text-primary"
                         )}>
                         <div className="flex items-center gap-1.5">
@@ -277,7 +286,7 @@ export function ConversationTree({
                       {onDeleteSession && session.kind !== 'dm' && (
                             <button
                               onClick={(e) => { e.stopPropagation(); onDeleteSession(session.id); }}
-                              className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-all"
+                              className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
                               title="删除会话"
                             >
                               <Trash2 size={12} />
@@ -285,11 +294,11 @@ export function ConversationTree({
                           )}
                         </div>
                         {isMobile && session.last_message ? (
-                          <div className="text-[10px] text-muted-foreground/70 truncate ml-4.5 mt-0.5">
+                          <div className="text-label-sm text-muted-foreground truncate ml-4.5 mt-0.5">
                             {session.last_message}
                           </div>
                         ) : (session.last_active || session.updated_at) ? (
-                          <div className="text-[10px] text-muted-foreground ml-4.5 mt-0.5">
+                          <div className="text-label-sm text-muted-foreground ml-4.5 mt-0.5">
                             {new Date(session.last_active || session.updated_at!).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
                           </div>
                         ) : null}
@@ -309,7 +318,7 @@ export function ConversationTree({
                     onClick={(e) => { e.stopPropagation(); onSelectSession(session, agent); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') onSelectSession(session, agent); }}
                     className={cn(
-                      "group w-full text-left pl-8 pr-3 py-1.5 h-12 overflow-hidden hover:bg-muted/80 active:bg-muted transition-colors cursor-pointer touch-manipulation",
+                      "group w-full text-left pl-8 pr-3 py-1.5 h-12 overflow-hidden hover:bg-state-hover active:bg-muted transition-colors cursor-pointer touch-manipulation",
                       isActive && "bg-primary/12 text-primary"
                     )}>
                     <div className="flex items-center gap-1.5">
@@ -325,7 +334,7 @@ export function ConversationTree({
                       {onDeleteSession && session.kind !== 'dm' && (
                         <button
                           onClick={(e) => { e.stopPropagation(); onDeleteSession(session.id); }}
-                          className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-all"
+                          className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
                           title="删除会话"
                         >
                           <Trash2 size={12} />
@@ -333,11 +342,11 @@ export function ConversationTree({
                       )}
                     </div>
                     {isMobile && session.last_message ? (
-                      <div className="text-[10px] text-muted-foreground/70 truncate ml-4.5 mt-0.5">
+                      <div className="text-label-sm text-muted-foreground truncate ml-4.5 mt-0.5">
                         {session.last_message}
                       </div>
                     ) : (session.last_active || session.updated_at) ? (
-                      <div className="text-[10px] text-muted-foreground ml-4.5 mt-0.5">
+                      <div className="text-label-sm text-muted-foreground ml-4.5 mt-0.5">
                         {new Date(session.last_active || session.updated_at!).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
                       </div>
                     ) : null}
@@ -366,7 +375,7 @@ export function ConversationTree({
         emptyState || (
         <div className="flex-1 flex items-center justify-center min-h-[200px]">
           <div className="flex items-center gap-2 text-xs text-muted-foreground animate-pulse">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
             <span>{t("common.loading", "加载中...")}</span>
           </div>
         </div>

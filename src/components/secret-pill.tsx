@@ -32,20 +32,20 @@ export function SecretPill({ meta }: { meta: SecretFinding }) {
   if (revealed) {
     return (
       <span
-        className="inline-flex items-center gap-1 rounded-md border border-dashed border-red-400/50 bg-red-500/10 px-1.5 py-px align-baseline"
+        className="inline-flex items-center gap-1 rounded-md border border-dashed border-destructive/50 bg-destructive/10 px-1.5 py-px align-baseline"
         title={t('secretRedaction.pill.hideTip', {
           label,
           risk: riskLabel,
           defaultValue: `${meta.label}（${riskToLabel(meta.risk)}）— 点击隐藏`,
         })}
       >
-        <code className="font-mono text-[11px] text-red-600 dark:text-red-400 break-all">
+        <code className="font-mono text-label-sm text-destructive dark:text-destructive break-all">
           {meta.matched}
         </code>
         <button
           type="button"
           onClick={() => setRevealed(false)}
-          className="shrink-0 rounded p-0.5 text-red-500/80 transition-colors hover:bg-red-500/15 hover:text-red-600"
+          className="shrink-0 rounded p-0.5 text-destructive/80 transition-colors hover:bg-destructive/15 hover:text-destructive"
           aria-label={t('secretRedaction.pill.ariaHide', { defaultValue: '隐藏敏感数据' })}
         >
           <EyeOff className="h-3 w-3" />
@@ -63,18 +63,18 @@ export function SecretPill({ meta }: { meta: SecretFinding }) {
         defaultValue: `${meta.label}（${riskToLabel(meta.risk)}）— 点击显示原文`,
       })}
     >
-      <code className="font-mono text-[11px] text-muted-foreground break-all select-none">
+      <code className="font-mono text-label-sm text-muted-foreground break-all select-none">
         {maskSecret(meta.matched)}
       </code>
       <span
-        className={`inline-flex shrink-0 items-center rounded border px-1 py-px text-[10px] font-medium ${riskChip}`}
+        className={`inline-flex shrink-0 items-center rounded border px-1 py-px text-label-sm font-medium ${riskChip}`}
       >
         {label}
       </span>
       <button
         type="button"
         onClick={() => setRevealed(true)}
-        className="shrink-0 rounded p-0.5 text-muted-foreground/70 transition-colors hover:bg-foreground/10 hover:text-foreground"
+        className="shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
         aria-label={t('secretRedaction.pill.ariaShow', { defaultValue: '显示敏感数据' })}
       >
         <Eye className="h-3 w-3" />

@@ -116,8 +116,8 @@ export async function downloadDeliverable(filePath: string, name: string, mimeTy
   export function renderAttachmentActions(f: { name: string; messageId?: string; data?: string; filePath?: string; mimeType?: string }, onViewChange?: (id: string) => void) {
   return (
     <>
-      {f.messageId && <button onClick={(e) => { e.stopPropagation(); jumpToMessage(f.messageId!, onViewChange); }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors" title="跳转到会话中此消息">
-        <LocateFixed className="w-3 h-3" />
+      {f.messageId && <button onClick={(e) => { e.stopPropagation(); jumpToMessage(f.messageId!, onViewChange); }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-state-hover transition-colors" title="跳转到会话中此消息">
+        <LocateFixed className="w-3 h-3" strokeWidth={1.5} />
         跳转
       </button>}
       {/* 预览=工作台打开（setPendingFilePreview + openWorkspacePreview 同链路）；
@@ -149,12 +149,12 @@ export async function downloadDeliverable(filePath: string, name: string, mimeTy
         } else if (f.filePath) {
           await downloadDeliverable(f.filePath, f.name, f.mimeType);
         }
-      }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
+      }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-state-hover transition-colors">
         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
         下载
       </button>}
-      {f.data && <button onClick={(e) => { e.stopPropagation(); void copyToClipboard(atob(f.data!)); }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
-        <Copy className="w-3 h-3" />
+      {f.data && <button onClick={(e) => { e.stopPropagation(); void copyToClipboard(atob(f.data!)); }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-state-hover transition-colors">
+        <Copy className="w-3 h-3" strokeWidth={1.5} />
         复制
       </button>}
     </>
@@ -297,32 +297,32 @@ export function MessageViewTabs({ view, onChange, data }: { view: string; onChan
             onTabChange={(id: string) => onChange(id)}
             renderTabContent={(tab: any, isActive: boolean) => (
               <>
-                {tab.id === 'messages' && <MessageSquare className="w-3.5 h-3.5 shrink-0" />}
-                {tab.id === 'images' && <ImageIcon className="w-3.5 h-3.5 shrink-0" />}
-                {tab.id === 'videos' && <Video className="w-3.5 h-3.5 shrink-0" />}
-                {tab.id === 'audio' && <Music className="w-3.5 h-3.5 shrink-0" />}
-                {tab.id === 'docs' && <FileText className="w-3.5 h-3.5 shrink-0" />}
-                {tab.id === 'others' && <Paperclip className="w-3.5 h-3.5 shrink-0" />}
-                {tab.id === 'links' && <Link2 className="w-3.5 h-3.5 shrink-0" />}
-                {tab.id === 'dates' && <CalendarDays className="w-3.5 h-3.5 shrink-0" />}
+                {tab.id === 'messages' && <MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />}
+                {tab.id === 'images' && <ImageIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />}
+                {tab.id === 'videos' && <Video className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />}
+                {tab.id === 'audio' && <Music className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />}
+                {tab.id === 'docs' && <FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />}
+                {tab.id === 'others' && <Paperclip className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />}
+                {tab.id === 'links' && <Link2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />}
+                {tab.id === 'dates' && <CalendarDays className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />}
                 <span className="hidden lg:inline truncate text-xs">{tab.title}</span>
                 {tab.id === 'docs' && docAttachments.length > 0 && (
-                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{docAttachments.length}</span>
+                  <span className={`shrink-0 text-label-sm px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{docAttachments.length}</span>
                 )}
                 {tab.id === 'others' && otherAttachments.length > 0 && (
-                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{otherAttachments.length}</span>
+                  <span className={`shrink-0 text-label-sm px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{otherAttachments.length}</span>
                 )}
                 {tab.id === 'images' && imageAttachments.length > 0 && (
-                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{imageAttachments.length}</span>
+                  <span className={`shrink-0 text-label-sm px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{imageAttachments.length}</span>
                 )}
                 {tab.id === 'videos' && videoAttachments.length > 0 && (
-                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{videoAttachments.length}</span>
+                  <span className={`shrink-0 text-label-sm px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{videoAttachments.length}</span>
                 )}
                 {tab.id === 'audio' && audioAttachments.length > 0 && (
-                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{audioAttachments.length}</span>
+                  <span className={`shrink-0 text-label-sm px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{audioAttachments.length}</span>
                 )}
                 {tab.id === 'links' && linkItems.length > 0 && (
-                  <span className={`shrink-0 text-[10px] px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{linkItems.length}</span>
+                  <span className={`shrink-0 text-label-sm px-1.5 py-0 rounded-full font-medium min-w-[18px] text-center ${isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>{linkItems.length}</span>
                 )}
               </>
             )}
@@ -354,7 +354,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-[10px] text-muted-foreground/60">
+                        <span className="text-label-sm text-muted-foreground">
                           {f.timestamp && !isNaN(f.timestamp.getTime()) ? f.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (fallbackTime ?? '时间未记录')}
                         </span>
                       </div>
@@ -362,7 +362,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                         <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{f.name}</p>
-                          {f.mimeType && <p className="text-[10px] text-muted-foreground/60">{f.mimeType}</p>}
+                          {f.mimeType && <p className="text-label-sm text-muted-foreground">{f.mimeType}</p>}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
@@ -392,7 +392,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-[10px] text-muted-foreground/60">
+                        <span className="text-label-sm text-muted-foreground">
                           {f.timestamp && !isNaN(f.timestamp.getTime()) ? f.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (fallbackTime ?? '时间未记录')}
                         </span>
                       </div>
@@ -400,7 +400,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                         <Paperclip className="w-5 h-5 text-muted-foreground shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{f.name}</p>
-                          {f.mimeType && <p className="text-[10px] text-muted-foreground/60">{f.mimeType}</p>}
+                          {f.mimeType && <p className="text-label-sm text-muted-foreground">{f.mimeType}</p>}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
@@ -430,7 +430,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       {/* 时间在上 */}
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-[10px] text-muted-foreground/60">
+                        <span className="text-label-sm text-muted-foreground">
                           {f.timestamp && !isNaN(f.timestamp.getTime()) ? f.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (fallbackTime ?? '时间未记录')}
                         </span>
                       </div>
@@ -456,7 +456,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                           </div>
                         )}
                         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <p className="text-[10px] text-white truncate">{f.name}</p>
+                          <p className="text-label-sm text-white truncate">{f.name}</p>
                         </div>
                       </div>
                       {/* 功能按钮在下 */}
@@ -486,7 +486,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-[10px] text-muted-foreground/60">
+                        <span className="text-label-sm text-muted-foreground">
                           {f.timestamp && !isNaN(f.timestamp.getTime()) ? f.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (fallbackTime ?? '时间未记录')}
                         </span>
                       </div>
@@ -494,7 +494,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                         <Video className="w-5 h-5 text-muted-foreground shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{f.name}</p>
-                          {f.mimeType && <p className="text-[10px] text-muted-foreground/60">{f.mimeType}</p>}
+                          {f.mimeType && <p className="text-label-sm text-muted-foreground">{f.mimeType}</p>}
                         </div>
                       </div>
                       {f.filePath ? (
@@ -530,7 +530,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-[10px] text-muted-foreground/60">
+                        <span className="text-label-sm text-muted-foreground">
                           {f.timestamp && !isNaN(f.timestamp.getTime()) ? f.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (fallbackTime ?? '时间未记录')}
                         </span>
                       </div>
@@ -538,7 +538,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                         <Music className="w-5 h-5 text-muted-foreground shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{f.name}</p>
-                          {f.mimeType && <p className="text-[10px] text-muted-foreground/60">{f.mimeType}</p>}
+                          {f.mimeType && <p className="text-label-sm text-muted-foreground">{f.mimeType}</p>}
                         </div>
                       </div>
                       {(f.filePath || f.data) && (
@@ -578,7 +578,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                     )}
                     <div className="max-w-[85%] lg:max-w-[70%] rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-[10px] text-muted-foreground/60">
+                        <span className="text-label-sm text-muted-foreground">
                           {link.timestamp && !isNaN(link.timestamp.getTime()) ? link.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (fallbackTime ?? '时间未记录')}
                         </span>
                       </div>
@@ -588,20 +588,20 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{link.title || link.url}</p>
-                          <p className="text-[10px] text-muted-foreground/60 truncate">{link.url}</p>
+                          <p className="text-label-sm text-muted-foreground truncate">{link.url}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-1 px-3 py-1.5 border-t border-border/30 bg-muted/20">
-                        <button onClick={() => jumpToMessage(link.messageId)} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors" title="跳转到会话中此消息">
-                          <LocateFixed className="w-3 h-3" />
+                        <button onClick={() => jumpToMessage(link.messageId)} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-state-hover transition-colors" title="跳转到会话中此消息">
+                          <LocateFixed className="w-3 h-3" strokeWidth={1.5} />
                           跳转
                         </button>
                         <a href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 rounded text-xs text-primary hover:bg-primary/10 transition-colors">
-                          <Link2 className="w-3 h-3" />
+                          <Link2 className="w-3 h-3" strokeWidth={1.5} />
                           打开链接
                         </a>
-                        <button onClick={() => { void copyToClipboard(link.url); }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
-                          <Copy className="w-3 h-3" />
+                        <button onClick={() => { void copyToClipboard(link.url); }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-state-hover transition-colors">
+                          <Copy className="w-3 h-3" strokeWidth={1.5} />
                           复制链接
                         </button>
                       </div>
@@ -630,18 +630,18 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
               <div className="max-w-sm mx-auto rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                 {/* 月份导航 */}
                 <div className="flex items-center justify-between px-4 py-3 border-b border-border/30 bg-muted/20">
-                  <button onClick={() => setCalMonth(new Date(y, m - 1, 1))} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="上个月">
+                  <button onClick={() => setCalMonth(new Date(y, m - 1, 1))} className="p-1.5 rounded hover:bg-state-hover text-muted-foreground transition-colors" title="上个月">
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <span className="text-sm font-medium">{y}年{m + 1}月</span>
-                  <button onClick={() => setCalMonth(new Date(y, m + 1, 1))} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="下个月">
+                  <button onClick={() => setCalMonth(new Date(y, m + 1, 1))} className="p-1.5 rounded hover:bg-state-hover text-muted-foreground transition-colors" title="下个月">
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
                 {/* 星期表头 */}
                 <div className="grid grid-cols-7 px-2 pt-2 pb-1">
                   {['一', '二', '三', '四', '五', '六', '日'].map(w => (
-                    <div key={w} className="text-center text-[10px] text-muted-foreground/60 py-1">{w}</div>
+                    <div key={w} className="text-center text-label-sm text-muted-foreground py-1">{w}</div>
                   ))}
                 </div>
                 {/* 日期网格 */}
@@ -655,7 +655,7 @@ export function MessageViews({ view, data, onViewChange, fallbackTime, agentAvat
                         key={cell.dateStr}
                         disabled={!has}
                         onClick={() => { const first = cell.group?.messages[0]; if (first) jumpToMessage(first.id); }}
-                        className={`relative aspect-square rounded-lg flex flex-col items-center justify-center text-xs transition-colors ${has ? 'bg-primary/15 text-primary font-semibold hover:bg-primary/25 cursor-pointer' : 'text-muted-foreground/40'} ${isToday ? 'ring-1 ring-primary' : ''}`}
+                        className={`relative aspect-square rounded-lg flex flex-col items-center justify-center text-xs transition-colors ${has ? 'bg-primary/15 text-primary font-semibold hover:bg-primary/25 cursor-pointer' : 'text-text-tertiary'} ${isToday ? 'ring-1 ring-primary' : ''}`}
                         title={has ? `${cell.dateStr}：${cell.group!.count}条消息，点击跳转` : cell.dateStr}
                       >
                         {cell.d}

@@ -84,7 +84,7 @@ export function ContextRing({ className, sessionId }: ContextRingProps) {
       <div className="flex items-center gap-1 cursor-default touch-manipulation">
         <svg width="22" height="22" viewBox="0 0 22 22" className="shrink-0">
           <circle cx="11" cy="11" r={radius} fill="none" stroke="currentColor" className="text-border/50" strokeWidth="2.5" />
-          <circle cx="11" cy="11" r={radius} fill="none" stroke={strokeColor} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} transform="rotate(-90 11 11)" className="transition-all duration-500 ease-linear" />
+          <circle cx="11" cy="11" r={radius} fill="none" stroke={strokeColor} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} transform="rotate(-90 11 11)" className="transition-[stroke-dashoffset] duration-500 ease-linear" />
         </svg>
       </div>
     </Tip>

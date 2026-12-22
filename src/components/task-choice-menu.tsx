@@ -90,7 +90,7 @@ function AskQuestionCard({
         <span className="text-xs text-muted-foreground">
           已回答 {answeredCount}/{questions.length}
         </span>
-        <span className="text-xs text-muted-foreground/60">{title ? "💬?" : ""}</span>
+        <span className="text-xs text-muted-foreground">{title ? "💬?" : ""}</span>
       </div>
 
       {/* 问题块 */}
@@ -121,7 +121,7 @@ function AskQuestionCard({
                     className={`flex w-full items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left text-sm transition-colors
                       ${on
                         ? "border-primary/70 bg-primary/15 text-foreground"
-                        : "border-border/70 bg-background/40 text-foreground/90 hover:bg-muted/30"
+                        : "border-border/70 bg-background/40 text-foreground/90 hover:bg-state-hover"
                       } ${disabled || submitted ? "opacity-60 cursor-not-allowed" : ""}`}
                   >
                     <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[0.6875rem] font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground"}`}>
@@ -130,7 +130,7 @@ function AskQuestionCard({
                     <span className="flex-1 whitespace-pre-wrap wrap-anywhere leading-relaxed">
                       {opt.label}
                       {oi === 0 && q.options.length > 1 && (
-                        <span className="ml-1.5 text-[0.75rem] text-muted-foreground/70">{RECOMMENDED_LABEL}</span>
+                        <span className="ml-1.5 text-[0.75rem] text-muted-foreground">{RECOMMENDED_LABEL}</span>
                       )}
                     </span>
                   </button>
@@ -140,7 +140,7 @@ function AskQuestionCard({
               {/* 其他（输入你的答案）——Hermes 契约常驻行 */}
               {!submitted && (
                 <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-border/60 px-2.5 py-1.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border text-[0.6875rem] font-semibold text-muted-foreground/60">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border text-[0.6875rem] font-semibold text-muted-foreground">
                     {letterFor(q.options.length)}
                   </span>
                   <input
@@ -149,7 +149,7 @@ function AskQuestionCard({
                     onChange={(e) => setCustomTexts((prev) => ({ ...prev, [q.id]: e.target.value }))}
                     placeholder="其他 (输入你的答案)"
                     disabled={disabled}
-                    className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
+                    className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
                   />
                 </div>
               )}
@@ -256,7 +256,7 @@ export function TaskChoiceMenu({
                   ? "border-primary/70 bg-primary/15 text-foreground"
                   : selected
                     ? "opacity-50 cursor-not-allowed border-border/70 bg-background/40"
-                    : "border-border/70 bg-background/40 text-foreground/90 hover:bg-muted/30 cursor-pointer"
+                    : "border-border/70 bg-background/40 text-foreground/90 hover:bg-state-hover cursor-pointer"
                 }`}
             >
               <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[0.6875rem] font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground"}`}>
@@ -265,7 +265,7 @@ export function TaskChoiceMenu({
               <span className="flex-1 min-w-0 whitespace-pre-wrap wrap-anywhere leading-relaxed">
                 <span className="text-sm">{opt.label}</span>
                 {gidx === 0 && options.length > 1 && (
-                  <span className="ml-1.5 text-[0.75rem] text-muted-foreground/70">{RECOMMENDED_LABEL}</span>
+                  <span className="ml-1.5 text-[0.75rem] text-muted-foreground">{RECOMMENDED_LABEL}</span>
                 )}
                 {opt.description && (
                   <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{opt.description}</p>
@@ -282,7 +282,7 @@ export function TaskChoiceMenu({
           <button
             onClick={() => setPage(p => Math.max(0, p - 1))}
             disabled={page === 0}
-            className="p-1 rounded hover:bg-muted/50 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="p-1 rounded hover:bg-state-hover disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -292,7 +292,7 @@ export function TaskChoiceMenu({
           <button
             onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
             disabled={page >= totalPages - 1}
-            className="p-1 rounded hover:bg-muted/50 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="p-1 rounded hover:bg-state-hover disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -302,7 +302,7 @@ export function TaskChoiceMenu({
       {/* 其他（输入你的答案）——Hermes 契约 */}
       {!selected && (
         <div className="flex items-center gap-2.5 mx-4 mb-3 rounded-lg border border-dashed border-border/60 px-2.5 py-1.5">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border text-[0.6875rem] font-semibold text-muted-foreground/60">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border text-[0.6875rem] font-semibold text-muted-foreground">
             {letterFor(options.length)}
           </span>
           <input
@@ -312,14 +312,14 @@ export function TaskChoiceMenu({
             onKeyDown={e => { if (e.key === 'Enter') handleCustomSubmit(); }}
             placeholder="其他 (输入你的答案)"
             disabled={disabled}
-            className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
           <button
             onClick={handleCustomSubmit}
             disabled={!customText.trim() || disabled}
             className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
-            <Send className="w-3.5 h-3.5" />
+            <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
         </div>
       )}

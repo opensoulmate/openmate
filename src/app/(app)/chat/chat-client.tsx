@@ -1394,14 +1394,14 @@ function ThinkingBlockComponent({ blocks, isStreaming }: { blocks: ThinkingBlock
   if (!content.trim()) return null;
 
   return (
-    <div className="mb-2 rounded-lg border-l-2 border-[var(--color-thinking-border)] bg-[var(--color-thinking-bg)] overflow-hidden transition-all duration-200 ease-in-out">
+    <div className="mb-2 rounded-lg border-l-2 border-[var(--color-thinking-border)] bg-[var(--color-thinking-bg)] overflow-hidden transition-colors duration-fast ease-fast">
       {/* 可点击的标题栏：切换展开/收起 */}
       <button
         onClick={() => setExpanded(!expanded)}
         className="w-full flex items-center justify-between px-3 py-1.5 text-xs text-[var(--color-thinking-title)] hover:bg-[var(--color-thinking-hover)] transition-colors cursor-pointer select-none"
       >
         <span className="flex items-center gap-1.5">
-          <Brain className="w-3.5 h-3.5 text-[var(--color-thinking-border)]" />
+          <Brain className="w-3.5 h-3.5 text-[var(--color-thinking-border)]" strokeWidth={1.5} />
           <span className="font-medium">
             {isStreaming ? '正在思考...' : '思考过程'}
           </span>
@@ -1411,11 +1411,13 @@ function ThinkingBlockComponent({ blocks, isStreaming }: { blocks: ThinkingBlock
           )}
         </span>
         {/* 展开/收起指示器 — 使用主题前景色 */}
-        <span className="text-[10px] text-[var(--color-thinking-text)] opacity-60">{expanded ? '▼' : '▶'}</span>
+        <span className="text-label-sm text-[var(--color-thinking-text)] opacity-60">{expanded ? '▼' : '▶'}</span>
       </button>
-      {/* 展开时显示思考内容 */}
+      {/* 展开时显示思考内容（v3.6 消息显示细节：思考内容比正文浅一档——Hermes 思考块
+          用 scaffold 墨阶 64% vs 正文 94%（scaffold-row.tsx:20）；咱的墨阶取 72% 档
+          text-text-secondary（≥4.5:1 实色），正文 100/时间戳 60 三档立层次） */}
       {expanded && (
-        <div className="px-3 pb-2 pt-0.5">
+        <div className="px-3 pb-2 pt-0.5 text-text-secondary">
           <MarkdownContent content={content} onCodeApply={NOOP_CODE_APPLY} />
         </div>
       )}
@@ -1468,7 +1470,7 @@ function ToolCallItem({ tc }: { tc: ToolCallInfo }) {
           {tc.toolName}
         </span>
         {tc.serverName && (
-          <span className="text-[10px] text-[var(--color-tool-status-done)] truncate">
+          <span className="text-label-sm text-[var(--color-tool-status-done)] truncate">
             ({tc.serverName})
           </span>
         )}
@@ -1478,7 +1480,7 @@ function ToolCallItem({ tc }: { tc: ToolCallInfo }) {
           <span>{cfg.label}</span>
           {/* 运行中的旋转动画 */}
           {tc.state === 'running' && (
-            <Loader2 className="w-3 h-3 animate-spin" />
+            <Loader2 className="w-3 h-3 animate-spin" strokeWidth={1.5} />
           )}
         </span>
       </button>
@@ -1487,16 +1489,16 @@ function ToolCallItem({ tc }: { tc: ToolCallInfo }) {
         <div className="px-3 pb-2 pt-0.5 border-t border-[var(--color-border)]">
           {tc.args && (
             <div className="mb-1">
-              <span className="text-[10px] text-[var(--color-tool-status-running)] uppercase tracking-wide">参数</span>
-              <pre className="mt-0.5 text-[11px] text-[var(--color-thinking-text)] bg-[var(--color-thinking-bg)] rounded p-1.5 overflow-x-auto whitespace-pre-wrap break-all max-h-32 overflow-y-auto">
+              <span className="text-label-sm text-[var(--color-tool-status-running)] uppercase tracking-wide">参数</span>
+              <pre className="mt-0.5 text-label-sm text-[var(--color-thinking-text)] bg-[var(--color-thinking-bg)] rounded p-1.5 overflow-x-auto whitespace-pre-wrap break-all max-h-32 overflow-y-auto">
                 {tc.args}
               </pre>
             </div>
           )}
           {tc.content && (
             <div>
-              <span className="text-[10px] text-[var(--color-tool-status-running)] uppercase tracking-wide">结果</span>
-              <pre className="mt-0.5 text-[11px] text-[var(--color-thinking-text)] bg-[var(--color-thinking-bg)] rounded p-1.5 overflow-x-auto whitespace-pre-wrap break-all max-h-48 overflow-y-auto">
+              <span className="text-label-sm text-[var(--color-tool-status-running)] uppercase tracking-wide">结果</span>
+              <pre className="mt-0.5 text-label-sm text-[var(--color-thinking-text)] bg-[var(--color-thinking-bg)] rounded p-1.5 overflow-x-auto whitespace-pre-wrap break-all max-h-48 overflow-y-auto">
                 {tc.content}
               </pre>
             </div>
@@ -2866,7 +2868,7 @@ export function ChatClient() {
     <>
       <div className="flex flex-col shrink-0">
           <div className="h-12 flex items-center gap-1.5 lg:gap-2 min-w-0 px-3 lg:px-4">
-            <button onClick={(e) => { e.stopPropagation(); toggleSidebar(); if (isMobile) { setRightPanelOpen(false); setShowCheckpoints(false); } }} className="shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors text-muted-foreground touch-manipulation" aria-label="切换侧边栏">
+            <button onClick={(e) => { e.stopPropagation(); toggleSidebar(); if (isMobile) { setRightPanelOpen(false); setShowCheckpoints(false); } }} className="shrink-0 p-2 hover:bg-state-hover active:bg-muted transition-colors text-muted-foreground touch-manipulation" aria-label="切换侧边栏">
               <PanelLeft className="w-4 h-4" />
             </button>
             {(selectedAgent || storeAgentIcon) && (
@@ -2898,12 +2900,12 @@ export function ChatClient() {
                 </span>
               )}
             </div>
-            {(selectedAgent || storeAgentName) && <span className="text-[10px] lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">{selectedAgent?.name || storeAgentName}</span>}
+            {(selectedAgent || storeAgentName) && <span className="text-label-sm lg:text-xs text-muted-foreground px-1 lg:px-1.5 py-0.5 rounded bg-muted shrink-0 truncate max-w-[80px] lg:max-w-none">{selectedAgent?.name || storeAgentName}</span>}
             {/* 检查点/任务看板/群组设置/目录区四钮已撤（2026-12-03 用户令）：功能只在
                 rightpanel 列内切换行（RightPanelSwitcher），MainPanel header 不再放功能钮 */}
             {/* rightpanel 折叠钮（用户定稿 2026-12-03：折叠钮=开合容器本体，不弹工作台——
                 工作台只从右下角工作台钮进出；原「切换工作区」映射已删=血训根修） */}
-            <button onClick={(e) => { e.stopPropagation(); toggleRightPanel(); if (isMobile && sidebarOpen) toggleSidebar(); }} className={`shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${rightPanelOpenNow ? 'text-primary' : 'text-muted-foreground'}`} aria-label="切换 rightpanel" title="rightpanel（容器面板）">
+            <button onClick={(e) => { e.stopPropagation(); toggleRightPanel(); if (isMobile && sidebarOpen) toggleSidebar(); }} className={`shrink-0 p-2 hover:bg-state-hover active:bg-muted transition-colors touch-manipulation ${rightPanelOpenNow ? 'text-primary' : 'text-muted-foreground'}`} aria-label="切换 rightpanel" title="rightpanel（容器面板）">
               <PanelLeft className="w-4 h-4 scale-x-[-1]" />
             </button>
           </div>
@@ -2966,7 +2968,7 @@ export function ChatClient() {
                   value={newSessionName}
                   onChange={e => { newSessionNameRef.current = e.target.value; setNewSessionName(e.target.value); }}
                   placeholder="会话命名（可选）— 如 payments-refactor"
-                  className="w-full h-9 px-3 rounded-lg border border-border bg-muted/40 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                  className="w-full h-9 px-3 rounded-lg border border-border bg-surface-low text-sm outline-none focus-ring"
                   aria-label="会话命名（可选）"
                 />
               </div>
@@ -2983,7 +2985,7 @@ export function ChatClient() {
                   { icon: '🔍', label: t('chat.quickKnowledgeSearch'), desc: t('chat.quickKnowledgeSearchDesc') },
                 ].map(item => (
                   <button key={item.label} onClick={() => setSmartPromptTask(item.desc)}
-                    className="flex flex-col items-center gap-1.5 lg:gap-2 p-3 lg:p-4 rounded-xl border bg-card hover:bg-muted/80 hover:border-primary/30 active:bg-muted transition-all group touch-manipulation">
+                    className="flex flex-col items-center gap-1.5 lg:gap-2 p-3 lg:p-4 rounded-xl border bg-card hover:bg-state-hover hover:border-primary/30 active:bg-state-press transition-colors duration-fast ease-fast group touch-manipulation">
                     <span className="text-xl lg:text-2xl">{item.icon}</span>
                     <span className="text-xs lg:text-sm font-medium">{item.label}</span>
                   </button>
@@ -2996,7 +2998,7 @@ export function ChatClient() {
             <div className="flex justify-center py-2">
               <button
                 onClick={loadOlderMessages}
-                className="h-8 px-3 rounded text-xs border bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/60 touch-manipulation transition-colors"
+                className="h-8 px-3 rounded text-xs border bg-transparent text-muted-foreground hover:text-foreground hover:bg-state-hover touch-manipulation transition-colors"
               >
                 加载更早的消息（共 {transcriptPager.total} 条）
               </button>
@@ -3044,11 +3046,11 @@ export function ChatClient() {
                               <div className="px-3 py-2.5 flex items-center gap-2">
                                 <div className="relative shrink-0">
                                   <FileText className="w-5 h-5 text-muted-foreground" />
-                                  <CheckCircle2 className="absolute -right-1.5 -bottom-1.5 w-3 h-3 text-emerald-500 bg-background rounded-full" />
+                                  <CheckCircle2 className="absolute -right-1.5 -bottom-1.5 w-3 h-3 text-success bg-background rounded-full" />
                                 </div>
                                 <div className="min-w-0 flex-1">
                                   <p className="text-sm font-medium truncate">{m[1]}</p>
-                                  <p className="text-[10px] text-emerald-500">{m[2]} · {m[3]} · 已发送</p>
+                                  <p className="text-label-sm text-success">{m[2]} · {m[3]} · 已发送</p>
                                 </div>
                               </div>
                             </div>
@@ -3071,7 +3073,7 @@ export function ChatClient() {
                             <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
                             <div className="min-w-0 flex-1">
                               <p className="text-sm font-medium truncate">{name}</p>
-                              {mime && <p className="text-[10px] text-muted-foreground/60">{mime} · 已发送</p>}
+                              {mime && <p className="text-label-sm text-muted-foreground">{mime} · 已发送</p>}
                             </div>
                             {data && <button onClick={(e) => {
                               e.stopPropagation();
@@ -3097,7 +3099,7 @@ export function ChatClient() {
                       <div className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                         {/* 日期在上（与文件视图音频卡片同布局，3e 统一布局铁律） */}
                         <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                          <span className="text-[10px] text-muted-foreground/60">
+                          <span className="text-label-sm text-muted-foreground">
                             {msg.timestamp && !isNaN(msg.timestamp.getTime()) ? msg.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (timeFallback ?? '时间未记录')}
                           </span>
                         </div>
@@ -3106,7 +3108,7 @@ export function ChatClient() {
                           <Music className="w-5 h-5 text-muted-foreground shrink-0" />
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-medium truncate">{p.name || 'voice'}</p>
-                            {p.mime_type && <p className="text-[10px] text-muted-foreground/60">{p.mime_type}</p>}
+                            {p.mime_type && <p className="text-label-sm text-muted-foreground">{p.mime_type}</p>}
                           </div>
                         </div>
                         {/* 播放器 */}
@@ -3148,7 +3150,7 @@ export function ChatClient() {
                     {p.type === 'file' && <div className="mt-2 rounded-xl border border-border/60 bg-background/80 backdrop-blur-sm overflow-hidden">
                       {/* 日期在上 */}
                       <div className="px-3 py-1.5 border-b border-border/30 bg-muted/20">
-                        <span className="text-[10px] text-muted-foreground/60">
+                        <span className="text-label-sm text-muted-foreground">
                           {msg.timestamp && !isNaN(msg.timestamp.getTime()) ? msg.timestamp.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : (timeFallback ?? '时间未记录')}
                         </span>
                       </div>
@@ -3156,11 +3158,11 @@ export function ChatClient() {
                       <div className="px-3 py-2.5 flex items-center gap-2">
                         <div className="relative shrink-0">
                           <FileText className="w-5 h-5 text-muted-foreground" />
-                          {(p as any).status === 'done' && <CheckCircle2 className="absolute -right-1.5 -bottom-1.5 w-3 h-3 text-emerald-500 bg-background rounded-full" />}
+                          {(p as any).status === 'done' && <CheckCircle2 className="absolute -right-1.5 -bottom-1.5 w-3 h-3 text-success bg-background rounded-full" />}
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{p.name || 'file'}</p>
-                          <p className={`text-[10px] ${(p as any).status === 'error' ? 'text-red-500' : (p as any).status === 'done' ? 'text-emerald-500' : 'text-muted-foreground/85'}`}>
+                          <p className={`text-label-sm ${(p as any).status === 'error' ? 'text-destructive' : (p as any).status === 'done' ? 'text-success' : 'text-muted-foreground'}`}>
                             {p.mime_type}
                             {(p as any).size != null ? ` · ${((p as any).size / 1048576).toFixed(1)}MB` : ''}
                             {(p as any).status === 'uploading' ? ` · ${((p as any).progress || 0) >= 99.5 ? '正在保存到服务器…' : `上传中 ${Math.round((p as any).progress || 0)}%`}` : (p as any).status === 'error' ? ' · 上传失败' : (p as any).status === 'done' && (p as any).path ? ' · 已发送' : ''}
@@ -3170,7 +3172,7 @@ export function ChatClient() {
                       {(p as any).status && (p as any).status !== 'done' && (
                         <div className="px-3 pb-2">
                           <div className="h-1.5 rounded-full bg-border/50 overflow-hidden">
-                            <div className={`h-full rounded-full transition-all ${(p as any).status === 'error' ? 'bg-red-500' : 'bg-primary'}`} style={{ width: `${(p as any).status === 'error' ? 100 : ((p as any).progress || 0)}%` }} />
+                            <div className={`h-full rounded-full transition-[width] duration-fast ease-fast ${(p as any).status === 'error' ? 'bg-destructive' : 'bg-primary'}`} style={{ width: `${(p as any).status === 'error' ? 100 : ((p as any).progress || 0)}%` }} />
                           </div>
                         </div>
                       )}
@@ -3199,7 +3201,7 @@ export function ChatClient() {
                           const blob = new Blob([bytes], { type: p.mime_type || 'application/octet-stream' });
                           const url = URL.createObjectURL(blob);
                           const a = document.createElement('a'); a.href = url; a.download = p.name || 'file'; a.click(); URL.revokeObjectURL(url);
-                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
+                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-state-hover transition-colors">
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                           下载
                         </button>}
@@ -3207,15 +3209,15 @@ export function ChatClient() {
                           <button onClick={(e) => {
                             e.stopPropagation();
                             retryFilePart(msg.id, (p as any)._file, useAppStore.getState().activeSessionId || 'default');
-                          }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-red-500 hover:bg-red-500/10 transition-colors">
+                          }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-destructive hover:bg-destructive/10 transition-colors">
                             重试上传
                           </button>
                         )}
                         <button onClick={(e) => {
                           e.stopPropagation();
                           if (p.data) { navigator.clipboard.writeText(atob(p.data!)); }
-                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-muted/50 transition-colors">
-                          <Copy className="w-3 h-3" />
+                        }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-state-hover transition-colors">
+                          <Copy className="w-3 h-3" strokeWidth={1.5} />
                           复制
                         </button>
                       </div>
@@ -3310,10 +3312,10 @@ export function ChatClient() {
         className="max-w-xs"
         footer={
           <>
-            <button onClick={() => setDeleteConfirm(null)} className="px-4 py-2 rounded-lg text-sm bg-muted hover:bg-muted/80 text-foreground transition-colors">
+            <button onClick={() => setDeleteConfirm(null)} className="px-4 py-2 rounded-lg text-sm bg-muted hover:bg-state-hover text-foreground transition-colors">
               {t("chat.cancelDelete", "取消")}
             </button>
-            <button onClick={() => { if (deleteConfirm) { deleteSession(deleteConfirm.id); setDeleteConfirm(null); } }} className="px-4 py-2 rounded-lg text-sm bg-red-600 hover:bg-red-700 text-white font-medium transition-colors">
+            <button onClick={() => { if (deleteConfirm) { deleteSession(deleteConfirm.id); setDeleteConfirm(null); } }} className="px-4 py-2 rounded-lg text-sm bg-destructive hover:bg-destructive/90 text-destructive-foreground font-medium transition-colors">
               {t("chat.confirmDelete", "确认删除")}
             </button>
           </>
