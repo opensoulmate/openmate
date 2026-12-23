@@ -27,6 +27,11 @@ contextBridge.exposeInMainWorld('openmateDesktop', {
   },
   // 打开文件所在目录（下载完成的"文件夹"图标）——失败返回 false 由渲染层回退复制路径
   openContainingFolder: (p) => ipcRenderer.invoke('open-containing-folder', p),
+  // ── 主窗标题栏拖拽/双击最大化兜底（titleBarStyle:'hidden' 后无原生标题栏）──
+  // 主回路=CSS -webkit-app-region:drag（caption 区吞事件，原生移动）；该回路不可用
+  // （个别 WM/合成输入）时渲染层把手算屏幕坐标送来 setPosition（hud.js 同款语义）
+  winDragMove: (x, y) => ipcRenderer.send('win:drag-move', { x, y }),
+  winToggleMaximize: () => ipcRenderer.invoke('win:toggle-maximize'),
   // ── 悬浮 HUD 迷你窗（Hermes 借鉴清单第 4 件）：窗口几何桥 ──
   // 拖拽/缩放=渲染层把手算屏幕坐标，主进程 setBounds（详见 desktop/hud.js）
   hud: {

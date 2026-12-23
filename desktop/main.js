@@ -109,6 +109,21 @@ ipcMain.handle('open-containing-folder', (_e, p) => {
   }
 });
 
+// 主窗标题栏拖拽/双击最大化兜底（titleBarStyle:'hidden' 后无原生标题栏；主回路=渲染层
+// CSS -webkit-app-region:drag 走原生移动，此回路只在其不可用时接管——hud.js 同款语义：
+// 渲染层把手算屏幕坐标，主进程 setPosition，不做任何输入判定）
+ipcMain.on('win:drag-move', (e, { x, y }) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w && !w.isDestroyed()) w.setPosition(Math.round(x), Math.round(y));
+});
+ipcMain.handle('win:toggle-maximize', (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!w || w.isDestroyed()) return false;
+  if (w.isMaximized()) { w.unmaximize(); return false; }
+  w.maximize();
+  return true;
+});
+
 // 地址解析：环境变量 > 同目录 config.json > 本机默认（Windows 免环境变量，改 config.json 即可）
 function resolveUrl() {
   if (process.env.OPENMATE_URL) return process.env.OPENMATE_URL;
@@ -202,6 +217,15 @@ function createWindow() {
     backgroundColor: (process.platform === 'win32' || process.platform === 'darwin') ? '#00000000' : '#0b0f14',
     ...(process.platform === 'win32' ? { backgroundMaterial: 'acrylic' } : {}),
     ...(process.platform === 'darwin' ? { vibrancy: 'under-window', visualEffectState: 'active' } : {}),
+    // 标题栏主题化（2026-12-23 用户令「窗口最上面那条颜色跟主题一样、不显示LOGO和openmate」）：
+    // 系统原生栏=窗口图标+document.title，网页层改动管不到——壳侧 titleBarStyle:'hidden' 去掉
+    // 图标/标题字样，titleBarOverlay 保留原生三钮（win/linux，Electron d.ts @platform win32,linux），
+    // 钮区底=Dracula 背景 #282a36/符号 #f8f8f2 与主题一致（切主题在 openmate-theme-change 里
+    // setTitleBarOverlay 跟随）；mac 走 hiddenInset（红绿灯系统自管，不设 overlay）。
+    // 拖拽区在渲染层 shell-title-bar.tsx Electron 分支（.om-drag-strip -webkit-app-region:drag）。
+    ...(process.platform === 'darwin'
+      ? { titleBarStyle: 'hiddenInset' }
+      : { titleBarStyle: 'hidden', titleBarOverlay: { color: '#282a36', symbolColor: '#f8f8f2', height: 32 } }),
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,
@@ -443,6 +467,16 @@ ipcMain.on('openmate-theme-change', (e, mode) => {
   nativeTheme.themeSource = mode; // Windows 原生标题栏明暗由此跟随
   const w = BrowserWindow.fromWebContents(e.sender);
   if (w) w.setBackgroundColor(mode === 'light' ? '#ffffff' : '#0b0f14');
+  // 三钮底色跟主题（titleBarOverlay 钮区底是壳侧定死的，不跟随=「颜色跟主题不一样」复发）：
+  // win/linux overlay 随明暗切（色值同 globals.css html.light/dark 的 background/foreground），
+  // mac 红绿灯系统自管；无 overlay 的平台抛错=忽略保持默认
+  if (w && process.platform !== 'darwin') {
+    try {
+      w.setTitleBarOverlay(mode === 'light'
+        ? { color: '#ffffff', symbolColor: '#18181b', height: 32 }
+        : { color: '#282a36', symbolColor: '#f8f8f2', height: 32 });
+    } catch (err) { /* 平台无 overlay 支持=不动 */ }
+  }
 });
 
 app.on('second-instance', () => {
