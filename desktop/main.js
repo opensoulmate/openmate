@@ -123,6 +123,19 @@ ipcMain.handle('win:toggle-maximize', (e) => {
   w.maximize();
   return true;
 });
+// 应急自绘三钮兜底（1.3.16：overlay 真不渲染时 web 自绘钮走这两口，语义与原生钮一致）
+ipcMain.handle('win:minimize', (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!w || w.isDestroyed()) return false;
+  w.minimize();
+  return true;
+});
+ipcMain.handle('win:close', (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!w || w.isDestroyed()) return false;
+  w.close();
+  return true;
+});
 
 // 地址解析：环境变量 > 同目录 config.json > 本机默认（Windows 免环境变量，改 config.json 即可）
 function resolveUrl() {
@@ -212,19 +225,29 @@ function createWindow() {
     minHeight: 600,
     title: 'OpenMate',
     icon: path.join(__dirname, 'icon.png'),
-    // 毛玻璃：Windows=Acrylic 系统材质、macOS=under-window vibrancy；玻璃从半透明的
-    // 侧栏/标题栏底下透出来（CSS 端 .om-glass）。Linux 无系统材质，保持实底。
-    backgroundColor: (process.platform === 'win32' || process.platform === 'darwin') ? '#00000000' : '#0b0f14',
-    ...(process.platform === 'win32' ? { backgroundMaterial: 'acrylic' } : {}),
+    // 毛玻璃：macOS=under-window vibrancy（透明底）；Windows 1.3.16 起改实底主题色+去
+    // acrylic——根因收口（2026-12-23）：backgroundMaterial:acrylic + 全透明 backgroundColor
+    // 与 titleBarOverlay/拖拽命中是 Win11 已知 bug 群（electron#38454/#38466 material×hidden
+    // 标题栏、#39959 transparent×hidden 鬼标题栏/材质失效、#48192 WCO×mica 回归、
+    // #32502/#32039 透明窗拖拽区双击最大化 wontfix），1.3.15 用户实机=三钮不渲染+拖动异常。
+    // 实底后 WCO/拖拽为确定性路径；且 acrylic 需 transparent:true 才进客户区（#38454），
+    // 原配置下玻璃本就不可见——去之无视觉回退。底色=主题底色（明暗切换在
+    // openmate-theme-change 跟随）。Linux 无系统材质，保持实底。
+    backgroundColor: process.platform === 'darwin' ? '#00000000' : '#282a36',
     ...(process.platform === 'darwin' ? { vibrancy: 'under-window', visualEffectState: 'active' } : {}),
-    // 标题栏主题化（2026-12-23 用户令「窗口最上面那条颜色跟主题一样、不显示LOGO和openmate」）：
+    // 标题栏主题化（2026-12-23 用户令「窗口最上面那条颜色跟主题一样、不显示LOGO和openmate」；
+    // 1.3.16 纠偏：只去图标，标题字样「OpenMate｜开放协同的AI智能伙伴」由渲染层条内原样恢复）：
     // 系统原生栏=窗口图标+document.title，网页层改动管不到——壳侧 titleBarStyle:'hidden' 去掉
-    // 图标/标题字样，titleBarOverlay 保留原生三钮（win/linux，Electron d.ts @platform win32,linux），
+    // 图标，titleBarOverlay 保留原生三钮（win/linux，Electron d.ts @platform win32,linux），
     // 钮区底=Dracula 背景 #282a36/符号 #f8f8f2 与主题一致（切主题在 openmate-theme-change 里
     // setTitleBarOverlay 跟随）；mac 走 hiddenInset（红绿灯系统自管，不设 overlay）。
+    // 【机制结论】Linux 原生三钮枚举跟随 DE 的 WM button-layout 偏好（GNOME =
+    // org.gnome.desktop.wm.preferences button-layout，'appmenu:close' 只出关闭钮），
+    // Electron 不可按窗口覆盖——钮齐不齐看桌面设置，壳侧兜底=渲染层应急自绘三钮。
     // 拖拽区在渲染层 shell-title-bar.tsx Electron 分支（.om-drag-strip -webkit-app-region:drag）。
-    ...(process.platform === 'darwin'
-      ? { titleBarStyle: 'hiddenInset' }
+    // 测试钩子：OPENMATE_NO_WCO=1 不开 overlay（验收「应急自绘三钮」兜底链路用，同 OPENMATE_FAKE_UPDATE）
+    ...(process.platform === 'darwin' || process.env.OPENMATE_NO_WCO === '1'
+      ? (process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : { titleBarStyle: 'hidden' })
       : { titleBarStyle: 'hidden', titleBarOverlay: { color: '#282a36', symbolColor: '#f8f8f2', height: 32 } }),
     autoHideMenuBar: true,
     webPreferences: {
@@ -466,7 +489,7 @@ function initUpdater() {
 ipcMain.on('openmate-theme-change', (e, mode) => {
   nativeTheme.themeSource = mode; // Windows 原生标题栏明暗由此跟随
   const w = BrowserWindow.fromWebContents(e.sender);
-  if (w) w.setBackgroundColor(mode === 'light' ? '#ffffff' : '#0b0f14');
+  if (w) w.setBackgroundColor(mode === 'light' ? '#ffffff' : '#282a36');
   // 三钮底色跟主题（titleBarOverlay 钮区底是壳侧定死的，不跟随=「颜色跟主题不一样」复发）：
   // win/linux overlay 随明暗切（色值同 globals.css html.light/dark 的 background/foreground），
   // mac 红绿灯系统自管；无 overlay 的平台抛错=忽略保持默认

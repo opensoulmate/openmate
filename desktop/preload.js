@@ -32,6 +32,10 @@ contextBridge.exposeInMainWorld('openmateDesktop', {
   // （个别 WM/合成输入）时渲染层把手算屏幕坐标送来 setPosition（hud.js 同款语义）
   winDragMove: (x, y) => ipcRenderer.send('win:drag-move', { x, y }),
   winToggleMaximize: () => ipcRenderer.invoke('win:toggle-maximize'),
+  // ── 应急自绘三钮（1.3.16：titleBarOverlay 真不渲染时渲染层兜底按钮走这三口，语义=原生钮）──
+  winMinimize: () => ipcRenderer.invoke('win:minimize'),
+  winMaximize: () => ipcRenderer.invoke('win:toggle-maximize'),
+  winClose: () => ipcRenderer.invoke('win:close'),
   // ── 悬浮 HUD 迷你窗（Hermes 借鉴清单第 4 件）：窗口几何桥 ──
   // 拖拽/缩放=渲染层把手算屏幕坐标，主进程 setBounds（详见 desktop/hud.js）
   hud: {
