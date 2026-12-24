@@ -32,8 +32,10 @@ import { HealthWidget } from "@/components/health-widget";
 import { SuperEllipse, SuperAvatar } from "@/components/ui/super-ellipse";
 import { initTauriDesktopBridge } from "@/lib/tauri-desktop-bridge";
 import { startBrowserTaskRunner } from "@/lib/browser-task-runner";
+import { installCredentialVaultPort } from "@/lib/credential-vault";
 import { installBehaviorSensor } from "@/lib/behavior-sensor";
 import { RightPanelFamily } from "@/components/right-panel-family";
+import { getFileDirectUrl } from "@/components/message-views";
 import { ArtifactsList } from "@/app/(app)/artifacts/artifacts-client";
 import { CleanupSessionsPanel } from "@/components/cleanup-sessions-panel";
 import { ContactsTabs, ContactListFriends, ContactListGroups, useGroupsUnreadIds, type ContactsTab } from "@/components/contacts-panel";
@@ -170,7 +172,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     installBehaviorSensor();
     startBrowserTaskRunner();
+    // 凭据保险柜控制口（借鉴清单第 10 件）：CRUD 缝（UI/自动化验收同口，无值回读）
+    installCredentialVaultPort();
     // 毛玻璃：桌面壳挂 om-glass（CSS 端磨砂生效；网页版不挂=实底）
+    // 原生标题栏随主题联动（2026-12-24 用户修正④）：首帧同步在 layout 主题引导脚本尾部
+    // （全页面覆盖），换主题时 applyTheme（真源 theme-core）已同步 openmateDesktop.setTheme。
     if ((window as any).openmateDesktop || (window as any).__TAURI_INTERNALS__) {
       document.documentElement.classList.add('om-glass');
     }
@@ -782,10 +788,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!isMobile) setMobileSidebarOpen(false);
   }, [isMobile]);
 
-  // ── 工作台家族（P/M 契约归位）：workspace 槽=WorkspaceFamily 双视图——
-  //    preview=文件/网页预览流（原右列 preview 面整体归位，标签池随会话=旧语义保留）；
-  //    artifacts=制品库（Hermes 借鉴第 6 件·工作台常驻入口：聊天产出物自动沉淀清单，
-  //    裙摆边缘钮循环切换；pendingFilePreview 到达即回 preview——点消息卡预览永远落在预览流）。
+  // ── 工作台家族（P/M 契约归位）：workspace 槽=WorkspaceFamily 双视图（2026-12-18
+  //    紧急撤回：cwd 文件管理视图解绑退出工作台——历史上从未绑定进工作台舱，前两轮
+  //    擅自「复原并当成本体」用户从未要过；workspaceViews 只绑 preview+artifacts=git 原样）——
+  //    preview=文件/网页预览流（点开工作台的缺省落点=改动前 git 原样；新标签页
+  //    「输入文件路径预览」入口=用户点过头的功能按原样保留，resolveFileUrl 真文件
+  //    路径→真文件 URL（FileViewer 预览/下载/编辑保存/mermaid 全链））；
+  //    artifacts=制品库板视图（用户点过头的功能按原样保留：聊天产出物自动沉淀清单，
+  //    pendingFilePreview 到达即回 preview——点消息卡预览永远落在预览流）。
   //    弹出宽度/停靠动画由 openface AppShell 承担（50vw/整屏宽幅，舱内停靠）。
   const workspaceViewId = activeSessionIdFromStore || '__default__';
   const [workspaceViewOverride, setWorkspaceViewOverride] = useState<string | null>(null);
@@ -799,6 +809,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       title: '预览',
       pendingFilePreview,
       pendingWebUrl,
+      resolveFileUrl: getFileDirectUrl,
     },
     {
       id: '__artifacts__',
@@ -1074,7 +1085,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </>}
         // M：workspace=共享功能弹出（P 契约：右下工作台圆形钮，50vw 舱内停靠）——
-        // 工作区家族 preview 形态（文件/网页预览流+终端标签，WorkspacePanel 标准件）
+        // 工作区家族 preview 形态（文件/网页预览流+终端标签，WorkspacePanel 标准件）；
+        // 缺省落点=preview=改动前 git 原样（2026-12-18 紧急撤回 cwd 落点）
         workspace={(
           <WorkspaceFamily
             views={workspaceViews}
@@ -1171,7 +1183,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 /** TopBar 左区：logo + 名称（左上 logo 与右侧设置按钮同尺寸铁律：36×36 超椭圆 + px-3） */
 function TopBarLeft() {
   return (
-    <Link href="/chat" className="flex items-center gap-1.5 shrink-0 px-3 hover:opacity-80 transition-opacity">
+    <Link href="/chat" data-topbar-brand className="flex items-center gap-1.5 shrink-0 px-3 hover:opacity-80 transition-opacity">
       <SuperAvatar src="/app-icon-512.png" alt="OpenMate" size={36} bg="bg-muted" />
       <span className="text-sm font-semibold text-foreground hidden sm:inline">OpenMate</span>
     </Link>
@@ -1280,6 +1292,12 @@ function BottomNavLeft() {
   const popupRef = useRef<HTMLDivElement>(null);
   const [menuPos, setMenuPos] = useState<{ bottom: number; left: number } | null>(null);
   const userId = getUserName() || getUserId() || "用户";
+  // 客户端真实版本（桌面壳 bridge 送上来；浏览器=无壳显示「—」）——替代写死假号 v0.1.0
+  const [clientVersion, setClientVersion] = useState<string | null>(null);
+  useEffect(() => {
+    const g = (window as unknown as { openmateDesktop?: { getVersion?: () => Promise<string> } }).openmateDesktop?.getVersion;
+    if (g) g().then((v) => setClientVersion(v)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!userMenuOpen) return;
@@ -1323,7 +1341,7 @@ function BottomNavLeft() {
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-medium truncate">{userId}</div>
-                <div className="text-[10px] text-muted-foreground">v0.1.0</div>
+                <div className="text-[10px] text-muted-foreground">{clientVersion ? `v${clientVersion}` : "—"}</div>
               </div>
             </div>
           </div>

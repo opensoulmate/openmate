@@ -1,5 +1,11 @@
 // OpenMate Desktop — Electron 薄壳（对标 Hermes Desktop 架构：壳+同一后端，同步架构自带）
 const { app, BrowserWindow, Tray, Menu, shell, nativeImage, nativeTheme, ipcMain, dialog, webContents, session } = require('electron');
+// 全透明窗口图标（1x1 RGBA 全透明 PNG）：标题栏小 logo 去掉的可靠途径——1.3.17 实测
+// 标题栏无图标/logo；1.3.18 的 setIcon(空图) 在 Windows 回落 exe 图标导致 logo 复活（实证回退）。
+// 【已告知副作用】任务栏/Alt-Tab 图标同步空白；mac dock 走应用包不受影响。
+const TRANSPARENT_ICON = nativeImage.createFromDataURL(
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=',
+);
 const path = require('path');
 
 // ── 下载引擎子进程（Python 引擎薄壳集成）────────────────────────────
@@ -198,6 +204,8 @@ function createWindow() {
     // 标题只留「开放协同的AI智能伙伴」（2026-12-24 用户裁定③：去「OpenMate」名头；
     // document.title/Tauri title/Electron title 三处同一字串，随网页层 i18n 同步）
     title: '开放协同的AI智能伙伴',
+    // 去标题栏小 logo：窗口 icon=全透明图（见文件头 TRANSPARENT_ICON 注释）
+    icon: TRANSPARENT_ICON,
     // 半透明原生栏（2026-12-24 用户裁定「做不到跟主题颜色保持一致，那就恢复到之前的
     // 半透明版本」）：Windows=Acrylic 系统材质、macOS=under-window vibrancy（=ca1cdde5
     // 原版观感）；原生三钮/拖拽/贴靠全系统行为。Linux 无系统材质保持实底。
@@ -213,10 +221,6 @@ function createWindow() {
     },
     show: false, // 就绪前由 splash 顶着
   });
-  // 图标去掉且不留槽（2026-12-24 用户裁定「开放协同前面不要有空格」）：空图标=标题栏
-  // 无图标、标题贴左起排不留图标槽空格；【已告知副作用】任务栏/Alt-Tab 图标同步空白，
-  // mac dock 图标走应用包不受影响。
-  win.setIcon(nativeImage.createEmpty());
   win.webContents.on('did-start-loading', () => splashProgress(38, 1));
   win.webContents.on('dom-ready', () => splashProgress(72, 2));
   win.once('ready-to-show', () => {
@@ -452,6 +456,9 @@ ipcMain.on('openmate-theme-change', (e, mode) => {
   // 变成黑底（2026-12-24 桌宠黑底根因），半透明 acrylic 窗被填实会杀玻璃。
   nativeTheme.themeSource = mode;
 });
+
+// 客户端真实版本（设置→关于显示用；app.getVersion()=desktop/package.json 版本号）
+ipcMain.handle('openmate-app-version', () => app.getVersion());
 
 app.on('second-instance', () => {
   if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }

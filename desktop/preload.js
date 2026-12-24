@@ -1,6 +1,8 @@
 // OpenMate Desktop — 主题桥：渲染层把明暗同步给壳（标题栏/窗口底色跟随）
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('openmateDesktop', {
+  // 客户端真实版本（设置→关于等处显示，替代写死假号；app.getVersion()=desktop/package.json）
+  getVersion: () => ipcRenderer.invoke('openmate-app-version'),
   setTheme: (mode) => ipcRenderer.send('openmate-theme-change', mode === 'light' ? 'light' : 'dark'),
   // 更新就绪 → 渲染层主题化弹窗（返回退订句柄）
   onUpdateReady: (cb) => {

@@ -358,6 +358,12 @@ export function SettingsClient() {
   const [fetchedModels, setFetchedModels] = useState<string[]>([]);
   const [loadingConfig, setLoadingConfig] = useState(true);
   const [backendVersion, setBackendVersion] = useState<string>("");
+  // 客户端真实版本（桌面壳 bridge 送上来；浏览器=无壳显示「—」）——替代写死假号 v0.1.0
+  const [clientVersion, setClientVersion] = useState<string>("");
+  useEffect(() => {
+    const g = (window as unknown as { openmateDesktop?: { getVersion?: () => Promise<string> } }).openmateDesktop?.getVersion;
+    if (g) g().then((v) => setClientVersion(v)).catch(() => {});
+  }, []);
   // 主题真源=openface useThemeSetting（15+custom+明暗三态，applyTheme/normalizeTheme 同源）；
   // setTheme 透传时同步 openmate store（ECharts 等 store 消费者跟随）
   const themeSettingRaw = useThemeSetting(i18n.language === "en" ? "en" : "zh");
@@ -1599,9 +1605,9 @@ export function SettingsClient() {
 
               <SettingCard title="OpenMate">
                 <div className="space-y-2 text-xs lg:text-sm">
-                  <div className="flex justify-between"><span className="text-muted-foreground">{t("settings.frontendVersion")}</span><span className="font-mono">v0.1.0</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">{t("settings.frontendVersion")}</span><span className="font-mono">{clientVersion ? `v${clientVersion}` : "—"}</span></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">{t("settings.backendVersion")}</span><span className="font-mono">{backendVersion || t("settings.detecting")}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">{t("settings.framework")}</span><span>Next.js + Tauri</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">{t("settings.framework")}</span><span>Next.js + Electron</span></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">{t("settings.backend")}</span><span>OpenSoul (FastAPI)</span></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">{t("settings.license")}</span><span>MIT</span></div>
                 </div>
