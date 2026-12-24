@@ -142,7 +142,8 @@ fn handoff_splash(app: &tauri::AppHandle) {
     });
 }
 
-/// 前端 React 挂载完成后报到（shell-title-bar 挂载即调）：
+/// 前端 React 挂载完成后报到（tauri-desktop-bridge 挂载即调；原 shell-title-bar 已随
+/// 自绘标题条删除迁来）：
 /// 72%(RENDERING)→100%(READY)→交接主窗口。tauri 2.11 的 on_page_load 只能
 /// 构造期挂（Builder 链式吃 self），已建的 conf 主窗挂不上——前端报到语义更准。
 #[tauri::command]
@@ -211,9 +212,13 @@ pub fn run() {
             // 移动端只建最小窗（全屏由系统管）；on_new_window 拦截两平台都要。
             #[cfg(desktop)]
             let win_builder = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("".into()))
-                .title("OpenMate｜开放协同的AI智能伙伴")
-                .decorations(false)
-                .transparent(true)
+                // 标题只留「开放协同的AI智能伙伴」（2026-12-24 用户裁定③：去「OpenMate」名头，
+                // document.title/Tauri title/Electron title 三处同一字串）
+                .title("开放协同的AI智能伙伴")
+                // 系统原生标题栏（2026-12-24 用户裁定①「用原生的，不许任何自绘行」）：
+                // decorations(true)=原生装饰（三钮/拖拽/snap 全系统行为），自绘标题条已删；
+                // 去透明底（紫灰渐变玻璃=用户否掉的观感），栏色=系统按桌面主题画深/浅。
+                .decorations(true)
                 .visible(false)
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(375.0, 600.0)

@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   manifest: "/manifest.json",
-  title: "OpenMate｜开放协同的AI智能伙伴",
+  title: "开放协同的AI智能伙伴",
   description: "An open AI companion platform with pluggable skill extensions",
   appleWebApp: {
     capable: true,
@@ -49,7 +49,10 @@ export default function RootLayout({
   return (
     <html lang="zh" className="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* 主题引导=真源 themeBootScript 原样；尾部追加一小段壳联动（2026-12-24 用户修正④）：
+            启动首帧把当前明暗推给桌面壳（openmateDesktop.setTheme→nativeTheme.themeSource），
+            原生标题栏深/浅随主题（登录页等非 shell 路径也走这里；换主题时 applyTheme 已同步） */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript + "\ntry{window.openmateDesktop&&window.openmateDesktop.setTheme&&window.openmateDesktop.setTheme(document.documentElement.classList.contains('light')?'light':'dark')}catch(e){}" }} />
       </head>
       {/* h-[var(--app-height,...)]：移动端键盘弹出时 VisualViewportSync 把 --app-height 钉到
           可视高度，body 跟着缩，全站 in-flow 输入面（消息输入/表单）统一顶到键盘上方；

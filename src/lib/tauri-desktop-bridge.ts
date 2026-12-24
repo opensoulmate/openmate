@@ -6,6 +6,15 @@
 
 type UpdateListener = (data: { version: string }) => void;
 
+// Tauri 全局桥类型（原声明在已删除的 shell-title-bar.tsx，随自绘标题条删除迁到本文件）
+declare global {
+  interface Window {
+    __TAURI_INTERNALS__?: {
+      invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+    };
+  }
+}
+
 let listener: UpdateListener | null = null;
 let pending: { version: string; install: () => Promise<void> } | null = null;
 let notifiedVersion = '';
@@ -15,6 +24,10 @@ export function initTauriDesktopBridge() {
   // 非 Tauri 壳（web/Electron）不动：Electron 有自己的 preload 桥
   if (typeof window === 'undefined' || !window.__TAURI_INTERNALS__) return;
   if (w.openmateDesktop?.onUpdateReady) return;
+
+  // 启动 splash 报到（2026-12-24 自绘标题条删除后从 shell-title-bar 迁来）：React 已挂载=
+  // RENDERING 完成，Rust 侧走完打字机动画后交接主窗口（splash_ready 幂等，12s 有兜底交接）
+  window.__TAURI_INTERNALS__?.invoke('splash_ready').catch(() => {});
 
   w.openmateDesktop = {
     onUpdateReady(cb: UpdateListener) {

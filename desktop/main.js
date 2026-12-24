@@ -2,6 +2,13 @@
 const { app, BrowserWindow, Tray, Menu, shell, nativeImage, nativeTheme, ipcMain, dialog, webContents, session } = require('electron');
 const path = require('path');
 
+// 全透明窗口图标（1x1 RGBA 全透明 PNG）：去原生标题栏左上小图标的唯一原生途径
+// （2026-12-24 用户裁定②「把最上面的小logo去掉，仅保留标题」）。原生栏=系统绘制，
+// 图标源=窗口 icon，换透明图后标题栏/任务栏/Alt-Tab 三处同源皆无图标（如实告知的副作用）。
+const TRANSPARENT_ICON = nativeImage.createFromDataURL(
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=',
+);
+
 // ── 下载引擎子进程（Python 引擎薄壳集成）────────────────────────────
 // 铁律：下载逻辑全部在 Python 引擎侧（python -m download_engine / PyInstaller 冻结单文件），
 // 本文件只做三件事：spawn 引擎子进程、读首行 JSON 握手（port/token）、IPC 转发给 renderer。
@@ -109,34 +116,6 @@ ipcMain.handle('open-containing-folder', (_e, p) => {
   }
 });
 
-// 主窗标题栏拖拽/双击最大化兜底（titleBarStyle:'hidden' 后无原生标题栏；主回路=渲染层
-// CSS -webkit-app-region:drag 走原生移动，此回路只在其不可用时接管——hud.js 同款语义：
-// 渲染层把手算屏幕坐标，主进程 setPosition，不做任何输入判定）
-ipcMain.on('win:drag-move', (e, { x, y }) => {
-  const w = BrowserWindow.fromWebContents(e.sender);
-  if (w && !w.isDestroyed()) w.setPosition(Math.round(x), Math.round(y));
-});
-ipcMain.handle('win:toggle-maximize', (e) => {
-  const w = BrowserWindow.fromWebContents(e.sender);
-  if (!w || w.isDestroyed()) return false;
-  if (w.isMaximized()) { w.unmaximize(); return false; }
-  w.maximize();
-  return true;
-});
-// 应急自绘三钮兜底（1.3.16：overlay 真不渲染时 web 自绘钮走这两口，语义与原生钮一致）
-ipcMain.handle('win:minimize', (e) => {
-  const w = BrowserWindow.fromWebContents(e.sender);
-  if (!w || w.isDestroyed()) return false;
-  w.minimize();
-  return true;
-});
-ipcMain.handle('win:close', (e) => {
-  const w = BrowserWindow.fromWebContents(e.sender);
-  if (!w || w.isDestroyed()) return false;
-  w.close();
-  return true;
-});
-
 // 地址解析：环境变量 > 同目录 config.json > 本机默认（Windows 免环境变量，改 config.json 即可）
 function resolveUrl() {
   if (process.env.OPENMATE_URL) return process.env.OPENMATE_URL;
@@ -223,32 +202,22 @@ function createWindow() {
     height: 880,
     minWidth: 900,
     minHeight: 600,
-    title: 'OpenMate',
-    icon: path.join(__dirname, 'icon.png'),
-    // 毛玻璃：macOS=under-window vibrancy（透明底）；Windows 1.3.16 起改实底主题色+去
-    // acrylic——根因收口（2026-12-23）：backgroundMaterial:acrylic + 全透明 backgroundColor
-    // 与 titleBarOverlay/拖拽命中是 Win11 已知 bug 群（electron#38454/#38466 material×hidden
-    // 标题栏、#39959 transparent×hidden 鬼标题栏/材质失效、#48192 WCO×mica 回归、
-    // #32502/#32039 透明窗拖拽区双击最大化 wontfix），1.3.15 用户实机=三钮不渲染+拖动异常。
-    // 实底后 WCO/拖拽为确定性路径；且 acrylic 需 transparent:true 才进客户区（#38454），
-    // 原配置下玻璃本就不可见——去之无视觉回退。底色=主题底色（明暗切换在
-    // openmate-theme-change 跟随）。Linux 无系统材质，保持实底。
-    backgroundColor: process.platform === 'darwin' ? '#00000000' : '#282a36',
-    ...(process.platform === 'darwin' ? { vibrancy: 'under-window', visualEffectState: 'active' } : {}),
-    // 标题栏主题化（2026-12-23 用户令「窗口最上面那条颜色跟主题一样、不显示LOGO和openmate」；
-    // 1.3.16 纠偏：只去图标，标题字样「OpenMate｜开放协同的AI智能伙伴」由渲染层条内原样恢复）：
-    // 系统原生栏=窗口图标+document.title，网页层改动管不到——壳侧 titleBarStyle:'hidden' 去掉
-    // 图标，titleBarOverlay 保留原生三钮（win/linux，Electron d.ts @platform win32,linux），
-    // 钮区底=Dracula 背景 #282a36/符号 #f8f8f2 与主题一致（切主题在 openmate-theme-change 里
-    // setTitleBarOverlay 跟随）；mac 走 hiddenInset（红绿灯系统自管，不设 overlay）。
-    // 【机制结论】Linux 原生三钮枚举跟随 DE 的 WM button-layout 偏好（GNOME =
-    // org.gnome.desktop.wm.preferences button-layout，'appmenu:close' 只出关闭钮），
-    // Electron 不可按窗口覆盖——钮齐不齐看桌面设置，壳侧兜底=渲染层应急自绘三钮。
-    // 拖拽区在渲染层 shell-title-bar.tsx Electron 分支（.om-drag-strip -webkit-app-region:drag）。
-    // 测试钩子：OPENMATE_NO_WCO=1 不开 overlay（验收「应急自绘三钮」兜底链路用，同 OPENMATE_FAKE_UPDATE）
-    ...(process.platform === 'darwin' || process.env.OPENMATE_NO_WCO === '1'
-      ? (process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : { titleBarStyle: 'hidden' })
-      : { titleBarStyle: 'hidden', titleBarOverlay: { color: '#282a36', symbolColor: '#f8f8f2', height: 32 } }),
+    // 标题只留「开放协同的AI智能伙伴」（2026-12-24 用户裁定③：去「OpenMate」名头；
+    // document.title/Tauri title/Electron title 三处同一字串，随网页层 i18n 同步）
+    title: '开放协同的AI智能伙伴',
+    // 去左上小图标（2026-12-24 用户裁定②）：原生标题栏=系统绘制，唯一去图标途径=窗口
+    // icon 换全透明图。【诚实副作用】任务栏/Alt-Tab 图标同步变空白（同一 icon 源，
+    // Windows/Linux 皆然）；mac dock 图标走应用包不受影响。
+    icon: TRANSPARENT_ICON,
+    // 栏/窗底色随主题联动（2026-12-24 用户修正④：「不是换深色实底，而是跟主题一起变化」）：
+    // 原生标题栏=系统按 nativeTheme.themeSource 画深/浅+同步文字色（applyTheme →
+    // openmate-theme-change → themeSource，深色皮 'dark'/浅色皮 'light'），GNOME 侧 WM
+    // 装饰跟随桌面主题/color-scheme；【诚实口径】逐主题精确底色（如 #282a36 紫底）原生栏
+    // 给不了，只保深/浅两态联动，不再提供自绘方案（用户已否）。窗口底色同两态
+    // （亮=#ffffff/暗=#282a36，openmate-theme-change 跟随）；去 acrylic/backgroundMaterial/
+    // 透明底（紫灰渐变玻璃=用户否掉的观感，Win11 材质×标题栏另有 electron#38454/#38466/
+    // #39959 bug 群）。启动首帧按当前明暗给底，换主题后由 IPC 收敛。
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#282a36' : '#ffffff',
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,
@@ -485,21 +454,13 @@ function initUpdater() {
   }
 }
 
-// 主题联动：OpenMate 切主题 → 系统标题栏/窗口底色跟着切
+// 主题联动：OpenMate 切主题 → 原生标题栏/窗口底色跟着切（2026-12-24 用户修正④：原生栏
+// 颜色=随主题联动变化，禁钉死深色实底）。原生栏=系统绘制：Windows 按 themeSource 画
+// 深/浅并同步标题文字色，GNOME WM 装饰跟随桌面主题——逐主题精确底色原生栏给不了（如实告知）。
 ipcMain.on('openmate-theme-change', (e, mode) => {
-  nativeTheme.themeSource = mode; // Windows 原生标题栏明暗由此跟随
+  nativeTheme.themeSource = mode; // 原生标题栏深/浅两态由此随主题联动
   const w = BrowserWindow.fromWebContents(e.sender);
   if (w) w.setBackgroundColor(mode === 'light' ? '#ffffff' : '#282a36');
-  // 三钮底色跟主题（titleBarOverlay 钮区底是壳侧定死的，不跟随=「颜色跟主题不一样」复发）：
-  // win/linux overlay 随明暗切（色值同 globals.css html.light/dark 的 background/foreground），
-  // mac 红绿灯系统自管；无 overlay 的平台抛错=忽略保持默认
-  if (w && process.platform !== 'darwin') {
-    try {
-      w.setTitleBarOverlay(mode === 'light'
-        ? { color: '#ffffff', symbolColor: '#18181b', height: 32 }
-        : { color: '#282a36', symbolColor: '#f8f8f2', height: 32 });
-    } catch (err) { /* 平台无 overlay 支持=不动 */ }
-  }
 });
 
 app.on('second-instance', () => {

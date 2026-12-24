@@ -24,7 +24,8 @@ import {
 
 import { TerminalPanel } from "@/components/terminal-panel";
 import { AgentScreen } from "@/components/agent-screen";
-import { ShellTitleBar } from "@/components/shell-title-bar";
+// 自绘标题条已删（2026-12-24 用户裁定「用原生的，不许任何自绘行」）：Electron/Tauri 两壳
+// 分支一律系统原生标题栏（frame/decorations 默认值），chromeTop 槽不再放任何行。
 // 壳真源=openface AppShell 标准件（slots 接现有内容；top-bar/bottom-nav 手搓壳已删，内容归位为下方槽位组件）
 import { AppShell as OpenFaceAppShell, WorkspaceButton, WorkspaceFamily, useAppStore as useShellStore, type WorkspaceFamilyView } from "@opensoulmate/openface";
 import { HealthWidget } from "@/components/health-widget";
@@ -876,7 +877,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <EChartsThemeProvider>
       {/* 壳真源=openface AppShell 标准件：TopBar/左栏/主区/右栏/BottomBar 全走 slots */}
       <OpenFaceAppShell
-        chromeTop={<ShellTitleBar />}
         topBarClassName="om-chrome"
         sidebarOpen={!effectiveCollapsed}
         /* 壳=无参翻转通道：传「目标新状态」= !当前开合 = effectiveCollapsed
