@@ -262,13 +262,21 @@ ipcMain.handle('pet:hide', () => {
   return loadConfig();
 });
 
-// 拖拽：渲染层给目标屏幕坐标（HUD 同款分工），主进程只管 setBounds
+// 拖拽：渲染层给目标屏幕坐标（HUD 同款分工）。纯移动走 setPosition(x, y, false)——
+// 旧路径 getBounds+setResizable(开)+setBounds+setResizable(关) 每帧三连=拖拽卡顿根因
+// （2026-12-24 用户报「桌宠拖动不丝滑」根修②）：setPosition 对非 resizable 窗口原生可用、
+// 零样式切换零尺寸变更；clampToWorkarea 照走；拖完 drag-end 持久化。
 ipcMain.on('pet:drag-move', (_e, v) => {
   if (!petWin || petWin.isDestroyed()) return;
   const x = Number(v && v.x), y = Number(v && v.y);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   const b = petWin.getBounds();
-  applyBounds(clampToWorkarea({ x: Math.round(x), y: Math.round(y), width: b.width, height: b.height }));
+  const cl = clampToWorkarea({ x: Math.round(x), y: Math.round(y), width: b.width, height: b.height });
+  try {
+    petWin.setPosition(cl.x, cl.y, false);
+  } catch (e) {
+    applyBounds(cl); // 兜底走老路径
+  }
 });
 ipcMain.on('pet:drag-end', () => {
   persistRestBounds();
