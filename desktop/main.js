@@ -2,13 +2,6 @@
 const { app, BrowserWindow, Tray, Menu, shell, nativeImage, nativeTheme, ipcMain, dialog, webContents, session } = require('electron');
 const path = require('path');
 
-// 全透明窗口图标（1x1 RGBA 全透明 PNG）：去原生标题栏左上小图标的唯一原生途径
-// （2026-12-24 用户裁定②「把最上面的小logo去掉，仅保留标题」）。原生栏=系统绘制，
-// 图标源=窗口 icon，换透明图后标题栏/任务栏/Alt-Tab 三处同源皆无图标（如实告知的副作用）。
-const TRANSPARENT_ICON = nativeImage.createFromDataURL(
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=',
-);
-
 // ── 下载引擎子进程（Python 引擎薄壳集成）────────────────────────────
 // 铁律：下载逻辑全部在 Python 引擎侧（python -m download_engine / PyInstaller 冻结单文件），
 // 本文件只做三件事：spawn 引擎子进程、读首行 JSON 握手（port/token）、IPC 转发给 renderer。
@@ -205,19 +198,12 @@ function createWindow() {
     // 标题只留「开放协同的AI智能伙伴」（2026-12-24 用户裁定③：去「OpenMate」名头；
     // document.title/Tauri title/Electron title 三处同一字串，随网页层 i18n 同步）
     title: '开放协同的AI智能伙伴',
-    // 去左上小图标（2026-12-24 用户裁定②）：原生标题栏=系统绘制，唯一去图标途径=窗口
-    // icon 换全透明图。【诚实副作用】任务栏/Alt-Tab 图标同步变空白（同一 icon 源，
-    // Windows/Linux 皆然）；mac dock 图标走应用包不受影响。
-    icon: TRANSPARENT_ICON,
-    // 栏/窗底色随主题联动（2026-12-24 用户修正④：「不是换深色实底，而是跟主题一起变化」）：
-    // 原生标题栏=系统按 nativeTheme.themeSource 画深/浅+同步文字色（applyTheme →
-    // openmate-theme-change → themeSource，深色皮 'dark'/浅色皮 'light'），GNOME 侧 WM
-    // 装饰跟随桌面主题/color-scheme；【诚实口径】逐主题精确底色（如 #282a36 紫底）原生栏
-    // 给不了，只保深/浅两态联动，不再提供自绘方案（用户已否）。窗口底色同两态
-    // （亮=#ffffff/暗=#282a36，openmate-theme-change 跟随）；去 acrylic/backgroundMaterial/
-    // 透明底（紫灰渐变玻璃=用户否掉的观感，Win11 材质×标题栏另有 electron#38454/#38466/
-    // #39959 bug 群）。启动首帧按当前明暗给底，换主题后由 IPC 收敛。
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#282a36' : '#ffffff',
+    // 半透明原生栏（2026-12-24 用户裁定「做不到跟主题颜色保持一致，那就恢复到之前的
+    // 半透明版本」）：Windows=Acrylic 系统材质、macOS=under-window vibrancy（=ca1cdde5
+    // 原版观感）；原生三钮/拖拽/贴靠全系统行为。Linux 无系统材质保持实底。
+    backgroundColor: (process.platform === 'win32' || process.platform === 'darwin') ? '#00000000' : '#0b0f14',
+    ...(process.platform === 'win32' ? { backgroundMaterial: 'acrylic' } : {}),
+    ...(process.platform === 'darwin' ? { vibrancy: 'under-window', visualEffectState: 'active' } : {}),
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,
@@ -227,6 +213,10 @@ function createWindow() {
     },
     show: false, // 就绪前由 splash 顶着
   });
+  // 图标去掉且不留槽（2026-12-24 用户裁定「开放协同前面不要有空格」）：空图标=标题栏
+  // 无图标、标题贴左起排不留图标槽空格；【已告知副作用】任务栏/Alt-Tab 图标同步空白，
+  // mac dock 图标走应用包不受影响。
+  win.setIcon(nativeImage.createEmpty());
   win.webContents.on('did-start-loading', () => splashProgress(38, 1));
   win.webContents.on('dom-ready', () => splashProgress(72, 2));
   win.once('ready-to-show', () => {
@@ -458,9 +448,9 @@ function initUpdater() {
 // 颜色=随主题联动变化，禁钉死深色实底）。原生栏=系统绘制：Windows 按 themeSource 画
 // 深/浅并同步标题文字色，GNOME WM 装饰跟随桌面主题——逐主题精确底色原生栏给不了（如实告知）。
 ipcMain.on('openmate-theme-change', (e, mode) => {
-  nativeTheme.themeSource = mode; // 原生标题栏深/浅两态由此随主题联动
-  const w = BrowserWindow.fromWebContents(e.sender);
-  if (w) w.setBackgroundColor(mode === 'light' ? '#ffffff' : '#282a36');
+  // 只联动原生栏深/浅（themeSource）；禁 setBackgroundColor——透明窗（桌宠）会被填实
+  // 变成黑底（2026-12-24 桌宠黑底根因），半透明 acrylic 窗被填实会杀玻璃。
+  nativeTheme.themeSource = mode;
 });
 
 app.on('second-instance', () => {
