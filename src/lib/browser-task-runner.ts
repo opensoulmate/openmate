@@ -20,6 +20,8 @@ import {
 } from './credential-vault';
 import { generateTotp } from './totp';
 import { registerFilledSecrets, scrubText, scrubDeep } from './secret-redactor';
+import { startAgentScreenRtcProducer } from './agent-screen-rtc-producer';
+import { isAgentScreenRemoteUrl, agentScreenCanonicalUrl } from '@opensoulmate/openface/lib/agent-screen-rtc';
 
 type Bridge = {
   webviewExec: (tabId: number, code: string) => Promise<{ ok: boolean; result?: any; error?: string }>;
@@ -212,8 +214,13 @@ async function openWebTabAndWait(b: Bridge, url?: string): Promise<number | null
   const opener = (window as any).__omOpenWebTab;
   if (!opener) return null;
   const u = String(url || '').trim();
-  const base = /^https?:/i.test(u) ? u : 'https://example.com';
+  // Agent Screen 远程屏地址=工作台浏览器的远程模式落点（webview 不装载，走 <video> 流）——
+  // 无 webview 注册可等，开标签即成（回 0=非 webview 标签，调用方按远程语义处理）
+  const remote = isAgentScreenRemoteUrl(u);
+  const base = remote ? agentScreenCanonicalUrl(u)
+    : (/^https?:/i.test(u) ? u : 'https://example.com');
   opener(base + (base.includes('#') ? '&' : '#') + 'om-open-' + Date.now());
+  if (remote) return 0;
   for (let i = 0; i < 30; i++) {
     await new Promise((r) => setTimeout(r, 500));
     const id = await aliveTabId(b);
@@ -369,7 +376,12 @@ export class TaskRunner {
       handback: () => this.resumeFromUI(),
       getState: () => this.getState(),
       captureFrame: () => this.captureFrameLocal(),
+      // WebRTC DataChannel 回传的远程输入（真键鼠同口子）：u,v 映射在 producer 侧完成
+      input: (event: Record<string, unknown>) => this.remoteInput({ event }),
     };
+    // Agent Screen WebRTC 画源（治卡：2fps 拉 PNG→captureStream 30fps 视频流）：
+    // webviewCapture 帧→canvas→视频轨；观看端=<video> 硬解，输入走 DataChannel 同连接。
+    startAgentScreenRtcProducer();
     // 录制控制口（浏览器标签的 ⏺ 录制按钮经它驱动页内步骤捕获）
     (window as any).__omRecordingCtl = {
       start: async (tabId: number) => {
@@ -742,9 +754,11 @@ export class TaskRunner {
         return { ...pos, via: 'mouseWheel' };
       }
       case 'open-tab': {
+        const remote = isAgentScreenRemoteUrl(String(p.url || ''));
         const id = await openWebTabAndWait(b, p.url);
-        if (!id) throw new Error('开标签失败（workspace web-browser 标签未就绪）');
-        return { tabId: id };
+        // 远程屏标签（Agent Screen 远程模式）=<video> 流，无 webview 注册（0=已开标签）
+        if (!id && !remote) throw new Error('开标签失败（workspace web-browser 标签未就绪）');
+        return { tabId: id || 0, agentScreenRemote: remote };
       }
       case 'upload': {
         // 真实文件塞 input[type=file]（主进程读盘→页内 DataTransfer 赋值+change 事件）
