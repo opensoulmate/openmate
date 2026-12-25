@@ -1,5 +1,6 @@
 'use client';
 import { cn } from '../lib/utils';
+import { insertTableMarkdown } from '../lib/cm-table-preview';
 import { Tip } from './tip';
 
 /**
@@ -56,11 +57,61 @@ export interface ChatComposerProps {
   footerRight?: React.ReactNode;
 }
 
+/** Excel/网页表格粘贴=保表（2026-12-25 用户定案「粘贴豆包输入框显示的依然是表格」
+ * 「豆包发出去的时候也是表格」——此前只认剪贴板位图，表格被拍扁成图）：剪贴板
+ * text/html 含 <table> 时优先转 GFM 表格就地入编辑器（行/列/表头结构保真，发送即
+ * 渲染成表格）；无表内容交还消费方 onPaste（贴图语义等）；再无则浏览器默认粘贴。
+ * 真源在此（openface），三端同源同行为，禁消费端另写粘贴偏好。 */
+export function htmlTableToMarkdown(html: string): string | null {
+  try {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const table = doc.querySelector('table');
+    if (!table) return null;
+    const rows = Array.from(table.querySelectorAll('tr')).map(tr =>
+      Array.from(tr.querySelectorAll('th,td')).map(cell =>
+        (cell.textContent || '').trim().replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ')
+      )
+    ).filter(r => r.length > 0);
+    if (rows.length === 0) return null;
+    const width = Math.max(...rows.map(r => r.length));
+    const pad = (r: string[]) => r.concat(Array(Math.max(0, width - r.length)).fill(''));
+    const head = pad(rows[0]);
+    return [
+      `| ${head.join(' | ')} |`,
+      `| ${Array(width).fill('---').join(' | ')} |`,
+      ...rows.slice(1).map(r => `| ${pad(r).join(' | ')} |`),
+    ].join('\n');
+  } catch { return null; }
+}
+
 export function ChatComposer({ className, onPaste, editor, extra, footerLeft, footerRight }: ChatComposerProps) {
+  // 表格优先粘贴（真源行为）：命中表格即入编辑器并终止；否则交还消费方 onPaste。
+  // 挂 onPasteCapture=捕获相抢先（2026-12-25 用户报「粘贴进去是重复的」根修）：编辑器槽
+  // （CodeMirror 等）自带粘贴处理挂在目标元素上，冒泡相的 React onPaste 跑在它之后——
+  // 真 Excel 剪贴板带 text/plain，编辑器先插一份、我们再插一份=重复；捕获相拦截+
+  // preventDefault 后编辑器原生粘贴不触发，仅插入一份。
+  // ── 发送渲染根修（2026-12-25 复测两尾）：插入通道改 insertTableMarkdown——
+  // ① CM6 槽走 findFromDOM→事务直插（execCommand insertText 有状态不同步/换行
+  //   拍扁风险，拍扁后发送消息=单行管道文本、GFM 不成表=发送后表格以文本出现）；
+  // ② 表格块行隔离：行中粘贴（首行粘在既有文字后，如「看看：| 名称 | 数量 |」）
+  //   GFM 判列数不齐/段落续行不成表（真机复现 table_count=0）——插入时补空行保
+  //   首行/末行独立成行，发送必渲染成 <table>。
+  const handlePaste: React.ClipboardEventHandler<HTMLDivElement> = (e) => {
+    const html = e.clipboardData?.getData('text/html') || '';
+    const md = html ? htmlTableToMarkdown(html) : null;
+    if (md) {
+      e.preventDefault();
+      e.stopPropagation();
+      const el = e.target as HTMLElement | null;
+      if (el) insertTableMarkdown(el, md);
+      return;
+    }
+    onPaste?.(e);
+  };
   return (
     <div
       className={cn('om-composer border border-border rounded-xl bg-background transition-all h-full flex flex-col', className)}
-      onPaste={onPaste}
+      onPasteCapture={handlePaste}
     >
       {/* 编辑区 */}
       <div className="p-3 flex-1 min-h-0">{editor}</div>
