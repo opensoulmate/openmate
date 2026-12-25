@@ -23,8 +23,8 @@ export interface TopbarLineProps {
  */
 export function TopbarLine({ panelOpen, fullWidth, width = 340, expanded, onToggleExpanded, toggleTitle }: TopbarLineProps) {
   return (
-    <div className="flex shrink-0 -mt-px h-px">
-      <div className="flex-1 relative bg-border">
+    <div data-slot="topbar-line" className="flex shrink-0 -mt-px h-px">
+      <div data-slot="topbar-line-rule" className="flex-1 relative bg-border">
         <button
           onClick={onToggleExpanded}
           className="absolute left-1/2 -translate-x-1/2 -top-[9px] z-10 p-0.5 rounded-full bg-background border border-border hover:bg-muted/50 active:bg-muted transition-colors text-muted-foreground touch-manipulation"

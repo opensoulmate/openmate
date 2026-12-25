@@ -1,4 +1,3 @@
-
 import { type ReactNode } from 'react';
 import { MainHeader } from './main-header';
 import { useAppStore } from '../store/app-store';
@@ -81,7 +80,7 @@ export function MainPanel({
   };
 
   return (
-    <div className={cn('flex flex-1 min-h-0 min-w-0 relative', className)}>
+    <div data-slot="main-panel" className={cn('flex flex-1 min-h-0 min-w-0 relative', className)}>
       <div className="flex flex-1 flex-col min-w-0">
         {/* Banner */}
         {header || (

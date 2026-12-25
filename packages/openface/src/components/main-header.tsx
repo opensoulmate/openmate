@@ -49,6 +49,7 @@ export function MainHeader({
 }: MainHeaderProps) {
   return (
     <div
+      data-slot="main-header"
       className={cn(
         'h-12 border-b border-border flex items-center px-3 lg:px-4 justify-between shrink-0 min-w-0',
         className,

@@ -140,7 +140,8 @@ export function LeftPanel<T>({
 
   return (
     // bg-card：LeftPanel 配色与统一面板（PanelShell/TitlePanel）完全同一套色值（2026-11-21 用户令）
-    <div className={cn('flex flex-col h-full min-w-0 bg-background', className)}>
+    // data-slot="left-panel"：面阶覆盖层清零锚（face-tier.css 试点内透明化，样式唯一实现=face-tier）
+    <div data-slot="left-panel" className={cn('flex flex-col h-full min-w-0 bg-background', className)}>
       {/* 统一标准搜索行 — h-12 + border-b：分割线与 MainHeader banner / 统一标题行同一水平线 */}
       <div className="px-2 flex items-center gap-1.5 h-12 shrink-0 border-b border-border">
         {searchLeft ?? <SearchMoreButton items={moreItems ?? []} />}

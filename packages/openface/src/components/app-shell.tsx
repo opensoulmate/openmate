@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState, useCallback, type ReactNode, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { TopBar } from './top-bar';
@@ -110,6 +109,9 @@ export interface AppShellProps {
 
   /** 额外className */
   className?: string;
+  /** v3.7 面阶分区试点（2026-12-24）：根挂 .om-face-tier，styles/face-tier.css
+   *  据此落面阶三级底色+区域间发丝线移除（试点=对话页传 true；铺开后可恒开） */
+  surfaceTier?: boolean;
 }
 
 // ── User Avatar Button ───────────────────────────────────────────
@@ -303,6 +305,7 @@ export function AppShell({
   leftPanelWidth = 256,
   rightPanelWidth = 280,
   className,
+  surfaceTier,
 }: AppShellProps) {
   const workspaceOpen = useAppStore((s) => s.workspaceOpen);
   const toggleWorkspace = useAppStore((s) => s.toggleWorkspace);
@@ -475,7 +478,7 @@ export function AppShell({
   ) : bottomRight;
 
   return (
-    <div className={'flex flex-col h-svh overflow-hidden' + (className ? ` ${className}` : '')}>
+    <div className={'flex flex-col h-svh overflow-hidden' + (surfaceTier ? ' om-face-tier' : '') + (className ? ` ${className}` : '')}>
       {/* TopBar */}
       <TopBar left={resolvedTopLeft} middle={resolvedTopMiddle} right={resolvedTopRight} />
 
@@ -489,6 +492,7 @@ export function AppShell({
               <div className="fixed inset-0 z-20 bg-black/40 animate-in fade-in-0" onClick={toggleSidebar} aria-hidden="true" />
             )}
             <div
+              data-slot="sidebar-frame"
               className="shrink-0 overflow-hidden transition-[width] duration-200 ease-linear relative z-30"
               style={{ ...(isMobile ? { position: 'fixed', top: 0, bottom: 0, left: 0, zIndex: 30 } : {}), width: sidebarCollapsed ? 0 : leftPanelWidth }}
             >

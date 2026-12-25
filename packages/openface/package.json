@@ -28,6 +28,7 @@
       "require": "./dist/hooks/index.cjs"
     },
     "./styles": "./dist/index.css",
+    "./styles/face-tier.css": "./styles/face-tier.css",
     "./styles/cm-table.css": "./styles/cm-table.css"
   },
   "files": [

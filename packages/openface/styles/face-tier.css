@@ -1,0 +1,296 @@
+/* ═══════════════════════════════════════════════════════════════════════
+ * v3.7 面阶分区 + 微信式会话行 —— 唯一实现（token 真源 + 排版规格真源）
+ * 2026-12-24 用户拍板（面阶色块分区替代分割线 + 会话行微信式行律）。
+ * v3.8 五层质感（2026-12-25 用户拍板「开工」，试点三角区=顶栏/左面板/会话区一页）：
+ *   ①材质（底色+微渐变+程序噪点）②elevation 柔阴影三级 ③面板顶部 1px 内高光
+ *   ④面阶 L* 跨度 12.8→≈20（同色系 ±10~15 分层）⑤文字三级墨阶分层。
+ *   铁律：底栏零触碰、--hairline 8% 墨量不动、全主题 AA ≥4.5:1、纯 CSS/SVG
+ *   程序噪点（禁外部素材）；验收=scripts/probe_face_texture.py。
+ *
+ * token 真源位置=本文件（openface styles/face-tier.css，design-spec §十四）：
+ *   消费链① src/styles.css @import → dist/index.css（opensoul admin-ui / opensoma webui）
+ *   消费链② openmate globals.css @import '@opensoulmate/openface/styles/face-tier.css'
+ *   （三端 UI 同源铁律：值只存本件，消费端禁抄色值，改后跑 scripts/rebuild-openface-consumers.sh）
+ * 作用域：面阶分区=.om-face-tier（openface AppShell surfaceTier 挂根，试点=对话页）；
+ *   会话行=.om-conv-*（ConvListRow 标准件，无作用域=用哪哪有）。
+ * 主题联动：全部 color-mix 从 --color-background/--color-* 派生，15 主题自动跟随（禁新造数）。
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ① 面阶三级（v3.8：同色系 ±10~15 明度阶，2026-12-25 五层质感拍板「面阶 L* 12.8→20」）：
+     侧栏=压深一档（向黑 30%≈-10 L*）/ 主区=--color-background 基准 /
+     顶·右·底栏=微抬（向白 12%≈+10 L*）。默认 Dracula 实测 7.3/17.3/27.3、
+     侧↔chrome 跨度≈20 L*；纯白基准主题白无可抬=chrome 持平（跨度由侧栏压深承担）。
+     亮色主题族侧栏改向黑 9%（≈-10 L*，见下方亮族块——向黑 30% 会压过 -28 L*）。 */
+  --surface-tier-side: color-mix(in oklab, var(--color-background), #000 30%);
+  --surface-tier-main: var(--color-background);
+  --surface-tier-chrome: color-mix(in oklab, var(--color-background), #fff 12%);
+  /* ④ 分割线发丝色（2026-12-24 用户纠偏：线保留、颜色调柔——「你不会调整分割线颜色吗」）：
+     8% 墨量发丝，15 主题自动跟随；功能性描边（输入/卡片/按钮）仍走 --color-border。 */
+  --hairline: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+  /* ③ 会话行三阶字色：名字=100 档（--color-text-primary）/ 消息=72 档 / 时间=60 档 */
+  --color-text-row-msg: var(--color-text-secondary);
+  --color-text-row-time: var(--color-text-tertiary);
+
+  /* ── v3.8 五层质感 token（2026-12-25 试点三角区：顶栏/左面板/会话区）────────
+     ① 材质=底色+微渐变+程序噪点：噪点=纯 SVG feTurbulence data URI（程序生成，
+        禁外部二进制/图片素材，200px 无缝 tile、灰噪 5% 墨量）；微渐变=上亮下暗
+        各 ~3%（前景/黑双向取色，随主题两极自动取向）。
+     ② elevation 柔阴影三级（接触→环境，负 spread 贴边不四周溢出；--shadow-float/
+        --shadow-overlay 浮层两 token 语言不变，本族补「面板贴地」档）。
+     ③ 面板顶部 1px 内高光（inset top highlight=厚度错觉；前景派生，暗主题=提亮边、
+        亮主题=微压边，两极自动取向）。
+     ⑤ 文字三级取底面：暗族向 chrome 最亮面派生（对亮字最严）/亮族向 side 最深面
+        派生（对暗字最严）——见 --text-tier-face 与下方 ⑤ 落位块。 */
+  --texture-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  --texture-veil: linear-gradient(180deg,
+      color-mix(in oklab, var(--color-foreground) 3%, transparent) 0%,
+      transparent 34%,
+      transparent 66%,
+      color-mix(in oklab, #000 4%, transparent) 100%);
+  --elevation-1: 0 1px 2px rgb(0 0 0 / 6%), 0 2px 8px -2px rgb(0 0 0 / 8%);
+  --elevation-2: 0 2px 6px -1px rgb(0 0 0 / 8%), 0 10px 28px -8px rgb(0 0 0 / 12%);
+  --elevation-3: 0 8px 32px -10px rgb(0 0 0 / 18%), 0 2px 10px -2px rgb(0 0 0 / 12%);
+  --texture-inset-top: inset 0 1px 0 color-mix(in oklab, var(--color-foreground) 12%, transparent);
+  --text-tier-face: var(--surface-tier-chrome);
+}
+
+/* 亮色主题族（--voice-wave-fg 同款机制）：72/60 档在面阶压深底上实测掉到 3.6~4.4:1，
+   向前景收边保 ≥4.5:1（暗底原档不动、亮底向前景压深，两极自动取向；三阶强弱序不变）。
+   注：此块服务 .om-face-tier 试点作用域「之外」的会话行（三端随处用）；试点内由下方
+   v3.8 ⑤ 落位块按面阶极面统一收口（同名 token 就近继承覆盖本块）。 */
+html.light,
+.theme-deep-abyss-light,
+.theme-cream-mocha-light,
+.theme-nord-night-light,
+.theme-obsidian-cyan-light,
+.theme-twilight-violet-light,
+.theme-dune-sand-light {
+  /* v3.8 ④：亮族侧栏向黑 9%（≈-10 L*；白基准主题 chrome 白无可抬，跨度由侧栏承担） */
+  --surface-tier-side: color-mix(in oklab, var(--color-background), #000 9%);
+  /* v3.8 ⑤：亮族取底面=side 最深面（对暗字最严），暗族默认=chrome 最亮面 */
+  --text-tier-face: var(--surface-tier-side);
+  --color-text-row-msg: color-mix(in oklab, var(--color-text-secondary), var(--color-foreground) 55%);
+  --color-text-row-time: color-mix(in oklab, var(--color-text-tertiary), var(--color-foreground) 50%);
+}
+
+/* ── ② 面阶分区落位：区域底色三阶 + **分割线保留、整页调柔**（2026-12-24 用户纠偏
+   「我说过要把分割线完全去掉吗」「你不会调整分割线颜色吗」）：线全在场，颜色=--hairline
+   8% 墨量发丝（不吼不闹）；输入框/卡片/按钮功能性描边仍走 --color-border 不受影响；
+   底栏=零触碰（用户点名禁改）。 ── */
+.om-face-tier [data-slot="top-bar"] {
+  background-color: var(--surface-tier-chrome);
+  border-bottom-color: var(--hairline);
+}
+.om-face-tier [data-slot="sidebar"] {
+  background-color: var(--surface-tier-side);
+  border-right-color: var(--hairline);
+}
+.om-face-tier [data-testid="rightpanel-column"] > div,
+.om-face-tier [data-testid="rightpanel-column"].fixed {
+  background-color: var(--surface-tier-chrome);
+  border-left-color: var(--hairline);
+}
+.om-face-tier [data-testid="workspace-dock"] > div {
+  background-color: var(--surface-tier-chrome);
+  border-left-color: var(--hairline);
+}
+/* 会话头下（TopbarLine）细线保留同发丝色；折叠钮=功能性件浮原位 */
+.om-face-tier [data-slot="topbar-line-rule"] {
+  background-color: var(--hairline);
+}
+/* 桌面壳毛玻璃基底（html.om-glass 同名规则带 !important）上面阶——同 !important+更高特异 */
+html.om-glass .om-face-tier [data-slot="top-bar"] {
+  background-color: var(--surface-tier-chrome) !important;
+}
+html.om-glass .om-face-tier [data-slot="sidebar"] {
+  background-color: var(--surface-tier-side) !important;
+}
+
+/* ── v3.8 五层质感落位（2026-12-25 试点三角区：顶栏/左面板/会话区，一页）─────
+   铁律：底栏=零触碰禁区（本节零底栏规则）；--hairline 发丝线 8% 墨量不动；
+   输入/卡片/按钮等功能性描边仍走 --color-border 不受影响。
+   ① 材质=三面（顶栏/侧栏/会话区主面）程序噪点+微渐变——主面落 .om-face-tier 根
+      （MainPanel 透明，根面即会话区面）；顶栏/侧栏自带不透明底，材质落其本体。
+   ②+③ 面板件=elevation 柔阴影+顶部 1px 内高光：顶栏影落内容区、侧栏影落主区
+      （侧栏外层壳 overflow-hidden 会裁外影——影落 sidebar-frame 外层，锚见
+      app-shell.tsx）；会话区头条=面板条同语言 elevation-1。 */
+.om-face-tier,
+.om-face-tier [data-slot="top-bar"],
+.om-face-tier [data-slot="sidebar"] {
+  background-image: var(--texture-noise), var(--texture-veil);
+}
+.om-face-tier [data-slot="top-bar"] {
+  box-shadow: var(--elevation-2), var(--texture-inset-top);
+}
+.om-face-tier [data-slot="sidebar-frame"] {
+  box-shadow: var(--elevation-2);
+}
+.om-face-tier [data-slot="sidebar"] {
+  box-shadow: var(--texture-inset-top);
+}
+.om-face-tier [data-slot="main-header"] {
+  box-shadow: var(--elevation-1);
+}
+
+/* 面阶覆盖层清零（试点作用域内）：LeftPanel/SidebarInset 自带 bg-background 会整片盖住
+   面阶面与材质层（computed 有值、像素无感=白改）。试点内透明化让面阶+材质透出——
+   试点之外同色叠同色零观感变化，全站铺开无需再动。 */
+.om-face-tier [data-slot="sidebar"] [data-slot="left-panel"],
+.om-face-tier [data-slot="sidebar-inset"] {
+  background-color: transparent;
+}
+
+/* ── ⑤ 文字 primary/secondary/tertiary 三级分层（100/88/78 墨阶实色）：同一墨色
+   （--color-text-primary）向面阶极面派生——暗族取 chrome 最亮面（对亮字最严）/
+   亮族取 side 最深面（对暗字最严），两极自动取向；步距 ≈6~8 L*、三阶强弱序不变，
+   15 主题×三面对比度全过 ≥4.5:1（实测最差 4.68，见 probe_face_texture.py）。
+   注：var() 在声明处早绑定（浏览器实证）——行字色必须同作用域重声明，不能靠
+   :root 的 --color-text-row-* 追随本块收口。 ── */
+.om-face-tier [data-slot="top-bar"],
+.om-face-tier [data-slot="sidebar"],
+.om-face-tier [data-slot="main-panel"] {
+  --color-text-secondary: color-mix(in oklab, var(--color-text-primary), var(--text-tier-face) 12%);
+  --color-text-tertiary: color-mix(in oklab, var(--color-text-primary), var(--text-tier-face) 22%);
+  --color-text-row-msg: var(--color-text-secondary);
+  --color-text-row-time: var(--color-text-tertiary);
+}
+
+/* ── ③ 微信式会话行（.om-conv-*，ConvListRow 标准件样式唯一实现）：
+   行高 54=头像 1.5 倍；头像 36=右侧两行文字总高（20+16）且上下缘对齐；
+   图文距 14、左留白 12（树形缩进行 32/48）；名字 14/20≈消息 11/16 的 1.27 倍；
+   三阶字色（名字 100/消息 72/时间 60）；未读=头像右上角红点；行间零边线。 ── */
+.om-conv-row {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 54px;
+  align-items: center;
+  gap: 14px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 0;
+  /* 行间细线=微信同款保留，颜色=--hairline 发丝（2026-12-24 用户纠偏：线不删只调色） */
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 200ms var(--ease-fast, cubic-bezier(0.34, 0.8, 0.34, 1));
+}
+.om-conv-row[data-indent="1"],
+.om-conv-row[data-indent="2"] {
+  padding-left: 32px;
+}
+@media (min-width: 1024px) {
+  .om-conv-row[data-indent="2"] {
+    padding-left: 48px;
+  }
+}
+.om-conv-row:hover {
+  background-color: var(--color-state-hover);
+}
+.om-conv-row:active {
+  background-color: var(--color-state-press);
+}
+.om-conv-row[data-active="true"] {
+  background-color: color-mix(in oklab, var(--color-primary) 12%, transparent);
+}
+.om-conv-avatar {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+}
+.om-conv-avatar svg {
+  width: 16px;
+  height: 16px;
+  color: var(--color-muted-foreground);
+}
+.om-conv-row[data-active="true"] .om-conv-avatar svg {
+  color: var(--color-primary);
+}
+.om-conv-avatar-fallback {
+  font-size: 14px;
+  line-height: 20px;
+}
+.om-conv-icon-avatar {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background-color: color-mix(in oklab, var(--color-primary) 20%, transparent);
+  color: var(--color-primary);
+}
+.om-conv-icon-avatar > svg {
+  width: 16px;
+  height: 16px;
+}
+.om-conv-text {
+  min-width: 0;
+  flex: 1;
+}
+.om-conv-name {
+  display: block;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: var(--text-body-md, 14px);
+  line-height: var(--text-body-md--line-height, 20px);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.om-conv-row[data-active="true"] .om-conv-name {
+  color: var(--color-primary);
+}
+.om-conv-msg,
+.om-conv-time {
+  display: block;
+  overflow: hidden;
+  font-size: var(--text-label-sm, 11px);
+  line-height: var(--text-label-sm--line-height, 16px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.om-conv-msg {
+  color: var(--color-text-row-msg);
+}
+.om-conv-time {
+  color: var(--color-text-row-time);
+}
+/* 行尾轻量唤起位（发起私聊等）：11px 主色，不撑行高 */
+.om-conv-cta {
+  flex-shrink: 0;
+  color: var(--color-primary);
+  font-size: var(--text-label-sm, 11px);
+  line-height: var(--text-label-sm--line-height, 16px);
+}
+/* 未读=头像右上角红点（2026-12-24 用户逐字规格；计数留 title/aria-label） */
+.om-conv-unread-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  min-width: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--color-destructive);
+  box-shadow: 0 0 0 2px var(--surface-tier-side);
+  cursor: pointer;
+}
+
+/* ── ⑤-4 占位符墨阶最淡档（2026-12-25 占位符合规化）：文字墨阶 3-4 档实色的第 4 档，
+   同一墨色（--color-text-primary）向背景（--color-background）派生的实色——**零 alpha**
+   （40% 透明度当次级文字=永久禁令，§八 红线 3；修前 codemirror 占位符覆层
+   hsl(var(--muted-foreground) / 0.3) 双踩红线=alpha 文字 + 低于 AA）。
+   落点=AA 底线附近：占位符/背景 4.5~4.8:1，15 主题（含亮暗双族）实测全 ≥4.5
+   （最差 nord-night-light，见 scripts/probe_placeholder_tier.py tune/verify）；
+   比 tertiary 档更淡一档=最淡档（实测 L* 步距 ≥9 可辨）。15 主题自动跟随
+   （color-mix 派生，禁新造数）。唯一消费：codemirror-editor.tsx placeholder 覆层。 ── */
+:root {
+  --color-text-placeholder: color-mix(in oklab, var(--color-text-primary), var(--color-background) 33%);
+}

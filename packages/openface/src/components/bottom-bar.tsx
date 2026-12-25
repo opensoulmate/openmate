@@ -56,6 +56,7 @@ export function BottomBar({
 
   return (
     <nav
+      data-slot="bottom-bar"
       className={cn(
         "relative z-20 shrink-0 min-h-12 bg-background border-t border-border safe-area-bottom",
         showBump && "nav-wave",
