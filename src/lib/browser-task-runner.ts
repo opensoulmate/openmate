@@ -817,10 +817,16 @@ export class TaskRunner {
           btn.querySelector('span[role="button"]') && btn.querySelector('span.text-foreground'));
         const closeEl = activeBtn?.querySelector('span[role="button"]');
         if (!closeEl) throw new Error('未找到标签关闭钮（工作台标签行结构变更？）');
+        const diag = {
+          barFound: !!bar,
+          barBtns: btns.map((b2) => String(b2.textContent || '').trim().slice(0, 16)),
+          clickedTab: String(activeBtn.textContent || '').trim().slice(0, 24),
+          webviewsBefore: Object.keys(reg).length,
+        };
         closeEl.click();
         delete reg[tabId];
-        await new Promise((r) => setTimeout(r, 300));
-        return { closed: true };
+        await new Promise((r) => setTimeout(r, 500));
+        return { closed: true, ...(diag as any), webviewsAfter: Object.keys(reg).length };
       }
       case 'vault':
         return this.executeVault(b, tabId, p, ctx);

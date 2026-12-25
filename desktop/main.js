@@ -336,13 +336,22 @@ app.on('web-contents-created', (_e, wc) => {
   wc.on('will-redirect', guardScheme);
   // webview 里的 target=_blank / window.open → workspace 新标签（与主窗同款语义，不弹独立窗）
   wc.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/i.test(url)) {
-      const w = BrowserWindow.getAllWindows()[0];
-      if (w && !w.isDestroyed()) w.webContents.send('openmate-open-web-tab', url);
-    }
+    if (/^https?:/i.test(url)) notifyAppOpenTab(url);
     return { action: 'deny' };
   });
 });
+
+// 新标签事件必须送到【应用主窗】：getAllWindows()[0] 不保证是主窗（桌宠/HUD 也可能在列），
+// 送错窗=桥事件丢失（实测 window.open 不开标签的根因）——win 优先+全窗补投+去重，
+// 宠物/HUD 页面没有监听者天然忽略，WorkspacePanel 的一次性消费去重兜底防双开。
+function notifyAppOpenTab(url) {
+  const seen = new Set();
+  for (const w of [win, ...BrowserWindow.getAllWindows()]) {
+    if (!w || w.isDestroyed() || seen.has(w)) continue;
+    seen.add(w);
+    try { w.webContents.send('openmate-open-web-tab', url); } catch (e) { /* 已销毁 */ }
+  }
+}
 
 const getWebviewWc = (tabId) => {
   const wc = webContents.fromId(tabId);

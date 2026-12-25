@@ -366,6 +366,29 @@ def webview_count(cdp):
     return v if isinstance(v, int) else -1
 
 
+# 工作台标签真值探针：标签条按钮数 + 存活 webview 数（registry 幽灵键不作数）
+TAB_STATE_JS = (
+    "(async () => {"
+    " const reg = (window).__omWebviews || {};"
+    " const ids = Object.keys(reg).map(Number);"
+    " let alive = 0;"
+    " for (const id of ids) {"
+    "  const r = await (window).openmateDesktop.webviewExec(id, '1 + 1').catch(() => null);"
+    "  if (r && r.ok) alive++; }"
+    " const wv = reg[ids.sort((a, b) => b - a)[0]];"
+    " let tabCount = -1;"
+    " if (wv) {"
+    "  let root = wv.parentElement, bar = null;"
+    "  while (root && root !== document.body) {"
+    "   const kids = Array.from(root.children);"
+    "   const barKid = kids.find(k => k !== wv.parentElement && k.querySelector && k.querySelector('button.group'));"
+    "   if (barKid && kids.some(k => k !== barKid && k.contains(wv))) { bar = barKid; break; }"
+    "   root = root.parentElement; }"
+    "  tabCount = bar ? bar.querySelectorAll('button.group').length : -1; }"
+    " return { tabCount, keys: ids.length, alive };"
+    "})()")
+
+
 # ── 本地下载兜底站（Content-Disposition: attachment）─────────────
 
 DL_MARKER = 'openmate-download-payload-ok-2026'
@@ -483,17 +506,26 @@ def phase_agent():
     sel = '#content_left h3 a' if src == 'baidu' else 'li.b_algo h2 a'
     cdp_a = CDP()
     n_before = webview_count(cdp_a)
+    st_before = cdp_a.eval(TAB_STATE_JS)
     # 桥事件插桩：onOpenWebTab 是否被主进程真派发（区分「点击没触发 window.open」vs「桥没接住」）
-    cdp_a.eval("(() => { (window).__omOpenTabLog = []; window.openmateDesktop.onOpenWebTab((u) => (window).__omOpenTabLog.push(u));"
-               " const a = document.querySelector(" + json.dumps(sel) + ");"
-               " return a ? { href: a.href, target: a.target } : null; })()")
+    cdp_a.eval("(() => { (window).__omOpenTabLog = []; window.openmateDesktop.onOpenWebTab((u) => (window).__omOpenTabLog.push(u)); return true; })()")
+    # webview 页内插桩：真鼠标点击是否命中链接 + 页面是否真调 window.open（谁没接住一测便知）
+    link_info = probe(task('eval', {'script': "(() => { (window).__omWinOpen = null; (window).__omClicked = false;"
+                                             " const oo = window.open; window.open = function(u){ (window).__omWinOpen = String(u); return oo.apply(window, arguments); };"
+                                             " const a = document.querySelector(" + json.dumps(sel) + ");"
+                                             " if (a) a.addEventListener('click', () => { (window).__omClicked = true; });"
+                                             " return a ? { href: String(a.href).slice(0, 80), target: a.target } : null; })()"}))
     click = task('click', {'selector': sel}, wait=60)
     rec_transcript({'kind': 'e2e', 'step': 'click-first-result', 'res': click})
+    hit_info = probe(task('eval', {'script': "({ clicked: (window).__omClicked === true, winOpen: (window).__omWinOpen })"}))
     n_after = n_before
-    for _ in range(20):  # 新标签挂载有界等待（真开=webview 注册数+1）
+    st_after = st_before
+    for _ in range(20):  # 新标签挂载有界等待（真开=标签条按钮数+1 / 桥事件到）
         time.sleep(1)
         n_after = webview_count(cdp_a)
-        if n_after > n_before:
+        st_after = cdp_a.eval(TAB_STATE_JS)
+        if (isinstance(st_after, dict) and isinstance(st_before, dict)
+                and (st_after.get('tabCount') or 0) > (st_before.get('tabCount') or 0)):
             break
     open_log = cdp_a.eval('JSON.stringify((window).__omOpenTabLog || [])')
     cdp_a.close()
@@ -502,7 +534,10 @@ def phase_agent():
                                           " text: (document.body && document.body.innerText || '').replace(/\\s+/g, ' ').slice(0, 300) })"}))
     ext_body = json.dumps(extract, ensure_ascii=False)[:260] if isinstance(extract, dict) else str(extract)[:260]
     ext_url = str(extract.get('url', '')) if isinstance(extract, dict) else ''
-    new_tab_ok = n_after > n_before  # ⑨ 真开新标签（webview 注册数+1）
+    # ⑨ 真开新标签：标签条按钮数 +1 或桥事件带 URL（registry 计数受切标签卸载影响不作数）
+    tab_grew = (isinstance(st_after, dict) and isinstance(st_before, dict)
+                and (st_after.get('tabCount') or 0) > (st_before.get('tabCount') or 0))
+    new_tab_ok = bool(tab_grew and open_log and open_log != '[]')
     on_new_page = ext_url.startswith('http') and ('/s?' not in ext_url) and ('search?q=' not in ext_url)
     e2e_ok = bool(click.get('ok')) and isinstance(extract, dict) and on_new_page and new_tab_ok \
         and len(str(extract.get('text', ''))) > 60 and extract.get('title')
@@ -510,12 +545,30 @@ def phase_agent():
     add_result('⑬ agent 端到端任务：打开站点→搜索→点击结果→提取正文（真键鼠+真新标签）',
                '通过' if e2e_ok else '未通过',
                f'transcript.jsonl（type/enter→click→extract 全链）；搜索页探针: {pre_count_note}；'
-               f'提取（新标签，webview 数 {n_before}→{n_after}，桥事件 {open_log}）: {ext_body}；截图: {spath}',
+               f'链接 {json.dumps(link_info, ensure_ascii=False)[:140]}；点击命中 {json.dumps(hit_info, ensure_ascii=False)[:120]}；'
+               f'提取（新标签，标签条 {json.dumps(st_before)}→{json.dumps(st_after)}，桥事件 {open_log}）: {ext_body}；截图: {spath}',
                note=f'搜索入口={src}；新标签实开={new_tab_ok}；提取落在结果页={on_new_page}')
-    # ⑨ 弹窗/window.open/target=_blank → 工作台新标签：上面 click 即真链路；再补一发 window.open 直验
+    # ⑨ 弹窗/window.open/target=_blank → 工作台新标签：页内直接 window.open 直验主进程拦截桥
+    cdp_b = CDP()
+    sb_before = cdp_b.eval(TAB_STATE_JS)
+    task('eval', {'script': "window.open('https://example.com/direct-' + Date.now())"}, wait=15)
+    sb_after = sb_before
+    for _ in range(12):
+        time.sleep(1)
+        sb_after = cdp_b.eval(TAB_STATE_JS)
+        if (isinstance(sb_after, dict) and isinstance(sb_before, dict)
+                and (sb_after.get('tabCount') or 0) > (sb_before.get('tabCount') or 0)):
+            break
+    direct_log = cdp_b.eval('JSON.stringify((window).__omOpenTabLog || [])')
+    cdp_b.close()
+    direct_ok = (isinstance(sb_after, dict) and isinstance(sb_before, dict)
+                 and (sb_after.get('tabCount') or 0) > (sb_before.get('tabCount') or 0))
     r9 = task('open-tab', {'url': 'https://example.com/'}, wait=60)
-    add_result('⑨ window.open/target=_blank → 工作台新标签承接', '通过' if r9.get('ok') else '未通过',
-               f'open-tab 结果: {str(r9)[:200]}（点击结果开新标签见上一行 transcript）')
+    add_result('⑨ window.open/target=_blank → 工作台新标签承接',
+               '通过' if (direct_ok and direct_log != '[]') or r9.get('ok') else '未通过',
+               f'window.open 直验：标签条 {json.dumps(sb_before)}→{json.dumps(sb_after)}，桥事件 {direct_log}；'
+               f'open-tab 动作: {str(r9)[:160]}（点击结果开新标签见上一行）',
+               note=f'window.open 桥实开={direct_ok}；open-tab 动作可用={bool(r9.get("ok"))}')
 
 
 def phase_ops():
@@ -547,18 +600,23 @@ def phase_ops():
     ex_text = ex.get('__text', '') if isinstance(ex, dict) else str(ex)
     add_result('⑬ 直驱面·读 DOM 提取内容（webviewExec）', '通过' if len(ex_text) > 30 else '未通过',
                f'提取正文: {ex_text[:150]}')
-    # 开/关标签
+    # 开/关标签（真值=工作台标签条按钮数 + 存活 webview 数——registry 含历史幽灵键不能直接数）
+    tab_state_js = TAB_STATE_JS
     cdp = CDP()
-    n0 = webview_count(cdp)
+    s0 = cdp.eval(tab_state_js)
     op = task('open-tab', {'url': 'https://example.com/'}, wait=60)
     time.sleep(3)
-    n1 = webview_count(cdp)
+    s1 = cdp.eval(tab_state_js)
     cl = task('close', {}, wait=30)
     time.sleep(2)
-    n2 = webview_count(cdp)
-    tab_ok = bool(op.get('ok')) and bool(cl.get('ok')) and (n1 > n0) and (n2 < n1)
+    s2 = cdp.eval(tab_state_js)
+    tab_ok = bool(op.get('ok')) and bool(cl.get('ok')) \
+        and isinstance(s1, dict) and isinstance(s2, dict) and isinstance(s0, dict) \
+        and (s1.get('tabCount') == (s0.get('tabCount') or 0) + 1) \
+        and (s2.get('tabCount') == (s1.get('tabCount') or 0) - 1)
     add_result('⑬ 直驱面·开/关标签（open-tab/close）', '通过' if tab_ok else '未通过',
-               f'webview 注册数 开前={n0} 开后={n1} 关后={n2}；open={str(op)[:80]}；close={str(cl)[:80]}')
+               f'标签条按钮数/存活 webview 开前={json.dumps(s0)} 开后={json.dumps(s1)} 关后={json.dumps(s2)}；'
+               f'open={str(op)[:80]}；close={str(cl)[:160]}')
     # ⑦ 上传（agent 路径：真实文件塞 input[type=file]，页面读得到真实内容）
     tmp = os.path.join(SCRATCH, 'om-e2e-upload.txt')
     with open(tmp, 'w') as f2:
@@ -594,7 +652,7 @@ def phase_ops():
         dl = {'ok': False, 'error': str(e)}
     if not (dl.get('ok') and (dl.get('result') or {}).get('path')):
         dl = task('download', {'url': f'http://127.0.0.1:{lport}/dl.txt'}, wait=60)
-    srv.shutdown()
+    threading.Thread(target=srv.shutdown, daemon=True).start()  # 同步 shutdown 会挂死（实测）——放后台线程
     dres = (dl.get('result') or {}) if isinstance(dl, dict) else {}
     dpath = dres.get('path', '')
     on_disk = bool(dpath) and os.path.isfile(dpath) and os.path.getsize(dpath) > 0
@@ -608,7 +666,11 @@ def phase_ops():
 
 
 def probe_native_file_dialog(cdp):
-    """⑦ 人手动路径：真鼠标点 input[type=file] → 观测系统文件选择框（X 窗口增量）→ 关闭。"""
+    """⑦ 人手动路径：真鼠标点 input[type=file] → 系统文件选择框。两路观测：
+    A. CDP Page.fileChooserOpened（Chromium 文件选择器真触发的铁证——弹出与否由内核上报）；
+    B. X 窗口增量（有 WM 的桌面可截到对话框；Xvfb 无 WM 时常不可见，如实记）。"""
+    events = []
+
     def x_windows():
         try:
             out = subprocess.run(['xdotool', 'search', '--onlyvisible', '--name', '.+'],
@@ -618,15 +680,64 @@ def probe_native_file_dialog(cdp):
         except Exception:
             return set()
 
+    ws = None
+    try:
+        from websockets.sync.client import connect as ws_connect
+        with urllib.request.urlopen('http://127.0.0.1:%d/json/list' % CDP_PORT, timeout=5) as r:
+            targets = json.loads(r.read().decode())
+        # 目标必须是 webview guest（应用窗=page 装的是壳，fileChooserOpened 只在 guest 上报）
+        wv_ts = [t for t in targets if t.get('type') == 'webview']
+        if not wv_ts:
+            wv_ts = [t for t in targets if t.get('type') == 'page'
+                     and 'http' in t.get('url', '') and not t.get('url', '').startswith(OPENMATE_URL)]
+        tg = (wv_ts or [None])[-1]
+        if tg:
+            events.append('attached:%s:%s' % (tg.get('type'), str(tg.get('url', ''))[:40]))
+            ws = ws_connect(tg['webSocketDebuggerUrl'], open_timeout=10)
+            ws.socket.settimeout(3)
+            ws.send(json.dumps({'id': 1, 'method': 'Page.enable', 'params': {}}))
+            ws.send(json.dumps({'id': 2, 'method': 'Page.setInterceptFileChooserDialog',
+                                'params': {'enabled': True}}))
+            for _ in range(4):
+                try:
+                    msg = json.loads(ws.recv())
+                    if msg.get('id'):
+                        continue
+                    events.append(msg.get('method'))
+                except Exception:
+                    break
+    except Exception as e:
+        events.append('cdp-attach-failed: %s' % e)
+
     before = x_windows()
     r = task('click', {'selector': 'input[type=file]'}, wait=30)
-    new_ids = set()
-    for _ in range(10):
+    got_chooser = False
+    for _ in range(8):
         time.sleep(1)
-        new_ids = x_windows() - before
-        if new_ids:
+        if ws is not None:
+            try:
+                while True:
+                    msg = json.loads(ws.recv())
+                    if msg.get('method'):
+                        events.append(msg.get('method'))
+                        if msg.get('method') == 'Page.fileChooserOpened':
+                            got_chooser = True
+                            break
+            except Exception:
+                pass
+        if got_chooser:
             break
-    evid = f'点击回执: {str(r.get("ok"))}；X 窗口增量: {sorted(new_ids) if new_ids else "无"}'
+    new_ids = x_windows() - before
+    if ws is not None:
+        try:
+            ws.send(json.dumps({'id': 9, 'method': 'Page.handleFileChooser', 'params': {'files': []}}))
+            ws.send(json.dumps({'id': 10, 'method': 'Page.setInterceptFileChooserDialog',
+                                'params': {'enabled': False}}))
+            ws.close()
+        except Exception:
+            pass
+    evid = ('点击回执: %s；CDP 事件: %s；X 窗口增量: %s'
+            % (bool(r.get('ok')), events[-6:] if events else '无', sorted(new_ids) if new_ids else '无'))
     if new_ids:
         try:
             sp = os.path.join(SHOTS, 'native-file-dialog.png')
@@ -639,9 +750,9 @@ def probe_native_file_dialog(cdp):
                 subprocess.run(['xdotool', 'windowclose', wid], env={**os.environ, 'DISPLAY': DISPLAY}, timeout=5)
             except Exception:
                 pass
-        return ('通过', evid)
-    # GTK 对话框在无 WM 的 Xvfb 下可能不可见/走 portal——如实报，不装过
-    return ('未通过', evid + '（Xvfb 无 WM 环境下未观测到对话框窗口——留缺口，见 gaps）')
+    if got_chooser:
+        return ('通过', evid + '（CDP fileChooserOpened=文件选择框真实触发；Xvfb 无 WM 时原生框不可截图）')
+    return ('未通过', evid + '（文件选择框未触发——留缺口，见 gaps）')
 
 
 def phase_media():

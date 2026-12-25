@@ -379,9 +379,11 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
     register();
     wv?.addEventListener?.('dom-ready', register);
     return () => {
+      // 卸载时用注册期 id 清理：卸载后再调 getWebContentsId 会抛 → catch 吞掉 →
+      // 幽灵注册越积越多（活表被污染的根因）。id 以注册时为准。
       try {
-        const id = wv?.getWebContentsId?.();
-        if (id) delete g.__omWebviews[id];
+        const id = webviewIdRef.current;
+        if (id && g.__omWebviews[id] === wv) delete g.__omWebviews[id];
       } catch { /* 已销毁 */ }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
