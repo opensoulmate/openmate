@@ -22,6 +22,16 @@ contextBridge.exposeInMainWorld('openmateDesktop', {
   webviewInput: (tabId, event) => ipcRenderer.invoke('webview-input', { tabId, event }),
   webviewNav: (tabId, url) => ipcRenderer.invoke('webview-nav', { tabId, url }),
   webviewCapture: (tabId) => ipcRenderer.invoke('webview-capture', { tabId }),
+  // ⑧ 下载回执流：主进程 will-download 落盘后逐条回传（滚动缓冲 50 条，agent 读回执取路径）。
+  // 必须用 getter 取活值：contextBridge 对数组是快照拷贝，直接暴露数组渲染层永远读到旧空表。
+  getDownloadLog: (() => {
+    const log = [];
+    ipcRenderer.on('openmate-download-done', (_e, info) => {
+      log.push({ ...info, at: Date.now() });
+      if (log.length > 50) log.shift();
+    });
+    return () => log.slice();
+  })(),
   // ── 下载引擎端点桥：转发 main 进程 spawn 的 Python 引擎握手结果（port/token）。
   //    renderer 拿到端点后直连引擎 REST（127.0.0.1:port + token）；下载逻辑全在 Python 侧。──
   downloadEngine: {

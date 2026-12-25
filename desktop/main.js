@@ -8,6 +8,23 @@ const TRANSPARENT_ICON = nativeImage.createFromDataURL(
 );
 const path = require('path');
 
+// ── 工作台浏览器（<webview>）真浏览器级支撑（2026-12-25 用户令「浏览器=agent 的浏览工具」）──
+// ② UA=Chrome 常规 UA（站点不降级手机版/兼容页）：按平台拼真实 Chrome UA，版本=本壳
+// Chromium 真版本（process.versions.chrome），引擎能力与自称版本一致（禁写死假版本）。
+const CHROME_UA = (() => {
+  const chrome = process.versions.chrome;
+  const platformPart =
+    process.platform === 'win32'
+      ? 'Windows NT 10.0; Win64; x64'
+      : process.platform === 'darwin'
+        ? 'Macintosh; Intel Mac OS X 10_15_7'
+        : 'X11; Linux x86_64';
+  return `Mozilla/5.0 (${platformPart}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chrome} Safari/537.36`;
+})();
+// ⑩ 媒体页基础：autoplay 与 Chrome 手动点播语义不同会把视频页卡成黑帧——放开手势门槛
+// （agent 直驱场景无手势可发；人看视频页自动起播同真浏览器「带声需手势」由页面自管）
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
 // ── 下载引擎子进程（Python 引擎薄壳集成）────────────────────────────
 // 铁律：下载逻辑全部在 Python 引擎侧（python -m download_engine / PyInstaller 冻结单文件），
 // 本文件只做三件事：spawn 引擎子进程、读首行 JSON 握手（port/token）、IPC 转发给 renderer。
@@ -306,6 +323,8 @@ app.on('web-contents-created', (_e, wc) => {
   wc.on('did-finish-load', injectScrollbarCss);
   injectScrollbarCss();
   if (wc.getType() !== 'webview') return;
+  // ② UA=Chrome 常规 UA：所有 webview 一律换（web-contents-created 早于首个请求，导航/子请求/XHR 全走新 UA）
+  wc.setUserAgent(CHROME_UA);
   // 非 http(s) 唤端深链静默拦截（2026-12-25 用户报「工作台浏览器开百度 →
   // net::ERR_UNKNOWN_URL_SCHEME（baiduboxapp://utils?... 唤端）」根修）：webview=真
   // Chromium 内核但桌面无 App 承接唤端协议（baiduboxapp/intent/alipays/weixin 等）——
@@ -489,6 +508,38 @@ app.whenReady().then(async () => {
     callback(true);
   });
   session.defaultSession.setPermissionCheckHandler(() => true);
+  // ── 工作台浏览器会话（①持久会话 + ⑧下载落盘 + ⑩媒体权限）──
+  // webview 用独立持久分区 persist:openmate-web（渲染层 <webview partition> 同名）：
+  // cookies/localStorage/登录态落盘 userData/Partitions/openmate-web，重启壳仍在。
+  const webSession = session.fromPartition('persist:openmate-web');
+  webSession.setPermissionRequestHandler((wc, permission, callback) => {
+    callback(true); // 与主窗同款全放行（媒体/麦克风/剪贴板——⑩媒体页基础）
+  });
+  webSession.setPermissionCheckHandler(() => true);
+  // ② 分区会话级 UA 兜底（页内 iframe/worker 的 navigator.userAgent 同口径）
+  webSession.setUserAgent(CHROME_UA);
+  // ⑧ 下载落盘：页面点下载/导航触发下载 → 直接存系统下载目录（agent 语义=落盘不弹框），
+  // 完成/失败带路径回传渲染层（openmate-download-done），主进程日志 '[download]' 留证。
+  const wireDownloads = (ses) => ses.on('will-download', (event, item) => {
+    const dir = app.getPath('downloads'); // 系统下载目录（禁手拼 ~/）
+    const base = item.getFilename() || 'download.bin';
+    let savePath = path.join(dir, base);
+    for (let i = 1; ; i++) {
+      try { if (!fs.existsSync(savePath)) break; } catch (e) { break; }
+      const dot = base.lastIndexOf('.');
+      savePath = path.join(dir, dot > 0 ? `${base.slice(0, dot)} (${i})${base.slice(dot)}` : `${base} (${i})`);
+    }
+    item.setSavePath(savePath);
+    const notify = (state) => {
+      const info = { name: base, path: savePath, state, url: item.getURL() };
+      console.log(`[download] ${state}: ${savePath}`);
+      if (win && !win.isDestroyed()) win.webContents.send('openmate-download-done', info);
+    };
+    item.once('updated', (_e, state) => { if (state === 'interrupted') notify('interrupted'); });
+    item.once('done', (_e, state) => notify(state === 'completed' ? 'completed' : `failed:${state}`));
+  });
+  wireDownloads(session.defaultSession);
+  wireDownloads(webSession);
   startDownloadEngine(); // 拉起 Python 引擎子进程（首行 JSON 握手 → IPC 可取 port/token）
   createSplash();
   createWindow();
@@ -500,6 +551,9 @@ app.whenReady().then(async () => {
 
 // 退出时优雅停引擎：SIGTERM → 引擎落盘自状态（断点续传数据不丢）
 app.on('will-quit', () => {
+  // ① 持久会话：退出前显式落盘 cookies（含 session cookie——重启壳后登录态不丢的关键一刷）
+  try { session.defaultSession.cookies.flushStore(); } catch (e) { /* 已退出 */ }
+  try { session.fromPartition('persist:openmate-web').cookies.flushStore(); } catch (e) { /* 已退出 */ }
   if (engineProc) {
     try { engineProc.kill('SIGTERM'); } catch (e) { /* 已退出 */ }
     engineProc = null;

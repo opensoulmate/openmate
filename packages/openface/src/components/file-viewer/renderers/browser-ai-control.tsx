@@ -198,6 +198,23 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isElectron]);
 
+  // ⑩ 媒体全屏基础：页内 requestFullscreen → webview 面板铺满应用窗（enter/leave-html-full-screen
+  // 是 Electron webview 真事件）；退出即回落原布局。无新增控件（用户令：没点名的 UI 一律不加）。
+  const [mediaFs, setMediaFs] = useState(false);
+  useEffect(() => {
+    const wv = webviewRef.current;
+    if (!isElectron || !wv?.addEventListener) return;
+    const on = () => setMediaFs(true);
+    const off = () => setMediaFs(false);
+    wv.addEventListener('enter-html-full-screen', on);
+    wv.addEventListener('leave-html-full-screen', off);
+    return () => {
+      wv.removeEventListener?.('enter-html-full-screen', on);
+      wv.removeEventListener?.('leave-html-full-screen', off);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isElectron]);
+
   // SoulMate 自动执行状态（接管可见性：▶ 自动执行中 / ⏸ 已接管+继续按钮）
   useEffect(() => {
     const onState = (e: any) => setRunnerState(e?.detail || null);
@@ -520,7 +537,7 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
       )}
 
       {/* ── Page content ── */}
-      <div className="flex-1 relative">
+      <div className={`flex-1 relative ${mediaFs ? 'fixed inset-0 z-[100] bg-background' : ''}`}>
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
             <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
@@ -531,6 +548,9 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
             ref={webviewRef}
             src={url}
             allowpopups="true"
+            // ①持久会话：独立持久分区（cookies/localStorage/登录态落盘，重启壳仍在）；
+            // ②UA=Chrome 常规 UA 由 desktop/main.js web-contents-created 统一换（唯一真源）
+            partition="persist:openmate-web"
             className="w-full h-full border-0"
           />
         ) : (
