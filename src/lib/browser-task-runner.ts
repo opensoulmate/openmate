@@ -26,6 +26,11 @@ type Bridge = {
   webviewInput: (tabId: number, event: any) => Promise<{ ok: boolean; error?: string }>;
   webviewNav: (tabId: number, url: string) => Promise<{ ok: boolean; error?: string }>;
   webviewCapture: (tabId: number) => Promise<{ ok: boolean; dataUrl?: string; error?: string }>;
+  // 直驱面补齐（2026-12-25 盘缺口）：历史导航（后退/前进/刷新/停止）+ 文件上传（真实文件塞
+  // input[type=file]）；下载回执流（will-download 落盘逐条回传，agent 取路径）。
+  webviewHistory?: (tabId: number, action: string) => Promise<{ ok: boolean; error?: string }>;
+  webviewUpload?: (tabId: number, selector: string, paths: string[]) => Promise<{ ok: boolean; result?: any; error?: string }>;
+  getDownloadLog?: () => { name: string; path: string; state: string; url?: string; at: number }[];
 };
 
 const INJECT_BEHAVIOR_LOG = `(() => {
@@ -646,7 +651,12 @@ export class TaskRunner {
         const ok = await execOn(b, tabId, `!!document.querySelector(${JSON.stringify(sel)})?.focus()`);
         if (ok === undefined || ok === null) throw new Error('未找到输入框: ' + sel);
         await execOn(b, tabId, `document.querySelector(${JSON.stringify(sel)})?.focus()`);
-        await b.webviewInput(tabId, { type: 'char', keyCode: text });
+        // 逐字符真实键入（sendInputEvent char）：多字符 keyCode 一次发会丢字（实测 13 字只落 3 字），
+        // 逐字发+微间隔=真打字节奏，风控可见真实击键序列
+        for (const ch of text) {
+          await b.webviewInput(tabId, { type: 'char', keyCode: ch });
+          await new Promise((r) => setTimeout(r, 5));
+        }
         const submit = !!(p.submit || p.press_enter);
         if (submit) {
           await b.webviewInput(tabId, { type: 'keyDown', keyCode: 'Enter' });
@@ -688,12 +698,130 @@ export class TaskRunner {
         return { data_url: res.dataUrl };
       }
       case 'back': {
-        await execOn(b, tabId, 'history.back()');
+        await b.webviewHistory?.(tabId, 'back');
         await waitSettled(b, tabId, 8000).catch(() => null);
         return pageTitleUrl(b, tabId);
       }
-      case 'close':
-        throw new Error('close 在内置浏览器未启用（标签由 workspace 管理，可直接关闭标签页）');
+      case 'forward': {
+        const r = await b.webviewHistory?.(tabId, 'forward');
+        if (r && !r.ok) throw new Error(r.error || '前进失败');
+        await waitSettled(b, tabId, 8000).catch(() => null);
+        return pageTitleUrl(b, tabId);
+      }
+      case 'reload': {
+        const r = await b.webviewHistory?.(tabId, 'reload');
+        if (r && !r.ok) throw new Error(r.error || '刷新失败');
+        await waitSettled(b, tabId, 8000).catch(() => null);
+        return pageTitleUrl(b, tabId);
+      }
+      case 'scroll': {
+        // 真滚轮（sendInputEvent mouseWheel）：先 mouseMove 到内容上（无悬停焦点时滚轮可能落空），
+        // 大位移拆多发（单发超大 delta 会被合并丢弃）；滚不动=真键 PageDown 兜底（同为真实键鼠）
+        const dy = parseInt(String(p.dy ?? p.delta ?? '500')) || 500;
+        const vp: any = await execOn(b, tabId, '({ w: window.innerWidth, h: window.innerHeight })') || {};
+        const cx = Math.round((vp.w || 640) / 2);
+        const cy = Math.round((vp.h || 480) / 2);
+        await b.webviewInput(tabId, { type: 'mouseMove', x: cx, y: cy });
+        const steps = Math.min(10, Math.max(1, Math.round(Math.abs(dy) / 240)));
+        const per = Math.round(dy / steps);
+        for (let i = 0; i < steps; i++) {
+          await b.webviewInput(tabId, { type: 'mouseWheel', x: cx, y: cy, deltaX: 0, deltaY: per });
+          await new Promise((r) => setTimeout(r, 60));
+        }
+        await new Promise((r) => setTimeout(r, 300));
+        let pos: any = await execOn(b, tabId, '({ x: Math.round(window.scrollX), y: Math.round(window.scrollY) })');
+        if (pos && !pos.y) {
+          for (let i = 0; i < 3 && pos && !pos.y; i++) {
+            await b.webviewInput(tabId, { type: 'keyDown', keyCode: 'PageDown' });
+            await b.webviewInput(tabId, { type: 'keyUp', keyCode: 'PageDown' });
+            await new Promise((r) => setTimeout(r, 300));
+            pos = await execOn(b, tabId, '({ x: Math.round(window.scrollX), y: Math.round(window.scrollY) })');
+          }
+          return { ...pos, via: 'PageDown 键（滚轮未生效兜底）' };
+        }
+        return { ...pos, via: 'mouseWheel' };
+      }
+      case 'open-tab': {
+        const id = await openWebTabAndWait(b, p.url);
+        if (!id) throw new Error('开标签失败（workspace web-browser 标签未就绪）');
+        return { tabId: id };
+      }
+      case 'upload': {
+        // 真实文件塞 input[type=file]（主进程读盘→页内 DataTransfer 赋值+change 事件）
+        const sel = String(p.selector || 'input[type=file]').trim();
+        const paths = Array.isArray(p.paths) ? p.paths.map(String) : (p.path ? [String(p.path)] : []);
+        if (!paths.length) throw new Error('缺少 paths（真实文件路径）');
+        const r = await b.webviewUpload?.(tabId, sel, paths);
+        if (!r?.ok) throw new Error(r?.error || '上传失败（webviewUpload 不可用）');
+        return r.result || r;
+      }
+      case 'download': {
+        // 触发一次真实下载并等落盘回执（主进程 will-download → 系统下载目录 → getDownloadLog）
+        const logNow = () => (b.getDownloadLog ? b.getDownloadLog() : []);
+        const before = logNow().length;
+        if (p.url) {
+          await b.webviewNav(tabId, String(p.url));
+        } else if (p.selector || p.text) {
+          let sel = String(p.selector || '').trim();
+          if (!sel && p.text) {
+            sel = await execOn(b, tabId, `(() => {
+              const t = ${JSON.stringify(String(p.text))};
+              const els = Array.from(document.querySelectorAll('a,button,[role="button"]'));
+              const el = els.find(function (e) { return (e.textContent || '').trim().includes(t); });
+              if (!el) return '';
+              el.id = el.id || '__om_dl_' + Math.random().toString(36).slice(2, 8);
+              return '#' + el.id;
+            })()`) || '';
+          }
+          if (!sel) throw new Error('缺少 url/selector（或 text 未匹配到可下载元素）');
+          const pt = await execOn(b, tabId, `(() => {
+            const el = document.querySelector(${JSON.stringify(sel)});
+            if (!el) return null;
+            el.scrollIntoView({ block: 'center' });
+            const r = el.getBoundingClientRect();
+            return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
+          })()`);
+          if (!pt) throw new Error('未找到元素: ' + sel);
+          await b.webviewInput(tabId, { type: 'mouseDown', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+          await b.webviewInput(tabId, { type: 'mouseUp', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+        } else {
+          throw new Error('缺少 url 或 selector');
+        }
+        for (let i = 0; i < 60; i++) {
+          await new Promise((r) => setTimeout(r, 500));
+          const fresh = logNow().slice(before);
+          const done = fresh.find((d) => d.state === 'completed');
+          if (done) return done;
+          const failed = fresh.find((d) => d.state && d.state.startsWith('failed'));
+          if (failed) throw new Error(`下载失败：${failed.state}（${failed.path}）`);
+        }
+        throw new Error('下载未在 30s 内落盘（getDownloadLog 无新回执）');
+      }
+      case 'close': {
+        // 关当前浏览器标签：点工作台标签行上该标签的真实关闭钮（与人手关闭同一代码路径）。
+        // 锚定「与 webview 同父级的标签条」：webview 在内容区，其祖父级的孩子里必有一个
+        // 含 button.group 的标签条兄弟——只在那条里找激活标签的关闭钮（禁爬到全局布局误关别家标签）
+        const reg = tabRegistry();
+        const wv: any = reg[tabId];
+        if (!wv) throw new Error('webview 未注册（标签已关闭？）');
+        let root: any = wv.parentElement;
+        let bar: any = null;
+        while (root && root !== document.body) {
+          const kids = Array.from(root.children) as any[];
+          const barKid = kids.find((k) => k !== wv.parentElement && k.querySelector && k.querySelector('button.group'));
+          if (barKid && kids.some((k) => k !== barKid && k.contains(wv))) { bar = barKid; break; }
+          root = root.parentElement;
+        }
+        const btns = bar ? Array.from(bar.querySelectorAll('button.group')) as any[] : [];
+        const activeBtn = btns.find((btn) =>
+          btn.querySelector('span[role="button"]') && btn.querySelector('span.text-foreground'));
+        const closeEl = activeBtn?.querySelector('span[role="button"]');
+        if (!closeEl) throw new Error('未找到标签关闭钮（工作台标签行结构变更？）');
+        closeEl.click();
+        delete reg[tabId];
+        await new Promise((r) => setTimeout(r, 300));
+        return { closed: true };
+      }
       case 'vault':
         return this.executeVault(b, tabId, p, ctx);
       default:
@@ -757,6 +885,15 @@ export class TaskRunner {
       const got = String(result?.url || '').replace(/\/+$/, '');
       if (got && (got === want || got.startsWith(want + '/') || got.startsWith(want + '?'))) {
         return pass({}, '✓ 核验：URL 读回一致');
+      }
+      // 重定向容忍（真浏览器语义：http→https/地域跳转照常打开）：URL 不一致但页面真加载
+      // （可读 title/URL 为 http(s)）→ 算通过并明示跳转，不算核验失败停步。
+      if (/^https?:/i.test(got)) {
+        const title = await execOn(b, tabId, 'document.title || ""').catch(() => '');
+        if (title !== null && title !== undefined && String(title).length > 0) {
+          return pass({ redirected_to: got },
+            `✓ 核验：页面已加载（重定向 ${want.slice(0, 50)} → ${got.slice(0, 50)}）`);
+        }
       }
       throw new Error(`× 核验未通过：URL 读回不一致（预期 ${want.slice(0, 60)} 实际 ${got.slice(0, 60)}）`
         + '——已停在该步（不自夸完成）');

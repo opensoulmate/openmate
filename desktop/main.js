@@ -380,6 +380,57 @@ ipcMain.handle('webview-capture', async (_e, { tabId }) => {
   if (img && img.__err) return { ok: false, error: img.__err };
   return { ok: true, dataUrl: img.toDataURL() };
 });
+// 历史导航（agent 直驱面补齐：后退/前进/刷新/停止——webContents 真历史栈，非页内 JS 模拟）
+ipcMain.handle('webview-history', (_e, { tabId, action }) => {
+  const wc = getWebviewWc(tabId);
+  if (!wc) return { ok: false, error: 'webview 已关闭' };
+  try {
+    const hist = wc.navigationHistory; // Electron ≥35 真源；老 API 回落（goBack 等仍可用）
+    if (action === 'back') (hist ? hist.goBack() : wc.goBack());
+    else if (action === 'forward') (hist ? hist.goForward() : wc.goForward());
+    else if (action === 'reload') wc.reload();
+    else if (action === 'stop') wc.stop();
+    else return { ok: false, error: `未知 action: ${action}` };
+    return { ok: true };
+  } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
+});
+// 文件上传（agent 直驱面补齐）：读真实文件字节 → 页内构造 File 塞进 input[type=file]
+// （DataTransfer 赋值 + input/change 事件——表单/XHR/fetch 上传拿得到真实内容）。
+// 人手动点 input[type=file] 走 Electron 原生系统选择框（默认行为，无代码路径）。
+ipcMain.handle('webview-upload', async (_e, { tabId, selector, paths, files }) => {
+  const wc = getWebviewWc(tabId);
+  if (!wc) return { ok: false, error: 'webview 已关闭' };
+  try {
+    const list = [];
+    const src = Array.isArray(files) && files.length ? files : (Array.isArray(paths) ? paths : []).map((p) => ({ path: p }));
+    if (!src.length) return { ok: false, error: '缺少 paths/files' };
+    for (const f of src) {
+      if (f && f.base64 != null) list.push({ name: String(f.name || 'upload.bin'), base64: String(f.base64) });
+      else {
+        const p = String((f && f.path) || f);
+        const buf = fs.readFileSync(p); // 主进程读盘，页面只见 File.name/bytes（路径不进页面）
+        list.push({ name: (f && f.name) || path.basename(p), base64: buf.toString('base64') });
+      }
+    }
+    const code = `(() => {
+      const el = document.querySelector(${JSON.stringify(String(selector || 'input[type=file]'))});
+      if (!el) return { ok: false, error: '未找到文件输入框' };
+      const dt = new DataTransfer();
+      for (const f of ${JSON.stringify(list)}) {
+        const bin = atob(f.base64);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        dt.items.add(new File([arr], f.name, { lastModified: Date.now() }));
+      }
+      el.files = dt.files;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return { ok: true, count: dt.files.length, names: Array.from(dt.files).map((f) => f.name) };
+    })()`;
+    const r = await wc.executeJavaScript(code, true);
+    return r && r.ok ? { ok: true, result: r } : { ok: false, error: (r && r.error) || '注入失败' };
+  } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
+});
 
 /** 托盘图标加载：平台基准尺寸（Linux 22 / Windows 16 / macOS 16）+ @2x/@3x 高清表示 */
 function loadTrayImage() {

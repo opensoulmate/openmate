@@ -22,6 +22,9 @@ contextBridge.exposeInMainWorld('openmateDesktop', {
   webviewInput: (tabId, event) => ipcRenderer.invoke('webview-input', { tabId, event }),
   webviewNav: (tabId, url) => ipcRenderer.invoke('webview-nav', { tabId, url }),
   webviewCapture: (tabId) => ipcRenderer.invoke('webview-capture', { tabId }),
+  // 直驱面补齐：历史导航（后退/前进/刷新/停止）+ 文件上传（真实文件塞 input[type=file]）
+  webviewHistory: (tabId, action) => ipcRenderer.invoke('webview-history', { tabId, action }),
+  webviewUpload: (tabId, selector, paths) => ipcRenderer.invoke('webview-upload', { tabId, selector, paths }),
   // ⑧ 下载回执流：主进程 will-download 落盘后逐条回传（滚动缓冲 50 条，agent 读回执取路径）。
   // 必须用 getter 取活值：contextBridge 对数组是快照拷贝，直接暴露数组渲染层永远读到旧空表。
   getDownloadLog: (() => {
