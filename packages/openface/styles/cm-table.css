@@ -1,0 +1,45 @@
+/* ═══ 输入框可视化表格（.om-cm-table）——唯一定义处=openface 真源（2026-12-25 用户
+ * 定案「编辑器内可视化表格」豆包同款观感）。装饰插件=src/lib/cm-table-preview.ts
+ * （真 <table> DOM）；本文件=表格 token + 观感，全部吃主题令牌派生，禁手搓色值。
+ * 消费端只 @import 本文件一行（app 侧零样式覆写，三端同享同源）。
+ * 观感与消息侧表格同语言（globals.css .markdown-content table 配方：表头=状态层底、
+ * 分隔=token 发丝、斑马/hover=状态层），禁两套表格美学。 ═══ */
+:root {
+  --cm-table-border: var(--color-border, #44475a);
+  --cm-table-head-bg: var(--color-state-hover, rgba(255, 255, 255, 0.08));
+  --cm-table-stripe: color-mix(in srgb, var(--color-foreground, #f8f8f2) 3%, transparent);
+  --cm-table-hover: var(--color-state-hover, rgba(255, 255, 255, 0.08));
+  --cm-table-fg: var(--color-foreground, #f8f8f2);
+  --cm-table-radius: var(--radius-md, 8px);
+  --cm-table-font-size: 0.85em;
+}
+.om-cm-table-wrap {
+  margin: 4px 0;
+  max-width: 100%;
+  overflow-x: auto;
+  cursor: text;
+}
+.om-cm-table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: auto;
+  font-size: var(--cm-table-font-size);
+  color: var(--cm-table-fg);
+  border: 1px solid var(--cm-table-border);
+  border-radius: var(--cm-table-radius);
+}
+.om-cm-table th,
+.om-cm-table td {
+  border: 1px solid var(--cm-table-border);
+  padding: 4px 10px;
+  text-align: left;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.om-cm-table thead th {
+  background: var(--cm-table-head-bg);
+  font-weight: 500;
+}
+.om-cm-table tbody tr:nth-child(even) { background: var(--cm-table-stripe); }
+.om-cm-table tbody tr:hover { background: var(--cm-table-hover); }

@@ -29,6 +29,11 @@ export { PanelShell, PanelTitleRow } from './components/panel-shell';
 // 聊天共用脸（2026-11-21 抽入：输入框/竖轨/消息流，会话·群组·私聊一处实现）
 export { ChatComposer, ChatToolButton } from './components/chat-composer';
 export type { ChatComposerProps } from './components/chat-composer';
+// 输入框可视化表格（2026-12-25 用户定案「编辑器内可视化表格」豆包同款）：CM6 装饰
+// 插件+表格块直插助手，真源在此，三端同享；样式唯一实现=styles/cm-table.css（消费端
+// 只 @import 一行，app 端零样式接线）
+export { markdownTablePreview, insertTableMarkdown, parseGfmTableBlocks, splitGfmRow } from './lib/cm-table-preview';
+export type { GfmTableBlock } from './lib/cm-table-preview';
 // Tooltip/tips 全站统一标准（2026-12-17 用户拍板：唯一 .om-tip 视觉；Tip=唯一组件，
 // TitleTips=原生 title 提示整类归一适配器，挂应用根布局全站生效）
 export { Tip, TipBubble, placeTip } from './components/tip';

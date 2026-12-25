@@ -17,6 +17,7 @@ import { yaml } from '@codemirror/lang-yaml';
 import { xml } from '@codemirror/lang-xml';
 import type { Extension } from '@codemirror/state';
 import { AT_TOKEN_CHARS, AT_TOKEN_BOUNDARY, AT_TOKEN_TRAILING_PUNCT } from '@/lib/context-ref';
+import { markdownTablePreview } from '@opensoulmate/openface';
 
 // No placeholder extension needed — React overlay handles it
 
@@ -218,6 +219,8 @@ export function CodeMirrorEditor({
 
   const extensions = useMemo(() => {
     const exts: Extension[] = [
+      // 输入框表格可视化（openface 真源 CM6 装饰插件；样式=styles/cm-table.css，此处零样式）
+      markdownTablePreview(),
       mentionExt,
       lineNumbers(),
       highlightActiveLineGutter(),

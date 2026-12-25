@@ -27,10 +27,12 @@
       "import": "./dist/hooks/index.js",
       "require": "./dist/hooks/index.cjs"
     },
-    "./styles": "./dist/index.css"
+    "./styles": "./dist/index.css",
+    "./styles/cm-table.css": "./styles/cm-table.css"
   },
   "files": [
     "dist",
+    "styles",
     "README.md"
   ],
   "scripts": {
@@ -84,6 +86,8 @@
     "zustand": "^5.0.0"
   },
   "peerDependencies": {
+    "@codemirror/state": ">=6.0.0",
+    "@codemirror/view": ">=6.0.0",
     "docx-preview": ">=0.1.0",
     "jspdf": ">=2.0.0",
     "next": ">=16.0.0",

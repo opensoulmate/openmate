@@ -1707,6 +1707,9 @@ select:focus,
    本文件只 import 不定义；任何页面/组件禁再造滚动条样式（禁局部 ::-webkit-scrollbar / scrollbar-width /
    隐藏类）。.chat-scrollbar 只管布局稳定（scrollbar-gutter），不定义滚动条观感。 */
 @import '@opensoulmate/openface/styles/scrollbar.css';
+/* 输入框可视化表格（.om-cm-table，豆包同款真表格）——唯一定义处=openface
+   styles/cm-table.css（本行=消费端组合接线，同上接法；样式覆写零） */
+@import '@opensoulmate/openface/styles/cm-table.css';
 
 /* Chat 消息区保留 scrollbar-gutter 防止布局抖动（布局稳定≠滚动条样式） */
 .chat-scrollbar {
