@@ -1,6 +1,10 @@
-# OpenMate 设计规范 v3.6（唯一规范）
+# OpenMate 设计规范 v3.8（唯一规范）
 
+> v3.8（2026-12-25 用户拍板「开工」）：**五层质感（试点三角区=顶栏/左面板/会话区一页）**——「界面像薄纸」根因=缺五层，修复定案：①材质层=底色+微渐变（上亮下暗几%）+程序噪点（**纯 CSS/SVG feTurbulence data URI，禁外部二进制/图片素材**）②elevation 柔阴影 token 三级 ③面板顶部 1px 内高光（inset top highlight=厚度错觉）④面阶 L* 跨度 12.8→≈20（同色系 ±10~15 分层）⑤文字 primary/secondary/tertiary 三级墨阶分层（100/88/78，向面阶极面派生保 AA）。铁律：底栏零触碰、--hairline 8% 墨量不动、15 主题对比度全验最差 ≥4.5:1、超椭圆全局语言不动、桌面壳 acrylic 可叠加。真源=openface `styles/face-tier.css`（v3.8 五层 token+落位）；试点验收=`scripts/probe_face_texture.py`（before/after 同 viewport 双口径对比图+L* 跨度+15 主题扫描）；**全站铺开待用户过目试点后**。详见 §十五。
+> v3.7（2026-12-24 用户拍板 + 架构纠偏）：**面阶分区 + 微信式会话行（对话页试点）**——①面阶三级底色（侧栏压深/主区基准/顶·底·右栏微抬，±8~15 明度同色系，color-mix 从 --color-background 派生=15 主题自动跟随）替代区域间发丝线；②会话列表行微信式行律（头像=两行文字等高 36px 圆角方形、行高 54≈1.5×、图文距 14、左留白 12、名字 14/20≈消息 11/16 的 1.27 倍、三阶字色、未读=头像右上角红点）；③**token/规格真源位置=openface `packages/openface/styles/face-tier.css`**（面阶 token + 行规格唯一实现；ConvListRow 标准件=`packages/openface/src/components/conv-list-row.tsx`）——用户架构纠偏「样式改动必须落 openface 真源，禁散在 app 页面 CSS」，app 侧只留组合调用零样式覆写，改后跑 `scripts/rebuild-openface-consumers.sh` 三端随动。详见 §十四。
 > v3.6（2026-12-22 用户拍板）：**样式工艺升级七条款**——②字重「暗底上移一档+全站统一+禁随手加粗」③11px 封底（10px 废除并入 11px）⑤玻璃三档 low8/mid16/high24 ⑥squircle=SVG mask 白名单四件 ⑦状态层 hover8%/press10%/focus10%（M3 现行）⑧动效两曲线（弹簧三处白名单+高频快曲线）⑨圆角维持 6 级；另登记 ①12 套主题全留（工艺走 token 逐主题）、④openface=换皮引擎（token 参数化，默认皮降示例，app 传 Dracula 皮值）。来源=两份研习（`~/wiki/research/hermes-desktop-style-craft-anatomy.md` + `~/wiki/research/design-craft-premium-three-systems.md`，2026-12-22）。详见 §十三；被修订的 §1.3/§4.1/§五 原值以 §十三 为准。
+> v3.6 修订（2026-12-23 三次拍板）：**代码块=无框独立式（Hermes CodeCard/豆包同款）**——拆掉窗口壳全套（头邮条/三色圆点/蓝左线/描边/阴影/语言标签），底=轻微托底 #1e1e1e 深色板 + 0.625rem 圆角 + pre 内距 10px 12px，语法高亮降饱和 `filter saturate(.82) brightness(.92)`（Hermes styles.css 原值），复制/编辑钮=hover 才显影浮于右上。token 接口不变。详见 §13.4/附录 A。
+> v3.6 修订（2026-12-22 二次拍板）：~~代码块=VS Code 深色编辑器风格（公众号同款）~~——**已被 2026-12-23 三次拍板替换（拆窗口壳，原值存档于 devlog 2026-12-22）**。
 > v3.5（2026-12-03 用户定稿）：**通用设置（General）分区 + rightpanel 容器契约**——语言/字体大小/动画效果统一沉 openface（三端同享，缺省=现基线零视觉变化）；rightpanel=容器面板（内容=按当前窗口上下文绑 slots），折叠钮=开合容器本体，工作台只从右下角工作台钮进出。详见 §十二。
 > v3.4（2026-11-22 用户裁决）：**M3 字阶=梯度菜单按需取用，桌面软件锚定小端**——菜单12/导航14/正文14-16/标题16封顶/数据≤20；22px+ 禁入软件 UI（display 档仅样板页字面量可用）。§二 15 级表=梯度全集，非取用下限。
 > v3.3（2026-11-22）：①一级标题裁决 20px（title 带 18/20/22，28+ 仅留 display/数据大字）②实现真源更正：Tailwind v4 不读 tailwind.config.ts，令牌唯一入口=globals.css @theme（类名直连 --radius-slot/--text-slot），附录 B 增补此坑。
@@ -286,11 +290,60 @@
 
 - 用户气泡=accent 系**实色/半实色填充 + 发丝描边常在**（描边是气泡身份的一部分，透明度拉满时描边仍在）；AI=container 系实色。两色系禁同系。
 - 消息内时间戳/辅助行=11px 封底 + 墨阶 60 档实色；禁 10px/禁 40% alpha。
-- 工具卡/思考块=脚手架层：标题行 12px、元信息 11px、发丝描边（描边 token 不用裸 rgba 白），行内代码=5% 底 + 88% 墨（对暗底），层级对比靠 surface 不靠阴影。
+- 工具卡/思考块=脚手架层：标题行 12px、元信息 11px、发丝描边（描边 token 不用裸 rgba 白），行内代码=**同系无边小片**（#1e1e1e 轻微托底 + #e0e0e0 墨，无描边——2026-12-23 随代码块拆壳同拆），层级对比靠 surface 不靠阴影。
 - **思考内容比正文浅一档**（v3.6 用户逐条拍板）：正文 100 / 思考内容 72 / 时间戳元信息 60（墨阶三档实色）；思考退后、正文立前，均过 ≥4.5:1。
 - **彩色徽标（chip）字色规则（2026-12-22 误伤修正）**：软徽标=半透明系色浅底（10-20%）+ 同系 token 亮字 + 发丝描边；实心彩底才配 `*-foreground` 对比字色；**禁「实心底+同色字」**（字色随底色=文字隐形）。
-- markdown 元素细节：引用条=发丝左线 + 实色次级墨（禁 opacity 压整块）；表格=表头 8% 状态层底 + 发丝分隔（token 描边）；代码块=container-low 实色禁磨砂。
+- markdown 元素细节：引用条=发丝左线 + 实色次级墨（禁 opacity 压整块）；表格=表头 8% 状态层底 + 发丝分隔（token 描边）；**代码块=无框独立式（Hermes CodeCard/豆包同款，2026-12-23 拆壳拍板）**——固定 #1e1e1e 轻微托底深色板（**无描边/无阴影/无头邮条/无三色圆点/无语言标签**，0.625rem 圆角，pre 内距 10px 12px，13px/1.8 Menlo 系/#e0e0e0），代码直接坐在消息流里、只靠语法高亮和留白区分，**不随主题派生、禁磨砂**；语法色=VS Code Dark+ 规范值走 `--color-syntax-*`（token 接口不变；无高亮语言=单色 #e0e0e0），**显示降饱和=`filter saturate(.82) brightness(.92)`**（Hermes styles.css `.dark .shiki` 原值，色相保留、只作用于文字层）；操作钮（复制/编辑/脱敏）=hover 才显影浮于右上（≥sm absolute top 6px right 8px≈Hermes top-1.5 right-4；触屏无 hover=流内右上小行），focus-visible 同显；行内代码=同系无边小片。手法真源=hermes-agent apps/desktop（code-card.tsx / shiki-highlighter.tsx / styles.css 逐值照抄）。
 - 硬约束：**零布局改动**——消息结构/列宽/信息位置/组件骨架不碰，只动视觉样式。
+
+## 十四、面阶分区与会话列表行 v3.7（2026-12-24 用户拍板，对话页试点）
+
+**真源位置（2026-12-24 架构纠偏「样式改动必须落 openface 真源，禁散在 app 页面 CSS」）：**
+- token + 行规格唯一实现=`packages/openface/styles/face-tier.css`（面阶三级 token、行字色 token、.om-conv-* 行规格、发丝线移除规则）；经 `src/styles.css` @import 进 dist/index.css（opensoul/opensoma 消费）与 openmate `globals.css` @import 直接消费——消费端禁抄色值。
+- 会话行标准件=`packages/openface/src/components/conv-list-row.tsx`（ConvListRow / ConvAvatar / ConvIconAvatar；数据锚 data-slot="conv-row|conv-avatar|conv-text|conv-name|conv-msg|conv-time|conv-unread-dot"，样式与验收探针同一锚点）。
+- 壳开关=openface AppShell `surfaceTier` prop（根挂 `.om-face-tier`）；试点=对话页（app 传 `surfaceTier={isChatRoute}`），全站铺开待用户过目试点后。
+
+### 14.1 面阶分区（色块分区替代分割线）
+- **三级底色（±8~15 明度同色系）**：侧栏=`--surface-tier-side`（向黑 8%，压深半档）/ 主区=`--surface-tier-main`（=--color-background 基准）/ 顶·底·右栏=`--surface-tier-chrome`（向白 12%，微抬）。全部 color-mix 从 --color-background 派生=15 主题自动跟随。
+- **明度判据**：三区两两明度差 ≤15 L*、侧↔chrome 总跨度 ∈ [8,15] L*、侧栏最深；纯白基准主题白无可抬=chrome 与基准持平，跨度由侧栏承担（15 主题实测跨度 9.4~13.0 L*）。
+- **区域间发丝线大面积移除**：顶栏下 / 侧栏边 / 右栏边（rightpanel 与工作台 dock）/ 底栏上 / 会话头下（TopbarLine 线=0px，折叠钮功能性保留）/ 列表行间；只留输入框/卡片/按钮功能性描边。浮层阴影照旧只给弹窗/抽屉。
+- 桌面壳毛玻璃基底（html.om-glass）上面阶：同 !important+更高特异胜出（face-tier.css 内置适配）。
+
+### 14.2 会话列表行（微信式行律，逐像素对齐微信参考图实测规格）
+- **行几何**：行高 54px（≈头像 1.5 倍）；头像=圆角方形 36px（squircle 白名单「头像」档）=右侧两行文字总高（名字行 20 + 消息行 16=36）且上下缘对齐（实测差 0px）；图文距 14px；左留白 12px（树形缩进行 32/48 走 indent 档）。
+- **字阶**：名字 14/20（font-weight 500，禁随手加粗）；消息/时间 11/16（11px 封底）——名字=消息的 1.27 倍（1.2~1.3 区间）。
+- **三阶字色**：名字=`--color-text-primary`（100 档最亮）/ 消息=`--color-text-row-msg`（72 档中灰）/ 时间=`--color-text-row-time`（60 档最暗）。亮色主题族面阶压深底上 72/60 档实测掉到 3.6~4.4:1 → 亮色块收边 72→前景 55%、60→前景 50%（两极自动取向，三阶强弱序不变，全主题 ≥4.5:1——最紧 cream-mocha-light 时间 4.61:1）。
+- **未读=头像右上角红点**（9px，`--color-destructive`，2px 面阶色描边环；2026-12-24 用户逐字规格）；数量留 title/aria-label，点击直达语义保留；原行内数字徽标撤除。
+- 行间零边线、无 hover 外框——hover=8%/press=10% 状态层（v3.6 拍板⑦），选中=主色 12% 面阶+名字主色。
+- **硬约束**：不改行结构/信息架构，只改样式层与尺寸；页面只做 ConvListRow 组合调用（avatar/label/sub/unread/actions/onClick），样式零覆写。
+
+### 14.3 验收口径（scripts/probe_face_tier_convrow.py）
+真登录态 1440/375 前后对照截图 + computed 断言：头像高==文字块高 ≤1px、行高/头像 ∈ [1.4,1.6]、图文距 14-16px、字号比 1.2-1.3、三区明度差合规、被删发丝线全 0px、三阶字色对比度 ≥4.5:1 逐项、未读红点在场；另 15 主题逐切换扫描（面阶跨度+对比度全过）与三端一致性（rebuild 后 :3000/:8090/:8098 全 200）。
+
+## 十五、五层质感 v3.8（2026-12-25 用户拍板「开工」，试点三角区=顶栏/左面板/会话区一页）
+
+**真源位置：** 五层 token 与落位唯一实现=`packages/openface/styles/face-tier.css`（v3.8 段；消费链同 §十四）。DOM 锚：`data-slot="top-bar|sidebar|sidebar-frame|left-panel|main-panel|main-header"`（openface 标准件语义锚，样式与验收探针同一锚点集）。App 侧零样式覆写。
+
+### 15.1 五层定案
+| 层 | token/规则 | 配方 |
+| --- | --- | --- |
+| ① 材质 | `--texture-noise` + `--texture-veil` | 噪点=SVG feTurbulence data URI（200px 无缝 tile、灰噪 5% 墨量，**纯程序生成禁外部素材**）；微渐变=上亮下暗各 ~3%（前景/黑双向取色）。三面（顶栏/侧栏/会话区主面=`.om-face-tier` 根）落位 |
+| ② 深度 | `--elevation-1/2/3` | 柔阴影三级（接触→环境，负 spread 贴边不四周溢出）。落位：顶栏/侧栏=elevation-2（侧栏外层壳 overflow-hidden 裁外影→影落 `sidebar-frame`）、会话区头条=elevation-1。`--shadow-float/overlay` 浮层两 token 语言不变 |
+| ③ 高光 | `--texture-inset-top` | 面板顶部 1px 内高光（前景派生：暗族=提亮边/亮族=微压边，两极自动取向）。落位：顶栏/侧栏面板件 |
+| ④ 面阶 | `--surface-tier-side/main/chrome` | 同色系 ±10~15 L* 分层：侧栏向黑 30%（≈-10 L*）/主区基准/顶·右·底栏向白 12%（≈+10 L*）→ 默认主题跨度 ≈20 L*（实测 19.8）；亮族侧栏改向黑 9%（≈-10 L*；白基准主题 chrome 白无可抬照旧由侧栏承担，实测跨度 10.5~20.8） |
+| ⑤ 文字三级 | `--color-text-secondary/tertiary`（试点作用域内重声明） | 同一墨色（`--color-text-primary`）向**面阶极面**派生 100/88/78 墨阶实色（暗族=chrome 最亮面对亮字最严/亮族=side 最深面对暗字最严，两极自动取向）；步距 6~8 L* 严格有序；行字色同轨（名字/消息/时间）。**var() 声明处早绑定**（浏览器实证）——行字色必须同作用域重声明，禁靠 :root 追随 |
+
+### 15.2 覆盖层清零与铁律
+- **面阶覆盖层清零**：LeftPanel/SidebarInset 自带 `bg-background` 会整片盖住面阶+材质（computed 有值、像素无感）→ 试点内透明化（锚 `left-panel`/`sidebar-inset`），试点外同色叠同色零观感变化。
+- 铁律：**底栏=零触碰禁区**（对比图/快照逐字段全等验证）；**--hairline 8% 墨量不动**（前后逐字节同值验证）；低饱和分层（新增层全无彩 S≈0、主强调色 1+语义色 ≤4 不新增）；底色非纯黑纯白（面阶=主题底色派生+材质层）；用户/AI 气泡色系不同（accent 系 vs container 系，探针色相距断言）；超椭圆=全局设计语言不动；桌面壳 acrylic（html.om-glass）叠加兼容（!important 底色规则上面阶）。
+
+### 15.3 验收口径（scripts/probe_face_texture.py）
+固定试点会话（`?session=face-texture-pilot` 直载=before/after 同内容同 viewport）真登录态双口径：
+- **L* 跨度实测 ≈20**：默认主题 7.47/17.34/27.29 → 19.82 ∈ [18,22]；15 主题实测 10.5~20.8（白基准族由侧栏承担，见 15.1 ④注）。
+- **15 主题对比度全验（最差 ≥4.5）**：三级×三面+行字色逐主题扫描，实测最差 4.68（nord-night t×chrome）——与事前纸面模型逐数吻合。
+- **before/after 同 viewport 对比图**：1440+375 双口径（`~/wiki/evidence/face-texture-{before,after,compare}-{375,1440}.png`），像素级差异定位在三面材质/阴影/高光/面阶带（改动像素 17%~54%，无布局位移）。
+- 铁律断言：底栏快照全等、--hairline 同值、覆盖层透明在场、材质（噪点+渐变）/高光（inset）/elevation 逐面在场、三级 L* 严格单调步距 ≥3。
+- 三端一致性：rebuild-openface-consumers.sh all → :3000/:8090/:8098 全 200。
 
 ## 附录 A：CSS Token 总表（与 globals.css 对齐）
 
@@ -301,7 +354,9 @@
 - 表面：`--surface-container-low/-/-high/-highest`
 - 材质：`--glass-low/-mid/-high`（blur **8/16/24**/alpha/描边/saturate 四值组，v3.6）
 - 墨阶：`--color-text-primary/secondary/tertiary` = 100/72/60 实色派生（禁 alpha）；muted-foreground ≥4.5:1
+- 五层质感（v3.8 §十五）：`--texture-noise`（SVG feTurbulence data URI 程序噪点）/`--texture-veil`（微渐变）/`--texture-inset-top`（面板顶部 1px 内高光）/`--elevation-1/2/3`（面板贴地柔阴影三级，与 `--shadow-float/overlay` 浮层两级并存）/`--text-tier-face`（⑤墨阶取底面：暗=chrome/亮=side）/`--surface-tier-side/main/chrome`（±10~15 L* 面阶，v3.8 加深）
 - 字阶：`--type-*` 15 级（size/lh 对）；11px 封底（③）
+- 代码块（**无框独立式（Hermes/豆包同款）**，固定皮不随主题，2026-12-23 拆壳拍板）：`--color-code-bg #1e1e1e / --color-code-label #a0a0a0 / --color-code-text #e0e0e0` + `--radius-code 0.625rem` + `--shadow-code none`；窗口壳残留 token（`--color-code-header-bg #2d2d2d / --color-code-header-border #404040 / --color-code-border #333 / --color-code-accent #00bfff`）=接口保留、工艺层不再使用（header-border 仅编辑模式 footer 发丝线沿用）；语法 `--color-syntax-keyword/string/number/comment/function/variable/punctuation` = VS Code Dark+ 规范值不变（#569cd6/#ce9178/#b5cea8/#6a9955/#dcdcaa/#9cdcfe/#d4d4d4），显示降饱和走工艺层 `filter saturate(.82) brightness(.92)`
 
 ## 附录 B：踩坑（历史账）
 
