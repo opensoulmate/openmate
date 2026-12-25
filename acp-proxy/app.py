@@ -464,6 +464,11 @@ async def ws_mcp_route(websocket: WebSocket):
 from browser_bridge import install as _install_browser_bridge
 _install_browser_bridge(app)
 
+# ── Agent Screen WebRTC 信令中继（远程真浏览器视频流+DataChannel 输入回传）──
+# 媒体字节 P2P 不经本进程；纯 Chromium 内置 WebRTC（零 ffmpeg/SFU 外部件）。
+from agent_screen_rtc import install as _install_agent_screen_rtc
+_install_agent_screen_rtc(app)
+
 # ── 三模式人机分工（Act/Dry run/Guide）真源 API（openSkydive Top3-① 借鉴）──
 from agent.task_mode import install as _install_task_mode
 _install_task_mode(app)
