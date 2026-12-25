@@ -303,6 +303,15 @@ app.on('web-contents-created', (_e, wc) => {
   wc.on('did-finish-load', injectScrollbarCss);
   injectScrollbarCss();
   if (wc.getType() !== 'webview') return;
+  // 非 http(s) 唤端深链静默拦截（2026-12-25 用户报「工作台浏览器开百度 →
+  // net::ERR_UNKNOWN_URL_SCHEME（baiduboxapp://utils?... 唤端）」根修）：webview=真
+  // Chromium 内核但桌面无 App 承接唤端协议（baiduboxapp/intent/alipays/weixin 等）——
+  // 页面跳深链一律 preventDefault 保原页不抛错误页；http(s)/about:blank 照走。
+  const guardScheme = (e, url) => {
+    if (!/^(https?:|about:blank)/i.test(url)) e.preventDefault();
+  };
+  wc.on('will-navigate', guardScheme);
+  wc.on('will-redirect', guardScheme);
   // webview 里的 target=_blank / window.open → workspace 新标签（与主窗同款语义，不弹独立窗）
   wc.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) {
