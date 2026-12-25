@@ -265,7 +265,10 @@ function createWindow() {
   };
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) toWorkspaceTab(url);
-    else shell.openExternal(url);
+    else if (/^mailto:/i.test(url)) shell.openExternal(url);
+    // 其余唤端深链（baiduboxapp/intent/alipays/...）静默拦截（2026-12-25 根修）：
+    // 老实现 else shell.openExternal(url)=把深链丢给系统浏览器 → 系统 Chrome 报
+    // ERR_UNKNOWN_URL_SCHEME——用户贴的报错正是这条路径；现在保原页不抛错误页。
     return { action: 'deny' };
   });
   // 主窗口防漂移：普通外链不许把应用本身导航走
