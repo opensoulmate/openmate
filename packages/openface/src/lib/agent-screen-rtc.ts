@@ -79,15 +79,11 @@ export function agentScreenCanonicalUrl(u: string, fallbackHost?: string): strin
   return `http://${host}:8092/agent-screen${tail}`;
 }
 
-/** 信令 WS 地址（acp-proxy agent_screen_rtc 中继）。 */
-export function agentScreenSignalingUrl(u?: string): string {
-  const canonical = agentScreenCanonicalUrl(u || '');
-  try {
-    const p = new URL(canonical);
-    return `ws://${p.host}/ws/agent-screen`;
-  } catch {
-    return 'ws://127.0.0.1:8092/ws/agent-screen';
-  }
+/** 信令 WS 地址（acp-proxy agent_screen_rtc 中继）。恒为应用主机 :8092——会话 URL 是
+ *  被浏览的页面地址（任意站），与信令端点无关（实测：按页面 URL 派生会打到站点端口）。 */
+export function agentScreenSignalingUrl(_u?: string): string {
+  const host = typeof location !== 'undefined' ? location.hostname || '127.0.0.1' : '127.0.0.1';
+  return `ws://${host}:8092/ws/agent-screen`;
 }
 
 /** 兜底快照模式的 HTTP 面（旧 2fps PNG 拉帧，仅 RTC 不可用/显式 ?snapshot=1 时用）。 */
@@ -163,6 +159,7 @@ export class AgentScreenViewer {
   private pc: RTCPeerConnection | null = null;
   private dc: RTCDataChannel | null = null;
   private videoEl: HTMLVideoElement | null = null;
+  private stream: MediaStream | null = null;
   private closed = false;
   private reconnectTimer: any = null;
   private vfcHandle = 0;
@@ -178,27 +175,77 @@ export class AgentScreenViewer {
   private lastBytes = 0;
   private lastBytesAt = 0;
 
+  private sessionKey = '';
+  private viewport: { w: number; h: number } | null = null;
+  private tabId: number | null = null;
+
   constructor(private opts: {
     url?: string;
     onState?: (s: { connected: boolean; live: boolean; error: string }) => void;
-  } = {}) {}
+    /** 源侧导航回读（远程浏览器内点链接/前进后退 → 地址栏同步，「跟浏览器一样」） */
+    onUrl?: (url: string) => void;
+    /** 远程会话（每标签一个远程浏览器实例）；缺省=「agent 当前浏览器」默认会话 */
+    session?: { key?: string; viewport?: { w: number; h: number } };
+  } = {}) {
+    this.sessionKey = String(opts.session?.key || '');
+    this.viewport = opts.session?.viewport || null;
+  }
 
   start(video: HTMLVideoElement): void {
-    this.videoEl = video;
     this.closed = false;
     this.openWs();
     this.pingTimer = setInterval(() => this.ping(), 1000);
+    this.attach(video);
+  }
+
+  /** 换绑 <video>（切标签/切模式重挂载复用同一条连接——画源常驻的前提） */
+  attach(video: HTMLVideoElement): void {
+    this.videoEl = video;
+    const stream = this.stream;
+    if (stream && video) {
+      try { video.srcObject = stream; video.play?.().catch(() => { /* 手势后已满足 */ }); } catch { /* noop */ }
+    }
+    this.startFrameMeter();
+  }
+
+  /** 解绑 <video>（连接/会话保留——观看端切标签不拆流，源侧不随之卸载） */
+  detach(): void {
+    if (this.videoEl) { try { this.videoEl.srcObject = null; } catch { /* noop */ } }
+    this.videoEl = null;
+    this.vfcHandle = 0;
   }
 
   stop(): void {
     this.closed = true;
     if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
     if (this.pingTimer) { clearInterval(this.pingTimer); this.pingTimer = null; }
+    this.sendControl({ action: 'close' });
     this.teardownPc();
     try { this.ws?.close(); } catch { /* 已关 */ }
     this.ws = null;
     if (this.videoEl) { try { this.videoEl.srcObject = null; } catch { /* noop */ } }
+    this.videoEl = null;
   }
+
+  /** 远程浏览器控制面（会话级命令，同 WS 信令通道；输入不走这里=DataChannel 同连接） */
+  private sendControl(msg: Record<string, unknown>): void {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      try { this.ws.send(JSON.stringify({ type: 'session', ...msg })); } catch { /* 断线重连 */ }
+    }
+  }
+
+  /** 地址栏导航 → 远程浏览器真导航（webviewNav 同语义） */
+  navigate(url: string): void { this.sendControl({ action: 'navigate', url }); }
+  back(): void { this.sendControl({ action: 'back' }); }
+  forward(): void { this.sendControl({ action: 'forward' }); }
+  reload(): void { this.sendControl({ action: 'reload' }); }
+  setViewport(w: number, h: number): void {
+    this.viewport = { w: Math.round(w), h: Math.round(h) };
+    this.sendControl({ action: 'viewport', w: this.viewport.w, h: this.viewport.h });
+  }
+  /** 源侧 webview id（自动化面直驱同一远程浏览器用） */
+  getTabId(): number | null { return this.tabId; }
+  getSessionKey(): string { return this.sessionKey; }
 
   /** 输入（点击/真键鼠/滚轮）→ DataChannel 回传（同连接，禁 HTTP 往返）。false=通道未通。 */
   sendInput(ev: AgentScreenInputEvent): boolean {
@@ -278,9 +325,14 @@ export class AgentScreenViewer {
     ws.onmessage = (e) => {
       let msg: any = null;
       try { msg = JSON.parse(e.data); } catch { return; }
-      if (msg?.type === 'hello-ok') this.negotiate();
-      else if (msg?.type === 'app-ready') this.negotiate();
-      else if (msg?.type === 'signal') this.onSignal(msg.signal);
+      if (msg?.type === 'hello-ok' || msg?.type === 'app-ready') this.openSession();
+      else if (msg?.type === 'session' && msg?.action === 'ready') {
+        if (typeof msg.tabId === 'number') this.tabId = msg.tabId;
+        if (msg.url) this.opts.onUrl?.(String(msg.url));
+        this.negotiate();
+      } else if (msg?.type === 'session' && msg?.action === 'url') {
+        if (msg.url) this.opts.onUrl?.(String(msg.url));
+      } else if (msg?.type === 'signal') this.onSignal(msg.signal);
       else if (msg?.type === 'error') { this.error = String(msg.error || ''); this.emit(); }
     };
     ws.onclose = () => { this.ws = null; this.emit(); this.scheduleReconnect(); };
@@ -292,8 +344,18 @@ export class AgentScreenViewer {
     this.reconnectTimer = setTimeout(() => { this.reconnectTimer = null; this.openWs(); }, 3000);
   }
 
+  /** 会话开/续（每标签一个远程浏览器实例；画源侧按 sessionKey 常驻复用=切标签不重建） */
+  private openSession(): void {
+    this.sendControl({
+      action: 'open',
+      sessionKey: this.sessionKey,
+      url: this.opts.url || '',
+      viewport: this.viewport || undefined,
+    });
+  }
+
   private negotiate(): void {
-    if (this.closed || this.videoEl == null) return;
+    if (this.closed) return;
     this.teardownPc();
     const pc = new RTCPeerConnection({ iceServers: [] }); // NetBird/内网=host candidate 直连，禁外置 STUN/TURN
     this.pc = pc;
@@ -317,9 +379,13 @@ export class AgentScreenViewer {
       } catch { /* 非法载荷丢弃 */ }
     };
     pc.ontrack = (e) => {
-      const v = this.videoEl!;
-      try { v.srcObject = e.streams[0] || new MediaStream([e.track]); } catch { /* noop */ }
-      v.play?.().catch(() => { /* 自动播放策略：用户手势后已满足 */ });
+      const stream = e.streams[0] || new MediaStream([e.track]);
+      this.stream = stream;
+      const v = this.videoEl;
+      if (v) {
+        try { v.srcObject = stream; } catch { /* noop */ }
+        v.play?.().catch(() => { /* 自动播放策略：用户手势后已满足 */ });
+      }
       this.live = true;
       this.error = '';
       this.startFrameMeter();
@@ -398,6 +464,7 @@ export class AgentScreenViewer {
     this.live = false;
     this.vfcHandle = 0;
     this.pendingTs = [];
+    this.stream = null;
     try { this.dc?.close(); } catch { /* noop */ }
     this.dc = null;
     try { this.pc?.close(); } catch { /* noop */ }
@@ -430,11 +497,18 @@ export class AgentScreenProducer {
     captureFrame: () => Promise<{ ok: boolean; dataUrl?: string; tabId?: number; vw?: number; vh?: number; error?: string }>;
     onInput?: (ev: AgentScreenInputEvent, meta: { tabId: number; vw: number; vh: number }) => void | Promise<void>;
     onStatus?: (s: { viewers: number; error: string }) => void;
+    /** 外置信令通道（多画源会话共用一条 app WS 时由源管理器路由；缺省=自开 /ws/agent-screen） */
+    transport?: { send(to: string, signal: Record<string, unknown>): void };
   }) {}
 
   start(): void {
     this.closed = false;
-    this.openWs();
+    if (!this.opts.transport) this.openWs();
+  }
+
+  /** 外置信令入口（transport 模式由源管理器调用） */
+  handleSignal(from: string, signal: any): void {
+    this.onSignal(from, signal);
   }
 
   stop(): void {
@@ -633,8 +707,152 @@ export class AgentScreenProducer {
   }
 
   private sendSignal(sid: string, signal: Record<string, unknown>): void {
+    if (this.opts.transport) { this.opts.transport.send(sid, signal); return; }
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       try { this.ws.send(JSON.stringify({ type: 'signal', to: sid, signal })); } catch { /* 断线重连 */ }
     }
   }
+}
+
+// ── 按标签记忆（本地|远程选择 + 跨模式导航栈）：页级会话内存，随会话键存取 ──
+// 「你或者是在地址栏选择本地还是远程」（用户拍板）：地址栏行内二选一，按标签记忆，
+// 默认=远程（「实际上是在远程打开的网页」）。模式切换 URL 不丢、导航栈跨模式保留。
+
+export interface AgentScreenTabMemory {
+  mode: 'local' | 'remote';
+  stack: string[];
+  idx: number;
+}
+
+const tabMemory = new Map<string, AgentScreenTabMemory>();
+
+/** 会话键=标签初始地址（含 om-open- 唯一 fragment=同 URL 多标签天然隔离） */
+export function agentScreenSessionKey(initialUrl: string): string {
+  const s = String(initialUrl || '').trim();
+  try {
+    return s ? s : '__default__';
+  } catch {
+    return s || '__default__';
+  }
+}
+
+export function getTabMemory(key: string): AgentScreenTabMemory {
+  const m = tabMemory.get(key);
+  if (m) return m;
+  const fresh: AgentScreenTabMemory = { mode: 'remote', stack: [], idx: -1 };
+  tabMemory.set(key, fresh);
+  return fresh;
+}
+
+export function updateTabMemory(key: string, patch: Partial<AgentScreenTabMemory>): AgentScreenTabMemory {
+  const m = getTabMemory(key);
+  Object.assign(m, patch);
+  return m;
+}
+
+/** 导航栈（跨模式统一栈：远程/本地共用一套前进后退，切换两态「URL 不丢、栈保留」） */
+export function tabMemoryNavigate(key: string, url: string): void {
+  const m = getTabMemory(key);
+  if (m.stack[m.idx] === url) return;
+  m.stack = m.stack.slice(0, m.idx + 1);
+  m.stack.push(url);
+  m.idx = m.stack.length - 1;
+}
+
+export function tabMemoryBack(key: string): string | null {
+  const m = getTabMemory(key);
+  if (m.idx <= 0) return null;
+  m.idx -= 1;
+  return m.stack[m.idx] || null;
+}
+
+export function tabMemoryForward(key: string): string | null {
+  const m = getTabMemory(key);
+  if (m.idx >= m.stack.length - 1) return null;
+  m.idx += 1;
+  return m.stack[m.idx] || null;
+}
+
+// ── 远程会话句柄（观看端跨挂载存活：切标签/切模式不重建连接，闲置才 GC）──
+// 「切标签画源常驻」：观看端切标签=detach 不 dispose；闲置超过宽限才 session-close，
+// 源侧才随之回收（真关标签 5 分钟内回收，切回秒级续流）。
+
+export interface RemoteBrowserHandle {
+  key: string;
+  attach(video: HTMLVideoElement): void;
+  detach(): void;
+  sendInput(ev: AgentScreenInputEvent): boolean;
+  navigate(url: string): void;
+  reload(): void;
+  back(): void;
+  forward(): void;
+  setViewport(w: number, h: number): void;
+  getTabId(): number | null;
+  stats(): AgentScreenStreamStats;
+  refreshPcStats(): Promise<void>;
+  stop(): void;
+}
+
+const remoteSessions = new Map<string, {
+  viewer: AgentScreenViewer;
+  detachedAt: number | null;
+  listener: { onState?: (s: { connected: boolean; live: boolean; error: string }) => void; onUrl?: (url: string) => void };
+}>();
+const REMOTE_SESSION_GRACE_MS = 300_000;
+
+export function acquireRemoteBrowser(opts: {
+  key: string;
+  url: string;
+  viewport?: { w: number; h: number };
+  onState?: (s: { connected: boolean; live: boolean; error: string }) => void;
+  onUrl?: (url: string) => void;
+}): RemoteBrowserHandle {
+  const key = opts.key || '__default__';
+  let entry = remoteSessions.get(key);
+  if (entry) {
+    // 会话复用=换绑当前挂载组件的回调（旧闭包随卸载失效，禁留僵尸 setState）
+    entry.listener = { onState: opts.onState, onUrl: opts.onUrl };
+    entry.detachedAt = null;
+  } else {
+    const listener: { onState?: typeof opts.onState; onUrl?: typeof opts.onUrl } = { onState: opts.onState, onUrl: opts.onUrl };
+    const viewer = new AgentScreenViewer({
+      url: opts.url,
+      session: { key, viewport: opts.viewport },
+      onState: (s) => listener.onState?.(s),
+      onUrl: (u) => listener.onUrl?.(u),
+    });
+    entry = { viewer, detachedAt: null, listener };
+    remoteSessions.set(key, entry);
+    viewer.start(document.createElement('video')); // 占位视频（attach 换真元素；流不依赖绑定）
+    viewer.detach();
+  }
+  const viewer = entry.viewer;
+  return {
+    key,
+    attach: (v) => { entry!.detachedAt = null; viewer.attach(v); },
+    detach: () => { viewer.detach(); entry!.detachedAt = Date.now(); },
+    sendInput: (ev) => viewer.sendInput(ev),
+    navigate: (u) => viewer.navigate(u),
+    reload: () => viewer.reload(),
+    back: () => viewer.back(),
+    forward: () => viewer.forward(),
+    setViewport: (w, h) => viewer.setViewport(w, h),
+    getTabId: () => viewer.getTabId(),
+    stats: () => viewer.stats(),
+    refreshPcStats: () => viewer.refreshPcStats(),
+    stop: () => { viewer.stop(); remoteSessions.delete(key); },
+  };
+}
+
+// 闲置 GC：detach 超时才真关（会话键不复用=真关标签的画源随回收释放）
+if (typeof window !== 'undefined') {
+  setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of remoteSessions) {
+      if (entry.detachedAt && now - entry.detachedAt > REMOTE_SESSION_GRACE_MS) {
+        try { entry.viewer.stop(); } catch { /* 已关 */ }
+        remoteSessions.delete(key);
+      }
+    }
+  }, 60_000);
 }

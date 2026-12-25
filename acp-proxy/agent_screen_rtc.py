@@ -172,6 +172,16 @@ async def _ws_agent_screen(websocket) -> None:
                         await _relay_to_viewer(to, {"type": "signal", "signal": sig})
                     else:
                         await _relay_to_all_viewers({"type": "signal", "signal": sig})
+            elif mtype == "session":
+                # 会话控制面（多标签=多远程画源）：viewer→app 按 sid 盖章，app→viewer 按 to 定向
+                if role == "viewer" and sid:
+                    payload = {k: v for k, v in msg.items() if k not in ("type", "to")}
+                    await _relay_to_app({"type": "session", "from": sid, **payload})
+                elif role == "app":
+                    to = str(msg.get("to", "") or "")
+                    payload = {k: v for k, v in msg.items() if k not in ("type", "to", "from")}
+                    if to:
+                        await _relay_to_viewer(to, {"type": "session", **payload})
     except asyncio.CancelledError:
         raise
     except Exception:
