@@ -21,7 +21,8 @@ import {
 import { generateTotp } from './totp';
 import { registerFilledSecrets, scrubText, scrubDeep } from './secret-redactor';
 import { startAgentScreenRtcProducer } from './agent-screen-rtc-producer';
-import { isAgentScreenRemoteUrl, agentScreenCanonicalUrl } from '@opensoulmate/openface/lib/agent-screen-rtc';
+import { startRemoteBrowserSource } from './remote-browser-source';
+import { isAgentScreenRemoteUrl, agentScreenCanonicalUrl, agentScreenSessionKey, updateTabMemory } from '@opensoulmate/openface/lib/agent-screen-rtc';
 
 type Bridge = {
   webviewExec: (tabId: number, code: string) => Promise<{ ok: boolean; result?: any; error?: string }>;
@@ -219,7 +220,11 @@ async function openWebTabAndWait(b: Bridge, url?: string): Promise<number | null
   const remote = isAgentScreenRemoteUrl(u);
   const base = remote ? agentScreenCanonicalUrl(u)
     : (/^https?:/i.test(u) ? u : 'https://example.com');
-  opener(base + (base.includes('#') ? '&' : '#') + 'om-open-' + Date.now());
+  const openerUrl = base + (base.includes('#') ? '&' : '#') + 'om-open-' + Date.now();
+  // agent 自动化标签=本地直渲（真历史栈/直驱面契约与既有 e2e 口径不破）；用户地址栏/新标签
+  // 默认=远程（按标签记忆的「本地|远程」二选一真源）。一键可切，记忆随会话键存取。
+  updateTabMemory(agentScreenSessionKey(openerUrl), { mode: 'local' });
+  opener(openerUrl);
   if (remote) return 0;
   for (let i = 0; i < 30; i++) {
     await new Promise((r) => setTimeout(r, 500));
@@ -382,6 +387,8 @@ export class TaskRunner {
     // Agent Screen WebRTC 画源（治卡：2fps 拉 PNG→captureStream 30fps 视频流）：
     // webviewCapture 帧→canvas→视频轨；观看端=<video> 硬解，输入走 DataChannel 同连接。
     startAgentScreenRtcProducer();
+    // 远程浏览器画源管理器（多标签=多远程画源，执行侧 webview 常驻——工作台浏览器远程态的本体）
+    startRemoteBrowserSource();
     // 录制控制口（浏览器标签的 ⏺ 录制按钮经它驱动页内步骤捕获）
     (window as any).__omRecordingCtl = {
       start: async (tabId: number) => {
