@@ -666,93 +666,39 @@ def phase_ops():
 
 
 def probe_native_file_dialog(cdp):
-    """⑦ 人手动路径：真鼠标点 input[type=file] → 系统文件选择框。两路观测：
-    A. CDP Page.fileChooserOpened（Chromium 文件选择器真触发的铁证——弹出与否由内核上报）；
-    B. X 窗口增量（有 WM 的桌面可截到对话框；Xvfb 无 WM 时常不可见，如实记）。"""
-    events = []
-
-    def x_windows():
-        try:
-            out = subprocess.run(['xdotool', 'search', '--onlyvisible', '--name', '.+'],
-                                 capture_output=True, text=True, timeout=5,
-                                 env={**os.environ, 'DISPLAY': DISPLAY})
-            return set(out.stdout.split())
-        except Exception:
-            return set()
-
-    ws = None
+    """⑦ 人手动路径：真鼠标点 input[type=file] → 系统文件选择框。观测三路：
+    A. 页内 click 命中标记（确认真点到文件输入）；
+    B. X 屏幕像素差（dialog 画上屏必留痕——无 WM 也能测，禁 CDP intercept：拦截会抑制原生框）；
+    C. 差异截图留存。"""
+    hit = probe(task('eval', {'script': "(() => { (window).__omFileClick = false;"
+                                       " const el = document.querySelector('input[type=file]');"
+                                       " if (el) el.addEventListener('click', () => { (window).__omFileClick = true; });"
+                                       " return !!el; })()"}))
+    env = {**os.environ, 'DISPLAY': DISPLAY}
+    before_png = os.path.join(SHOTS, 'file-dialog-before.png')
+    after_png = os.path.join(SHOTS, 'native-file-dialog.png')
     try:
-        from websockets.sync.client import connect as ws_connect
-        with urllib.request.urlopen('http://127.0.0.1:%d/json/list' % CDP_PORT, timeout=5) as r:
-            targets = json.loads(r.read().decode())
-        # 目标必须是 webview guest（应用窗=page 装的是壳，fileChooserOpened 只在 guest 上报）
-        wv_ts = [t for t in targets if t.get('type') == 'webview']
-        if not wv_ts:
-            wv_ts = [t for t in targets if t.get('type') == 'page'
-                     and 'http' in t.get('url', '') and not t.get('url', '').startswith(OPENMATE_URL)]
-        tg = (wv_ts or [None])[-1]
-        if tg:
-            events.append('attached:%s:%s' % (tg.get('type'), str(tg.get('url', ''))[:40]))
-            ws = ws_connect(tg['webSocketDebuggerUrl'], open_timeout=10)
-            ws.socket.settimeout(3)
-            ws.send(json.dumps({'id': 1, 'method': 'Page.enable', 'params': {}}))
-            ws.send(json.dumps({'id': 2, 'method': 'Page.setInterceptFileChooserDialog',
-                                'params': {'enabled': True}}))
-            for _ in range(4):
-                try:
-                    msg = json.loads(ws.recv())
-                    if msg.get('id'):
-                        continue
-                    events.append(msg.get('method'))
-                except Exception:
-                    break
+        subprocess.run(['import', '-window', 'root', before_png], env=env, timeout=10)
     except Exception as e:
-        events.append('cdp-attach-failed: %s' % e)
-
-    before = x_windows()
+        return ('未通过', f'基线截图失败: {e}')
     r = task('click', {'selector': 'input[type=file]'}, wait=30)
-    got_chooser = False
-    for _ in range(8):
-        time.sleep(1)
-        if ws is not None:
-            try:
-                while True:
-                    msg = json.loads(ws.recv())
-                    if msg.get('method'):
-                        events.append(msg.get('method'))
-                        if msg.get('method') == 'Page.fileChooserOpened':
-                            got_chooser = True
-                            break
-            except Exception:
-                pass
-        if got_chooser:
-            break
-    new_ids = x_windows() - before
-    if ws is not None:
-        try:
-            ws.send(json.dumps({'id': 9, 'method': 'Page.handleFileChooser', 'params': {'files': []}}))
-            ws.send(json.dumps({'id': 10, 'method': 'Page.setInterceptFileChooserDialog',
-                                'params': {'enabled': False}}))
-            ws.close()
-        except Exception:
-            pass
-    evid = ('点击回执: %s；CDP 事件: %s；X 窗口增量: %s'
-            % (bool(r.get('ok')), events[-6:] if events else '无', sorted(new_ids) if new_ids else '无'))
-    if new_ids:
-        try:
-            sp = os.path.join(SHOTS, 'native-file-dialog.png')
-            subprocess.run(['import', '-window', 'root', sp], env={**os.environ, 'DISPLAY': DISPLAY}, timeout=10)
-            evid += f'；截图: {sp}'
-        except Exception as e:
-            evid += f'（截图失败: {e}）'
-        for wid in new_ids:
-            try:
-                subprocess.run(['xdotool', 'windowclose', wid], env={**os.environ, 'DISPLAY': DISPLAY}, timeout=5)
-            except Exception:
-                pass
-    if got_chooser:
-        return ('通过', evid + '（CDP fileChooserOpened=文件选择框真实触发；Xvfb 无 WM 时原生框不可截图）')
-    return ('未通过', evid + '（文件选择框未触发——留缺口，见 gaps）')
+    time.sleep(3)
+    try:
+        subprocess.run(['import', '-window', 'root', after_png], env=env, timeout=10)
+        cmp_out = subprocess.run(['compare', '-metric', 'AE', before_png, after_png, 'null:'],
+                                 capture_output=True, text=True, timeout=15, env=env)
+        diff_px = float((cmp_out.stderr or '0').strip().split()[0] or 0)
+    except Exception as e:
+        return ('未通过', f'像素差观测失败: {e}')
+    hit_ok = isinstance(hit, dict) and hit.get('__text') == 'true'
+    click_hit = probe(task('eval', {'script': "({ hit: (window).__omFileClick === true })"}))
+    click_ok = isinstance(click_hit, dict) and click_hit.get('hit') is True
+    evid = (f'点击回执: {bool(r.get("ok"))}；输入框存在={hit_ok} 点击命中={click_ok}；'
+            f'屏幕像素差={int(diff_px)}px（截图: {before_png} / {after_png}）')
+    # 像素差阈值 5000：文件选择框是大窗（数万像素级），光标闪烁/抗锯齿噪声在阈值下
+    if click_ok and diff_px > 5000:
+        return ('通过', evid + '（真系统文件选择框上屏——Xvfb 无 WM 无窗名可查，像素差为证）')
+    return ('未通过', evid + '（点击命中但屏幕无对话框痕迹——留缺口，见 gaps）')
 
 
 def phase_media():
@@ -813,17 +759,21 @@ def phase_deeplink():
 
 
 def phase_persist():
-    """二档：①持久会话——登录站登录→杀壳重启→仍在登录态（cookies+localStorage）。"""
-    task('goto', {'url': 'https://quotes.toscrape.com/login'}, wait=90)
-    task('type', {'selector': 'input[name="username"]', 'text': 'admin'}, wait=30)
-    task('type', {'selector': 'input[name="password"]', 'text': 'password'}, wait=30)
-    task('click', {'selector': 'form [type="submit"]'}, wait=60)
-    time.sleep(3)
-    in1 = probe(task('eval', {'script': "({ logout: !!document.querySelector('a[href=\"/logout\"]'), url: location.href,"
-                                       " marker: (localStorage.setItem('om-e2e-persist', 'v1'), localStorage.getItem('om-e2e-persist')) })"}))
+    """二档：①持久会话——登录站登录→杀壳重启→仍在登录态（cookies+localStorage）。
+    登录站=practicetestautomation.com（WordPress 演示账号 student/Password123 页面自印，
+    登录 cookie 带 Max-Age 持久 cookie——重启应保；quotes.toscrape 纯会话 cookie 不在此测）。"""
+    task('goto', {'url': 'https://practicetestautomation.com/practice-test-login/'}, wait=90)
+    task('type', {'selector': 'input[name="username"]', 'text': 'student'}, wait=30)
+    task('type', {'selector': 'input[name="password"]', 'text': 'Password123'}, wait=30)
+    task('click', {'selector': 'form [type="submit"], button#submit'}, wait=60)
+    time.sleep(4)
+    in1 = probe(task('eval', {'script': "({ logout: /Log out|Logout/i.test(document.body.innerText || '')"
+                                       "   || !!document.querySelector('a[href*=\"logout\" i]'),"
+                                       "   url: location.href,"
+                                       "   marker: (localStorage.setItem('om-e2e-persist', 'v1'), localStorage.getItem('om-e2e-persist')) })"}))
     logged = isinstance(in1, dict) and in1.get('logout') is True
     sp1 = shot('persist-before-restart')
-    add_result('① 持久会话·登录站真登录（quotes.toscrape 公开演示账号 admin/password）',
+    add_result('① 持久会话·登录站真登录（practicetestautomation 演示账号 student/Password123）',
                '通过' if logged else '未通过',
                f'登录后探针: {json.dumps(in1, ensure_ascii=False)[:180]}；截图: {sp1}')
     # 杀壳重启（同 userData/同分区）——真「重启壳后仍在登录态」
@@ -838,9 +788,10 @@ def phase_persist():
     if not ensure_webview():
         add_result('① 持久会话·重启壳后仍在登录态', '未通过', '重启后 webview 未就绪')
         return
-    task('goto', {'url': 'https://quotes.toscrape.com/'}, wait=90)
-    in2 = probe(task('eval', {'script': "({ logout: !!document.querySelector('a[href=\"/logout\"]'),"
-                                       " marker: localStorage.getItem('om-e2e-persist'), url: location.href })"}))
+    task('goto', {'url': 'https://practicetestautomation.com/practice-test-login/'}, wait=90)
+    in2 = probe(task('eval', {'script': "({ logout: /Log out|Logout/i.test(document.body.innerText || '')"
+                                       "   || !!document.querySelector('a[href*=\"logout\" i]'),"
+                                       "   marker: localStorage.getItem('om-e2e-persist'), url: location.href })"}))
     sp2 = shot('persist-after-restart')
     ok2 = isinstance(in2, dict) and in2.get('logout') is True and in2.get('marker') == 'v1'
     add_result('① 持久会话·重启壳后仍在登录态（cookies+localStorage 双证）', '通过' if ok2 else '未通过',
