@@ -339,6 +339,25 @@ app.on('web-contents-created', (_e, wc) => {
     if (/^https?:/i.test(url)) notifyAppOpenTab(url);
     return { action: 'deny' };
   });
+  // ⑦ webview 的 input[type=file] 系统文件选择框：实测 guest 点击不弹框（真鼠标命中输入框
+  // 但零选择请求、零像素差）——CDP 文件选择拦截 + 主进程【系统原生选择框】dialog.showOpenDialog
+  // 承接，handleFileChooser 回填真路径（真系统框，非自制 UI）。attach 失败=不拦（照常行为）。
+  try {
+    const dbg = wc.debugger;
+    if (!dbg.isAttached()) dbg.attach('1.3');
+    dbg.on('message', (_e, method) => {
+      if (method !== 'Page.fileChooserOpened') return;
+      dialog.showOpenDialog({
+        title: '选择文件',
+        properties: ['openFile', 'multiSelections'],
+      }).then(({ canceled, filePaths }) => {
+        try { dbg.sendCommand('Page.handleFileChooser', { files: canceled ? [] : filePaths }); }
+        catch (e) { /* webview 已销毁 */ }
+      }).catch(() => { /* 对话框失败=保持默认 */ });
+    });
+    dbg.sendCommand('Page.enable').catch(() => {});
+    dbg.sendCommand('Page.setInterceptFileChooserDialog', { enabled: true }).catch(() => {});
+  } catch (e) { /* debugger 不可用（外部调试器占用等）=不拦，行为不劣于原状 */ }
 });
 
 // 新标签事件必须送到【应用主窗】：getAllWindows()[0] 不保证是主窗（桌宠/HUD 也可能在列），
