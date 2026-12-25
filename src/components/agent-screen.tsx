@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Monitor, Hand, Play, X, Radio, Eye, MousePointer2 } from 'lucide-react';
+import { AgentScreenViewer, normFromBox } from '@opensoulmate/openface/lib/agent-screen-rtc';
 
 type Mode = 'view' | 'control';
 
@@ -27,15 +28,9 @@ function acpBase(): string {
   return `http://${host}:8092`;
 }
 
-/** 相对图片盒归一化坐标（0..1）——本地/远程两种输入映射共用，规避 DPR/缩放差异。 */
-function normFromEvent(e: { clientX: number; clientY: number }, img: HTMLImageElement | null) {
-  if (!img) return null;
-  const r = img.getBoundingClientRect();
-  if (!r.width || !r.height) return null;
-  return {
-    u: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
-    v: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
-  };
+/** 相对图片/视频盒归一化坐标（0..1）——本地/远程两种输入映射共用，规避 DPR/缩放差异。 */
+function normFromEvent(e: { clientX: number; clientY: number }, img: HTMLElement | null) {
+  return normFromBox(e, img);
 }
 
 export function AgentScreen() {
@@ -48,6 +43,9 @@ export function AgentScreen() {
   const [action, setAction] = useState('');
   const [source, setSource] = useState<'local' | 'remote'>('local');
   const imgRef = useRef<HTMLImageElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const viewerRef = useRef<AgentScreenViewer | null>(null);
+  const [rtcLive, setRtcLive] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const metaRef = useRef<{ tabId: number; vw: number; vh: number }>({ tabId: 0, vw: 0, vh: 0 });
   const moveThrottle = useRef(0);
@@ -84,18 +82,52 @@ export function AgentScreen() {
     } catch { setLive(false); }
   }, []);
 
-  // 屏幕流：打开即 ~2fps 拉帧（远程屏实时观看 agent 在干什么）
+  // 屏幕流：WebRTC 30fps 视频流（治卡定案「来回传图片当然卡啊」：2fps 拉 PNG→
+  // webviewCapture 帧→canvas→captureStream(30fps)→视频轨，<video> 硬解，输入走
+  // DataChannel 同连接）；信令 6s 未通=兜底快照模式（旧 2fps PNG 拉帧，仅兜底）。
   useEffect(() => {
     if (!open) return;
+    setSource(isDesktopShell() ? 'local' : 'remote');
     let stop = false;
     let timer: any;
-    const tick = async () => {
-      if (stop) return;
-      await grab();
-      timer = setTimeout(tick, 500);
+    let viewer: AgentScreenViewer | null = null;
+    const startSnapshot = () => {
+      if (timer || stop) return;
+      const tick = async () => {
+        if (stop) return;
+        await grab();
+        timer = setTimeout(tick, 500);
+      };
+      tick();
     };
-    tick();
-    return () => { stop = true; clearTimeout(timer); };
+    if (videoRef.current) {
+      viewer = new AgentScreenViewer({
+        onState: (s) => {
+          if (stop) return;
+          setRtcLive(s.live);
+          setLive(s.live);
+        },
+      });
+      viewer.start(videoRef.current);
+      viewerRef.current = viewer;
+      (window as any).__omAgentScreenViewer = viewer; // harness/诊断观测口（与 __omAgentScreenCtl 同约定）
+    } else {
+      startSnapshot();
+    }
+    // 兜底判定：信令都没连上（acp-proxy 不在/旧版）→ 快照模式；连上但画源暂无帧=继续等
+    const fallbackTimer = setTimeout(() => {
+      const st = viewer?.stats();
+      if (!st || (!st.live && !st.connected)) startSnapshot();
+    }, 6000);
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+      clearTimeout(fallbackTimer);
+      viewerRef.current = null;
+      if ((window as any).__omAgentScreenViewer === viewer) delete (window as any).__omAgentScreenViewer;
+      viewer?.stop();
+      setRtcLive(false);
+    };
   }, [open, grab]);
 
   // 接管/交还（单一入口：acp-proxy 状态真源 + 本地 ctl 即时生效）
@@ -114,9 +146,11 @@ export function AgentScreen() {
     getCtl()?.handback?.();
   }, []);
 
-  // 鼠标键盘直达（仅接管中）：本地=webviewInput(x,y)；远程=acp-proxy input(u,v) 由应用映射。
+  // 鼠标键盘直达（仅接管中）：WebRTC DataChannel 回传（同连接，禁 HTTP 往返）优先；
+  // 兜底快照模式才走旧路——本地=webviewInput(x,y)；远程=acp-proxy input(u,v) 由应用映射。
   const sendInput = useCallback((event: Record<string, unknown>) => {
     if (mode !== 'control') return;
+    if (viewerRef.current?.sendInput(event)) return;
     if (isDesktopShell()) {
       const { tabId, vw, vh } = metaRef.current;
       if (!tabId || !vw || !vh) return;
@@ -132,7 +166,7 @@ export function AgentScreen() {
   }, [mode]);
 
   const onDown = (e: React.MouseEvent) => {
-    const n = normFromEvent(e, imgRef.current); if (!n) return;
+    const n = normFromEvent(e, rtcLive ? videoRef.current : imgRef.current); if (!n) return;
     sendInput({ type: 'mouseMove', u: n.u, v: n.v });
     sendInput({ type: 'mouseDown', u: n.u, v: n.v, button: 'left', clickCount: 1 });
     sendInput({ type: 'mouseUp', u: n.u, v: n.v, button: 'left', clickCount: 1 });
@@ -141,7 +175,7 @@ export function AgentScreen() {
   const onMove = (e: React.MouseEvent) => {
     if (mode !== 'control') return;
     const now = Date.now(); if (now - moveThrottle.current < 40) return; moveThrottle.current = now;
-    const n = normFromEvent(e, imgRef.current); if (!n) return;
+    const n = normFromEvent(e, rtcLive ? videoRef.current : imgRef.current); if (!n) return;
     sendInput({ type: 'mouseMove', u: n.u, v: n.v });
   };
   const onKey = (e: React.KeyboardEvent) => {
@@ -152,6 +186,21 @@ export function AgentScreen() {
     if (key.length === 1) sendInput({ type: 'char', keyCode: key });
     else { sendInput({ type: 'keyDown', keyCode: key }); sendInput({ type: 'keyUp', keyCode: key }); }
   };
+
+  // 滚轮直达（仅接管中）：原生非被动监听直送（React onWheel 被动拦不了页面滚动）
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const onWheel = (e: WheelEvent) => {
+      if (mode !== 'control') return;
+      e.preventDefault();
+      const n = normFromEvent(e, rtcLive ? videoRef.current : imgRef.current);
+      if (n) sendInput({ type: 'mouseWheel', u: n.u, v: n.v, deltaX: e.deltaX, deltaY: e.deltaY });
+    };
+    box.addEventListener('wheel', onWheel, { passive: false });
+    return () => box.removeEventListener('wheel', onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, sendInput, rtcLive]);
 
   // 悬浮开关按钮（打开/收起屏幕窗）+ 常驻屏幕窗
   return (
@@ -199,13 +248,15 @@ export function AgentScreen() {
             onMouseMove={onMove}
             className={`relative aspect-video w-full bg-black/90 outline-none ${mode === 'control' ? 'cursor-crosshair ring-2 ring-inset ring-amber-500/60' : 'cursor-default'}`}
           >
-            {frame ? (
-              <img ref={imgRef} src={frame} alt="agent screen" draggable={false} className="h-full w-full select-none object-fill" />
+            {/* WebRTC 视频（30fps <video> 硬解）常驻挂载；兜底快照模式=<img> 覆盖显示 */}
+            <video ref={videoRef} autoPlay playsInline muted className="h-full w-full select-none object-fill" />
+            {!rtcLive && (frame ? (
+              <img ref={imgRef} src={frame} alt="agent screen" draggable={false} className="absolute inset-0 h-full w-full select-none object-fill" />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-xs text-white/60">
+              <div className="absolute inset-0 flex items-center justify-center text-xs text-white/60">
                 {live ? t('agentScreen.loading', '加载中…') : t('agentScreen.noSurface', '暂无画面（需桌面壳内置浏览器就绪）')}
               </div>
-            )}
+            ))}
             {mode === 'control' && (
               <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded bg-amber-500/90 px-2 py-1 text-[10px] font-medium text-black">
                 <MousePointer2 className="h-3 w-3" />{t('agentScreen.controlling', '接管中 · 鼠标键盘直达')}
