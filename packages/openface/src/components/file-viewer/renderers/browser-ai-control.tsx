@@ -6,8 +6,9 @@ import {
   ChevronLeft, ChevronRight, RotateCw, Home, Sparkles, Play,
 } from 'lucide-react';
 import {
-  AgentScreenViewer, agentScreenCanonicalUrl, agentScreenHttpBase, fetchSnapshot,
-  isAgentScreenRemoteUrl, isAgentScreenSnapshot, normFromBox,
+  acquireRemoteBrowser, agentScreenSessionKey, getTabMemory, updateTabMemory,
+  tabMemoryNavigate, tabMemoryBack, tabMemoryForward, normFromBox,
+  type RemoteBrowserHandle,
 } from '../../../lib/agent-screen-rtc';
 
 interface BrowserAIControlProps {
@@ -129,188 +130,6 @@ async function executeActionElectron(
   }
 }
 
-// ── Agent Screen 远程模式（工作台浏览器内容=远程真浏览器）────────────────
-// 画面=WebRTC 视频流（<video> 硬解，H.264/VP8 硬编 10-20Mbps）；输入=DataChannel
-// 回传（点击/真键鼠/滚轮，同连接禁 HTTP 往返）；接管/交还=执行侧状态真源（acp-proxy
-// /api/agent-screen/takeover|handback，agent 同会话续用）。?snapshot=1 或 RTC 不通
-// =兜底快照模式（旧 2fps PNG 拉帧，仅兕底）。样式全部沿用本件/工作台既有 token。
-function AgentScreenRemotePane({ url }: { url: string }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const viewerRef = useRef<AgentScreenViewer | null>(null);
-  const moveThrottle = useRef(0);
-  const [live, setLive] = useState(false);
-  const [mode, setMode] = useState<'view' | 'control'>('view');
-  const [error, setError] = useState('');
-  const [fps, setFps] = useState(0);
-  const [snap, setSnap] = useState(''); // 兕底快照（2fps PNG）画面
-  const [action, setAction] = useState('');
-  const forceSnapshot = isAgentScreenSnapshot(url);
-  const httpBase = agentScreenHttpBase(url);
-
-  // 执行侧状态镜像（自动执行/接管徽标）
-  useEffect(() => {
-    const onState = (e: any) => {
-      setAction(String(e?.detail?.action || ''));
-    };
-    window.addEventListener('om-runner-state', onState);
-    return () => window.removeEventListener('om-runner-state', onState);
-  }, []);
-
-  // WebRTC 观看端：30fps <video> 硬解 + DataChannel 输入回传（治卡点：2fps 拉 PNG→视频流）
-  useEffect(() => {
-    if (forceSnapshot) return;
-    const v = videoRef.current;
-    if (!v) return;
-    const viewer = new AgentScreenViewer({
-      url,
-      onState: (s) => { setLive(s.live); setError(s.error); },
-    });
-    viewer.start(v);
-    viewerRef.current = viewer;
-    (window as any).__omAgentScreenViewer = viewer; // harness/诊断观测口（与 __omAgentScreenCtl 同约定）
-    const t = window.setInterval(async () => {
-      await viewer.refreshPcStats();
-      setFps(viewer.stats().fps);
-    }, 1000);
-    return () => {
-      window.clearInterval(t);
-      viewer.stop();
-      viewerRef.current = null;
-      if ((window as any).__omAgentScreenViewer === viewer) delete (window as any).__omAgentScreenViewer;
-    };
-  }, [url, forceSnapshot]);
-
-  // 兕底快照模式（旧 2fps PNG 拉帧）：WebRTC 不可用时的有界观视兕底
-  useEffect(() => {
-    if (!forceSnapshot) return;
-    let stop = false;
-    let timer: any;
-    const tick = async () => {
-      if (stop) return;
-      const r = await fetchSnapshot(httpBase);
-      if (!stop) { setSnap(r.ok && r.dataUrl ? r.dataUrl : ''); setLive(!!(r.ok && r.dataUrl)); if (r.error) setError(r.error); }
-      timer = setTimeout(tick, 500);
-    };
-    tick();
-    return () => { stop = true; clearTimeout(timer); };
-  }, [forceSnapshot, httpBase]);
-
-  // 接管/交还（单一入口：acp-proxy 状态真源）；接管中=鼠标键盘直达（DataChannel 同连接）
-  const takeover = useCallback(async () => {
-    setMode('control');
-    try { await fetch(`${httpBase}/api/agent-screen/takeover`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ by: 'user' }) }); } catch { /* 状态镜像兕底 */ }
-    boxRef.current?.focus?.();
-  }, [httpBase]);
-  const handback = useCallback(async () => {
-    setMode('view');
-    try { await fetch(`${httpBase}/api/agent-screen/handback`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ by: 'user' }) }); } catch { /* 状态镜像兕底 */ }
-  }, [httpBase]);
-
-  // 输入转发：DataChannel 回传（同连接，禁 HTTP 往返）；兕底快照模式无通道=旧 HTTP relay
-  const sendInput = useCallback((event: Record<string, unknown>) => {
-    if (mode !== 'control') return;
-    if (viewerRef.current?.sendInput(event)) return;
-    if (forceSnapshot) {
-      fetch(`${httpBase}/api/agent-screen/input`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event }) }).catch(() => {});
-    }
-  }, [mode, forceSnapshot, httpBase]);
-
-  const onDown = (e: React.MouseEvent) => {
-    const n = normFromBox(e, videoRef.current); if (!n) return;
-    sendInput({ type: 'mouseMove', u: n.u, v: n.v });
-    sendInput({ type: 'mouseDown', u: n.u, v: n.v, button: 'left', clickCount: 1 });
-    sendInput({ type: 'mouseUp', u: n.u, v: n.v, button: 'left', clickCount: 1 });
-    boxRef.current?.focus?.();
-  };
-  const onMove = (e: React.MouseEvent) => {
-    if (mode !== 'control') return;
-    const now = Date.now(); if (now - moveThrottle.current < 40) return; moveThrottle.current = now;
-    const n = normFromBox(e, videoRef.current); if (!n) return;
-    sendInput({ type: 'mouseMove', u: n.u, v: n.v });
-  };
-  const onKey = (e: React.KeyboardEvent) => {
-    if (mode !== 'control') return;
-    e.preventDefault(); // 阻断面板自身快捷键，把键直送远程浏览器（凭据/密码不在此读取或留存）
-    const key = e.key;
-    if (key.length === 1) sendInput({ type: 'char', keyCode: key });
-    else { sendInput({ type: 'keyDown', keyCode: key }); sendInput({ type: 'keyUp', keyCode: key }); }
-  };
-  // 滚轮：React onWheel 被动监听拦不了页面滚动——原生非被动监听直送（真滚轮=mouseWheel）
-  useEffect(() => {
-    const box = boxRef.current;
-    if (!box) return;
-    const onWheel = (e: WheelEvent) => {
-      if (mode !== 'control') return;
-      e.preventDefault();
-      const n = normFromBox(e, videoRef.current);
-      if (n) sendInput({ type: 'mouseWheel', u: n.u, v: n.v, deltaX: e.deltaX, deltaY: e.deltaY });
-    };
-    box.addEventListener('wheel', onWheel, { passive: false });
-    return () => box.removeEventListener('wheel', onWheel);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, sendInput]);
-
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* 屏幕流：远程真浏览器画面（WebRTC <video> 硬解）；接管中=鼠标键盘直达 */}
-      <div
-        ref={boxRef}
-        tabIndex={0}
-        onKeyDown={onKey}
-        onMouseDown={onDown}
-        onMouseMove={onMove}
-        className={`relative flex-1 bg-black outline-none ${mode === 'control' ? 'cursor-crosshair ring-2 ring-inset ring-amber-500/60' : 'cursor-default'}`}
-      >
-        {forceSnapshot ? (
-          snap ? (
-            <img src={snap} alt="agent screen snapshot" draggable={false} className="h-full w-full select-none object-fill" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-xs text-white/60">{live ? '加载中…' : '暂无画面'}</div>
-          )
-        ) : (
-          <video ref={videoRef} autoPlay playsInline muted className="h-full w-full select-none object-fill" />
-        )}
-        {mode === 'control' && (
-          <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded bg-amber-500/90 px-2 py-1 text-[10px] font-medium text-black">
-            <MousePointer className="h-3 w-3" />接管中 · 鼠标键盘直达
-          </div>
-        )}
-        {!live && !error && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <Loader2 className="w-5 h-5 animate-spin text-white/60" />
-          </div>
-        )}
-      </div>
-      {/* 底：当前动作 + 接管/交还（执行侧状态真源） */}
-      <div className="flex items-center gap-2 border-t border-border px-3 py-1.5 text-xs">
-        <span className="flex-1 truncate text-muted-foreground">
-          {error ? <span className="text-red-400">{error}</span>
-            : action ? `当前动作: ${action}`
-            : `远程真浏览器 · ${live ? `${fps} fps` : '连接中'}`}
-        </span>
-        {mode === 'view' ? (
-          <button
-            data-testid="agent-screen-takeover"
-            onClick={takeover}
-            className="flex items-center gap-1 rounded-md bg-amber-500/15 px-2.5 py-1 font-medium text-amber-600 hover:bg-amber-500/25 transition-colors"
-          >
-            <MousePointer className="w-3 h-3" />接管
-          </button>
-        ) : (
-          <button
-            data-testid="agent-screen-handback"
-            onClick={handback}
-            className="flex items-center gap-1 rounded-md bg-primary/15 px-2.5 py-1 font-medium text-primary hover:bg-primary/25 transition-colors"
-          >
-            <Play className="w-3 h-3" />交还
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
   const [url, setUrl] = useState(initialUrl || 'about:blank');
   const [inputUrl, setInputUrl] = useState(initialUrl || '');
@@ -339,23 +158,148 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
     try { return JSON.parse(localStorage.getItem('openface-browser-flows') || '[]'); } catch { return []; }
   });
 
-  const navigate = useCallback((targetUrl: string) => {
-    let finalUrl = targetUrl;
-    // Agent Screen 远程模式（「说白了就跟浏览器是一样的」）：输远程屏地址即进——
-    // 内容=WebRTC 视频流远程真浏览器+DataChannel 输入转发+接管/交还（网页样式一字不动）
-    if (isAgentScreenRemoteUrl(targetUrl)) {
-      const u = agentScreenCanonicalUrl(targetUrl);
-      setUrl(u);
-      setInputUrl(u);
+  // ── 地址栏「本地|远程」二选一（用户点名 UI：行内 segmented，openface token 同族）──
+  // 「实际上是在远程打开的网页」：默认=远程——网页由执行侧 webview（远程真浏览器）加载，
+  // 本内容区=WebRTC 流+DataChannel 输入；一键切本地=该标签本地 webview 直渲。按标签记忆
+  // （页级会话内存随会话键存取）；URL 不丢、前进后退栈跨模式保留（统一导航栈）。
+  const sessionKey = useRef(agentScreenSessionKey(initialUrl || '')).current;
+  const [mode, setMode] = useState<'local' | 'remote'>(() => getTabMemory(sessionKey).mode);
+  const remoteRef = useRef<RemoteBrowserHandle | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoBoxRef = useRef<HTMLDivElement>(null);
+  const remoteUrlRef = useRef('');
+  const moveThrottle = useRef(0);
+  const [remoteLive, setRemoteLive] = useState(false);
+
+  // 远程画源会话（同键复用=切标签/切模式不重建，画源常驻——「执行侧画源不随观看端切标签卸载」）
+  useEffect(() => {
+    if (mode !== 'remote') {
+      remoteRef.current?.detach();
+      remoteRef.current = null;
+      setRemoteLive(false);
       return;
     }
+    const r = acquireRemoteBrowser({
+      key: sessionKey,
+      url,
+      onState: (s) => setRemoteLive(s.live),
+      onUrl: (u) => {
+        remoteUrlRef.current = u;
+        setUrl(u); // URL 不丢：远程浏览器内导航同步到两态（切本地从同 URL 起）
+        setInputUrl(u);
+        tabMemoryNavigate(sessionKey, u); // 统一导航栈：远程浏览器内点链接/前进后退同栈
+        setLoading(false);
+      },
+    });
+    remoteRef.current = r;
+    (window as any).__omAgentScreenViewer = r; // harness/诊断观测口（与 __om* 同约定）
+    const t0 = r.getTabId();
+    if (t0) webviewIdRef.current = t0; // 自动化面直驱同一远程浏览器（webviewExec 同口）
+    const box = videoBoxRef.current;
+    if (box) r.setViewport(box.clientWidth || 960, box.clientHeight || 640);
+    if (videoRef.current) r.attach(videoRef.current);
+    if (remoteUrlRef.current && remoteUrlRef.current !== url) r.navigate(url); // 切态后 URL 不丢
+    else remoteUrlRef.current = url;
+    // 自动回落本地（防呆）：信令不通/画源不可用 6s 未出画→本地直渲（状态位=切换钮翻「本地」可感知）
+    const t = window.setTimeout(() => {
+      if (!r.stats().live) {
+        updateTabMemory(sessionKey, { mode: 'local' });
+        setMode('local');
+      }
+    }, 6000);
+    return () => {
+      window.clearTimeout(t);
+      r.detach();
+      if (remoteRef.current === r) remoteRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, sessionKey]);
+
+  // 统一导航栈（跨模式：「URL 不丢、前进后退栈保留」）——初始入栈
+  useEffect(() => {
+    const m = getTabMemory(sessionKey);
+    if (m.idx < 0 && url) tabMemoryNavigate(sessionKey, url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionKey]);
+
+  const switchMode = useCallback((m: 'local' | 'remote') => {
+    if (m === mode) return;
+    updateTabMemory(sessionKey, { mode: m });
+    setMode(m);
+  }, [mode, sessionKey]);
+
+  const navigate = useCallback((targetUrl: string) => {
+    let finalUrl = targetUrl;
     if (!finalUrl.startsWith('http') && !finalUrl.startsWith('about:')) {
       finalUrl = 'https://' + finalUrl;
     }
+    tabMemoryNavigate(sessionKey, finalUrl); // 统一导航栈（跨模式前进后退）
     setUrl(finalUrl);
     setInputUrl(finalUrl);
     setLoading(true);
-  }, []);
+    if (mode === 'remote') remoteRef.current?.navigate(finalUrl);
+  }, [mode, sessionKey]);
+
+  const goBack = useCallback(() => {
+    const u = tabMemoryBack(sessionKey);
+    if (!u) return;
+    setUrl(u); setInputUrl(u); setLoading(true);
+    if (mode === 'remote') remoteRef.current?.navigate(u);
+  }, [mode, sessionKey]);
+
+  const goForward = useCallback(() => {
+    const u = tabMemoryForward(sessionKey);
+    if (!u) return;
+    setUrl(u); setInputUrl(u); setLoading(true);
+    if (mode === 'remote') remoteRef.current?.navigate(u);
+  }, [mode, sessionKey]);
+
+  const doReload = useCallback(() => {
+    setLoading(true);
+    if (mode === 'remote') remoteRef.current?.reload();
+    else {
+      try {
+        if (isElectron) webviewRef.current?.reload?.();
+        else iframeRef.current?.contentWindow?.location.reload();
+      } catch { /* 过渡期忽略 */ }
+    }
+  }, [mode, isElectron]);
+
+  // ── 远程流输入转发（DataChannel 同连接，禁 HTTP 往返）：点击/真键鼠/滚轮直送执行侧真浏览器 ──
+  const sendRemote = (event: Record<string, unknown>) => { remoteRef.current?.sendInput(event); };
+  const onDown = (e: React.MouseEvent) => {
+    if (mode !== 'remote') return;
+    const n = normFromBox(e, videoRef.current); if (!n) return;
+    sendRemote({ type: 'mouseMove', u: n.u, v: n.v });
+    sendRemote({ type: 'mouseDown', u: n.u, v: n.v, button: 'left', clickCount: 1 });
+    sendRemote({ type: 'mouseUp', u: n.u, v: n.v, button: 'left', clickCount: 1 });
+  };
+  const onMove = (e: React.MouseEvent) => {
+    if (mode !== 'remote') return;
+    const now = Date.now(); if (now - moveThrottle.current < 40) return; moveThrottle.current = now;
+    const n = normFromBox(e, videoRef.current); if (!n) return;
+    sendRemote({ type: 'mouseMove', u: n.u, v: n.v });
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (mode !== 'remote') return;
+    e.preventDefault(); // 阻断面板自身快捷键，把键直送远程浏览器
+    const key = e.key;
+    if (key.length === 1) sendRemote({ type: 'char', keyCode: key });
+    else { sendRemote({ type: 'keyDown', keyCode: key }); sendRemote({ type: 'keyUp', keyCode: key }); }
+  };
+  // 滚轮：原生非被动监听直送（React onWheel 被动拦不了页面滚动）
+  useEffect(() => {
+    const box = videoBoxRef.current;
+    if (!box || mode !== 'remote') return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const n = normFromBox(e, videoRef.current);
+      if (n) sendRemote({ type: 'mouseWheel', u: n.u, v: n.v, deltaX: e.deltaX, deltaY: e.deltaY });
+    };
+    box.addEventListener('wheel', onWheel, { passive: false });
+    return () => box.removeEventListener('wheel', onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
 
   // initialUrl 变化即跳转（tab 切换/外部驱动的 URL 更新都要生效——防实例复用吃掉新地址）
   useEffect(() => {
@@ -369,7 +313,7 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
     if (!isElectron || !wv?.addEventListener) return;
     const onNav = (e: any) => {
       const u = e?.url || wv.getAttribute?.('src');
-      if (u) { setUrl(u); setInputUrl(u); }
+      if (u) { setUrl(u); setInputUrl(u); tabMemoryNavigate(sessionKey, u); }
       setLoading(false);
       // 录制：导航=goto 步骤（与页内步骤同一时间轴）
       if (recOnRef.current && u) {
@@ -581,22 +525,22 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
       } catch { /* 已销毁 */ }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isElectron]);
+  }, [isElectron, mode]); // mode：本地|远程切换=webview 挂/卸，注册表要跟着走（切本地后注册才生效）
 
   // Extract page context from iframe
       return (
     <div className="flex flex-col h-full min-h-0">
       {/* ── Navigation bar ── */}
       <div className="flex items-center gap-1.5 px-2 py-1.5 border-b border-border bg-muted/30">
-        <button onClick={() => iframeRef.current?.contentWindow?.history.back()}
+        <button onClick={goBack}
           className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="后退">
           <ChevronLeft className="w-3.5 h-3.5" />
         </button>
-        <button onClick={() => iframeRef.current?.contentWindow?.history.forward()}
+        <button onClick={goForward}
           className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="前进">
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
-        <button onClick={() => { iframeRef.current?.contentWindow?.location.reload(); setLoading(true); }}
+        <button onClick={doReload}
           className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="刷新">
           <RotateCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>
@@ -620,6 +564,21 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
           className="p-1.5 rounded bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
+
+        {/* 「本地|远程」二选一（用户点名 UI）：行内 segmented，按标签记忆，默认=远程 */}
+        <div className="flex items-center rounded border border-border overflow-hidden shrink-0"
+          title="页面执行位置：远程=远程真浏览器串流（WebRTC），本地=本机直渲">
+          <button
+            data-testid="browser-mode-local"
+            onClick={() => switchMode('local')}
+            className={`px-2 py-1 text-xs transition-colors ${mode === 'local' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50'}`}
+          >本地</button>
+          <button
+            data-testid="browser-mode-remote"
+            onClick={() => switchMode('remote')}
+            className={`px-2 py-1 text-xs transition-colors ${mode === 'remote' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50'}`}
+          >远程</button>
+        </div>
 
         <div className="w-px h-4 bg-border mx-0.5" />
 
@@ -739,9 +698,23 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
             <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
           </div>
         )}
-        {isAgentScreenRemoteUrl(url) ? (
-          /* Agent Screen 远程模式：内容=WebRTC 视频流远程真浏览器（Web 视/接管交还） */
-          <AgentScreenRemotePane url={url} />
+        {mode === 'remote' ? (
+          /* 远程执行（默认）：内容=WebRTC 视频流远程真浏览器（DataChannel 输入，执行侧 webview 本体） */
+          <div
+            ref={videoBoxRef}
+            tabIndex={0}
+            onKeyDown={onKey}
+            onMouseDown={onDown}
+            onMouseMove={onMove}
+            className="absolute inset-0 bg-black outline-none cursor-default"
+          >
+            <video ref={videoRef} autoPlay playsInline muted className="h-full w-full select-none object-fill" />
+            {!remoteLive && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Loader2 className="w-5 h-5 animate-spin text-white/60" />
+              </div>
+            )}
+          </div>
         ) : isElectron ? (
           <WebViewTag
             ref={webviewRef}
