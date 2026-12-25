@@ -346,7 +346,7 @@ export function CodeMirrorEditor({
           position: 'absolute',
           top: '4px',
           left: '24px',
-          color: 'hsl(var(--muted-foreground) / 0.4)',
+          color: 'var(--color-text-placeholder)', // 2026-12-25 占位符合规化：墨阶最淡档实色 token（AA 底线 4.5~4.8:1，零 alpha——§八 红线 3；真源 openface face-tier.css）
           fontStyle: 'italic',
           pointerEvents: 'none',
           fontSize: '14px',
