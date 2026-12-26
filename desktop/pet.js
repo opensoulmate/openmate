@@ -162,20 +162,38 @@ function applyPanelBounds(open) {
   }));
 }
 
-// ── 入场：窗口从远处滑向停驻位（由远及近跑过来；精灵缩放/落地弹跳在页内同步）──
+// ── 入场：孙悟空翻筋斗跳入（2026-12-27 用户令「从屏幕右上角很小翻筋斗跳到桌面」）──
+// 窗口=工作区右上角起点沿三段抛物弧跳到停驻位（逐帧 setPosition=拖动同款轻路径）；
+// 页内精灵同步翻转放大（pet-life enter()：rotate 1080°）——两路同一事件起跑，
+// 合起来=小不点从右上角翻着跟头跳下来站定。旧版=左侧远处直线滑入，已按令重做。
 function playEntrance() {
   if (!petWin || petWin.isDestroyed()) return;
   const rest = petWin.getBounds();
-  const start = { ...rest, x: rest.x - 420, y: rest.y - 8 };
+  const area = getWorkArea();
+  const start = {
+    x: area.x + area.width - PET_REST_W - PET_CORNER_MARGIN,
+    y: area.y + PET_CORNER_MARGIN,
+  };
   try { petWin.setPosition(start.x, start.y, false); } catch { return; }
+  // 路径点：起点→三跳落点（lift=该跳弧顶抬升量=先抬后落的跟头感）
+  const pts = [
+    start,
+    { x: start.x + (rest.x - start.x) * 0.32, y: start.y + (rest.y - start.y) * 0.30, lift: 56 },
+    { x: start.x + (rest.x - start.x) * 0.68, y: start.y + (rest.y - start.y) * 0.68, lift: 38 },
+    { x: rest.x, y: rest.y, lift: 18 },
+  ];
   const t0 = Date.now();
-  const dur = 1050;
+  const dur = 1000;
   const timer = setInterval(() => {
     if (!petWin || petWin.isDestroyed()) { clearInterval(timer); return; }
     const k = Math.min(1, (Date.now() - t0) / dur);
-    const e = 1 - Math.pow(1 - k, 3); // easeOutCubic：冲进来减速停稳
-    const x = Math.round(start.x + (rest.x - start.x) * e);
-    const y = Math.round(start.y + (rest.y - start.y) * e);
+    const segF = k * (pts.length - 1);
+    const seg = Math.min(pts.length - 2, Math.floor(segF));
+    const segK = segF - seg;
+    const a = pts[seg], b = pts[seg + 1];
+    const e = segK * segK * (3 - 2 * segK); // smoothstep：起跳利落、落地稳
+    const x = Math.round(a.x + (b.x - a.x) * e);
+    const y = Math.round(a.y + (b.y - a.y) * e - Math.sin(Math.PI * segK) * (b.lift || 0));
     try { petWin.setPosition(x, y, false); } catch { clearInterval(timer); return; }
     if (k >= 1) {
       clearInterval(timer);
