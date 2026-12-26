@@ -29,30 +29,62 @@
     100% { transform: translateX(0) scale(1) rotate(0deg); }
   }
   .om-pet-enter { animation: omPetRunIn 0.95s cubic-bezier(0.22, 0.8, 0.3, 1) both; transform-origin: 50% 100%; }
-  /* 状态气泡（同旧版位） */
+  /* 说话云朵（2026-12-26 用户令：全显/居中头顶/云朵样式）——挂 #stage 内跟随精灵
+     （拖动/入场同体，居中=left:50%+translateX(-50%)）；PET_REST_H=250 留出头顶气泡区。
+     云形=有机 blob 轮廓 + 上缘双鼓包(::before) + 垂向头顶的思考尾巴(::after) 递小圆粒 */
   #bubble {
-    position: fixed;
-    right: 12px;
-    bottom: 148px;
-    max-width: 200px;
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 18px);
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 138px;
+    box-sizing: border-box;
     pointer-events: none;
-    border-radius: 8px;
-    border: 1px solid rgba(128, 128, 128, 0.35);
-    background: rgba(24, 24, 27, 0.92);
-    color: #f4f4f5;
-    padding: 4px 10px;
-    font: 500 12px/1.4 system-ui, sans-serif;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    background: #f6f6f7;
+    color: #27272a;
+    padding: 14px 14px 12px;
+    font: 500 12px/1.5 system-ui, sans-serif;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: 28px 32px 26px 30px / 24px 28px 22px 26px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(0, 0, 0, 0.07);
     display: none;
-    white-space: nowrap;
+    z-index: 2;
+  }
+  /* 云顶双鼓包：叠上缘破掉光滑轮廓=云朵感（只压进盒内 ≤10px，不碰 14px 内距里的文字） */
+  #bubble::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -10px;
+    width: 66px;
+    height: 12px;
+    transform: translateX(-50%);
+    background:
+      radial-gradient(circle 9px at 21px 11px, #f6f6f7 95%, transparent 100%),
+      radial-gradient(circle 6.5px at 44px 8px, #f6f6f7 95%, transparent 100%);
+  }
+  /* 思考尾巴：两粒递小圆垂向头顶（下压仅 3.5px，12px 底内距兜住） */
+  #bubble::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: calc(100% - 3px);
+    width: 24px;
+    height: 15px;
+    transform: translateX(-50%);
+    background:
+      radial-gradient(circle 5.5px at 12px 5px, #f6f6f7 95%, transparent 100%),
+      radial-gradient(circle 3.4px at 12px 13px, #f6f6f7 95%, transparent 100%);
   }
   /* 说话层（数字人）：嘴型按音频包络驱动 */
   .om-pet-svg .om-pet-mouth { transform-box: fill-box; transform-origin: 50% 20%; will-change: transform; }
 </style>
 </head>
 <body>
-  <div id="bubble"></div>
-  <div id="stage" class="om-pet-enter"><div id="pet-root"></div></div>
+  <div id="stage" class="om-pet-enter"><div id="pet-root"></div><div id="bubble"></div></div>
 
 <script src="pet-life.js"></script>
 <script>
