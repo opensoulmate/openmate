@@ -1358,7 +1358,29 @@ function useAcpWebSocket(params: {
     setTimeout(() => { state.pendingRequests.delete(id); }, 5000);
   }, [getSessionState]);
 
-  return { wsMapRef, wsConnected, streamingSessionIdRef, sendAcpPrompt, connectSession, disconnectSession, approvalRequest, sendApproval };
+  // 停止当前回合（2026-12-26 用户令「统一用ACP协议」）：发 ACP session/cancel → 适配层
+  // prompt.cancel（按 input_id 掐掉在跑回合，desktop 停止同款语义）。
+  // ⚠️ ACP v0.11：session/cancel 是 **notification**（无 id 无回执，acp/agent/router.py
+  // route_notification 分派）——带 id 当请求发会吃 -32601 Method not found（真机实测踩坑）。
+  // 回合终止的正式信号走原 session/prompt RPC 的 stop_reason=cancelled 回执。
+  const cancelAcpTurn = useCallback(() => {
+    const currentActiveSessionId = useAppStore.getState().activeSessionId;
+    if (!currentActiveSessionId) {
+      console.error('[ACP] 无法停止：无活跃会话');
+      return;
+    }
+    const ws = wsMapRef.current.get(currentActiveSessionId);
+    const state = getSessionState(currentActiveSessionId);
+    const sid = state.acpSessionId;
+    if (!ws || ws.readyState !== 1 /* WS_OPEN */ || !sid) {
+      console.error('[ACP] 无法停止：WebSocket未连接或无会话');
+      return;
+    }
+    ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId: sid } }));
+    console.log('[ACP] session/cancel 已发送（notification）:', sid);
+  }, [getSessionState]);
+
+  return { wsMapRef, wsConnected, streamingSessionIdRef, sendAcpPrompt, connectSession, disconnectSession, approvalRequest, sendApproval, cancelAcpTurn };
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1742,7 +1764,7 @@ export function ChatClient() {
     return sessionDataMap.get(sessionId)?.messages || [];
   }, [sessionDataMap]);
 
-  const { wsMapRef, wsConnected, streamingSessionIdRef, sendAcpPrompt, connectSession, disconnectSession, approvalRequest, sendApproval } = useAcpWebSocket({
+  const { wsMapRef, wsConnected, streamingSessionIdRef, sendAcpPrompt, connectSession, disconnectSession, approvalRequest, sendApproval, cancelAcpTurn } = useAcpWebSocket({
     selectedAgent, selectedSession, selectedSessionRef,
     t, updateSessionMessages, incrementUnread, setLoading, setSelectedSession, activeAgentIdFromStore, migrateSessionId, getSessionMessages,
   });
@@ -2396,6 +2418,8 @@ export function ChatClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 粘贴语义真源=openface ChatComposer（表格优先入编辑器，2026-12-25）；此处只留
+  // 消费方语义：位图贴图走消息流（微信模型），表格/文本已由标准件处理不会到这里。
   const handlePaste = (e: React.ClipboardEvent) => {
     const items = e.clipboardData?.items;
     if (!items) return;
@@ -3289,6 +3313,7 @@ export function ChatClient() {
               }}
               onSend={(assembled) => handleSendText(assembled)}
               isLoading={loading}
+              onStop={cancelAcpTurn}
               placeholder={t("chat.inputPlaceholder", "输入任务，点 ✨ 展开字段（Enter 发送，Shift+Enter 换行）")}
               onFileClick={() => fileRef.current?.click()}
               onPaste={handlePaste}
