@@ -738,8 +738,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
       return;
     }
-    // 无最近会话：只设 agentId，绝不清空当前会话（activeSessionId 保持）
-    st.setActiveAgentId(agentId === 'soulmate' ? null : agentId);
+    // 无最近会话：点谁建谁（2026-12-26 用户报障根修：旧版只 setActiveAgentId 保旧会话，
+    // 出现「头部 logo/名字换了、对话还是旧 agent 的」双态不同步）——落该 agent 空白新会话：
+    // activeSessionId 清空 → chat 侧 SESSION_EFFECT 清 pane（SoulMate 走其新会话语义）。
+    st.setActiveSession(null, agentId === 'soulmate' ? null : agentId, {
+      agentIcon: agent?.icon || '',
+      agentName: agent?.name || agentId,
+      agentDescription: agent?.description || '',
+      sessionName: '',
+    });
   }, [setSidebarAgents, clearSessionUnread, router]);
 
   // Toggle source group expand
@@ -888,6 +895,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <EChartsThemeProvider>
       {/* 壳真源=openface AppShell 标准件：TopBar/左栏/主区/右栏/BottomBar 全走 slots */}
       <OpenFaceAppShell
+        /* v3.7 面阶分区试点（2026-12-24 架构纠偏：样式落 openface 真源）：surfaceTier=
+           openface 标准件开关（根挂 om-face-tier，样式唯一实现=packages/openface/
+           styles/face-tier.css）；试点=对话页一页，全站铺开待用户过目试点后 */
+        surfaceTier={isChatRoute}
         topBarClassName="om-chrome"
         sidebarOpen={!effectiveCollapsed}
         /* 壳=无参翻转通道：传「目标新状态」= !当前开合 = effectiveCollapsed
