@@ -2780,8 +2780,10 @@ export function ChatClient() {
     }
     const agentText = (lastAgent?.parts || []).map((p) => p.text || '').join(' ');
     const changed = agentText !== lastAgentTextRef.current;
-    // 身体指令（桌宠=soulmate 实体）：流式回合里消费 [[act:…]]/[[say:…]] 标签→广播给桌宠
-    if (loading) consumePetDirectives(agentText);
+    // 身体指令（桌宠=soulmate 实体）：消费 [[act:…]]/[[say:…]] 标签→广播给桌宠
+    // 消费窗口=本回合在流 或 刚收尾那一拍——末包常与 loading=false 同批到达，
+    // 只认 loading 会把带标签的末包漏掉（「说了转圈但没转」的根因）
+    if (loading || prevPetLoadingRef.current) consumePetDirectives(agentText);
     // 回合起点快照（loading 假→真那一拍）：收尾时文本没变过=空回合，不算完成
     if (loading && !prevPetLoadingRef.current) turnStartAgentTextRef.current = agentText;
     const state = derivePetActivity({

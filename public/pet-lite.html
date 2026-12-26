@@ -35,49 +35,37 @@
   #bubble {
     position: absolute;
     left: 50%;
-    bottom: calc(100% + 18px);
+    bottom: calc(100% + 42px);
     transform: translateX(-50%);
     width: max-content;
-    max-width: 138px;
+    max-width: 116px;
+    min-height: 80px;
     box-sizing: border-box;
     pointer-events: none;
-    background: #f6f6f7;
+    background: transparent;
     color: #27272a;
-    padding: 14px 14px 12px;
+    padding: 14px 13px;
     font: 500 12px/1.5 system-ui, sans-serif;
     text-align: center;
     white-space: normal;
     overflow-wrap: anywhere;
-    border-radius: 28px 32px 26px 30px / 24px 28px 22px 26px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(0, 0, 0, 0.07);
     display: none;
     z-index: 2;
   }
-  /* 云顶双鼓包：叠上缘破掉光滑轮廓=云朵感（只压进盒内 ≤10px，不碰 14px 内距里的文字） */
+  /* ☁️ 云画布=盒+10px 鼓包区+32px 尾区，JS 按实际盒尺寸生成齿状云路径（等比真云，
+     不是圆角框加鼓包）。阴影只打画布（打整元素会给文字叠字影）；z=-1 让文字压云上。 */
   #bubble::before {
     content: '';
     position: absolute;
-    left: 50%;
-    top: -10px;
-    width: 66px;
-    height: 12px;
-    transform: translateX(-50%);
-    background:
-      radial-gradient(circle 9px at 21px 11px, #f6f6f7 95%, transparent 100%),
-      radial-gradient(circle 6.5px at 44px 8px, #f6f6f7 95%, transparent 100%);
-  }
-  /* 思考尾巴：两粒递小圆垂向头顶（下压仅 3.5px，12px 底内距兜住） */
-  #bubble::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: calc(100% - 3px);
-    width: 24px;
-    height: 15px;
-    transform: translateX(-50%);
-    background:
-      radial-gradient(circle 5.5px at 12px 5px, #f6f6f7 95%, transparent 100%),
-      radial-gradient(circle 3.4px at 12px 13px, #f6f6f7 95%, transparent 100%);
+    left: -17px;
+    top: -17px;
+    right: -17px;
+    bottom: -39px;
+    background-image: var(--cloud);
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.28));
+    z-index: -1;
   }
   /* 说话层（数字人）：嘴型按音频包络驱动 */
   .om-pet-svg .om-pet-mouth { transform-box: fill-box; transform-origin: 50% 20%; will-change: transform; }
@@ -90,11 +78,56 @@
 <script>
 (async () => {
   const bubble = document.getElementById('bubble');
-  const dbg = (msg) => {
-    bubble.textContent = String(msg);
-    bubble.style.display = 'block';
-    bubble.style.whiteSpace = 'normal';
-  };
+  const dbg = (msg) => { showBubble(String(msg)); };
+  // ── ☁️ 说话云朵（2026-12-26 用户令二改·三稿：大鼓包云=核心圆角块+7 粒大小参差
+  //    大圆鼓包并集——☁️ 是几粒大鼓包堆出来的，不是一排小花边（前两稿被评「花边」）──
+  function paintCloud() {
+    const b = document.getElementById('bubble');
+    const w = b.offsetWidth, h = b.offsetHeight;
+    if (!w || !h) return;
+    const pad = 17, tail = 22;
+    const cw = w + pad * 2, ch = h + pad * 2 + tail, hc = ch - tail;
+    const core = "<rect x='" + pad + "' y='" + pad + "' width='" + w + "' height='" + h + "' rx='22'/>";
+    // 鼓包大小/高度全不等（顶中大、两侧小而错落）——等大=花边，参差大鼓包=☁️
+    const lobes = [
+      [0.20 * cw, 25, 18], [0.47 * cw, 24, 24], [0.79 * cw, 26, 16], // 顶三鼓包（中间主峰）
+      [pad, hc * 0.48, 16], [cw - pad, hc * 0.52, 14],               // 侧鼓包（左大右小）
+      [0.30 * cw, hc - 24, 20], [0.62 * cw, hc - 21, 17],            // 底鼓包
+    ];
+    let circles = '';
+    for (const l of lobes) circles += "<circle cx='" + l[0] + "' cy='" + l[1] + "' r='" + l[2] + "'/>";
+    // 思考尾巴：首粒贴住底鼓包（衔接不脱节）+ 次粒递小垂向头顶
+    circles += "<circle cx='" + (cw / 2 - 1) + "' cy='" + (hc + 6) + "' r='7'/>";
+    circles += "<circle cx='" + (cw / 2 + 2) + "' cy='" + (hc + 18) + "' r='4'/>";
+    const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + cw + "' height='" + ch + "'>"
+      + "<g fill='#f6f6f7'>" + core + circles + "</g></svg>";
+    b.style.setProperty('--cloud', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+  }
+  let cloudHideTimer = 0;
+  function showBubble(text) {
+    const b = document.getElementById('bubble');
+    clearTimeout(cloudHideTimer);
+    b.textContent = String(text || '');
+    b.style.display = 'block';
+    paintCloud();
+  }
+  function hideBubbleSoon(ms) {
+    clearTimeout(cloudHideTimer);
+    cloudHideTimer = setTimeout(() => {
+      document.getElementById('bubble').style.display = 'none';
+    }, Math.max(2200, ms || 2200));
+  }
+  // 说话=头顶云朵亮台词（用户口中的「说话的提示框」）：包一层 speak，全部说话路径都亮云
+  if (window.PetLife && window.PetLife.speak) {
+    const _speak = window.PetLife.speak;
+    window.PetLife.speak = async (text, opts) => {
+      const t = String(text || '').trim();
+      if (t) showBubble(t);
+      const ms = await _speak(text, opts);
+      hideBubbleSoon((ms || 0) + 700);
+      return ms;
+    };
+  }
   try {
   const bridge = window.openmateDesktop && window.openmateDesktop.pet;
   const root = document.getElementById('pet-root');
@@ -183,8 +216,8 @@
     if (svg && s) svg.setAttribute('data-state', s);
     clearTimeout(stateTimer);
     const label = STATE_LABEL[s] || '';
-    bubble.textContent = label;
-    bubble.style.display = label ? 'block' : 'none';
+    if (label) showBubble(label);
+    else document.getElementById('bubble').style.display = 'none';
     if (s === 'done' || s === 'error') {
       stateTimer = setTimeout(() => setState('idle'), TRANSIENT_MS);
     }

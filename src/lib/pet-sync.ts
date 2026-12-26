@@ -29,7 +29,14 @@ export type PetSyncEvent =
 const PET_DIRECTIVE_RE = /\[\[(act|say):([^\]|]+)(?:\|([^\]]*))?\]\]/g;
 
 export function stripPetDirectives(text: string): string {
-  return String(text || '').replace(PET_DIRECTIVE_RE, '').replace(/\n{3,}/g, '\n\n').trim();
+  return String(text || '')
+    .replace(PET_DIRECTIVE_RE, (_full, kind: string, arg: string, say?: string) => {
+      // 台词=用户可见的回复正文：隐藏标签语法、留下说的话（裸标签回合=空消息的根修）
+      const line = (say || '').trim();
+      if (kind === 'act') return line;
+      return String(arg || '').trim();
+    })
+    .replace(/\n{3,}/g, '\n\n').trim();
 }
 
 const consumedDirectives = new Set<string>();
