@@ -1,10 +1,12 @@
 // agent-screen-rtc — Agent Screen 浏览器同款视频管线（WebRTC）核心：观看端+画源端。
 //
 // 架构定案（用户令 2026-12-25「来回传图片当然卡啊」「应该跟浏览器一样」）：
-// 画面源（webviewCapture/capturePage 帧）→canvas→captureStream(30fps)→RTCPeerConnection
-// 视频轨（H.264/VP8 优先=硬编码，码率 10-20Mbps 内网拉满，degradationPreference=
-// maintain-resolution=文字锐利）；输入（点击/真键鼠/滚轮）走 DataChannel 回传（同连接，
-// 禁 HTTP 往返）；观看端=<video> 硬解。旧 2fps PNG 拉帧只留作兜底快照模式（?snapshot=1）。
+// 画面源（webviewCapture/capturePage 帧）→【主路径】JPEG 帧直发 'frames' DataChannel→
+// 观看端本地 canvas 渲染（2026-12-26 用户定案「纯协议+本地渲染」：文字像素级清晰，画面
+// 不动不发=UI 场景带宽小）。【兜底】canvas→captureStream(30fps)→视频轨（H.264/VP8，软件
+// 编码文字糊，仅帧通道开不出来时启用）；输入（点击/真键鼠/滚轮）DataChannel 回传→webview
+// 真实键鼠（u,v 归一坐标按帧元数据映射到 CSS px；凭据/密码不在本层读取、记录或留存）。
+// 旧 2fps PNG 拉帧只留作兜底快照模式（?snapshot=1）。
 //
 // 铁律：纯自研——WebRTC=Chromium 内置 API（RTCPeerConnection/canvas.captureStream），
 // 禁引 ffmpeg/SFU/串流外部件。信令走 acp-proxy /ws/agent-screen 中继（SDP/ICE 转发，
@@ -160,6 +162,13 @@ export class AgentScreenViewer {
   private dc: RTCDataChannel | null = null;
   private videoEl: HTMLVideoElement | null = null;
   private stream: MediaStream | null = null;
+  // 帧协议主路径（2026-12-26 用户定案「纯协议+本地渲染」）：'frames' DataChannel 收 JPEG 帧
+  // → 本地 canvas 绘制 → canvas.captureStream 给 <video>（显示零编码=文字像素级清晰）。
+  // 视频轨（H.264 软件编码糊字）只做兜底：帧不到而 ontrack 来了=旧路径自愈。
+  private fdc: RTCDataChannel | null = null;
+  private frameCanvas: HTMLCanvasElement | null = null;
+  private canvasStream: MediaStream | null = null;
+  private drawChain: Promise<void> = Promise.resolve();
   private closed = false;
   private reconnectTimer: any = null;
   private vfcHandle = 0;
@@ -201,11 +210,48 @@ export class AgentScreenViewer {
   /** 换绑 <video>（切标签/切模式重挂载复用同一条连接——画源常驻的前提） */
   attach(video: HTMLVideoElement): void {
     this.videoEl = video;
-    const stream = this.stream;
+    // 帧协议优先（本地 canvas 流=零编码显示），无帧流=视频轨兜底
+    const stream = this.canvasStream || this.stream;
     if (stream && video) {
       try { video.srcObject = stream; video.play?.().catch(() => { /* 手势后已满足 */ }); } catch { /* noop */ }
     }
     this.startFrameMeter();
+  }
+
+  /**
+   * 帧协议收帧→本地渲染：JPEG 解码→canvas 绘制→canvas.captureStream 给 <video>
+   * （显示零编码=文字像素级；这就是用户要的「纯协议+本地渲染」）。
+   */
+  private async paintFrame(data: ArrayBuffer): Promise<void> {
+    const bmp = await createImageBitmap(new Blob([data], { type: 'image/jpeg' }));
+    try {
+      let c = this.frameCanvas;
+      if (!c) {
+        c = document.createElement('canvas');
+        this.frameCanvas = c;
+        try { this.canvasStream = c.captureStream(30); } catch { /* 个别环境无 captureStream=帧仍可单张渲染 */ }
+      }
+      if (c.width !== bmp.width || c.height !== bmp.height) { c.width = bmp.width; c.height = bmp.height; }
+      const ctx = c.getContext('2d');
+      if (ctx) ctx.drawImage(bmp, 0, 0);
+      // 首帧/换绑：把本地 canvas 流挂给 <video>（attach 早于首帧时在此补挂）
+      const v = this.videoEl;
+      const cs = this.canvasStream;
+      if (v && cs && v.srcObject !== cs) {
+        try { v.srcObject = cs; v.play?.().catch(() => { /* 自动播放策略 */ }); } catch { /* noop */ }
+      }
+      if (!this.live) {
+        this.live = true;
+        this.error = '';
+        this.startFrameMeter();
+        this.emit();
+      }
+      this.frames += 1;
+      this.frameTimes.push(Date.now());
+      if (this.frameTimes.length > 600) this.frameTimes.splice(0, this.frameTimes.length - 600);
+    } finally {
+      bmp.close();
+    }
   }
 
   /** 解绑 <video>（连接/会话保留——观看端切标签不拆流，源侧不随之卸载） */
@@ -381,6 +427,19 @@ export class AgentScreenViewer {
         }
       } catch { /* 非法载荷丢弃 */ }
     };
+    // 帧协议：收 'frames' DataChannel 的 JPEG 帧 → 本地 canvas 绘制（文字像素级清晰）
+    pc.ondatachannel = (e) => {
+      if (e.channel.label !== 'frames') return;
+      const fdc = e.channel;
+      fdc.binaryType = 'arraybuffer';
+      this.fdc = fdc;
+      fdc.onmessage = (me) => {
+        const d = me.data;
+        if (!(d instanceof ArrayBuffer)) return;
+        this.drawChain = this.drawChain.then(() => this.paintFrame(d)).catch(() => { /* 坏帧丢弃 */ });
+      };
+      fdc.onclose = () => { if (this.fdc === fdc) this.fdc = null; };
+    };
     pc.ontrack = (e) => {
       const stream = e.streams[0] || new MediaStream([e.track]);
       this.stream = stream;
@@ -477,6 +536,32 @@ export class AgentScreenViewer {
 
 // ── 画源端（OpenMate 桌面壳）：webviewCapture 帧→canvas→captureStream(30fps)→视频轨 ──
 
+// ── 帧协议助手（2026-12-26 用户定案「纯协议+本地渲染」）：签名去重 + JPEG 编码 ──
+// 懒建（禁模块级 document——SSR/预渲染没有 document，2026-12-26 构建实测炸过）
+let sigScratch: HTMLCanvasElement | null = null;
+
+/** 16×9 灰度签名：画面没动=不发帧（UI 常静，省带宽大头）。 */
+function frameSignature(c: HTMLCanvasElement): Uint8Array {
+  if (!sigScratch) {
+    const el = document.createElement('canvas');
+    el.width = 16; el.height = 9;
+    sigScratch = el;
+  }
+  const ctx = sigScratch.getContext('2d');
+  const out = new Uint8Array(16 * 9);
+  if (!ctx) return out;
+  try { ctx.drawImage(c, 0, 0, 16, 9); } catch { return out; }
+  const d = ctx.getImageData(0, 0, 16, 9).data;
+  for (let i = 0; i < out.length; i += 1) out[i] = d[i * 4]; // R 通道当灰度够用
+  return out;
+}
+
+function sigEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 export class AgentScreenProducer {
   private ws: WebSocket | null = null;
   private closed = true;
@@ -492,6 +577,10 @@ export class AgentScreenProducer {
   // 单画源多观看端：每 sid 一个 pc，共享同一条视频轨（captureStream 采样一次）
   private peers = new Map<string, RTCPeerConnection>();
   private dcs = new Map<string, RTCDataChannel>();
+  // 帧协议主路径（2026-12-26 用户定案「纯协议+本地渲染」）：JPEG 帧直发 DataChannel，
+  // 不进视频编码器=文字无 4:2:0 时间量化糊字。视频轨只做兜底。
+  private frameDcs = new Map<string, RTCDataChannel>();
+  private lastSig: Uint8Array | null = null;
   private reconnectTimer: any = null;
   private lastMeta: { tabId: number; vw: number; vh: number } = { tabId: 0, vw: 0, vh: 0 };
 
@@ -570,6 +659,9 @@ export class AgentScreenProducer {
     if (pc) { try { pc.close(); } catch { /* noop */ } }
     this.peers.delete(sid);
     this.dcs.delete(sid);
+    const fdc = this.frameDcs.get(sid);
+    if (fdc) { try { fdc.close(); } catch { /* noop */ } }
+    this.frameDcs.delete(sid);
     if (!this.peers.size) this.stopPump();
     this.opts.onStatus?.({ viewers: this.peers.size, error: '' });
   }
@@ -596,6 +688,14 @@ export class AgentScreenProducer {
     if (old) { try { old.close(); } catch { /* noop */ } }
     const pc = new RTCPeerConnection({ iceServers: [] }); // host candidate 直连（NetBird/内网），禁 STUN/TURN
     this.peers.set(sid, pc);
+    // 帧协议主路径：开 'frames' DataChannel 直发 JPEG 帧（观看端本地 canvas 渲染）；
+    // 开不出来=视频轨兜底（下方 !fdc 分支）。
+    let fdc: RTCDataChannel | null = null;
+    try { fdc = pc.createDataChannel('frames', { ordered: true }); } catch { /* 旧观看端=视频轨兜底 */ }
+    if (fdc) {
+      this.frameDcs.set(sid, fdc);
+      fdc.onclose = () => { if (this.frameDcs.get(sid) === fdc) this.frameDcs.delete(sid); };
+    }
     pc.ondatachannel = (e) => {
       const dc = e.channel;
       this.dcs.set(sid, dc);
@@ -619,13 +719,16 @@ export class AgentScreenProducer {
       } : null });
     };
     await pc.setRemoteDescription({ type: 'offer', sdp });
-    // 画源帧：webviewCapture/capturePage 帧→canvas→captureStream(30fps)→视频轨（H.264/VP8 硬编码）
-    await this.ensureStream();
-    const tr = pc.getTransceivers().find((t) => t.receiver?.track?.kind === 'video') || pc.getTransceivers()[0];
-    if (tr && this.track) {
-      tr.direction = 'sendonly';
-      await tr.sender.replaceTrack(this.track);
-      this.tuneSender(tr.sender);
+    // 视频轨兜底（仅帧通道开不出来时）：canvas→captureStream→H.264/VP8（软件编码文字糊，
+    // 2026-12-26 降为兜底）；帧协议在场=不占视频轨（省 20Mbps 码率）。
+    if (!fdc) {
+      await this.ensureStream();
+      const tr = pc.getTransceivers().find((t) => t.receiver?.track?.kind === 'video') || pc.getTransceivers()[0];
+      if (tr && this.track) {
+        tr.direction = 'sendonly';
+        await tr.sender.replaceTrack(this.track);
+        this.tuneSender(tr.sender);
+      }
     }
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
@@ -670,6 +773,25 @@ export class AgentScreenProducer {
     tick();
   }
 
+  /**
+   * 帧协议直发：JPEG 帧 → 'frames' DataChannel（观看端本地 canvas 渲染=文字像素级）。
+   * 签名去重（画面没动不发）+ 背压丢帧（缓冲超 512KB 撞帧保实时）。
+   */
+  private async broadcastFrame(c: HTMLCanvasElement): Promise<void> {
+    if (!this.frameDcs.size) return;
+    const sig = frameSignature(c);
+    if (this.lastSig && sigEqual(sig, this.lastSig)) return;
+    this.lastSig = sig;
+    const blob = await new Promise<Blob | null>((r) => { try { c.toBlob(r, 'image/jpeg', 0.85); } catch { r(null); } });
+    if (!blob) return;
+    const buf = await blob.arrayBuffer();
+    for (const [sid, dc] of [...this.frameDcs]) {
+      if (dc.readyState !== 'open') continue;
+      if (dc.bufferedAmount > 512 * 1024) continue; // 背压：慢观看端丢帧不排队
+      try { dc.send(buf); } catch { this.frameDcs.delete(sid); }
+    }
+  }
+
   private stopPump(): void {
     if (this.pumpTimer) { clearTimeout(this.pumpTimer); this.pumpTimer = null; }
   }
@@ -694,6 +816,7 @@ export class AgentScreenProducer {
       const ctx = c.getContext('2d');
       if (ctx) ctx.drawImage(bmp.draw, 0, 0, c.width, c.height);
       bmp.close();
+      await this.broadcastFrame(c);
       this.frames += 1;
       const now = Date.now();
       this.frameTimes.push(now);
