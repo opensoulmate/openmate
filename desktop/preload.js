@@ -70,6 +70,14 @@ contextBridge.exposeInMainWorld('openmateDesktop', {
     dragMove: (x, y) => ipcRenderer.send('pet:drag-move', { x, y }),
     dragEnd: () => ipcRenderer.send('pet:drag-end'),
     setPanel: (open) => ipcRenderer.send('pet:set-panel', { open }),
+    // 透明区鼠标穿透：渲染层按像素命中回报（true=穿透到背后窗口）
+    setMouseIgnore: (ignore) => ipcRenderer.send('pet:mouse-ignore', { ignore: !!ignore }),
+    // 穿透命中区（首选路径）：窗口形状命中——rects=精灵不透明横条；null=整窗可点
+    setHitShape: (rects) => ipcRenderer.send('pet:hit-shape', { rects: rects || null }),
+    // 入场（由远及近跑过来）：形象首次到位时通知主进程放送窗口滑行
+    notifyEnter: () => ipcRenderer.send('pet:notify-enter'),
+    // 说话（数字人）：本地开源 TTS（kokoro）合成 → { ok, dataUrl, error }
+    synthesize: (text) => ipcRenderer.invoke('pet:synthesize', text),
     onConfigChanged: (cb) => {
       const h = (_e, cfg) => cb(cfg);
       ipcRenderer.on('pet-config-changed', h);

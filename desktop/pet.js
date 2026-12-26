@@ -162,6 +162,29 @@ function applyPanelBounds(open) {
   }));
 }
 
+// ── 入场：窗口从远处滑向停驻位（由远及近跑过来；精灵缩放/落地弹跳在页内同步）──
+function playEntrance() {
+  if (!petWin || petWin.isDestroyed()) return;
+  const rest = petWin.getBounds();
+  const start = { ...rest, x: rest.x - 420, y: rest.y - 8 };
+  try { petWin.setPosition(start.x, start.y, false); } catch { return; }
+  const t0 = Date.now();
+  const dur = 1050;
+  const timer = setInterval(() => {
+    if (!petWin || petWin.isDestroyed()) { clearInterval(timer); return; }
+    const k = Math.min(1, (Date.now() - t0) / dur);
+    const e = 1 - Math.pow(1 - k, 3); // easeOutCubic：冲进来减速停稳
+    const x = Math.round(start.x + (rest.x - start.x) * e);
+    const y = Math.round(start.y + (rest.y - start.y) * e);
+    try { petWin.setPosition(x, y, false); } catch { clearInterval(timer); return; }
+    if (k >= 1) {
+      clearInterval(timer);
+      try { petWin.setBounds(rest); } catch { /* 已到位 */ }
+      spawnShapeHelper(); // 窗口移动后 Chromium 会重铺默认输入区——重申精灵命中形状
+    }
+  }, 16);
+}
+
 // ── 窗口 ─────────────────────────────────────────────────────────────
 function createPetWindow() {
   if (petWin && !petWin.isDestroyed()) return petWin;
@@ -184,8 +207,15 @@ function createPetWindow() {
       preload: path.join(__dirname, 'preload.js'),
     },
   });
+  // 透明区鼠标穿透（2026-12-26 用户令「透明的部分应该鼠标穿透」）：X11 输入形状
+  // （desktop/x11-input-shape.py，官方 setShape/forward 两条路实测皆断——详见
+  // x11-input-shape.py 文档头）：命中区=精灵不透明条带，其余点击穿透到背后窗口。
   petWin.once('ready-to-show', () => {
-    if (petWin && !petWin.isDestroyed()) petWin.show();
+    if (!petWin || petWin.isDestroyed()) return;
+    petWin.show();
+    // 显形=Chromium 重铺默认输入区——重申精灵命中形状（显形前设过的会被冲掉）
+    setTimeout(() => spawnShapeHelper(), 60);
+    // 入场由页面 notify-enter 放送（形象到位才起跑，见 pet:notify-enter）
   });
   // 轻量宠物层（2026-12-26 用户令「去加载过程/由远及近跑过来」）：本体=/pet-lite.html
   // **与应用同源**（BroadcastChannel 活动态/形象发布直通，file:// 不同源会断）；
@@ -299,6 +329,44 @@ ipcMain.handle('pet:hide', () => {
   return loadConfig();
 });
 
+// 说话数字人（2026-12-26 用户令「会说话」）：本地开源 TTS（kokoro-onnx）合成 →
+// data URL 音频回渲染层（包络驱动嘴型在 pet-life.js）。失败显式报错不装哑巴。
+ipcMain.handle('pet:synthesize', async (_e, text) => {
+  const t = String(text || '').trim();
+  if (!t) return { ok: false, error: '空文本' };
+  const { spawn } = require('child_process');
+  const py = path.join(__dirname, '..', 'scripts', 'tts', '.venv', 'bin', 'python');
+  const script = path.join(__dirname, '..', 'scripts', 'tts', 'synth.py');
+  return await new Promise((resolve) => {
+    let out = '', err = '';
+    let child;
+    try {
+      child = spawn(py, [script], { stdio: ['pipe', 'pipe', 'pipe'] });
+    } catch (e) {
+      resolve({ ok: false, error: String(e && e.message || e) });
+      return;
+    }
+    const timer = setTimeout(() => {
+      try { child.kill('SIGKILL'); } catch { /* 已退 */ }
+      resolve({ ok: false, error: 'TTS 超时（30s）' });
+    }, 30000);
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { err += d; });
+    child.on('error', (e) => {
+      clearTimeout(timer);
+      resolve({ ok: false, error: String(e && e.message || e) });
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      const s = out.trim();
+      if (code === 0 && s.startsWith('data:audio')) resolve({ ok: true, dataUrl: s });
+      else resolve({ ok: false, error: (err || 'TTS 失败 code=' + code).slice(0, 300) });
+    });
+    child.stdin.write(t);
+    child.stdin.end();
+  });
+});
+
 // 拖拽：渲染层给目标屏幕坐标（HUD 同款分工）。纯移动走 setPosition(x, y, false)——
 // 旧路径 getBounds+setResizable(开)+setBounds+setResizable(关) 每帧三连=拖拽卡顿根因
 // （2026-12-24 用户报「桌宠拖动不丝滑」根修②）：setPosition 对非 resizable 窗口原生可用、
@@ -312,6 +380,7 @@ ipcMain.on('pet:drag-move', (_e, v) => {
   if (!petWin || petWin.isDestroyed()) return;
   const x = Number(v && v.x), y = Number(v && v.y);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  setPetIgnore(false); // 拖动中=强制收鼠标（穿透会打断拖拽事件流）
   _dragPending = { x, y };
   if (_dragTimer) return;
   _dragTimer = setTimeout(() => {
@@ -331,11 +400,75 @@ ipcMain.on('pet:drag-move', (_e, v) => {
 ipcMain.on('pet:drag-end', () => {
   _workAreaCache = null; // 工作区缓存一轮一清（拖动期才缓存）
   persistRestBounds();
+  spawnShapeHelper(); // 拖动=窗口移动=输入区被 Chromium 重铺，重申精灵命中形状
+});
+
+// ── 透明区鼠标穿透（2026-12-26 用户令）：渲染层按像素命中回报，true=穿透（点击落到
+// 背后窗口）、false=收鼠标（点到精灵/面板）。拖动期强制收住=拖拽事件不断流。
+let _petIgnore = true;
+function setPetIgnore(ignore) {
+  if (!petWin || petWin.isDestroyed()) return;
+  if (ignore === _petIgnore) return;
+  _petIgnore = ignore;
+  try { petWin.setIgnoreMouseEvents(ignore, { forward: true }); } catch { /* 平台差异不拦 */ }
+}
+ipcMain.on('pet:mouse-ignore', (_e, v) => {
+  if (_dragTimer || _dragPending) return; // 拖动中=不许穿透
+  setPetIgnore(!!(v && v.ignore));
+});
+
+// 穿透命中区（X11 ShapeInput，唯一路径）：rects=精灵不透明横条（窗口客户区坐标）；
+// null/空=恢复整窗命中。Electron setShape/@experimental 实测掐死输入、forward 实测
+// 不转发 mousemove——两条官方路都断，直打 X11 Shape 扩展（见 x11-input-shape.py）。
+let _nativeWinId = 0;
+let _lastShapeRaw = 'reset';
+function spawnShapeHelper() {
+  if (!petWin || petWin.isDestroyed()) return;
+  try {
+    if (!_nativeWinId) _nativeWinId = petWin.getNativeWindowHandle().readUInt32LE(0);
+    const { spawn } = require('child_process');
+    const child = spawn('python3', [path.join(__dirname, 'x11-input-shape.py'), String(_nativeWinId), _lastShapeRaw],
+      { stdio: ['ignore', 'ignore', 'pipe'] });
+    let errText = '';
+    child.stderr.on('data', (d) => { errText += d; });
+    child.on('error', (e) => console.error('[pet:hit-shape] helper spawn error:', e.message));
+    child.on('close', (code) => {
+      if (code !== 0) console.error('[pet:hit-shape] helper exit', code, 'win', _nativeWinId, 'spec', _lastShapeRaw.slice(0, 120), 'err', errText.slice(0, 200));
+    });
+  } catch { /* 取不到原生句柄=保持默认整窗 */ }
+}
+ipcMain.on('pet:hit-shape', (_e, v) => {
+  const arr = v && Array.isArray(v.rects) ? v.rects : null;
+  if (!arr || !arr.length) {
+    _lastShapeRaw = 'reset';
+  } else {
+    const parts = arr
+      .map((r) => [Math.round(Number(r.x) || 0), Math.round(Number(r.y) || 0),
+        Math.round(Number(r.width) || 0), Math.round(Number(r.height) || 0)])
+      .filter((r) => r[2] > 0 && r[3] > 0)
+      .map((r) => r.join(','));
+    _lastShapeRaw = parts.length ? parts.join(';') : 'reset';
+  }
+  spawnShapeHelper();
+});
+
+// 入场「由远及近跑过来」（2026-12-26 用户令）：形象首次到位时（页面 notify-enter）
+// 窗口从远处滑向停驻位 + 页内精灵放大落地（PetLife.enter 同拍）。此前在 ready-to-show
+// 盲放=页面钩子未定义+用户没盯着=「没看见」的根因；且页面就绪可能早于窗口显形——
+// 显形后才起跑（否则动画在隐藏窗里演完=照样看不见，2026-12-26 二审实测）。
+ipcMain.on('pet:notify-enter', () => {
+  if (!petWin || petWin.isDestroyed()) return;
+  if (!petWin.isVisible()) {
+    petWin.once('show', () => playEntrance());
+    return;
+  }
+  playEntrance();
 });
 
 // 开/关菜单=窗体扩/收（宠物锚定不动）
 ipcMain.on('pet:set-panel', (_e, v) => {
   panelOpen = !!(v && v.open);
+  setPetIgnore(false); // 面板开=整窗收鼠标（穿透只在宠物层静息态）
   applyPanelBounds(panelOpen);
   // 轻量层↔应用面板切页：开=加载应用 ?shell=panel（首开一次 boot），关=回 pet.html 秒开
   if (!petWin || petWin.isDestroyed()) return;

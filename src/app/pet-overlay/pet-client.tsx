@@ -42,6 +42,10 @@ interface PetBridge {
   dragEnd: () => void;
   setPanel: (open: boolean) => void;
   onConfigChanged: (cb: (cfg: PetConfig) => void) => () => void;
+  /** 透明区鼠标穿透（首选路径）：rects=精灵不透明横条；null=整窗可点 */
+  setHitShape?: (rects: unknown[] | null) => void;
+  /** 说话（数字人）：本地开源 TTS（kokoro）合成 */
+  synthesize?: (text: string) => Promise<{ ok: boolean; dataUrl?: string; error?: string }>;
 }
 
 function petBridge(): PetBridge | null {
@@ -76,6 +80,7 @@ export default function PetClient() {
   const { t } = useTranslation();
   const [config, setConfig] = useState<PetConfig>({ enabled: true, slug: DEFAULT_PET_ID, customPets: [] });
   const [activity, setActivity] = useState<PetActivityState>('idle');
+  const bodyRef = useRef<HTMLDivElement>(null);
   // shell=panel（轻量宠物层开菜单切页进来）：面板直接展开（本体照常渲染=发布 markup）
   const [panelOpen, setPanelOpen] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -197,6 +202,22 @@ export default function PetClient() {
       window.removeEventListener('mouseup', up);
     };
   }, [panelOpen, setPanel]);
+
+  // 数字人引擎（pet-life.js 单一真源，与轻量层同一引擎）：动作/说话/意图驱动本页宠物
+  useEffect(() => {
+    petBridge()?.setHitShape?.(null); // 面板开=整窗可点（透明穿透只留给轻量层的精灵形状）
+    const g = window as unknown as { PetLife?: { attach: (s: unknown, r: unknown) => void } };
+    const attach = () => {
+      if (!g.PetLife || !bodyRef.current) return;
+      g.PetLife.attach(null, bodyRef.current);
+    };
+    if (g.PetLife) { attach(); return undefined; }
+    const s = document.createElement('script');
+    s.src = '/pet-life.js';
+    s.onload = attach;
+    document.head.appendChild(s);
+    return () => { s.remove(); };
+  }, []);
 
   // ── 生成新宠物（真链路：opensoul /api/pet/generate 吃系统 LLM 配置）────
   // 失败显式报错（禁默认值兜底编造）；产物=同词表 PetSpec，预览→保存进列表
@@ -403,6 +424,7 @@ export default function PetClient() {
 
       {/* 宠物本体（拖拽把手+菜单开关） */}
       <div
+        ref={bodyRef}
         data-pet-handle
         onMouseDown={onPetMouseDown}
         style={{ position: 'absolute', right: 15, bottom: 4, cursor: 'grab' }}

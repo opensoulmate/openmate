@@ -54,6 +54,7 @@
   <div id="bubble"></div>
   <div id="stage" class="om-pet-enter"><div id="pet-root"></div></div>
 
+<script src="pet-life.js"></script>
 <script>
 (async () => {
   const bubble = document.getElementById('bubble');
@@ -68,6 +69,78 @@
   const stage = document.getElementById('stage');
   const bubble = document.getElementById('bubble');
   const TRANSIENT_MS = 3500; // 与 lib/pet-activity PET_TRANSIENT_MS 同口径
+  // 透明区穿透状态（须在首次 applyMarkup 前初始化：rebuildHitMap 同步写 hitCanvas）
+  let hitCanvas = null;
+  // 入场（2026-12-26 用户令「由远及近跑过来」）：首次形象到位才起跑（窗口滑行由
+  // 主进程 playEntrance 同步放送）——此前 ready-to-show 时点 JS 钩子未定义=永不见
+  let enteredOnce = false;
+  // 透明区鼠标穿透（2026-12-26 用户令）：像素级命中——精灵不透明处收鼠标，其余点击
+  // 穿透落到背后窗口。命中区=精灵 alpha 横条 → X11 输入形状（pet:hit-shape →
+  // x11-input-shape.py；Electron setShape/forward 实测皆断，见脚本文档头）。
+  // 命中图→横条形状（每条=一段不透明行的外接矩形；2px 步进，相邻外扩≤8px 合并）
+  function computeStrips() {
+    const svg = root.querySelector('.om-pet-svg');
+    if (!svg || !hitCanvas) return null;
+    try {
+      const r = svg.getBoundingClientRect();
+      const ctx = hitCanvas.getContext('2d', { willReadFrequently: true });
+      const w = hitCanvas.width, h = hitCanvas.height;
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const sx = r.width / w, sy = r.height / h;
+      const rects = [];
+      let cur = null;
+      for (let y = 0; y < h; y += 2) {
+        let min = -1, max = -1;
+        for (let x = 0; x < w; x += 1) {
+          if (data[(y * w + x) * 4 + 3] > 24) { if (min < 0) min = x; max = x; }
+        }
+        if (min < 0) { cur = null; continue; }
+        if (cur && Math.abs(cur.min - min) <= 8 && Math.abs(cur.max - max) <= 8) {
+          cur.min = Math.min(cur.min, min); cur.max = Math.max(cur.max, max);
+          cur.h += 2 * sy;
+        } else {
+          if (cur) rects.push(cur);
+          cur = { min, max, y: r.top + y * sy, h: 2 * sy };
+        }
+      }
+      if (cur) rects.push(cur);
+      return rects.map((q) => ({
+        x: Math.floor(r.left + q.min * sx),
+        y: Math.floor(q.y),
+        width: Math.max(4, Math.ceil((q.max - q.min + 1) * sx)),
+        height: Math.max(4, Math.ceil(q.h)),
+      }));
+    } catch { return null; }
+  }
+  function rebuildHitMap() {
+    hitCanvas = null;
+    const svg = root.querySelector('.om-pet-svg');
+    if (!svg) return;
+    try {
+      const rect = svg.getBoundingClientRect();
+      const xml = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(rect.width) || 120);
+        c.height = Math.max(1, Math.round(rect.height) || 132);
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        hitCanvas = c;
+        const strips = computeStrips();
+        if (strips && strips.length && bridge && bridge.setHitShape) bridge.setHitShape(strips);
+      };
+      img.onerror = () => {
+        // 命中图建不了=精灵盒兜底（可拖可点，透明穿透少一点但不残）
+        const r = svg.getBoundingClientRect();
+        if (bridge && bridge.setHitShape) {
+          bridge.setHitShape([{ x: Math.floor(r.left), y: Math.floor(r.top), width: Math.ceil(r.width), height: Math.ceil(r.height) }]);
+        }
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+    } catch { /* 命中图建不了=保持默认整窗 */ }
+  }
+
 
   // ── 状态（data-state 驱动，动画真源=PetSprite 自带 keyframes 随 markup 注入）──
   let bubbleTimer = 0;
@@ -90,6 +163,12 @@
     if (!markup || markup === root.dataset.markup) return;
     root.dataset.markup = markup;
     root.innerHTML = markup;
+    rebuildHitMap(); // 透明区像素命中随形象更新
+    if (!enteredOnce) {
+      enteredOnce = true;
+      if (window.PetLife) window.PetLife.enter(); // 精灵放大落地
+      if (bridge && bridge.notifyEnter) bridge.notifyEnter(); // 主进程窗口由远及近滑行
+    }
   }
 
   // 冷启动：pet-config.json 里的持久化 markup
@@ -102,18 +181,31 @@
     dbg('cfg err: ' + (e && (e.message || e) || 'unknown'));
   }
 
-  // 形象/状态广播（与 lib/pet-sync 同通道：主窗 PetSprite 自发布 + 活动态）
+  // 形象/状态/指令广播（与 lib/pet-sync 同通道：主窗 PetSprite 自发布 + 活动态 + 动作）
   try {
     const ch = new BroadcastChannel('openmate-pet-sync-v1');
     ch.onmessage = (e) => {
       const ev = (e && e.data) || {};
       if (ev.t === 'sprite-markup' && ev.markup) {
         applyMarkup(ev.markup);
-        stage.classList.remove('om-pet-enter');
-        void stage.offsetWidth; // 重触发入场（换款=再跑一次，正是用户要的仪式感）
-        stage.classList.add('om-pet-enter');
+        if (window.PetLife) {
+          window.PetLife.enter(); // 换款=再跑一次入场（用户要的仪式感）
+          if (bridge && bridge.notifyEnter) bridge.notifyEnter();
+        } else {
+          stage.classList.remove('om-pet-enter');
+          void stage.offsetWidth;
+          stage.classList.add('om-pet-enter');
+        }
       } else if (ev.t === 'activity' && ev.state) {
         setState(ev.state);
+      } else if (ev.t === 'act' && ev.act) {
+        // 说干什么就干什么（数字人）：{t:'act', act:'dance'|…, say:'台词'}
+        if (window.PetLife) {
+          window.PetLife.act(String(ev.act), ev.opts || { say: !ev.say });
+          if (ev.say) setTimeout(() => { if (window.PetLife) window.PetLife.speak(String(ev.say)); }, 400);
+        }
+      } else if (ev.t === 'command' && ev.text) {
+        if (window.PetLife) window.PetLife.command(String(ev.text));
       }
     };
   } catch { /* 无 BroadcastChannel=只吃持久化配置 */ }
@@ -161,53 +253,26 @@
     if (bridge) bridge.setPanel(true); // 点宠物=开/关菜单（旧语义）
   });
 
-  // ── 说话驱动接口（数字人嘴型/表情，音频接入见 tts 侧）：按音频包络开合嘴 ──
-  // 口型幅度 0..1 → .om-pet-mouth 纵向开合（fill-box 原点在上唇=下颌开合感）
-  function driveMouth(openness) {
-    const mouth = root.querySelector('.om-pet-mouth');
-    if (!mouth) return;
-    const o = Math.max(0, Math.min(1, openness));
-    mouth.style.transform = `scaleY(${1 + o * 1.15}) scaleX(${1 + o * 0.18})`;
-  }
+  // ── 数字人引擎（pet-life.js 单一真源）：动作/表情/说话/指令 ──
+  try {
+    if (window.PetLife) {
+      stage.classList.remove('om-pet-enter'); // 引擎在场=入场走 PetLife.enter+窗口滑行（防双重动画）
+      window.PetLife.attach(stage, root);
+      window.__omPetEnter = () => {
+        window.PetLife.enter();
+      };
+    }
+  } catch { /* 引擎缺失=只静态展示 */ }
+
+  // ── 指令/动作广播（与 lib/pet-sync 同通道；面板输入框/agent 驱动同口）──
+  // {t:'act', act:'dance'|…} → 动作；{t:'command', text:'跳个舞'} → 意图解析
+  // 兼容旧 __omPetSpeak.speak(audioUrl)（audioUrl=data URL）
   window.__omPetSpeak = {
-    /** 播放音频并按包络驱动嘴型（AudioContext+Analyser，零依赖） */
     async speak(audioUrl, opts = {}) {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const res = await fetch(audioUrl);
-      const buf = await ctx.decodeAudioData(await res.arrayBuffer());
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 512;
-      src.connect(analyser);
-      analyser.connect(ctx.destination);
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      const t0 = performance.now();
-      let running = true;
-      const tick = () => {
-        if (!running) return;
-        analyser.getByteTimeDomainData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i += 1) {
-          const v = (data[i] - 128) / 128;
-          sum += v * v;
-        }
-        const rms = Math.sqrt(sum / data.length);
-        driveMouth(Math.min(1, rms * (opts.gain || 4.2)));
-        requestAnimationFrame(tick);
-      };
-      src.onended = () => {
-        running = false;
-        driveMouth(0);
-        setState('idle');
-        ctx.close();
-      };
-      setState(opts.state || 'working');
-      src.start();
-      tick();
-      return { durationMs: buf.duration * 1000, elapsed: performance.now() - t0 };
+      if (window.PetLife && audioUrl) return window.PetLife.speakAudio(audioUrl);
+      return { durationMs: 0 };
     },
-    driveMouth,
+    driveMouth: (o) => window.PetLife && window.PetLife.driveMouth(o),
     setState,
   };
   } catch (e) {

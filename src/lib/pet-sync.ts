@@ -18,7 +18,40 @@ export type PetSyncEvent =
   /** 活动状态广播（主窗→宠物窗，唯一上行方向） */
   | { t: 'activity'; state: PetActivityState; from: 'main' }
   /** 形象渲染产物发布（PetSprite 自发布→轻量宠物层 pet.html 展示；2026-12-26 桌宠去加载过程） */
-  | { t: 'sprite-markup'; markup: string };
+  | { t: 'sprite-markup'; markup: string }
+  // 数字人指令（2026-12-26 用户令「你跟它说干什么，它就干什么」）：动作/意图广播
+  | { t: 'act'; act: string; say?: string; opts?: Record<string, unknown> }
+  | { t: 'command'; text: string };
+
+// ── 身体指令（2026-12-26 用户令「桌宠就是 soulmate 的实体表现」）──────────────
+// SoulMate 回复里的动作标签：[[act:动作|台词]] 驱动桌宠身体动起来+说话；
+// [[say:话]] 只说话。渲染前剥离（指令原文对用户隐藏），广播给宠物窗执行。
+const PET_DIRECTIVE_RE = /\[\[(act|say):([^\]|]+)(?:\|([^\]]*))?\]\]/g;
+
+export function stripPetDirectives(text: string): string {
+  return String(text || '').replace(PET_DIRECTIVE_RE, '').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+const consumedDirectives = new Set<string>();
+/** 流式回合里消费动作标签（同一条只执行一次）：loading 期扫增量文本 */
+export function consumePetDirectives(text: string): void {
+  const s = String(text || '');
+  PET_DIRECTIVE_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = PET_DIRECTIVE_RE.exec(s))) {
+    const [full, kind, arg, say] = m;
+    if (consumedDirectives.has(full)) continue;
+    consumedDirectives.add(full);
+    const sayText = (say || '').trim();
+    if (kind === 'act') {
+      const act = arg.trim();
+      if (act === 'speak') broadcastPetEvent({ t: 'command', text: `说：${sayText}` });
+      else broadcastPetEvent({ t: 'act', act, say: sayText || undefined });
+    } else {
+      broadcastPetEvent({ t: 'command', text: `说：${arg.trim()}` });
+    }
+  }
+}
 
 type PetSyncHandler = (ev: PetSyncEvent) => void;
 

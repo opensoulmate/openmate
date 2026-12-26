@@ -1,0 +1,337 @@
+// pet-life.js — 桌宠动作/表情/说话引擎（数字人化 2026-12-26 用户令：
+// 「光显示不会运动、不会跳舞、不会说话」「你跟它说干什么，它就干什么」）。
+// 单一真源：pet-lite.html（轻量层）与 pet-client（应用面板）共用同一引擎。
+// 标准 DOM/WAAPI/WebAudio 零依赖；TTS 走 pet:synthesize 桥（本地开源 kokoro），
+// 桥不可用回落 speechSynthesis（有声优先，不装哑巴）。形象 markup 由 PetSprite
+// 自发布注入（.om-pet-svg/.om-pet-mouth/.om-pet-eyes 钩子），引擎只驱动不动皮肤。
+(function () {
+  'use strict';
+
+  const svgOf = (root) => root && root.querySelector('.om-pet-svg');
+  const mouthOf = (root) => root && root.querySelector('.om-pet-mouth');
+  const eyesOf = (root) => root && root.querySelector('.om-pet-eyes');
+
+  let stage = null, root = null, busy = false, audCtx = null, speaking = false;
+  let idleAnims = [], timers = [];
+
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const clearTimers = () => { timers.forEach((t) => clearTimeout(t)); timers = []; };
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+
+  // ── 变换驱动（WAAPI fill:forwards，下一动作前 cancel 掉旧的）──
+  function move(el, frames, opts) {
+    if (!el || typeof el.animate !== 'function') return null;
+    const a = el.animate(frames, Object.assign({ fill: 'forwards' }, opts));
+    return a;
+  }
+  function cancelAll(list) {
+    list.forEach((a) => { try { a.cancel(); } catch { /* 已结束 */ } });
+    return [];
+  }
+
+  // ── 嘴型/表情 ──
+  function driveMouth(openness, wide) {
+    const m = mouthOf(root);
+    if (!m) return;
+    const o = Math.max(0, Math.min(1, openness || 0));
+    const w = wide == null ? o * 0.18 : wide;
+    m.style.transform = `scaleY(${1 + o * 1.15}) scaleX(${1 + w})`;
+  }
+  function squint(on) {
+    const e = eyesOf(root);
+    if (!e) return;
+    e.style.transform = on ? 'scaleY(0.62) translateY(2px)' : '';
+    e.style.transformOrigin = '50% 60%';
+  }
+
+  // ── 动作库（数字人级：预备-动作-跟随-回弹，Q 弹曲线）──
+  const ACTS = {
+    happy: { dur: 820, kf: [
+      { transform: 'translateY(0) scale(1,1)', offset: 0 },
+      { transform: 'translateY(-7px) scale(0.97,1.05)', offset: 0.3, easing: 'cubic-bezier(.2,.9,.3,1.4)' },
+      { transform: 'translateY(0) scale(1.04,0.96)', offset: 0.55 },
+      { transform: 'translateY(-3px) scale(0.99,1.02)', offset: 0.78 },
+      { transform: 'translateY(0) scale(1,1)', offset: 1 },
+    ], say: '耶！' },
+    dance: { dur: 2300, kf: [
+      { transform: 'translateY(0) rotate(0deg) scale(1)', offset: 0 },
+      { transform: 'translateY(-8px) rotate(-11deg) scale(1.04)', offset: 0.12, easing: 'cubic-bezier(.3,1.4,.4,1)' },
+      { transform: 'translateY(0) rotate(10deg) scale(0.98,1.03)', offset: 0.24 },
+      { transform: 'translateY(-9px) rotate(-9deg) scale(1.03)', offset: 0.36 },
+      { transform: 'translateY(0) rotate(9deg) scale(0.98,1.03)', offset: 0.48 },
+      { transform: 'translateY(-16px) rotate(360deg) scale(1.06)', offset: 0.66, easing: 'cubic-bezier(.3,1.2,.4,1)' },
+      { transform: 'translateY(0) rotate(360deg) scale(1.02,0.97)', offset: 0.8 },
+      { transform: 'translateY(-5px) rotate(362deg) scale(1)', offset: 0.92 },
+      { transform: 'translateY(0) rotate(360deg) scale(1)', offset: 1 },
+    ], say: '看我跳一支！' },
+    jump: { dur: 780, kf: [
+      { transform: 'translateY(0) scale(1,1)', offset: 0 },
+      { transform: 'translateY(2px) scale(1.1,0.86)', offset: 0.18, easing: 'cubic-bezier(.3,.8,.4,1)' },
+      { transform: 'translateY(-38px) scale(0.92,1.12)', offset: 0.48, easing: 'cubic-bezier(.2,.7,.3,1)' },
+      { transform: 'translateY(0) scale(1.12,0.88)', offset: 0.72 },
+      { transform: 'translateY(-5px) scale(0.98,1.03)', offset: 0.88 },
+      { transform: 'translateY(0) scale(1,1)', offset: 1 },
+    ], say: '跳！' },
+    spin: { dur: 1000, kf: [
+      { transform: 'rotate(0deg) scale(1)', offset: 0 },
+      { transform: 'rotate(0deg) scale(0.9,1.08)', offset: 0.16, easing: 'cubic-bezier(.3,.9,.4,1.3)' },
+      { transform: 'rotate(360deg) scale(1.1)', offset: 0.66, easing: 'cubic-bezier(.25,.8,.35,1)' },
+      { transform: 'rotate(360deg) scale(0.97,1.03)', offset: 0.84 },
+      { transform: 'rotate(360deg) scale(1)', offset: 1 },
+    ], say: '转个圈～' },
+    wave: { dur: 1350, kf: [
+      { transform: 'rotate(0deg) translateY(0)', offset: 0 },
+      { transform: 'rotate(-15deg) translateY(-3px)', offset: 0.16, easing: 'cubic-bezier(.3,1.3,.4,1)' },
+      { transform: 'rotate(13deg) translateY(-2px)', offset: 0.34 },
+      { transform: 'rotate(-13deg) translateY(-3px)', offset: 0.52 },
+      { transform: 'rotate(12deg) translateY(-1px)', offset: 0.7 },
+      { transform: 'rotate(-5deg) translateY(0)', offset: 0.86 },
+      { transform: 'rotate(0deg) translateY(0)', offset: 1 },
+    ], say: '你好呀！' },
+    walk: { dur: 1500, kf: [
+      { transform: 'translateX(0) translateY(0) rotate(0deg)', offset: 0 },
+      { transform: 'translateX(18px) translateY(-4px) rotate(4deg)', offset: 0.18, easing: 'cubic-bezier(.4,1.2,.5,1)' },
+      { transform: 'translateX(30px) translateY(0) rotate(-3deg)', offset: 0.34 },
+      { transform: 'translateX(12px) translateY(-4px) rotate(3deg)', offset: 0.52 },
+      { transform: 'translateX(-14px) translateY(0) rotate(-4deg)', offset: 0.7 },
+      { transform: 'translateX(-4px) translateY(-3px) rotate(2deg)', offset: 0.86 },
+      { transform: 'translateX(0) translateY(0) rotate(0deg)', offset: 1 },
+    ], say: '走两步～' },
+    nod: { dur: 900, kf: [
+      { transform: 'translateY(0) scaleY(1)', offset: 0 },
+      { transform: 'translateY(4px) scaleY(0.96)', offset: 0.25 },
+      { transform: 'translateY(0) scaleY(1.01)', offset: 0.45 },
+      { transform: 'translateY(4px) scaleY(0.97)', offset: 0.68 },
+      { transform: 'translateY(0) scaleY(1)', offset: 1 },
+    ], say: '嗯嗯！' },
+    shake: { dur: 1000, kf: [
+      { transform: 'rotate(0deg)', offset: 0 },
+      { transform: 'rotate(-13deg)', offset: 0.18 },
+      { transform: 'rotate(12deg)', offset: 0.38 },
+      { transform: 'rotate(-10deg)', offset: 0.58 },
+      { transform: 'rotate(6deg)', offset: 0.78 },
+      { transform: 'rotate(0deg)', offset: 1 },
+    ], say: '不要嘛～' },
+  };
+
+  let actAnims = [];
+
+  function act(name, opts) {
+    const svg = svgOf(root);
+    if (!svg) return Promise.resolve(false);
+    const def = ACTS[name];
+    if (!def) return Promise.resolve(false);
+    opts = opts || {};
+    busy = true;
+    actAnims = cancelAll(actAnims);
+    if (name === 'wave') squint(true);
+    return new Promise((resolve) => {
+      const a = move(svg, def.kf, { duration: def.dur, easing: 'linear' });
+      if (!a) { busy = false; resolve(false); return; }
+      actAnims.push(a);
+      a.onfinish = () => {
+        squint(false);
+        busy = false;
+        resolve(true);
+      };
+      if (opts.say !== false && def.say) later(() => speak(def.say, { state: 'working' }), Math.round(def.dur * 0.3));
+    });
+  }
+
+  function sleep() {
+    const svg = svgOf(root);
+    if (!svg) return;
+    busy = true;
+    actAnims = cancelAll(actAnims);
+    squint(true);
+    driveMouth(0.12);
+    // 慢呼吸=睡着了（替代快节奏 idle）
+    actAnims.push(move(svg, [
+      { transform: 'translateY(0) scale(1,1)' },
+      { transform: 'translateY(2px) scale(1.01,0.985)' },
+      { transform: 'translateY(0) scale(1,1)' },
+    ], { duration: 3600, iterations: Infinity, easing: 'ease-in-out' }));
+  }
+  function wake() {
+    actAnims = cancelAll(actAnims);
+    squint(false);
+    driveMouth(0);
+    busy = false;
+    act('happy', { say: false });
+    speak('醒啦！', { state: 'done' });
+  }
+
+  // ── 说话（数字人嘴型）：TTS 合成→包络驱动嘴；speechSynthesis 兜底 ──
+  function playAudioDataUrl(dataUrl) {
+    return new Promise((resolve) => {
+      try {
+        audCtx = audCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = audCtx;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        fetch(dataUrl).then((r) => r.arrayBuffer()).then((ab) => ctx.decodeAudioData(ab)).then((buf) => {
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 512;
+          src.connect(analyser);
+          analyser.connect(ctx.destination);
+          const data = new Uint8Array(analyser.frequencyBinCount);
+          speaking = true;
+          let running = true;
+          const tick = () => {
+            if (!running) return;
+            analyser.getByteTimeDomainData(data);
+            let sum = 0;
+            for (let i = 0; i < data.length; i += 1) { const v = (data[i] - 128) / 128; sum += v * v; }
+            const rms = Math.sqrt(sum / data.length);
+            driveMouth(Math.min(1, rms * 4.6));
+            requestAnimationFrame(tick);
+          };
+          src.onended = () => { running = false; speaking = false; driveMouth(0); resolve(buf.duration * 1000); };
+          src.start();
+          tick();
+        }).catch(() => { speaking = false; driveMouth(0); resolve(0); });
+      } catch { speaking = false; resolve(0); }
+    });
+  }
+
+  function speakFallback(text) {
+    return new Promise((resolve) => {
+      try {
+        const synth = window.speechSynthesis;
+        if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { resolve(0); return; }
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = 1.08; u.pitch = 1.25;
+        speaking = true;
+        const t0 = performance.now();
+        // 无 boundary 事件的环境也张嘴：伪包络摆动
+        const swing = setInterval(() => driveMouth(0.28 + 0.5 * Math.abs(Math.sin(performance.now() / 95))), 90);
+        u.onend = () => { clearInterval(swing); speaking = false; driveMouth(0); resolve(performance.now() - t0); };
+        u.onerror = () => { clearInterval(swing); speaking = false; driveMouth(0); resolve(0); };
+        synth.speak(u);
+      } catch { resolve(0); }
+    });
+  }
+
+  async function speak(text, opts) {
+    opts = opts || {};
+    const t = String(text || '').trim();
+    if (!t) return 0;
+    squint(true);
+    const bridge = window.openmateDesktop && window.openmateDesktop.pet;
+    let ms = 0;
+    if (bridge && bridge.synthesize) {
+      try {
+        const r = await bridge.synthesize(t);
+        if (r && r.ok && r.dataUrl) ms = await playAudioDataUrl(r.dataUrl);
+        else ms = await speakFallback(t); // 合成失败=回落系统声（有声优先）
+      } catch { ms = await speakFallback(t); }
+    } else {
+      ms = await speakFallback(t);
+    }
+    squint(false);
+    return ms;
+  }
+
+  // ── 「跟它说干什么，它就干什么」：意图→动作+回应 ──
+  function command(text) {
+    const t = String(text || '').trim();
+    if (!t) return;
+    const has = (re) => re.test(t);
+    if (has(/唱|来一?首/)) { const m = t.match(/(?:唱|说|来一?首)[：:，, ]*(.+)/); act('happy', { say: false }); speak(m ? m[1] : '啦啦啦～'); return; }
+    if (has(/舞|dance/i)) { act('dance'); return; }
+    if (has(/转|spin/i)) { act('spin'); return; }
+    if (has(/挥手|打招呼|你好|hello|hi/i)) { act('wave'); return; }
+    if (has(/跳|jump/i)) { act('jump'); return; }
+    if (has(/走|散步|walk/i)) { act('walk'); return; }
+    if (has(/点头|嗯|ok|好/i)) { act('nod'); return; }
+    if (has(/摇头|不要|别/i)) { act('shake'); return; }
+    if (has(/睡觉|睡吧|晚安|sleep/i)) { speak('那我眯一会儿…', { state: 'done' }); sleep(); return; }
+    if (has(/醒|起床|wake/i)) { wake(); return; }
+    if (has(/笑|开心|高兴|happy/i)) { act('happy'); return; }
+    // 默认：应答+开心（收到指令就有反应，不装死）
+    act('happy', { say: false });
+    const replies = ['吱吱～收到！', '好嘞！', '在呢在呢！', '交给我！'];
+    speak(replies[Math.floor(Math.random() * replies.length)], { state: 'done' });
+  }
+
+  // ── 待机生命感：呼吸 + 眨眼 + 随机小动作（没闲着=活的）──
+  function idleLife() {
+    const svg = svgOf(root);
+    if (!svg) return;
+    idleAnims = cancelAll(idleAnims);
+    idleAnims.push(move(svg, [
+      { transform: 'translateY(0) scale(1,1)' },
+      { transform: 'translateY(-1.5px) scale(1.008,1.014)' },
+      { transform: 'translateY(0) scale(1,1)' },
+    ], { duration: 3400, iterations: Infinity, easing: 'ease-in-out' }));
+    const blink = () => {
+      if (speaking || busy) { later(blink, rnd(1600, 3200)); return; }
+      const e = eyesOf(root);
+      if (e) {
+        const old = e.style.transform;
+        e.style.transform = 'scaleY(0.08)';
+        later(() => { e.style.transform = old || ''; }, 110);
+      }
+      later(blink, rnd(2600, 6400));
+    };
+    later(blink, rnd(1800, 3600));
+    const glance = () => {
+      if (!speaking && !busy) {
+        const acts = ['happy', 'nod', 'spin', 'jump', 'wave', 'walk'];
+        if (Math.random() < 0.75) act(acts[Math.floor(Math.random() * acts.length)], { say: false });
+      }
+      later(glance, rnd(14000, 32000));
+    };
+    later(glance, rnd(9000, 18000));
+  }
+
+  // ── 入场：由远及近（窗口滑行在 pet.js；此处=精灵放大+落地弹跳）──
+  function enter() {
+    const svg = svgOf(root);
+    if (!svg) return;
+    actAnims = cancelAll(actAnims);
+    const a = move(svg, [
+      { transform: 'translateX(-46px) scale(0.32) rotate(-5deg)', opacity: 0, offset: 0 },
+      { transform: 'translateX(6px) scale(1.07) rotate(3deg)', opacity: 1, offset: 0.72, easing: 'cubic-bezier(.22,.8,.3,1)' },
+      { transform: 'translateX(-3px) scale(0.98) rotate(-1.5deg)', offset: 0.86 },
+      { transform: 'translateX(0) scale(1) rotate(0deg)', offset: 1 },
+    ], { duration: 950, easing: 'cubic-bezier(.22,.8,.3,1)' });
+    if (a) { actAnims.push(a); a.onfinish = () => { actAnims = cancelAll(actAnims); }; }
+  }
+
+  function attach(stageEl, rootEl) {
+    stage = stageEl || document.getElementById('stage');
+    root = rootEl || document.getElementById('pet-root') || document.body;
+    clearTimers();
+    idleAnims = cancelAll(idleAnims);
+    idleLife();
+    return api;
+  }
+
+  const api = {
+    attach,
+    enter,
+    act,
+    sleep,
+    wake,
+    speak,
+    speakAudio: playAudioDataUrl,
+    command,
+    driveMouth,
+    setBusy: (v) => { busy = !!v; },
+    isBusy: () => busy,
+  };
+  window.PetLife = api;
+  // 旧接口兼容（pet-lite 原 __omPetSpeak）+ 统一驱动口（广播/面板/agent 同口）
+  window.__omPetSpeak = {
+    speak: (audioUrl, opts) => playAudioDataUrl(audioUrl),
+    driveMouth,
+    setState: (s) => {
+      const svg = svgOf(root);
+      if (svg && s) svg.setAttribute('data-state', s);
+    },
+  };
+  window.__omPetAct = (name, opts) => act(name, opts);
+  window.__omPetCommand = (text) => command(text);
+})();
