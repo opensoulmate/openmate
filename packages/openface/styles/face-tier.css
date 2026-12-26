@@ -17,14 +17,23 @@
  * ═══════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* ① 面阶三级（v3.8：同色系 ±10~15 明度阶，2026-12-25 五层质感拍板「面阶 L* 12.8→20」）：
-     侧栏=压深一档（向黑 30%≈-10 L*）/ 主区=--color-background 基准 /
-     顶·右·底栏=微抬（向白 12%≈+10 L*）。默认 Dracula 实测 7.3/17.3/27.3、
-     侧↔chrome 跨度≈20 L*；纯白基准主题白无可抬=chrome 持平（跨度由侧栏压深承担）。
-     亮色主题族侧栏改向黑 9%（≈-10 L*，见下方亮族块——向黑 30% 会压过 -28 L*）。 */
-  --surface-tier-side: color-mix(in oklab, var(--color-background), #000 30%);
+  /* ① 面阶=**同色**（2026-12-25 终局定案「整个软件四周看起来有质感就行了」+
+     「各部分色差那么大」收口）：框架五件（顶/底/左/右/输入框卡）+画布全部同一色
+     =--color-background，内部零色差、零厚度特效；质感只走「窗口四周一圈 1px
+     边缘光」（见文件末 .om-face-tier 根 rim）。三级/两级面阶方案全部废止。 */
   --surface-tier-main: var(--color-background);
-  --surface-tier-chrome: color-mix(in oklab, var(--color-background), #fff 12%);
+  --surface-tier-chrome: var(--color-background);
+  /* 主分割线=光影（2026-12-25 用户令「主要靠光影来实现，不是画条简单的线」）：
+     大区接缝（顶栏下缘/侧栏右缘/右栏左缘）不用平线，用 3px 光影衰减带——
+     亮缘 5%（#fff，两族通用）+ 暗影 9%（#000）双渐变=玻璃板叠放接缝感；
+     仅作用于大区接缝，卡片/输入框/行间小线不碰（禁「厚实」）。全层无彩（S=0）。 */
+  /* 光影线终版④（2026-12-25 用户报「有的地方分割线那么粗」收口）：亮缘=1px 亮边线
+     （border 不会被内容层盖住——inset 阴影会，③版右缝亮带被盖=实证），暗影=画布侧
+     2~3px 淡影；四缝统一 1px 亮线+淡影=细光影，带宽 ≈3px 禁再粗。 */
+  --seam-light: color-mix(in oklab, #fff 16%, transparent);
+  --seam-shade: color-mix(in oklab, #000 22%, transparent);
+  --seam-cast: inset 0 2px 3px -2px var(--seam-shade),
+      inset 2px 0 3px -2px var(--seam-shade), inset -2px 0 3px -2px var(--seam-shade);
   /* ④ 分割线发丝色（2026-12-24 用户纠偏：线保留、颜色调柔——「你不会调整分割线颜色吗」）：
      8% 墨量发丝，15 主题自动跟随；功能性描边（输入/卡片/按钮）仍走 --color-border。 */
   --hairline: color-mix(in srgb, var(--color-foreground) 8%, transparent);
@@ -32,27 +41,9 @@
   --color-text-row-msg: var(--color-text-secondary);
   --color-text-row-time: var(--color-text-tertiary);
 
-  /* ── v3.8 五层质感 token（2026-12-25 试点三角区：顶栏/左面板/会话区）────────
-     ① 材质=底色+微渐变+程序噪点：噪点=纯 SVG feTurbulence data URI（程序生成，
-        禁外部二进制/图片素材，200px 无缝 tile、灰噪 5% 墨量）；微渐变=上亮下暗
-        各 ~3%（前景/黑双向取色，随主题两极自动取向）。
-     ② elevation 柔阴影三级（接触→环境，负 spread 贴边不四周溢出；--shadow-float/
-        --shadow-overlay 浮层两 token 语言不变，本族补「面板贴地」档）。
-     ③ 面板顶部 1px 内高光（inset top highlight=厚度错觉；前景派生，暗主题=提亮边、
-        亮主题=微压边，两极自动取向）。
-     ⑤ 文字三级取底面：暗族向 chrome 最亮面派生（对亮字最严）/亮族向 side 最深面
-        派生（对暗字最严）——见 --text-tier-face 与下方 ⑤ 落位块。 */
-  --texture-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
-  --texture-veil: linear-gradient(180deg,
-      color-mix(in oklab, var(--color-foreground) 3%, transparent) 0%,
-      transparent 34%,
-      transparent 66%,
-      color-mix(in oklab, #000 4%, transparent) 100%);
-  --elevation-1: 0 1px 2px rgb(0 0 0 / 6%), 0 2px 8px -2px rgb(0 0 0 / 8%);
-  --elevation-2: 0 2px 6px -1px rgb(0 0 0 / 8%), 0 10px 28px -8px rgb(0 0 0 / 12%);
-  --elevation-3: 0 8px 32px -10px rgb(0 0 0 / 18%), 0 2px 10px -2px rgb(0 0 0 / 12%);
-  --texture-inset-top: inset 0 1px 0 color-mix(in oklab, var(--color-foreground) 12%, transparent);
-  --text-tier-face: var(--surface-tier-chrome);
+  /* 文字墨阶取底面（同色面阶下=背景面）；v3.8 五层质感 token（噪点/渐变/
+     elevation/内高光/特效线）已随终局定案全部撤销——内部平面零特效。 */
+  --text-tier-face: var(--color-background);
 }
 
 /* 亮色主题族（--voice-wave-fg 同款机制）：72/60 档在面阶压深底上实测掉到 3.6~4.4:1，
@@ -66,34 +57,45 @@ html.light,
 .theme-obsidian-cyan-light,
 .theme-twilight-violet-light,
 .theme-dune-sand-light {
-  /* v3.8 ④：亮族侧栏向黑 9%（≈-10 L*；白基准主题 chrome 白无可抬，跨度由侧栏承担） */
-  --surface-tier-side: color-mix(in oklab, var(--color-background), #000 9%);
-  /* v3.8 ⑤：亮族取底面=side 最深面（对暗字最严），暗族默认=chrome 最亮面 */
-  --text-tier-face: var(--surface-tier-side);
   --color-text-row-msg: color-mix(in oklab, var(--color-text-secondary), var(--color-foreground) 55%);
   --color-text-row-time: color-mix(in oklab, var(--color-text-tertiary), var(--color-foreground) 50%);
 }
 
-/* ── ② 面阶分区落位：区域底色三阶 + **分割线保留、整页调柔**（2026-12-24 用户纠偏
-   「我说过要把分割线完全去掉吗」「你不会调整分割线颜色吗」）：线全在场，颜色=--hairline
-   8% 墨量发丝（不吼不闹）；输入框/卡片/按钮功能性描边仍走 --color-border 不受影响；
-   底栏=零触碰（用户点名禁改）。 ── */
+/* ── ② 面阶落位（v3.8 修订·两级制）：框架一体=顶栏/底栏/左面板/右面板/输入框卡
+   同一色 chrome（2026-12-25 二次拍板「topbar\bottombar\leftpanel\rightpanel 以及
+   输入框应该是同色的」）+ 画布=主区 main；**分割线保留、整页调柔**（2026-12-24
+   用户纠偏）：线全在场，颜色=--hairline 8% 墨量发丝；输入框/卡片/按钮功能性描边
+   仍走 --color-border 不受影响。底栏=**仅底色对齐 chrome**（本轮用户点名同色），
+   图标/条目/边框/位置仍零触碰。 ── */
+/* ── ② 大区接缝=光影（2026-12-25 终局：「主分割线主要靠光影来实现，而不是画条
+   简单的线」）：顶栏下缘/侧栏右缘/右栏左缘/工作台左缘=3px 亮缘+暗影衰减带，
+   平线透明化（线的「视觉」由光影承担=线仍在场不删）。 ── */
 .om-face-tier [data-slot="top-bar"] {
   background-color: var(--surface-tier-chrome);
-  border-bottom-color: var(--hairline);
+  border-bottom-color: var(--seam-light);
 }
 .om-face-tier [data-slot="sidebar"] {
-  background-color: var(--surface-tier-side);
-  border-right-color: var(--hairline);
+  background-color: var(--surface-tier-chrome);
+  border-right-color: var(--seam-light);
+}
+/* 暗影侧=画布（main-panel）三边淡影：顶缘=顶栏光影的「影」，左右缘=侧栏/右栏的「影」 */
+.om-face-tier [data-slot="main-panel"] {
+  box-shadow: var(--seam-cast);
+}
+.om-face-tier [data-slot="bottom-bar"] {
+  background-color: var(--surface-tier-chrome);
+}
+.om-face-tier .om-composer {
+  background-color: var(--surface-tier-chrome);
 }
 .om-face-tier [data-testid="rightpanel-column"] > div,
 .om-face-tier [data-testid="rightpanel-column"].fixed {
   background-color: var(--surface-tier-chrome);
-  border-left-color: var(--hairline);
+  border-left-color: var(--seam-light);
 }
 .om-face-tier [data-testid="workspace-dock"] > div {
   background-color: var(--surface-tier-chrome);
-  border-left-color: var(--hairline);
+  border-left-color: var(--seam-light);
 }
 /* 会话头下（TopbarLine）细线保留同发丝色；折叠钮=功能性件浮原位 */
 .om-face-tier [data-slot="topbar-line-rule"] {
@@ -104,54 +106,69 @@ html.om-glass .om-face-tier [data-slot="top-bar"] {
   background-color: var(--surface-tier-chrome) !important;
 }
 html.om-glass .om-face-tier [data-slot="sidebar"] {
-  background-color: var(--surface-tier-side) !important;
+  background-color: var(--surface-tier-chrome) !important;
 }
 
-/* ── v3.8 五层质感落位（2026-12-25 试点三角区：顶栏/左面板/会话区，一页）─────
-   铁律：底栏=零触碰禁区（本节零底栏规则）；--hairline 发丝线 8% 墨量不动；
-   输入/卡片/按钮等功能性描边仍走 --color-border 不受影响。
-   ① 材质=三面（顶栏/侧栏/会话区主面）程序噪点+微渐变——主面落 .om-face-tier 根
-      （MainPanel 透明，根面即会话区面）；顶栏/侧栏自带不透明底，材质落其本体。
-   ②+③ 面板件=elevation 柔阴影+顶部 1px 内高光：顶栏影落内容区、侧栏影落主区
-      （侧栏外层壳 overflow-hidden 会裁外影——影落 sidebar-frame 外层，锚见
-      app-shell.tsx）；会话区头条=面板条同语言 elevation-1。 */
-.om-face-tier,
-.om-face-tier [data-slot="top-bar"],
-.om-face-tier [data-slot="sidebar"] {
-  background-image: var(--texture-noise), var(--texture-veil);
+/* ── 窗口四周质感（2026-12-26 用户令「windows 窗口实际上周围的边框线会更明显一些」）：
+   质感=只在软件四周一圈——1px 清晰边框线（Win11 窗口框同款：侧边 15% 墨量、
+   顶边 24% 受光、底边 8% 压暗的明暗节奏）；内部一切平面零特效（「别做厚实」）。
+   画法=body::after 顶层伪元素 border（z 最高+pointer-events:none）——根面 inset
+   box-shadow 会被子层背景面压住=实测四边无差（两次踩坑），弃用。
+   作用域=body 级**全页面统一**（2026-12-26 用户令「为什么只有首页变化了」：曾挂
+   .om-face-tier 试点作用域=只有挂了该类的页有框；窗口框=窗口级真源，进哪个页都在）。 ── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483647;
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 15%, transparent);
+  border-top-color: color-mix(in oklab, var(--color-foreground) 24%, transparent);
+  border-bottom-color: color-mix(in oklab, var(--color-foreground) 8%, transparent);
 }
-.om-face-tier [data-slot="top-bar"] {
-  box-shadow: var(--elevation-2), var(--texture-inset-top);
-}
-.om-face-tier [data-slot="sidebar-frame"] {
-  box-shadow: var(--elevation-2);
-}
-.om-face-tier [data-slot="sidebar"] {
-  box-shadow: var(--texture-inset-top);
-}
-.om-face-tier [data-slot="main-header"] {
-  box-shadow: var(--elevation-1);
+/* 透明浮层窗豁免（2026-12-26 用户令「你给桌宠窗口加边框干什么」）：桌宠窗=纯透明
+   frameless 浮层（desktop/pet.js transparent:true），没有「窗口」何来窗口框——
+   页面挂 data-om-frameless-overlay（pet-overlay 路由模块级挂 html 标记）即不画框。 */
+html[data-om-frameless-overlay] body::after {
+  content: none;
 }
 
-/* 面阶覆盖层清零（试点作用域内）：LeftPanel/SidebarInset 自带 bg-background 会整片盖住
-   面阶面与材质层（computed 有值、像素无感=白改）。试点内透明化让面阶+材质透出——
-   试点之外同色叠同色零观感变化，全站铺开无需再动。 */
+/* 面阶覆盖层清零（试点作用域内）：LeftPanel/SidebarInset/RightPanel/WorkspacePanel 自带
+   bg-background 会整片盖住面阶面与材质层（computed 有值、像素无感=白改）。试点内
+   透明化让 chrome 面+材质透出——试点之外同色叠同色零观感变化，全站铺开无需再动。 */
 .om-face-tier [data-slot="sidebar"] [data-slot="left-panel"],
-.om-face-tier [data-slot="sidebar-inset"] {
+.om-face-tier [data-slot="sidebar-inset"],
+.om-face-tier [data-slot="right-panel"],
+.om-face-tier [data-slot="workspace-panel"] {
   background-color: transparent;
 }
 
-/* ── ⑤ 文字 primary/secondary/tertiary 三级分层（100/88/78 墨阶实色）：同一墨色
-   （--color-text-primary）向面阶极面派生——暗族取 chrome 最亮面（对亮字最严）/
-   亮族取 side 最深面（对暗字最严），两极自动取向；步距 ≈6~8 L*、三阶强弱序不变，
-   15 主题×三面对比度全过 ≥4.5:1（实测最差 4.68，见 probe_face_texture.py）。
+/* 面板内零分割线（2026-12-25 用户令「这三个里面不要加分割线」终版）：data-no-lines
+   面板（目录区/检查点/群组管理）内容内**分割线本体**全灭（行间 border-b/t、竖分隔
+   border-l/r、divide-y、hr、role=separator）；标题行下横线走 TitlePanel
+   titleDivider=false 源头不渲染。铁律（2026-12-25 用户复令二连）：只灭分割线——
+   「我让你把上面的线去掉了吗」面板上方结构线、「我让你把创建目录的按钮边框
+   去掉了吗」按钮/输入框/卡片描边，一律保留；禁一切区域根一刀灭。 */
+[data-no-lines] .border-b { border-bottom-color: transparent; }
+[data-no-lines] .border-t { border-top-color: transparent; }
+[data-no-lines] .border-l { border-left-color: transparent; }
+[data-no-lines] .border-r { border-right-color: transparent; }
+[data-no-lines] .divide-y > * + * { border-top-color: transparent; }
+[data-no-lines] [role="separator"] { display: none; }
+[data-no-lines] hr { display: none; }
+
+/* ── ⑤ 文字 primary/secondary/tertiary 三级分层（100/92/84 墨阶实色）：同一墨色
+   （--color-text-primary）向面阶最严面派生（两级制下=chrome 面：暗族最亮面/亮族
+   最深面，两极自动取向）；步距 ≈4~7 L* 严格有序，15 主题×两面对比度全过 ≥4.5:1
+   （实测最差 4.76，见 probe_face_texture.py）。v3.8 修订重拟率：三级制 12%/22%
+   在新 chrome 面上掉到 4.32 → 收 8%/16%（nord-night t×chrome 为全局最紧位）。
    注：var() 在声明处早绑定（浏览器实证）——行字色必须同作用域重声明，不能靠
    :root 的 --color-text-row-* 追随本块收口。 ── */
 .om-face-tier [data-slot="top-bar"],
 .om-face-tier [data-slot="sidebar"],
 .om-face-tier [data-slot="main-panel"] {
-  --color-text-secondary: color-mix(in oklab, var(--color-text-primary), var(--text-tier-face) 12%);
-  --color-text-tertiary: color-mix(in oklab, var(--color-text-primary), var(--text-tier-face) 22%);
+  --color-text-secondary: color-mix(in oklab, var(--color-text-primary), var(--text-tier-face) 8%);
+  --color-text-tertiary: color-mix(in oklab, var(--color-text-primary), var(--text-tier-face) 16%);
   --color-text-row-msg: var(--color-text-secondary);
   --color-text-row-time: var(--color-text-tertiary);
 }
@@ -159,7 +176,10 @@ html.om-glass .om-face-tier [data-slot="sidebar"] {
 /* ── ③ 微信式会话行（.om-conv-*，ConvListRow 标准件样式唯一实现）：
    行高 54=头像 1.5 倍；头像 36=右侧两行文字总高（20+16）且上下缘对齐；
    图文距 14、左留白 12（树形缩进行 32/48）；名字 14/20≈消息 11/16 的 1.27 倍；
-   三阶字色（名字 100/消息 72/时间 60）；未读=头像右上角红点；行间零边线。 ── */
+   三阶字色（名字 100/消息 72/时间 60）；未读=头像右上角红点。
+   行间线=微信同款**两侧留白**（2026-12-26 用户令：线左端从会话名称文字列起、
+   右端留一段）：::after 1px 发丝线 left=文字列起点（头像 36+图文距 14+左留白）、
+   right=右留白 12——头像下方无线；树形缩进行随 padding-left 对齐文字列。 ── */
 .om-conv-row {
   position: relative;
   display: flex;
@@ -170,21 +190,36 @@ html.om-glass .om-face-tier [data-slot="sidebar"] {
   padding: 0 12px;
   overflow: hidden;
   border: 0;
-  /* 行间细线=微信同款保留，颜色=--hairline 发丝（2026-12-24 用户纠偏：线不删只调色） */
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 0;
   border-radius: 0;
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color 200ms var(--ease-fast, cubic-bezier(0.34, 0.8, 0.34, 1));
 }
+.om-conv-row::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 62px;   /* 12 左留白 + 36 头像 + 14 图文距 = 会话名称文字列起点 */
+  right: 12px;  /* 右端留白（同右 padding），微信同款 */
+  height: 1px;
+  background-color: var(--hairline);
+}
 .om-conv-row[data-indent="1"],
 .om-conv-row[data-indent="2"] {
   padding-left: 32px;
 }
+.om-conv-row[data-indent="1"]::after,
+.om-conv-row[data-indent="2"]::after {
+  left: 82px;   /* 32 + 36 + 14 */
+}
 @media (min-width: 1024px) {
   .om-conv-row[data-indent="2"] {
     padding-left: 48px;
+  }
+  .om-conv-row[data-indent="2"]::after {
+    left: 98px; /* 48 + 36 + 14 */
   }
 }
 .om-conv-row:hover {
@@ -279,7 +314,7 @@ html.om-glass .om-face-tier [data-slot="sidebar"] {
   border: 0;
   border-radius: 9999px;
   background-color: var(--color-destructive);
-  box-shadow: 0 0 0 2px var(--surface-tier-side);
+  box-shadow: 0 0 0 2px var(--surface-tier-chrome);
   cursor: pointer;
 }
 

@@ -19,6 +19,12 @@ import { broadcastPetEvent, onPetEvent } from '@/lib/pet-sync';
 import { X, Sparkles, EyeOff, Trash2, Check, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+// 桌宠窗=纯透明 frameless 浮层，无窗口框（样式真源=openface face-tier.css 的
+// html[data-om-frameless-overlay] 豁免）。模块级挂标记=首帧前生效，零闪框。
+if (typeof document !== 'undefined') {
+  document.documentElement.setAttribute('data-om-frameless-overlay', '');
+}
+
 // ── 桌面壳配置桥（desktop/preload.js openmateDesktop.pet）────────────────
 interface PetConfig {
   enabled: boolean;
@@ -146,18 +152,31 @@ export default function PetClient() {
   }, []);
 
   useEffect(() => {
+    // rAF 合帧（2026-12-24 用户报「桌宠拖动不丝滑」根修①）：mousemove 洪泛只留最新目标、
+    // 每帧最多一次 IPC；up 前先冲帧（终点坐标不丢），再 dragEnd。
+    let pending: { x: number; y: number } | null = null;
+    let raf = 0;
+    const flush = () => {
+      raf = 0;
+      if (pending) { petBridge()?.dragMove(pending.x, pending.y); pending = null; }
+    };
     const move = (e: MouseEvent) => {
       const d = dragRef.current;
       if (!d) return;
       const dx = e.clientX - d.sx;
       const dy = e.clientY - d.sy;
       if (!d.moved && Math.abs(dx) + Math.abs(dy) > 5) d.moved = true;
-      if (d.moved) petBridge()?.dragMove(d.ox + dx, d.oy + dy);
+      if (d.moved) {
+        pending = { x: d.ox + dx, y: d.oy + dy };
+        if (!raf) raf = requestAnimationFrame(flush);
+      }
     };
     const up = () => {
       const d = dragRef.current;
       if (!d) return;
       dragRef.current = null;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      flush();
       if (d.moved) {
         petBridge()?.dragEnd();
         return;
