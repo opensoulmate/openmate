@@ -245,7 +245,12 @@
   try {
     const ch = new BroadcastChannel('openmate-pet-sync-v1');
     ch.onmessage = (e) => {
-      const ev = (e && e.data) || {};
+      // 线格式=pet-sync 广播信封 {ev, origin}（origin 防自回环）——旧读法直接取
+      // e.data.t 把信封当事件，事件名全对不上：chat 的 act/say/形象广播桌宠一律装聋
+      // （2026-12-26 用户报「头顶没有思考气泡，也没有说话」根因；此前探针直发裸事件
+      // 正好绕过此坑=「相邻路径测通≠修复」）。裸事件仍收（手测/探针直发）。
+      const d = (e && e.data) || {};
+      const ev = d.ev || d;
       if (ev.t === 'sprite-markup' && ev.markup) {
         applyMarkup(ev.markup);
         if (window.PetLife) {
