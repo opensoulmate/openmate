@@ -56,6 +56,10 @@ class RemoteBrowserSourceManager {
   private reconnectTimer: any = null;
   private sessions = new Map<string, Session>();
   private container: HTMLElement | null = null;
+  // 外置画源回退口（2026-12-26 移动端远程浏览器根修）：桌面壳只有本管理器一条
+  // role=app 信令连接（旧 standalone producer 自开第二条会顶掉中继唯一 _APP 槽，
+  // session 消息被静默吞掉=观看端永远等不到 ready）——外置画源经此共享同一条连接
+  private fallback: ((msg: any) => void) | null = null;
 
   start(): void {
     if (this.closed === false && this.ws) return;
@@ -100,6 +104,14 @@ class RemoteBrowserSourceManager {
       if (msg?.type === 'session') this.onSession(String(msg.from || ''), msg);
       else if (msg?.type === 'signal') this.onSignal(String(msg.from || ''), msg.signal);
       else if (msg?.type === 'viewer-left') this.onViewerLeft(String(msg.from || ''));
+      else if (msg?.type === 'viewer-joined') this.fallback?.(msg);
+      else if (msg?.type === 'error') {
+        // 被顶替=有人抢了中继唯一 app 槽（僵尸连接/双开）：立即断开重连把注册抢回来
+        // （此前 error 被静默丢弃=本连接变僵尸，观看端 session 永远无人应答）
+        if (String(msg.error || '').includes('顶替')) {
+          try { ws.close(); } catch { /* 已断 */ }
+        }
+      }
     };
     ws.onclose = () => {
       this.ws = null;
@@ -118,6 +130,7 @@ class RemoteBrowserSourceManager {
     for (const s of this.sessions.values()) {
       if (s.viewerSid === sid) { s.detachedAt = Date.now(); s.viewerSid = ''; }
     }
+    this.fallback?.({ type: 'viewer-left', from: sid });
   }
 
   private gc(): void {
@@ -148,6 +161,17 @@ class RemoteBrowserSourceManager {
     for (const s of this.sessions.values()) {
       if (s.viewerSid === from) { s.producer.handleSignal(from, signal); return; }
     }
+    this.fallback?.({ type: 'signal', from, signal }); // 无主信号→外置画源（standalone ctl 画源）
+  }
+
+  /** 外置画源注册（signal/viewer-left/viewer-joined 共享本连接；由 browser-task-runner 接线） */
+  setFallback(fn: ((msg: any) => void) | null): void {
+    this.fallback = fn;
+  }
+
+  /** app→viewer 信令直发（外置画源 transport 用；同一条 app WS，单连接铁律） */
+  sendSignalTo(to: string, signal: Record<string, unknown>): void {
+    this.sendTo(to, { type: 'signal', signal });
   }
 
   private async onSession(from: string, msg: any): Promise<void> {
@@ -296,6 +320,19 @@ function mapInput(ev: AgentScreenInputEvent, meta: { vw?: number; vh?: number })
 }
 
 let manager: RemoteBrowserSourceManager | null = null;
+
+/** 外置画源信令口（standalone ctl 画源共享管理器唯一 app WS——中继 _APP 槽单活，
+ *  自开第二条会被顶替/顶替别人：session 消息静默丢失=远程浏览器黑屏，2026-12-26 根修）。 */
+export function remoteBrowserHub(): {
+  sendSignal: (to: string, signal: Record<string, unknown>) => void;
+  setFallback: (fn: ((msg: any) => void) | null) => void;
+} | null {
+  if (!manager) return null;
+  return {
+    sendSignal: (to, signal) => manager!.sendSignalTo(to, signal),
+    setFallback: (fn) => manager!.setFallback(fn),
+  };
+}
 
 /** 桌面壳画源启动（browser-task-runner.start() 调；纯 web 客户端=只当观看端不启动） */
 export function startRemoteBrowserSource(): RemoteBrowserSourceManager | null {

@@ -384,11 +384,13 @@ export class TaskRunner {
       // WebRTC DataChannel 回传的远程输入（真键鼠同口子）：u,v 映射在 producer 侧完成
       input: (event: Record<string, unknown>) => this.remoteInput({ event }),
     };
+    // 远程浏览器画源管理器（多标签=多远程画源，执行侧 webview 常驻——工作台浏览器远程态的
+    // 本体）：/ws/agent-screen 唯一 app 信令连接的属主（单连接铁律，2026-12-26 根修）
+    startRemoteBrowserSource();
     // Agent Screen WebRTC 画源（治卡：2fps 拉 PNG→captureStream 30fps 视频流）：
     // webviewCapture 帧→canvas→视频轨；观看端=<video> 硬解，输入走 DataChannel 同连接。
+    // 信令经上面管理器 transport 共享（禁自开第二条 app WS 顶掉唯一槽位）——须在管理器之后起。
     startAgentScreenRtcProducer();
-    // 远程浏览器画源管理器（多标签=多远程画源，执行侧 webview 常驻——工作台浏览器远程态的本体）
-    startRemoteBrowserSource();
     // 录制控制口（浏览器标签的 ⏺ 录制按钮经它驱动页内步骤捕获）
     (window as any).__omRecordingCtl = {
       start: async (tabId: number) => {

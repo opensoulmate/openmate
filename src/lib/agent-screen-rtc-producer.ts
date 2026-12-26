@@ -11,6 +11,7 @@ import {
   AgentScreenProducer,
   type AgentScreenInputEvent,
 } from '@opensoulmate/openface/lib/agent-screen-rtc';
+import { remoteBrowserHub } from './remote-browser-source';
 
 type Ctl = {
   captureFrame: () => Promise<{ ok: boolean; dataUrl?: string; tabId?: number; vw?: number; vh?: number; error?: string }>;
@@ -40,6 +41,11 @@ export function startAgentScreenRtcProducer(): AgentScreenProducer | null {
   // 画源只在桌面壳（webviewCapture 真键鼠 IPC 在场）；web 客户端=纯观看端
   if (!g.openmateDesktop?.webviewCapture || !ctl()?.captureFrame) return null;
   if (g.__omAgentScreenRtc) return g.__omAgentScreenRtc; // 单例
+  // 信令单连接铁律（2026-12-26 移动端远程浏览器根修）：中继 /ws/agent-screen 的
+  // app 槽单活（后到顶替），本画源自开第二条会把画源管理器顶掉——session 消息被
+  // 静默吞掉=观看端永远等不到 ready（移动端「根本打不开网页」根因）。有管理器=
+  // transport 共享其唯一连接；无管理器（异常启动序）才自开。
+  const hub = remoteBrowserHub();
   const producer = new AgentScreenProducer({
     captureFrame: () => ctl()!.captureFrame(),
     onInput: async (ev, meta) => {
@@ -47,7 +53,14 @@ export function startAgentScreenRtcProducer(): AgentScreenProducer | null {
       if (!mapped) return;
       await ctl()?.input?.(mapped);
     },
+    transport: hub ? { send: (to, signal) => hub.sendSignal(to, signal) } : undefined,
   });
+  if (hub) {
+    hub.setFallback((msg) => {
+      if (msg?.type === 'signal') producer.handleSignal(String(msg.from || ''), msg.signal);
+      else if (msg?.type === 'viewer-left') producer.handleViewerLeft(String(msg.from || ''));
+    });
+  }
   producer.start();
   g.__omAgentScreenRtc = producer; // harness/诊断观测口（与 __omAgentScreenCtl 同约定）
   return producer;

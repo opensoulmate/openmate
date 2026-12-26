@@ -169,6 +169,7 @@ export class AgentScreenViewer {
   private frameCanvas: HTMLCanvasElement | null = null;
   private canvasStream: MediaStream | null = null;
   private drawChain: Promise<void> = Promise.resolve();
+  private frameBytes = 0;
   private closed = false;
   private reconnectTimer: any = null;
   private vfcHandle = 0;
@@ -223,6 +224,7 @@ export class AgentScreenViewer {
    * （显示零编码=文字像素级；这就是用户要的「纯协议+本地渲染」）。
    */
   private async paintFrame(data: ArrayBuffer): Promise<void> {
+    this.frameBytes += data.byteLength;
     const bmp = await createImageBitmap(new Blob([data], { type: 'image/jpeg' }));
     try {
       let c = this.frameCanvas;
@@ -313,6 +315,17 @@ export class AgentScreenViewer {
     this.frameTimes = this.frameTimes.filter((t) => now - t < 5000);
     const lat = [...this.latencies].sort((a, b) => a - b);
     const avg = lat.length ? lat.reduce((a, b) => a + b, 0) / lat.length : 0;
+    // 帧协议模式（2026-12-26）：尺寸/编码真值=本地画布帧（无视频轨统计）；
+    // 兜底视频轨模式=沿用 inbound-rtp 真值。kbps 帧模式按 DataChannel 收字节计。
+    const fr = this.frameCanvas;
+    const framesMode = !!(fr && fr.width && this.frames > 0);
+    let kbps = this.lastPcStats.kbps;
+    if (framesMode) {
+      const dt = this.lastBytesAt && now > this.lastBytesAt ? (now - this.lastBytesAt) : 0;
+      kbps = dt ? Math.round(((this.frameBytes - this.lastBytes) * 8) / dt) : 0;
+      this.lastBytes = this.frameBytes;
+      this.lastBytesAt = now;
+    }
     return {
       connected: !!this.ws && this.ws.readyState === WebSocket.OPEN,
       live: this.live,
@@ -321,10 +334,10 @@ export class AgentScreenViewer {
       latencyMs: Math.round(avg * 10) / 10,
       latencyP95Ms: Math.round(percentile(lat, 0.95) * 10) / 10,
       rttMs: Math.round(this.rttMs * 10) / 10,
-      width: this.lastPcStats.width,
-      height: this.lastPcStats.height,
-      codec: this.lastPcStats.codec,
-      kbps: this.lastPcStats.kbps,
+      width: framesMode ? fr!.width : this.lastPcStats.width,
+      height: framesMode ? fr!.height : this.lastPcStats.height,
+      codec: framesMode ? 'frame/jpeg' : this.lastPcStats.codec,
+      kbps,
       error: this.error,
     };
   }
@@ -603,6 +616,11 @@ export class AgentScreenProducer {
     this.onSignal(from, signal);
   }
 
+  /** 外置观看端离场（transport 模式由源管理器转达 relay viewer-left） */
+  handleViewerLeft(from: string): void {
+    this.dropPeer(String(from || ''));
+  }
+
   stop(): void {
     this.closed = true;
     if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
@@ -751,11 +769,16 @@ export class AgentScreenProducer {
   }
 
   private async ensureStream(): Promise<void> {
+    this.ensureCanvas();
     if (this.stream && this.track) return;
-    this.canvas = this.canvas || Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
-    const stream = this.canvas.captureStream(30); // 30fps——2fps 拉 PNG 的治卡点
+    const stream = this.canvas!.captureStream(30); // 30fps——2fps 拉 PNG 的治卡点
     this.stream = stream;
     this.track = stream.getVideoTracks()[0] || null;
+  }
+
+  /** 画布=帧缓冲（采集帧先落画布再分发）——帧协议/视频轨两条路都要它。 */
+  private ensureCanvas(): void {
+    this.canvas = this.canvas || Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
   }
 
   /** 采集泵：webviewCapture 帧→解码→画布；captureStream 自行 30fps 采样画布出帧。 */
@@ -797,7 +820,9 @@ export class AgentScreenProducer {
   }
 
   private async pumpOnce(): Promise<void> {
-    if (this.pumpBusy || !this.canvas) return;
+    if (this.pumpBusy) return;
+    this.ensureCanvas(); // 帧协议路径不建视频轨=canvas 须在这里就位（否则泵空转零帧，2026-12-26 根修）
+    if (!this.canvas) return;
     this.pumpBusy = true;
     try {
       const res = await this.opts.captureFrame();

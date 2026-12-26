@@ -138,62 +138,73 @@ async def _ws_agent_screen(websocket) -> None:
                 msg = json.loads(raw)
             except Exception:
                 continue
-            mtype = str(msg.get("type", "") or "")
-            if mtype == "hello":
-                role = str(msg.get("role", "") or "")
-                if role == "app":
-                    with _LOCK:
-                        prev = _APP.get("ws")
-                        _APP.update({"ws": websocket, "loop": asyncio.get_running_loop(), "sid": "app"})
-                    if prev is not None and prev is not websocket:
-                        await _send(prev, {"type": "error", "error": "已被新的画源连接顶替"})
-                    await _send(websocket, {"type": "hello-ok"})
-                    await _relay_to_all_viewers({"type": "app-ready"})
-                elif role == "viewer":
-                    with _LOCK:
-                        if len(_VIEWERS) >= _MAX_VIEWERS:
-                            await _send(websocket, {"type": "error", "error": "观看端已满（有界 4 路）"})
-                            role = ""
-                            continue
-                        _seq += 1
-                        sid = f"v-{_seq}"
-                        _VIEWERS[sid] = {"ws": websocket, "loop": asyncio.get_running_loop()}
-                    await _send(websocket, {"type": "hello-ok", "sid": sid})
-                    await _relay_to_app({"type": "viewer-joined", "from": sid})
-                else:
-                    await _send(websocket, {"type": "error", "error": "hello 需 role=app|viewer"})
-            elif mtype == "signal":
-                sig = msg.get("signal") or {}
-                if role == "viewer" and sid:
-                    await _on_viewer_signal(sid, sig)
-                elif role == "app":
-                    to = str(msg.get("to", "") or "")
-                    if to:
-                        await _relay_to_viewer(to, {"type": "signal", "signal": sig})
+            try:
+                mtype = str(msg.get("type", "") or "")
+                if mtype == "hello":
+                    role = str(msg.get("role", "") or "")
+                    if role == "app":
+                        with _LOCK:
+                            prev = _APP.get("ws")
+                            _APP.update({"ws": websocket, "loop": asyncio.get_running_loop(), "sid": "app"})
+                        print(f"[agent-screen] app hello id={id(websocket)} peer={getattr(websocket, 'client', None)} prev={id(prev) if prev else None}", flush=True)
+                        if prev is not None and prev is not websocket:
+                            await _send(prev, {"type": "error", "error": "已被新的画源连接顶替"})
+                        await _send(websocket, {"type": "hello-ok"})
+                        await _relay_to_all_viewers({"type": "app-ready"})
+                    elif role == "viewer":
+                        with _LOCK:
+                            if len(_VIEWERS) >= _MAX_VIEWERS:
+                                await _send(websocket, {"type": "error", "error": "观看端已满（有界 4 路）"})
+                                role = ""
+                                continue
+                            _seq += 1
+                            sid = f"v-{_seq}"
+                            _VIEWERS[sid] = {"ws": websocket, "loop": asyncio.get_running_loop()}
+                        await _send(websocket, {"type": "hello-ok", "sid": sid})
+                        await _relay_to_app({"type": "viewer-joined", "from": sid})
                     else:
-                        await _relay_to_all_viewers({"type": "signal", "signal": sig})
-            elif mtype == "session":
-                # 会话控制面（多标签=多远程画源）：viewer→app 按 sid 盖章，app→viewer 按 to 定向
-                if role == "viewer" and sid:
-                    payload = {k: v for k, v in msg.items() if k not in ("type", "to")}
-                    await _relay_to_app({"type": "session", "from": sid, **payload})
-                elif role == "app":
-                    to = str(msg.get("to", "") or "")
-                    payload = {k: v for k, v in msg.items() if k not in ("type", "to", "from")}
-                    if to:
-                        await _relay_to_viewer(to, {"type": "session", **payload})
+                        await _send(websocket, {"type": "error", "error": "hello 需 role=app|viewer"})
+                elif mtype == "signal":
+                    sig = msg.get("signal") or {}
+                    if role == "viewer" and sid:
+                        await _on_viewer_signal(sid, sig)
+                    elif role == "app":
+                        to = str(msg.get("to", "") or "")
+                        if to:
+                            await _relay_to_viewer(to, {"type": "signal", "signal": sig})
+                        else:
+                            await _relay_to_all_viewers({"type": "signal", "signal": sig})
+                elif mtype == "session":
+                    # 会话控制面（多标签=多远程画源）：viewer→app 按 sid 盖章，app→viewer 按 to 定向
+                    if role == "viewer" and sid:
+                        payload = {k: v for k, v in msg.items() if k not in ("type", "to")}
+                        print(f"[agent-screen] session from={sid} action={payload.get('action')} key={payload.get('sessionKey')} app={'yes' if _APP.get('ws') else 'NO'}", flush=True)
+                        # 画源不在=如实回错（2026-12-26 移动端实测：静默吞掉=观看端永远等 ready
+                        # 只能干转圈；有错才有人知道该看哪）
+                        if not await _relay_to_app({"type": "session", "from": sid, **payload}):
+                            await _relay_to_viewer(sid, {"type": "error", "error": "应用侧未连接（画面源不在）——确认桌面端在跑"})
+                    elif role == "app":
+                        to = str(msg.get("to", "") or "")
+                        payload = {k: v for k, v in msg.items() if k not in ("type", "to", "from")}
+                        if to:
+                            await _relay_to_viewer(to, {"type": "session", **payload})
+            except Exception as e:  # noqa: BLE001 —— 单条消息异常禁拖垮整条中继连接
+                print(f"[agent-screen] msg err {e}", flush=True)
     except asyncio.CancelledError:
         raise
     except Exception:
         pass
     finally:
         recv_task.cancel()
+        cleared = False
         with _LOCK:
             if role == "app" and _APP.get("ws") is websocket:
                 _APP.update({"ws": None, "loop": None, "sid": ""})
+                cleared = True
             if sid and _VIEWERS.get(sid, {}).get("ws") is websocket:
                 _VIEWERS.pop(sid, None)
         if role == "app":
+            print(f"[agent-screen] app closed id={id(websocket)} peer={getattr(websocket, 'client', None)} cleared={cleared}", flush=True)
             await _relay_to_all_viewers({"type": "error", "error": "画源连接断开"})
         elif sid:
             await _relay_to_app({"type": "viewer-left", "from": sid})

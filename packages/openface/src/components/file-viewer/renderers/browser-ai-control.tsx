@@ -170,6 +170,7 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
   const remoteUrlRef = useRef('');
   const moveThrottle = useRef(0);
   const [remoteLive, setRemoteLive] = useState(false);
+  const [remoteErr, setRemoteErr] = useState('');
 
   // 远程画源会话（同键复用=切标签/切模式不重建，画源常驻——「执行侧画源不随观看端切标签卸载」）
   useEffect(() => {
@@ -182,7 +183,7 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
     const r = acquireRemoteBrowser({
       key: sessionKey,
       url,
-      onState: (s) => setRemoteLive(s.live),
+      onState: (s) => { setRemoteLive(s.live); setRemoteErr(s.error || ''); },
       onUrl: (u) => {
         remoteUrlRef.current = u;
         setUrl(u); // URL 不丢：远程浏览器内导航同步到两态（切本地从同 URL 起）
@@ -221,9 +222,12 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
     if (videoRef.current) r.attach(videoRef.current);
     if (remoteUrlRef.current && remoteUrlRef.current !== url) r.navigate(url); // 切态后 URL 不丢
     else remoteUrlRef.current = url;
-    // 自动回落本地（防呆）：信令不通/画源不可用 6s 未出画→本地直渲（状态位=切换钮翻「本地」可感知）
+    // 自动回落本地（防呆）：信令不通/画源不可用 6s 未出画→本地直渲（状态位=切换钮翻「本地」可感知）。
+    // 仅桌面壳自动回落（本地=<webview> 真渲染）；纯 web 客户端本地=iframe，多数站点拒绝内嵌
+    // （X-Frame-Options）——自动翻过去=用户面对白框「根本打不开网页」（2026-12-26 移动端实测教训），
+    // 留远程态并显式报错（下方覆盖层）。
     const t = window.setTimeout(() => {
-      if (!r.stats().live) {
+      if (!r.stats().live && isElectron) {
         updateTabMemory(sessionKey, { mode: 'local' });
         setMode('local');
       }
@@ -733,8 +737,12 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
           >
             <video ref={videoRef} autoPlay playsInline muted className="h-full w-full select-none object-fill" />
             {!remoteLive && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Loader2 className="w-5 h-5 animate-spin text-white/60" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
+                {remoteErr ? (
+                  <span className="text-xs text-red-300">{remoteErr}</span>
+                ) : (
+                  <Loader2 className="w-5 h-5 animate-spin text-white/60" />
+                )}
               </div>
             )}
           </div>
