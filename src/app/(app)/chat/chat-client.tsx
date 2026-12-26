@@ -27,7 +27,7 @@ import { NetworkWaitBanner } from '@/components/network-wait-banner';
 import { buildUserMessage } from './user-message';
 import { broadcastHudEvent, onHudEvent, diffMessages, isHudWindow, type HudMessage } from '@/lib/hud-sync';
 import { derivePetActivity, PET_TRANSIENT_MS, type PetActivityState } from '@/lib/pet-activity';
-import { broadcastPetEvent, onPetEvent } from '@/lib/pet-sync';
+import { broadcastPetEvent, consumePetDirectives, onPetEvent, stripPetDirectives } from '@/lib/pet-sync';
 import { perfMark } from '@/lib/perf-marks';
 import { firstUnreadIndex } from '@/lib/unread-jump';
 import { flattenTreeSessions, pickDeleteLanding } from '@/lib/session-landing';
@@ -2780,6 +2780,8 @@ export function ChatClient() {
     }
     const agentText = (lastAgent?.parts || []).map((p) => p.text || '').join(' ');
     const changed = agentText !== lastAgentTextRef.current;
+    // 身体指令（桌宠=soulmate 实体）：流式回合里消费 [[act:…]]/[[say:…]] 标签→广播给桌宠
+    if (loading) consumePetDirectives(agentText);
     // 回合起点快照（loading 假→真那一拍）：收尾时文本没变过=空回合，不算完成
     if (loading && !prevPetLoadingRef.current) turnStartAgentTextRef.current = agentText;
     const state = derivePetActivity({
@@ -3059,7 +3061,7 @@ export function ChatClient() {
                       // 线格式→文件卡复原（2026-11-23 刷新后卡片保真）：代理入库把消息拍平成
                       // content 文本（attachments=null），指令行=自定义线格式（名/mime/大小/路径
                       // 全在）——渲染层解析复原文件卡，指令原文对用户隐藏（Agent 收到的是原文）
-                      const raw = p.text || '';
+                      const raw = msg.role === 'agent' ? stripPetDirectives(p.text || '') : (p.text || '');
                       const m = raw.match(/用户发来大文件「(.+?)」（(.+?)，(.+?)），已存服务器磁盘，路径: (\S+?)。/);
                       if (m && msg.role === 'user') {
                         const rest = raw.replace(m[0], '').trim();
