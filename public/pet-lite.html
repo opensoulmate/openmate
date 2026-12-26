@@ -35,37 +35,58 @@
   #bubble {
     position: absolute;
     left: 50%;
-    bottom: calc(100% + 44px);
+    bottom: calc(100% + 40px);
     transform: translateX(-50%);
     width: max-content;
     max-width: 98px;
     min-height: 76px;
     box-sizing: border-box;
     pointer-events: none;
-    background: transparent;
     color: #27272a;
-    padding: 14px 12px;
     font: 500 12px/1.5 system-ui, sans-serif;
     text-align: center;
     white-space: normal;
     overflow-wrap: anywhere;
     display: none;
     z-index: 2;
+    /* ☁️ 现成云朵配方（CodeFronts「Thought Bubble CSS Pure Code」原样照用，只换填充色）：
+       云=四粒鼓包 radial-gradient + 一层身底 linear-gradient 的并集，免 SVG 免 JS；
+       覆盖区=百分比内距，文字永远落在云身里；阴影滤镜沿 alpha 包住整个云形 */
+    background-color: transparent;
+    background-image:
+      radial-gradient(circle at 50% 50%, #f6f6f7 70%, transparent 71%),
+      radial-gradient(circle at 50% 50%, #f6f6f7 70%, transparent 71%),
+      radial-gradient(circle at 50% 50%, #f6f6f7 70%, transparent 71%),
+      radial-gradient(circle at 50% 50%, #f6f6f7 70%, transparent 71%),
+      linear-gradient(#f6f6f7 0 0);
+    background-size: 44% 74%, 40% 64%, 50% 60%, 34% 52%, 72% 54%;
+    background-position: 1% 30%, 99% 40%, 42% 0%, 76% 8%, 50% 66%;
+    background-repeat: no-repeat;
+    padding: 14% 17% 16%;
+    filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.28));
   }
-  /* ☁️ 云画布=盒+10px 鼓包区+32px 尾区，JS 按实际盒尺寸生成齿状云路径（等比真云，
-     不是圆角框加鼓包）。阴影只打画布（打整元素会给文字叠字影）；z=-1 让文字压云上。 */
+  /* 思考尾巴两粒递小圆（同配方的 puff 段，垂向头顶） */
   #bubble::before {
     content: '';
     position: absolute;
-    left: -26px;
-    top: -26px;
-    right: -26px;
-    bottom: -38px;
-    background-image: var(--cloud);
-    background-size: 100% 100%;
-    background-repeat: no-repeat;
-    filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.28));
-    z-index: -1;
+    left: 50%;
+    bottom: -13px;
+    width: 15px;
+    height: 15px;
+    margin-left: -9px;
+    background: #f6f6f7;
+    border-radius: 50%;
+  }
+  #bubble::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -29px;
+    width: 9px;
+    height: 9px;
+    margin-left: -3px;
+    background: #f6f6f7;
+    border-radius: 50%;
   }
   /* 说话层（数字人）：嘴型按音频包络驱动 */
   .om-pet-svg .om-pet-mouth { transform-box: fill-box; transform-origin: 50% 20%; will-change: transform; }
@@ -79,41 +100,13 @@
 (async () => {
   const bubble = document.getElementById('bubble');
   const dbg = (msg) => { showBubble(String(msg)); };
-  // ── ☁️ 说话云朵·参照稿（2026-12-26 用户令「好好学学云朵到底什么样」）──
-  // 参照=twemoji ☁️(2601) 解剖：①底边=一条直线 ②左端=大圆帽（主鼓包）③右端=中圆帽
-  // ④顶上=2~3 粒小鼓包渐次排开、彼此交叠出 V 谷。前三稿自创鼓包被否，此稿照抄该结构。
-  function paintCloud() {
-    const b = document.getElementById('bubble');
-    const w = b.offsetWidth, h = b.offsetHeight;
-    if (!w || !h) return;
-    const pad = 26, tail = 32;
-    const cw = w + pad * 2, hc = pad + h + 6, ch = hc + tail; // 平底在 hc，下接尾巴区
-    const core = "<rect x='" + pad + "' y='" + pad + "' width='" + w + "' height='" + (h + 6) + "' rx='16'/>";
-    // 参照 ☁️ 结构（各尺寸=云高比例）：左大圆帽（顶≈文字上缘，招牌主峰）+右圆帽 +
-    // 偏右不均三小鼓包（参照的鼓包就簇在中右）。相邻圆在文字上缘(y=pad)交叠连续=零直边。
-    const shapes = [
-      [0.44 * hc, 0.56 * hc, 0.44 * hc],                       // 左大圆帽（左缘收满画布）
-      [cw - 0.42 * hc, hc - 0.42 * hc, 0.42 * hc],             // 右圆帽
-      [0.45 * cw, 0.14 * hc, 0.14 * hc],                       // 顶鼓包·偏左
-      [0.63 * cw, 0.18 * hc, 0.18 * hc],                       // 顶鼓包·中（最大）
-      [0.80 * cw, 0.15 * hc, 0.15 * hc],                       // 顶鼓包·右
-    ];
-    let circles = '';
-    for (const l of shapes) circles += "<circle cx='" + l[0] + "' cy='" + l[1] + "' r='" + l[2] + "'/>";
-    // 思考尾巴：与平底留一隙的两粒递小圆（贴死底边=底边被咬出凹陷，实测被评审点名）
-    circles += "<circle cx='" + (cw / 2) + "' cy='" + (hc + 11) + "' r='5.5'/>";
-    circles += "<circle cx='" + (cw / 2 + 2) + "' cy='" + (hc + 23) + "' r='3.4'/>";
-    const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + cw + "' height='" + ch + "'>"
-      + "<g fill='#f6f6f7'>" + core + circles + "</g></svg>";
-    b.style.setProperty('--cloud', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
-  }
+  // ── ☁️ 说话云朵=纯 CSS 现成配方（见样式区 CodeFronts 云朵配方注释），零 JS 画形 ──
   let cloudHideTimer = 0;
   function showBubble(text) {
     const b = document.getElementById('bubble');
     clearTimeout(cloudHideTimer);
     b.textContent = String(text || '');
     b.style.display = 'block';
-    paintCloud();
   }
   function hideBubbleSoon(ms) {
     clearTimeout(cloudHideTimer);
