@@ -274,6 +274,18 @@ function createWindow() {
     loadNext.lastDesc = desc;
     loadNext(); // 试下一个回退地址；全挂时 loadNext 自己写错误页
   });
+  // 回退链落定→把「实际连上的 origin」告诉桌宠（2026-12-26 用户实机根修：桌宠层只试
+  // 本机 :3000 会连不上回退目标；且 BroadcastChannel 活动态/身体指令必须与主窗同源）
+  win.webContents.on('did-finish-load', () => {
+    try {
+      const u = win.webContents.getURL();
+      if (!/^https?:/i.test(u)) return;
+      const origin = new URL(u).origin;
+      pet.setLoadUrls([origin + '/pet-overlay',
+        ...URL_FALLBACKS.map((b) => `${String(b).replace(/\/+$/, '')}/pet-overlay`)]);
+      pet.repointToOrigin(origin);
+    } catch { /* URL 解析失败=不动 */ }
+  });
   loadNext();
 
   // 外链/新窗口 → workspace 新标签页（事件桥交渲染层开标签，不再弹独立窗口）

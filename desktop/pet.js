@@ -190,7 +190,7 @@ function createPetWindow() {
   if (petWin && !petWin.isDestroyed()) return petWin;
   const bounds = restoreRestBounds();
   if (panelOpen) panelOpen = false;
-  petWin = new BrowserWindow({
+  const win = new BrowserWindow({
     ...bounds,
     frame: false,
     transparent: true, // 全透明=只显宠物本体
@@ -207,12 +207,13 @@ function createPetWindow() {
       preload: path.join(__dirname, 'preload.js'),
     },
   });
+  petWin = win;
   // 透明区鼠标穿透（2026-12-26 用户令「透明的部分应该鼠标穿透」）：X11 输入形状
   // （desktop/x11-input-shape.py，官方 setShape/forward 两条路实测皆断——详见
   // x11-input-shape.py 文档头）：命中区=精灵不透明条带，其余点击穿透到背后窗口。
   petWin.once('ready-to-show', () => {
-    if (!petWin || petWin.isDestroyed()) return;
-    petWin.show();
+    if (!win || win.isDestroyed()) return;
+    win.show();
     // 显形=Chromium 重铺默认输入区——重申精灵命中形状（显形前设过的会被冲掉）
     setTimeout(() => spawnShapeHelper(), 60);
     // 入场由页面 notify-enter 放送（形象到位才起跑，见 pet:notify-enter）
@@ -221,17 +222,39 @@ function createPetWindow() {
   // **与应用同源**（BroadcastChannel 活动态/形象发布直通，file:// 不同源会断）；
   // 服务不可达=回落本地文件静态层（降级但形象仍在）。形象 markup 由 PetSprite
   // 自发布注入（零应用依赖零加载过程）；应用页只在开菜单（?shell=panel）时才加载。
-  const petFile = path.join(__dirname, '..', 'public', 'pet-lite.html');
+  // 静态兜底层：打包后=resources/public/（extraResources 随安装包分发），开发=仓库 ../public/
+  const petFile = app.isPackaged
+    ? path.join(process.resourcesPath, 'public', 'pet-lite.html')
+    : path.join(__dirname, '..', 'public', 'pet-lite.html');
+  // pet-lite 载入走主窗同款地址回退链（2026-12-26 用户实机报障根修）。旧实现两处硬伤：
+  // ① 只试 loadUrls[0]=本机 :3000——Windows 端没有本机前端=连接拒绝，而回退目标
+  //    （NetBird 托管）永远轮不到 ② 回落的静态层路径在安装包里根本不存在
+  //    （resources/public/ 未打包）→ 全链失败=桌宠从不显示；did-fail-load 再拿
+  //    模块级 petWin（窗关后=null）补刀=主进程崩溃弹窗（用户截图即此）。
+  let _petLiteTriedStatic = false;
   const loadPetLite = () => {
-    if (!petWin || petWin.isDestroyed()) return;
-    const base = loadUrls[0];
-    if (base) {
-      try {
-        petWin.loadURL(new URL('/pet-lite.html', base).href);
+    if (!win || win.isDestroyed()) return;
+    let idx = 0;
+    const tryNext = () => {
+      if (!win || win.isDestroyed()) return;
+      while (idx < loadUrls.length) {
+        const base = loadUrls[idx++];
+        try {
+          win.__loadingPetLite = true;
+          win.loadURL(new URL('/pet-lite.html', base).href);
+          return;
+        } catch { /* URL 构造失败=试下一个 */ }
+      }
+      if (!_petLiteTriedStatic) {
+        _petLiteTriedStatic = true;
+        win.__loadingPetLite = true;
+        win.loadFile(petFile); // 全链挂=打包内静态层（形象仍在，零应用依赖）
         return;
-      } catch { /* URL 构造失败=回落本地 */ }
-    }
-    petWin.loadFile(petFile);
+      }
+      win.__loadingPetLite = false; // 候选用尽（含静态层）=停手，不循环
+    };
+    win.__petLiteFallback = tryNext;
+    tryNext();
   };
   const loadPanelPage = () => {
     if (!petWin || petWin.isDestroyed()) return;
@@ -254,9 +277,12 @@ function createPetWindow() {
     petWin.webContents.once('did-fail-load', onFail);
   };
   loadPetLite();
-  petWin.webContents.on('did-fail-load', (e, code, desc, validated, isMainFrame) => {
+  win.webContents.on('did-fail-load', (e, code, desc, validated, isMainFrame) => {
     if (!isMainFrame || code === -3) return;
-    petWin.loadFile(petFile); // 面板/远程层加载失败=回落本地静态宠物（不给用户错误页）
+    // 只推 pet-lite 自己的回退链（面板页有独立回退，不许互相劫持）
+    if (!win.__loadingPetLite) return;
+    win.__loadingPetLite = false;
+    if (typeof win.__petLiteFallback === 'function') win.__petLiteFallback();
   });
   // 防漂移：只认 自己的 pet-lite / 应用 /pet-overlay 路由
   petWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -271,8 +297,8 @@ function createPetWindow() {
   });
   petWin.__loadPanelPage = loadPanelPage; // set-panel 切页用
   petWin.__loadPetLite = loadPetLite;
-  petWin.on('closed', () => {
-    petWin = null;
+  win.on('closed', () => {
+    if (petWin === win) petWin = null;
     panelOpen = false;
   });
   return petWin;
@@ -486,6 +512,15 @@ module.exports = {
   isPetOpen: () => !!(petWin && !petWin.isDestroyed()),
   isEnabled: () => enabledCache,
   setLoadUrls: (urls) => { loadUrls = Array.isArray(urls) ? urls.filter(Boolean) : []; },
+  /** 主窗落定后重指桌宠同源（BroadcastChannel 活动态/身体指令直通的前提） */
+  repointToOrigin: (origin) => {
+    if (!petWin || petWin.isDestroyed() || panelOpen) return;
+    try {
+      const cur = new URL(petWin.webContents.getURL() || '');
+      if (cur.origin === origin) return; // 已同源=不动
+    } catch { /* 没加载完=直接重载 */ }
+    if (typeof petWin.__loadPetLite === 'function') petWin.__loadPetLite();
+  },
   /** 启动接线：配置开启才建窗（桌面壳常驻语义） */
   start: () => {
     // 显示器拓扑变化回置（锁屏解锁漂窗实测）——screen.on 只许 ready 后注册
