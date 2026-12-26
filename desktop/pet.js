@@ -15,8 +15,8 @@ const path = require('path');
 const fs = require('fs');
 
 // ── 几何常量 ─────────────────────────────────────────────────────────
-const PET_REST_W = 150;
-const PET_REST_H = 305; // 头顶说话云朵的气泡区（2026-12-26 用户令：气泡全显+居中+云朵）
+const PET_REST_W = 210; // 头顶云朵气泡区横向留白（窗右缘锚定=精灵屏位不动，只向左扩）
+const PET_REST_H = 310; // 头顶说话云朵的气泡区（2026-12-26 用户令：气泡全显+居中+云朵）
 const PET_EXPANDED_W = 272;
 const PET_EXPANDED_H = 540; // 开菜单扩窗：选择区+生成区一次全见（入口不藏滚动里）
 const PET_MIN_SIZE = 80;

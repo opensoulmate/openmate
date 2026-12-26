@@ -35,16 +35,16 @@
   #bubble {
     position: absolute;
     left: 50%;
-    bottom: calc(100% + 42px);
+    bottom: calc(100% + 44px);
     transform: translateX(-50%);
     width: max-content;
-    max-width: 116px;
-    min-height: 80px;
+    max-width: 98px;
+    min-height: 76px;
     box-sizing: border-box;
     pointer-events: none;
     background: transparent;
     color: #27272a;
-    padding: 14px 13px;
+    padding: 14px 12px;
     font: 500 12px/1.5 system-ui, sans-serif;
     text-align: center;
     white-space: normal;
@@ -57,10 +57,10 @@
   #bubble::before {
     content: '';
     position: absolute;
-    left: -17px;
-    top: -17px;
-    right: -17px;
-    bottom: -39px;
+    left: -26px;
+    top: -26px;
+    right: -26px;
+    bottom: -38px;
     background-image: var(--cloud);
     background-size: 100% 100%;
     background-repeat: no-repeat;
@@ -79,26 +79,30 @@
 (async () => {
   const bubble = document.getElementById('bubble');
   const dbg = (msg) => { showBubble(String(msg)); };
-  // ── ☁️ 说话云朵（2026-12-26 用户令二改·三稿：大鼓包云=核心圆角块+7 粒大小参差
-  //    大圆鼓包并集——☁️ 是几粒大鼓包堆出来的，不是一排小花边（前两稿被评「花边」）──
+  // ── ☁️ 说话云朵·参照稿（2026-12-26 用户令「好好学学云朵到底什么样」）──
+  // 参照=twemoji ☁️(2601) 解剖：①底边=一条直线 ②左端=大圆帽（主鼓包）③右端=中圆帽
+  // ④顶上=2~3 粒小鼓包渐次排开、彼此交叠出 V 谷。前三稿自创鼓包被否，此稿照抄该结构。
   function paintCloud() {
     const b = document.getElementById('bubble');
     const w = b.offsetWidth, h = b.offsetHeight;
     if (!w || !h) return;
-    const pad = 17, tail = 22;
-    const cw = w + pad * 2, ch = h + pad * 2 + tail, hc = ch - tail;
-    const core = "<rect x='" + pad + "' y='" + pad + "' width='" + w + "' height='" + h + "' rx='22'/>";
-    // 鼓包大小/高度全不等（顶中大、两侧小而错落）——等大=花边，参差大鼓包=☁️
-    const lobes = [
-      [0.20 * cw, 25, 18], [0.47 * cw, 24, 24], [0.79 * cw, 26, 16], // 顶三鼓包（中间主峰）
-      [pad, hc * 0.48, 16], [cw - pad, hc * 0.52, 14],               // 侧鼓包（左大右小）
-      [0.30 * cw, hc - 24, 20], [0.62 * cw, hc - 21, 17],            // 底鼓包
+    const pad = 26, tail = 32;
+    const cw = w + pad * 2, hc = pad + h + 6, ch = hc + tail; // 平底在 hc，下接尾巴区
+    const core = "<rect x='" + pad + "' y='" + pad + "' width='" + w + "' height='" + (h + 6) + "' rx='16'/>";
+    // 参照 ☁️ 结构（各尺寸=云高比例）：左大圆帽（顶≈文字上缘，招牌主峰）+右圆帽 +
+    // 偏右不均三小鼓包（参照的鼓包就簇在中右）。相邻圆在文字上缘(y=pad)交叠连续=零直边。
+    const shapes = [
+      [0.44 * hc, 0.56 * hc, 0.44 * hc],                       // 左大圆帽（左缘收满画布）
+      [cw - 0.42 * hc, hc - 0.42 * hc, 0.42 * hc],             // 右圆帽
+      [0.45 * cw, 0.14 * hc, 0.14 * hc],                       // 顶鼓包·偏左
+      [0.63 * cw, 0.18 * hc, 0.18 * hc],                       // 顶鼓包·中（最大）
+      [0.80 * cw, 0.15 * hc, 0.15 * hc],                       // 顶鼓包·右
     ];
     let circles = '';
-    for (const l of lobes) circles += "<circle cx='" + l[0] + "' cy='" + l[1] + "' r='" + l[2] + "'/>";
-    // 思考尾巴：首粒贴住底鼓包（衔接不脱节）+ 次粒递小垂向头顶
-    circles += "<circle cx='" + (cw / 2 - 1) + "' cy='" + (hc + 6) + "' r='7'/>";
-    circles += "<circle cx='" + (cw / 2 + 2) + "' cy='" + (hc + 18) + "' r='4'/>";
+    for (const l of shapes) circles += "<circle cx='" + l[0] + "' cy='" + l[1] + "' r='" + l[2] + "'/>";
+    // 思考尾巴：与平底留一隙的两粒递小圆（贴死底边=底边被咬出凹陷，实测被评审点名）
+    circles += "<circle cx='" + (cw / 2) + "' cy='" + (hc + 11) + "' r='5.5'/>";
+    circles += "<circle cx='" + (cw / 2 + 2) + "' cy='" + (hc + 23) + "' r='3.4'/>";
     const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + cw + "' height='" + ch + "'>"
       + "<g fill='#f6f6f7'>" + core + circles + "</g></svg>";
     b.style.setProperty('--cloud', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
