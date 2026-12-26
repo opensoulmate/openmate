@@ -560,35 +560,35 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
       {/* ── Navigation bar ── */}
       <div className="flex items-center gap-1.5 px-2 py-1.5 border-b border-border bg-muted/30">
         <button onClick={goBack}
-          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="后退">
+          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors shrink-0" title="后退">
           <ChevronLeft className="w-3.5 h-3.5" />
         </button>
         <button onClick={goForward}
-          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="前进">
+          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors shrink-0" title="前进">
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
         <button onClick={doReload}
-          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="刷新">
+          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors shrink-0" title="刷新">
           <RotateCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>
         <button onClick={() => navigate(initialUrl || 'about:blank')}
-          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors" title="首页">
+          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground transition-colors shrink-0" title="首页">
           <Home className="w-3.5 h-3.5" />
         </button>
 
-        <div className="flex-1 flex items-center bg-[var(--color-background)] border border-border rounded px-2 py-1 gap-1.5">
+        <div className="flex-1 min-w-0 flex items-center bg-[var(--color-background)] border border-border rounded px-2 py-1 gap-1.5">
           <Globe className="w-3 h-3 text-muted-foreground shrink-0" />
           <input
             value={inputUrl}
             onChange={e => setInputUrl(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && navigate(inputUrl)}
             placeholder="输入网址..."
-            className="flex-1 bg-transparent text-xs text-foreground outline-none"
+            className="flex-1 min-w-0 bg-transparent text-xs text-foreground outline-none"
           />
         </div>
 
         <button onClick={() => navigate(inputUrl)}
-          className="p-1.5 rounded bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+          className="p-1.5 rounded bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shrink-0">
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
 
