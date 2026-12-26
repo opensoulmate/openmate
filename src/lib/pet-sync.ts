@@ -16,7 +16,9 @@ export type PetSyncEvent =
   /** 宠物窗上线：主窗回当前活动状态（晚开的宠物窗不丢态） */
   | { t: 'hello'; from: 'pet' }
   /** 活动状态广播（主窗→宠物窗，唯一上行方向） */
-  | { t: 'activity'; state: PetActivityState; from: 'main' };
+  | { t: 'activity'; state: PetActivityState; from: 'main' }
+  /** 形象渲染产物发布（PetSprite 自发布→轻量宠物层 pet.html 展示；2026-12-26 桌宠去加载过程） */
+  | { t: 'sprite-markup'; markup: string };
 
 type PetSyncHandler = (ev: PetSyncEvent) => void;
 

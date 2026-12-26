@@ -12,8 +12,9 @@
 //   done     跳跃欢呼 + 星星迸发 + 手臂上举
 //   error    抖动 + 红闪 + × 眼
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { genRectPath } from '@/components/ui/super-ellipse';
+import { broadcastPetEvent } from '@/lib/pet-sync';
 import type { PetActivityState } from '@/lib/pet-activity';
 import type { PetSpec } from '@/lib/pet-spec';
 
@@ -27,9 +28,17 @@ interface PetSpriteProps {
   className?: string;
   /** 拖拽/点击把手挂点（事件冒泡由调用方处理） */
   style?: React.CSSProperties;
+  /**
+   * 自发布渲染 markup（轻量宠物层 pet.html 只展示不渲染，2026-12-26 桌宠去加载过程）：
+   * 本体实例（size 120 那只）开；预览小图禁开（防抢发）。
+   */
+  publish?: boolean;
+  /** 发布回调（持久化到 pet-config.json = 冷启动可用） */
+  onPublish?: (markup: string) => void;
 }
 
-export function PetSprite({ spec, state, size = 120, className, style }: PetSpriteProps) {
+export function PetSprite({ spec, state, size = 120, className, style, publish, onPublish }: PetSpriteProps) {
+  const wrapRef = useRef<HTMLDivElement>(null);
   const bodyD = useMemo(() => genRectPath(118, 110), []);
   const bellyD = useMemo(() => genRectPath(64, 58), []);
   const { kind, ears, eyes, mouth, accessory, colors } = spec;
@@ -237,8 +246,20 @@ export function PetSprite({ spec, state, size = 120, className, style }: PetSpri
     }
   };
 
+  // 自发布（轻量宠物层展示源）：把渲染产物（<style>+<svg> 一体）广播出去并可持久化。
+  // 依赖串化 spec 防对象引用抖动误发。
+  const specKey = JSON.stringify(spec);
+  useEffect(() => {
+    if (!publish) return;
+    const markup = wrapRef.current?.innerHTML || '';
+    if (!markup) return;
+    broadcastPetEvent({ t: 'sprite-markup', markup });
+    onPublish?.(markup);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [publish, specKey, size]);
+
   return (
-    <div className={className} style={{ width: size, height: (size * 220) / 200, position: 'relative', ...style }}>
+    <div ref={wrapRef} className={className} style={{ width: size, height: (size * 220) / 200, position: 'relative', ...style }}>
       <style>{SPRITE_CSS}</style>
       <svg
         className="om-pet-svg"
@@ -283,16 +304,19 @@ export function PetSprite({ spec, state, size = 120, className, style }: PetSpri
             <rect x={110} y={110} width={28} height={28} rx={12} fill={colors.body} />
           </g>
 
-          {renderEye(76, 124, -1)}
-          {renderEye(124, 124, 1)}
-          {/* 工作态=眉头压低 */}
-          {state === 'working' && (
-            <g stroke={INK} strokeWidth={4} strokeLinecap="round">
-              <path d="M 65 105 L 87 110" />
-              <path d="M 135 105 L 113 110" />
-            </g>
-          )}
-          {renderMouth()}
+          {/* 说话层钩子（2026-12-26 数字人化）：嘴型/表情由轻量层按音频驱动 */}
+          <g className="om-pet-eyes">
+            {renderEye(76, 124, -1)}
+            {renderEye(124, 124, 1)}
+            {/* 工作态=眉头压低 */}
+            {state === 'working' && (
+              <g stroke={INK} strokeWidth={4} strokeLinecap="round">
+                <path d="M 65 105 L 87 110" />
+                <path d="M 135 105 L 113 110" />
+              </g>
+            )}
+          </g>
+          <g className="om-pet-mouth">{renderMouth()}</g>
           {renderAccessory()}
 
           {/* error 红闪 */}
