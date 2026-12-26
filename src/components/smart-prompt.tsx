@@ -19,7 +19,6 @@ import {
   Folder,
   Link2,
   GitBranch,
-  Square,
 } from 'lucide-react';
 import { CodeMirrorEditor } from '@/components/codemirror-editor';
 import { ContextRing } from '@/components/context-ring';
@@ -783,21 +782,9 @@ export function SmartPrompt({
             （键盘图标↔麦克风图标），模式状态会话级持久；语音模式下输入区=「按住 说话」大按钮，
             按住监听、松开转写并直接发送。轻提示/报错在编辑器下方整行展示（extra 槽）
             ——375px 下塞工具条会被压成 3 字符不可读 */}
-        {/* 发送键位 morph（2026-12-26 用户令「统一用ACP协议」+ 补停止缺口）：生成中
-            发送键位变停止钮（ACP session/cancel 打断当前回合，desktop 同款语义）；
-            空闲=原输入模式切换钮，键位不变 */}
-        {isLoading && onStop ? (
-          <button
-            onClick={onStop}
-            title="停止生成"
-            aria-label="停止生成"
-            className="p-1.5 rounded transition-colors text-destructive hover:bg-state-hover"
-          >
-            <Square className="w-4 h-4" />
-          </button>
-        ) : (
-          <InputModeToggle mode={inputMode} onToggle={toggleInputMode} />
-        )}
+        {/* 发送键位 morph（2026-12-26 用户逐字规格：圆形不变，仅图标换实心方块）：
+            生成中=停止钮（ACP session/cancel 打断当前回合）；空闲=原输入模式切换钮 */}
+        <InputModeToggle mode={inputMode} onToggle={toggleInputMode} loading={isLoading} onStop={onStop} />
       </>}>
     </ChatComposer>
     </>
