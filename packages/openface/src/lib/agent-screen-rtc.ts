@@ -230,7 +230,10 @@ export class AgentScreenViewer {
   /** 远程浏览器控制面（会话级命令，同 WS 信令通道；输入不走这里=DataChannel 同连接） */
   private sendControl(msg: Record<string, unknown>): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      try { this.ws.send(JSON.stringify({ type: 'session', ...msg })); } catch { /* 断线重连 */ }
+      // 每条会话命令都盖 sessionKey 章（2026-12-26 发虚根修②）：漏键的命令会被源侧
+      // onSession 路由到 __default__ 静默丢弃（viewport/navigate/back/forward/reload/close
+      // 全中招）——挂载时视口能对只因搭了 open 消息（open 带键）的顺风车，之后跟随消息全丢。
+      try { this.ws.send(JSON.stringify({ type: 'session', sessionKey: this.sessionKey, ...msg })); } catch { /* 断线重连 */ }
     }
   }
 

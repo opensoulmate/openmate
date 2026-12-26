@@ -196,7 +196,28 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
     const t0 = r.getTabId();
     if (t0) webviewIdRef.current = t0; // 自动化面直驱同一远程浏览器（webviewExec 同口）
     const box = videoBoxRef.current;
-    if (box) r.setViewport(box.clientWidth || 960, box.clientHeight || 640);
+    // 流分辨率必须跟显示面板同尺寸跟随（2026-12-26 发虚根修）：旧版只在挂载时量一次，
+    // 面板动画/未布局时量到 0 会吃 960×640 兜底甚至更小，之后面板变大永不跟随——
+    // <video> object-fill 把小流拉伸铺满 = 越拉越发虚。首测延后一帧 + ResizeObserver 持续跟随。
+    let lastVp = { w: 0, h: 0 };
+    const syncViewport = () => {
+      const b = videoBoxRef.current;
+      if (!b || !b.clientWidth || !b.clientHeight) return; // 未布局不发（禁吃兜底小尺寸）
+      const w = b.clientWidth, h = b.clientHeight;
+      if (Math.abs(w - lastVp.w) < 2 && Math.abs(h - lastVp.h) < 2) return;
+      lastVp = { w, h };
+      r.setViewport(w, h);
+    };
+    requestAnimationFrame(syncViewport);
+    let ro: ResizeObserver | null = null;
+    let roTimer: number | null = null;
+    if (box && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        if (roTimer) window.clearTimeout(roTimer);
+        roTimer = window.setTimeout(syncViewport, 150); // 拖拽防抖
+      });
+      ro.observe(box);
+    }
     if (videoRef.current) r.attach(videoRef.current);
     if (remoteUrlRef.current && remoteUrlRef.current !== url) r.navigate(url); // 切态后 URL 不丢
     else remoteUrlRef.current = url;
@@ -209,6 +230,8 @@ export function BrowserAIControl({ initialUrl }: BrowserAIControlProps) {
     }, 6000);
     return () => {
       window.clearTimeout(t);
+      if (ro) ro.disconnect();
+      if (roTimer) window.clearTimeout(roTimer);
       r.detach();
       if (remoteRef.current === r) remoteRef.current = null;
     };
