@@ -30,6 +30,8 @@ interface PetConfig {
   enabled: boolean;
   slug: string;
   customPets: PetEntry[];
+  /** 形象渲染产物（PetSprite 自发布）：轻量宠物层 pet.html 展示源 */
+  markup?: string;
 }
 interface PetBridge {
   getConfig: () => Promise<PetConfig>;
@@ -74,7 +76,11 @@ export default function PetClient() {
   const { t } = useTranslation();
   const [config, setConfig] = useState<PetConfig>({ enabled: true, slug: DEFAULT_PET_ID, customPets: [] });
   const [activity, setActivity] = useState<PetActivityState>('idle');
-  const [panelOpen, setPanelOpen] = useState(false);
+  // shell=panel（轻量宠物层开菜单切页进来）：面板直接展开（本体照常渲染=发布 markup）
+  const [panelOpen, setPanelOpen] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('shell') === 'panel';
+  });
   const [concept, setConcept] = useState('');
   const [genBusy, setGenBusy] = useState(false);
   const [genError, setGenError] = useState('');
@@ -401,7 +407,16 @@ export default function PetClient() {
         onMouseDown={onPetMouseDown}
         style={{ position: 'absolute', right: 15, bottom: 4, cursor: 'grab' }}
       >
-        <PetSprite spec={activePet.spec} state={activity} size={120} />
+        <PetSprite
+          spec={activePet.spec}
+          state={activity}
+          size={120}
+          publish
+          onPublish={(markup) => {
+            // 持久化进 pet-config.json：轻量宠物层 pet.html 冷启动展示源（零加载过程）
+            petBridge()?.setConfig({ markup }).catch(() => {});
+          }}
+        />
       </div>
     </div>
   );

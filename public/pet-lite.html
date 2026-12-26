@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>OpenMate Pet</title>
+<style>
+  /* 轻量桌宠层（2026-12-26 用户令：去加载过程/拖动丝滑/由远及近入场）——
+     纯静态页零应用依赖：形象 markup 由 PetSprite 自发布注入（单一真源），
+     本页只做 展示/动画/拖拽/说话驱动。 */
+  html, body {
+    background: transparent !important;
+    overflow: hidden !important;
+    margin: 0;
+    height: 100%;
+    user-select: none;
+    cursor: default;
+  }
+  #stage {
+    position: fixed;
+    right: 15px;
+    bottom: 4px;
+  }
+  /* 由远及近跑过来：远（小）→ 近（原尺寸）+ 滑入 + 落地轻弹 */
+  @keyframes omPetRunIn {
+    0%   { transform: translateX(-46px) scale(0.32) rotate(-5deg); opacity: 0; }
+    55%  { opacity: 1; }
+    72%  { transform: translateX(7px) scale(1.07) rotate(3deg); }
+    86%  { transform: translateX(-3px) scale(0.98) rotate(-1.5deg); }
+    100% { transform: translateX(0) scale(1) rotate(0deg); }
+  }
+  .om-pet-enter { animation: omPetRunIn 0.95s cubic-bezier(0.22, 0.8, 0.3, 1) both; transform-origin: 50% 100%; }
+  /* 状态气泡（同旧版位） */
+  #bubble {
+    position: fixed;
+    right: 12px;
+    bottom: 148px;
+    max-width: 200px;
+    pointer-events: none;
+    border-radius: 8px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    background: rgba(24, 24, 27, 0.92);
+    color: #f4f4f5;
+    padding: 4px 10px;
+    font: 500 12px/1.4 system-ui, sans-serif;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    display: none;
+    white-space: nowrap;
+  }
+  /* 说话层（数字人）：嘴型按音频包络驱动 */
+  .om-pet-svg .om-pet-mouth { transform-box: fill-box; transform-origin: 50% 20%; will-change: transform; }
+</style>
+</head>
+<body>
+  <div id="bubble"></div>
+  <div id="stage" class="om-pet-enter"><div id="pet-root"></div></div>
+
+<script>
+(async () => {
+  const bubble = document.getElementById('bubble');
+  const dbg = (msg) => {
+    bubble.textContent = String(msg);
+    bubble.style.display = 'block';
+    bubble.style.whiteSpace = 'normal';
+  };
+  try {
+  const bridge = window.openmateDesktop && window.openmateDesktop.pet;
+  const root = document.getElementById('pet-root');
+  const stage = document.getElementById('stage');
+  const bubble = document.getElementById('bubble');
+  const TRANSIENT_MS = 3500; // 与 lib/pet-activity PET_TRANSIENT_MS 同口径
+
+  // ── 状态（data-state 驱动，动画真源=PetSprite 自带 keyframes 随 markup 注入）──
+  let bubbleTimer = 0;
+  let stateTimer = 0;
+  const STATE_LABEL = { thinking: '思考中…', working: '工作中…', done: '完成啦', error: '出错了' };
+  function setState(s) {
+    const svg = root.querySelector('.om-pet-svg');
+    if (svg && s) svg.setAttribute('data-state', s);
+    clearTimeout(stateTimer);
+    const label = STATE_LABEL[s] || '';
+    bubble.textContent = label;
+    bubble.style.display = label ? 'block' : 'none';
+    if (s === 'done' || s === 'error') {
+      stateTimer = setTimeout(() => setState('idle'), TRANSIENT_MS);
+    }
+  }
+
+  // ── 形象注入（单一真源：PetSprite 渲染产物 <style>+<svg> 一体）──
+  function applyMarkup(markup) {
+    if (!markup || markup === root.dataset.markup) return;
+    root.dataset.markup = markup;
+    root.innerHTML = markup;
+  }
+
+  // 冷启动：pet-config.json 里的持久化 markup
+  try {
+    const cfg = bridge && bridge.getConfig ? await bridge.getConfig() : null;
+    if (cfg && cfg.enabled === false) { stage.style.display = 'none'; }
+    if (cfg && cfg.markup) applyMarkup(cfg.markup);
+    if (cfg && cfg.state) setState(cfg.state);
+  } catch (e) {
+    dbg('cfg err: ' + (e && (e.message || e) || 'unknown'));
+  }
+
+  // 形象/状态广播（与 lib/pet-sync 同通道：主窗 PetSprite 自发布 + 活动态）
+  try {
+    const ch = new BroadcastChannel('openmate-pet-sync-v1');
+    ch.onmessage = (e) => {
+      const ev = (e && e.data) || {};
+      if (ev.t === 'sprite-markup' && ev.markup) {
+        applyMarkup(ev.markup);
+        stage.classList.remove('om-pet-enter');
+        void stage.offsetWidth; // 重触发入场（换款=再跑一次，正是用户要的仪式感）
+        stage.classList.add('om-pet-enter');
+      } else if (ev.t === 'activity' && ev.state) {
+        setState(ev.state);
+      }
+    };
+  } catch { /* 无 BroadcastChannel=只吃持久化配置 */ }
+
+  // 主进程推送（app 侧 setConfig 落盘后转播）
+  if (bridge && bridge.onConfigChanged) {
+    bridge.onConfigChanged((cfg) => {
+      if (!cfg) return;
+      if (cfg.enabled === false) stage.style.display = 'none';
+      else stage.style.display = '';
+      if (cfg.markup) applyMarkup(cfg.markup);
+    });
+  }
+
+  // ── 拖拽（轻页=零应用开销；语义与旧版同：位移>5px=拖、否则=开菜单）──
+  let drag = null;
+  let pending = null;
+  let raf = 0;
+  stage.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    drag = { sx: e.clientX, sy: e.clientY, moved: false, ox: e.screenX - e.clientX, oy: e.screenY - e.clientY };
+  });
+  const flush = () => {
+    raf = 0;
+    if (pending && bridge) { bridge.dragMove(pending.x, pending.y); pending = null; }
+  };
+  window.addEventListener('mousemove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.sx;
+    const dy = e.clientY - drag.sy;
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+    if (drag.moved) {
+      pending = { x: drag.ox + dx, y: drag.oy + dy };
+      if (!raf) raf = requestAnimationFrame(flush);
+    }
+  });
+  window.addEventListener('mouseup', () => {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    flush();
+    if (d.moved) { if (bridge) bridge.dragEnd(); return; }
+    if (bridge) bridge.setPanel(true); // 点宠物=开/关菜单（旧语义）
+  });
+
+  // ── 说话驱动接口（数字人嘴型/表情，音频接入见 tts 侧）：按音频包络开合嘴 ──
+  // 口型幅度 0..1 → .om-pet-mouth 纵向开合（fill-box 原点在上唇=下颌开合感）
+  function driveMouth(openness) {
+    const mouth = root.querySelector('.om-pet-mouth');
+    if (!mouth) return;
+    const o = Math.max(0, Math.min(1, openness));
+    mouth.style.transform = `scaleY(${1 + o * 1.15}) scaleX(${1 + o * 0.18})`;
+  }
+  window.__omPetSpeak = {
+    /** 播放音频并按包络驱动嘴型（AudioContext+Analyser，零依赖） */
+    async speak(audioUrl, opts = {}) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const res = await fetch(audioUrl);
+      const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      src.connect(analyser);
+      analyser.connect(ctx.destination);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const t0 = performance.now();
+      let running = true;
+      const tick = () => {
+        if (!running) return;
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 1) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        driveMouth(Math.min(1, rms * (opts.gain || 4.2)));
+        requestAnimationFrame(tick);
+      };
+      src.onended = () => {
+        running = false;
+        driveMouth(0);
+        setState('idle');
+        ctx.close();
+      };
+      setState(opts.state || 'working');
+      src.start();
+      tick();
+      return { durationMs: buf.duration * 1000, elapsed: performance.now() - t0 };
+    },
+    driveMouth,
+    setState,
+  };
+  } catch (e) {
+    dbg('pet-lite err: ' + (e && (e.message || e) || 'unknown'));
+  }
+})();
+</script>
+</body>
+</html>

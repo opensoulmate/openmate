@@ -45,6 +45,8 @@ function loadConfig() {
       enabled: raw.enabled !== false,
       slug: typeof raw.slug === 'string' && raw.slug ? raw.slug : 'xiaoling',
       customPets: Array.isArray(raw.customPets) ? raw.customPets : [],
+      // 形象渲染产物（PetSprite 自发布）：轻量宠物层 pet.html 冷启动展示源
+      markup: typeof raw.markup === 'string' ? raw.markup : '',
     };
     enabledCache = cfg.enabled;
     return cfg;
@@ -63,8 +65,15 @@ function saveConfig(patch) {
 }
 
 // ── 几何 ─────────────────────────────────────────────────────────────
+let _workAreaCache = null;
+function getWorkArea() {
+  // 缓存只活一轮拖动（drag-end 清零）；screen 模块禁在 app ready 前碰，
+  // 因此不在模块顶层挂 display-metrics-changed 监听（2026-12-25 起不来根因）。
+  if (!_workAreaCache) _workAreaCache = screen.getPrimaryDisplay().workArea;
+  return _workAreaCache;
+}
 function clampToWorkarea(b) {
-  const area = screen.getPrimaryDisplay().workArea;
+  const area = getWorkArea();
   const width = Math.max(PET_MIN_SIZE, Math.round(b.width));
   const height = Math.max(PET_MIN_SIZE, Math.round(b.height));
   return {
@@ -178,32 +187,60 @@ function createPetWindow() {
   petWin.once('ready-to-show', () => {
     if (petWin && !petWin.isDestroyed()) petWin.show();
   });
-  // 地址回退链（与主窗/HUD 同款）：逐个试，全挂=错误页
-  let urlIdx = 0;
-  const loadNext = () => {
+  // 轻量宠物层（2026-12-26 用户令「去加载过程/由远及近跑过来」）：本体=/pet-lite.html
+  // **与应用同源**（BroadcastChannel 活动态/形象发布直通，file:// 不同源会断）；
+  // 服务不可达=回落本地文件静态层（降级但形象仍在）。形象 markup 由 PetSprite
+  // 自发布注入（零应用依赖零加载过程）；应用页只在开菜单（?shell=panel）时才加载。
+  const petFile = path.join(__dirname, '..', 'public', 'pet-lite.html');
+  const loadPetLite = () => {
     if (!petWin || petWin.isDestroyed()) return;
-    if (urlIdx >= loadUrls.length) {
-      const html = `data:text/html;charset=utf-8,${encodeURIComponent('<body style="background:#282a36;color:#f8f8f2;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-size:12px">连不上 OpenMate 服务</body>')}`;
-      petWin.loadURL(html);
-      return;
+    const base = loadUrls[0];
+    if (base) {
+      try {
+        petWin.loadURL(new URL('/pet-lite.html', base).href);
+        return;
+      } catch { /* URL 构造失败=回落本地 */ }
     }
-    petWin.loadURL(loadUrls[urlIdx++]);
+    petWin.loadFile(petFile);
   };
-  loadNext();
+  const loadPanelPage = () => {
+    if (!petWin || petWin.isDestroyed()) return;
+    let idx = 0;
+    const next = () => {
+      if (!petWin || petWin.isDestroyed()) return;
+      if (idx >= loadUrls.length) {
+        const html = `data:text/html;charset=utf-8,${encodeURIComponent('<body style="background:#282a36;color:#f8f8f2;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-size:12px">连不上 OpenMate 服务</body>')}`;
+        petWin.loadURL(html);
+        return;
+      }
+      const base = loadUrls[idx++];
+      petWin.loadURL(base + (base.includes('?') ? '&' : '?') + 'shell=panel');
+    };
+    next();
+    const onFail = (e, code, desc, validated, isMainFrame) => {
+      if (!isMainFrame || code === -3) return;
+      next();
+    };
+    petWin.webContents.once('did-fail-load', onFail);
+  };
+  loadPetLite();
   petWin.webContents.on('did-fail-load', (e, code, desc, validated, isMainFrame) => {
     if (!isMainFrame || code === -3) return;
-    loadNext();
+    petWin.loadFile(petFile); // 面板/远程层加载失败=回落本地静态宠物（不给用户错误页）
   });
-  // 防漂移：只认自己的 /pet-overlay 路由
+  // 防漂移：只认 自己的 pet-lite / 应用 /pet-overlay 路由
   petWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   petWin.webContents.on('will-navigate', (e, url) => {
     try {
+      if (url.endsWith('/pet-lite.html') || url.startsWith('file://')) return;
       const target = new URL(url);
       const cur = new URL(petWin.webContents.getURL() || loadUrls[0] || '');
       if (target.origin === cur.origin && target.pathname.replace(/\/+$/, '') === '/pet-overlay') return;
     } catch { /* 非法 URL=拦 */ }
     e.preventDefault();
   });
+  petWin.__loadPanelPage = loadPanelPage; // set-panel 切页用
+  petWin.__loadPetLite = loadPetLite;
   petWin.on('closed', () => {
     petWin = null;
     panelOpen = false;
@@ -266,19 +303,33 @@ ipcMain.handle('pet:hide', () => {
 // 旧路径 getBounds+setResizable(开)+setBounds+setResizable(关) 每帧三连=拖拽卡顿根因
 // （2026-12-24 用户报「桌宠拖动不丝滑」根修②）：setPosition 对非 resizable 窗口原生可用、
 // 零样式切换零尺寸变更；clampToWorkarea 照走；拖完 drag-end 持久化。
+// 主进程侧合帧（2026-12-25 用户报「拖动移动很慢、最后闪」根修③）：IPC 洪泛只留
+// 最新坐标、~8ms 排水一次（latest-wins）——旧行为逐条 getBounds+查屏+setPosition
+// 会在消息积压时让窗口追不上鼠标、松手后倒灌旧坐标=收尾闪烁。
+let _dragPending = null;
+let _dragTimer = null;
 ipcMain.on('pet:drag-move', (_e, v) => {
   if (!petWin || petWin.isDestroyed()) return;
   const x = Number(v && v.x), y = Number(v && v.y);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-  const b = petWin.getBounds();
-  const cl = clampToWorkarea({ x: Math.round(x), y: Math.round(y), width: b.width, height: b.height });
-  try {
-    petWin.setPosition(cl.x, cl.y, false);
-  } catch (e) {
-    applyBounds(cl); // 兜底走老路径
-  }
+  _dragPending = { x, y };
+  if (_dragTimer) return;
+  _dragTimer = setTimeout(() => {
+    _dragTimer = null;
+    if (!petWin || petWin.isDestroyed() || !_dragPending) return;
+    const p = _dragPending;
+    _dragPending = null;
+    const b = petWin.getBounds();
+    const cl = clampToWorkarea({ x: Math.round(p.x), y: Math.round(p.y), width: b.width, height: b.height });
+    try {
+      petWin.setPosition(cl.x, cl.y, false);
+    } catch (e) {
+      applyBounds(cl); // 兜底走老路径
+    }
+  }, 8);
 });
 ipcMain.on('pet:drag-end', () => {
+  _workAreaCache = null; // 工作区缓存一轮一清（拖动期才缓存）
   persistRestBounds();
 });
 
@@ -286,6 +337,13 @@ ipcMain.on('pet:drag-end', () => {
 ipcMain.on('pet:set-panel', (_e, v) => {
   panelOpen = !!(v && v.open);
   applyPanelBounds(panelOpen);
+  // 轻量层↔应用面板切页：开=加载应用 ?shell=panel（首开一次 boot），关=回 pet.html 秒开
+  if (!petWin || petWin.isDestroyed()) return;
+  if (panelOpen) {
+    if (typeof petWin.__loadPanelPage === 'function') petWin.__loadPanelPage();
+  } else if (typeof petWin.__loadPetLite === 'function') {
+    petWin.__loadPetLite();
+  }
 });
 
 module.exports = {

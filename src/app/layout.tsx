@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import I18nProvider from "@/components/i18n-provider";
 import SplashGate from "@/components/splash-gate";
+import { PetBootPublisher } from "@/components/pet/pet-boot-publisher";
 import VisualViewportSync from "@/components/visual-viewport-sync";
 // TitleTips=原生 title 提示整类归一（全站唯一实例）：一切 [title] 悬停提示走 .om-tip
 // 标准气泡（与 Tip 组件同款，2026-12-17 样式归一），原生 OS 提示不再出现。
@@ -58,7 +59,7 @@ export default function RootLayout({
           可视高度，body 跟着缩，全站 in-flow 输入面（消息输入/表单）统一顶到键盘上方；
           无键盘时 var 缺省=100vh 与原 h-screen 完全一致（桌面零回归） */}
       <body className="h-[var(--app-height,100vh)] overflow-hidden bg-background text-foreground antialiased">
-        <I18nProvider><SplashGate />{children}</I18nProvider>
+        <I18nProvider><SplashGate /><PetBootPublisher />{children}</I18nProvider>
         <VisualViewportSync />
         <TitleTips />
       <script dangerouslySetInnerHTML={{ __html: "if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'});window.addEventListener('load',()=>navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}))}" }} />
