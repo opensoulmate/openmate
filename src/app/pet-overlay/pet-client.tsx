@@ -299,9 +299,11 @@ export default function PetClient() {
 
       {/* 控制面板（开菜单时窗口已向上左扩出） */}
       {panelOpen && (
+        // 无框（2026-12-26 用户「点开后为什么还有一个大的边框」）：外框线+重投影=
+        // 像残留的窗口边框。只留半透明圆角面板+轻投影分层，不画框。
         <div
           data-pet-panel
-          className="absolute rounded-xl border bg-background/95 shadow-xl"
+          className="absolute rounded-xl bg-background/95 shadow-lg"
           style={{ left: 10, top: 10, right: 10, bottom: 150, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
         >
           <div className="flex h-9 shrink-0 items-center justify-between border-b px-3">
