@@ -11,11 +11,37 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: '.', // 相对项目根（2026-09-21：去除硬编码绝对路径）
   },
+  outputFileTracingExcludes: {
+    // TTS 运行时资源（2026-12-27）：venv 里解释器软链指向项目外=TurboB 资产解析
+    // 直接炸（Symlink … points out of the filesystem root）；运行时按 process.cwd()
+    // 路径访问 scripts/tts，本来就不需要进构建产物。
+    '*': ['./scripts/tts/.venv/**', './scripts/tts/models/**'],
+  },
   async rewrites() {
     return [
       {
         source: "/api/soul/:path*",
         destination: `${soulApiUrl}/:path*`,
+      },
+    ];
+  },
+  // ── 缓存铁律（2026-12-03 用户三怒「UI还是没变化」根修）────────────────
+  // HTML/文档一律 no-cache（每次都协商，ETag 304 很便宜）：Next 默认给静态页发
+  // s-maxage=31536000，浏览器按启发式缓存一锁就是几天=新构建永远看不见。
+  // 带内容哈希的 _next/static 才配 immutable（改了就是新文件名，永不过期安全）。
+  async headers() {
+    return [
+      {
+        source: "/:path((?!_next/).*)",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, must-revalidate" },
+        ],
+      },
+      {
+        source: "/_next/static/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
       },
     ];
   },

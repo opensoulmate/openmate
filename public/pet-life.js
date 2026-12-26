@@ -112,6 +112,21 @@
       { transform: 'rotate(6deg)', offset: 0.78 },
       { transform: 'rotate(0deg)', offset: 1 },
     ], say: '不要嘛～' },
+    think: { dur: 1600, kf: [
+      { transform: 'rotate(0deg) translateY(0)', offset: 0 },
+      { transform: 'rotate(-4deg) translateY(-2px)', offset: 0.2 },
+      { transform: 'rotate(-3deg) translateY(-1px)', offset: 0.62 },
+      { transform: 'rotate(0deg) translateY(0)', offset: 1 },
+    ], say: '嗯…让我想想' },
+    giggle: { dur: 1100, kf: [
+      { transform: 'translateY(0) rotate(0deg)', offset: 0 },
+      { transform: 'translateY(-5px) rotate(-3deg)', offset: 0.16 },
+      { transform: 'translateY(0) rotate(2deg)', offset: 0.32 },
+      { transform: 'translateY(-4px) rotate(-2deg)', offset: 0.48 },
+      { transform: 'translateY(0) rotate(1deg)', offset: 0.64 },
+      { transform: 'translateY(-2px) rotate(-1deg)', offset: 0.8 },
+      { transform: 'translateY(0) rotate(0deg)', offset: 1 },
+    ], say: '嘿嘿～' },
   };
 
   let actAnims = [];
@@ -213,10 +228,30 @@
     });
   }
 
+  // 服务端声线（2026-12-27「按对话内容生成语音」）：同来源 /api/pet-tts 走服务端
+  // kokoro 真人声线——远程端（Windows 客户端连 Linux 服务）没有本地模型也能开口。
+  async function synthRemote(text) {
+    try {
+      const r = await fetch('/api/pet-tts', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      const j = await r.json();
+      if (j && j.ok && j.dataUrl) return j.dataUrl;
+    } catch { /* 服务不可达=兜底出声 */ }
+    return null;
+  }
+  async function speakRemoteOrFallback(t) {
+    const url = await synthRemote(t);
+    return url ? await playAudioDataUrl(url) : await speakFallback(t);
+  }
+
   async function speak(text, opts) {
     opts = opts || {};
     const t = String(text || '').trim();
     if (!t) return 0;
+    if (opts.silent) return Math.max(1800, t.length * 160); // 只亮头顶云不出声（自语用）
     squint(true);
     const bridge = window.openmateDesktop && window.openmateDesktop.pet;
     let ms = 0;
@@ -224,10 +259,10 @@
       try {
         const r = await bridge.synthesize(t);
         if (r && r.ok && r.dataUrl) ms = await playAudioDataUrl(r.dataUrl);
-        else ms = await speakFallback(t); // 合成失败=回落系统声（有声优先）
-      } catch { ms = await speakFallback(t); }
+        else ms = await speakRemoteOrFallback(t); // 本地合成失败=服务端声线→系统声
+      } catch { ms = await speakRemoteOrFallback(t); }
     } else {
-      ms = await speakFallback(t);
+      ms = await speakRemoteOrFallback(t);
     }
     squint(false);
     return ms;
@@ -278,25 +313,40 @@
     later(blink, rnd(1800, 3600));
     const glance = () => {
       if (!speaking && !busy) {
-        const acts = ['happy', 'nod', 'spin', 'jump', 'wave', 'walk'];
-        if (Math.random() < 0.75) act(acts[Math.floor(Math.random() * acts.length)], { say: false });
+        // 自然化（2026-12-27 用户令「说话动作要自然，不用我单独命令」）：
+        // 以微动为主（小点头/偷笑/歪头想），中动作稀有，大动作不自嗨；
+        // 偶发自语只亮头顶云（silent=不读出声，说话声留给对话回合）。
+        const roll = Math.random();
+        if (roll < 0.62) {
+          const micros = ['nod', 'giggle', 'think'];
+          act(micros[Math.floor(Math.random() * micros.length)], { say: false });
+        } else if (roll < 0.88) {
+          const mid = ['stretch', 'happy', 'walk'];
+          act(mid[Math.floor(Math.random() * mid.length)], { say: false });
+        } else {
+          const musings = ['嗯…', '嘿嘿', '在呢～', '（发呆中）', '今天也要加油', '呼…'];
+          speak(musings[Math.floor(Math.random() * musings.length)], { silent: true });
+        }
       }
-      later(glance, rnd(14000, 32000));
+      later(glance, rnd(12000, 26000));
     };
     later(glance, rnd(9000, 18000));
   }
 
-  // ── 入场：由远及近（窗口滑行在 pet.js；此处=精灵放大+落地弹跳）──
+  // ── 入场：孙悟空翻筋斗（2026-12-27 用户令「从屏幕右上角很小翻筋斗跳到桌面」）──
+  // 页内=翻转 1080°（3 个跟头）+从小不点放大落地；窗口飞行弧线在 pet.js 同拍。
   function enter() {
     const svg = svgOf(root);
     if (!svg) return;
     actAnims = cancelAll(actAnims);
     const a = move(svg, [
-      { transform: 'translateX(-46px) scale(0.32) rotate(-5deg)', opacity: 0, offset: 0 },
-      { transform: 'translateX(6px) scale(1.07) rotate(3deg)', opacity: 1, offset: 0.72, easing: 'cubic-bezier(.22,.8,.3,1)' },
-      { transform: 'translateX(-3px) scale(0.98) rotate(-1.5deg)', offset: 0.86 },
-      { transform: 'translateX(0) scale(1) rotate(0deg)', offset: 1 },
-    ], { duration: 950, easing: 'cubic-bezier(.22,.8,.3,1)' });
+      { transform: 'translate(46px, -34px) scale(0.16) rotate(0deg)', opacity: 0, offset: 0 },
+      { transform: 'translate(30px, -22px) scale(0.34) rotate(340deg)', opacity: 1, offset: 0.16 },
+      { transform: 'translate(12px, -8px) scale(0.62) rotate(720deg)', offset: 0.4 },
+      { transform: 'translate(0, 0) scale(1.07) rotate(1040deg)', offset: 0.66, easing: 'cubic-bezier(.22,.8,.3,1)' },
+      { transform: 'translate(0, -7px) scale(0.97) rotate(1072deg)', offset: 0.82 },
+      { transform: 'translate(0, 0) scale(1) rotate(1080deg)', offset: 1 },
+    ], { duration: 1000, easing: 'cubic-bezier(.22,.8,.3,1)' });
     if (a) { actAnims.push(a); a.onfinish = () => { actAnims = cancelAll(actAnims); }; }
   }
 
