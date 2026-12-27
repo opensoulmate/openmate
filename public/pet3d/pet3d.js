@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2110J
+// rev 2142K
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -149,38 +149,29 @@
     const anchorWorld = new THREE.Vector3(c.x + size.y * 0.09, bbox.max.y - size.y * 0.23, c.z + size.z * 0.42);
     const dx = size.y * 0.142;
     const mkEye = (xoff, name, yoff) => {
-      // 眼骨：世界位姿放好再 attach 到头骨=随皮肤
-      const bone = new THREE.Bone();
-      bone.name = name;
-      bone.position.copy(anchorWorld.clone().add(new THREE.Vector3(xoff, yoff, 0)));
-      parent.attach(bone);
-      bone.updateWorldMatrix(true, false);
-      const skel = new THREE.Skeleton([bone]); // 逆绑定矩阵=由眼骨当前世界位姿解算
+      // 父级绑定版（2026-12-27 用户令「蒙皮不好使」——撤蒙皮/顶点组/Armature 修改器：
+      // 眼球=普通 Mesh 组，attach 到头骨=纯父级链，蒙皮系统零接触）。
+      const g = new THREE.Group();
       const parts = [
-        [r * 0.8, 20, 16, 0xffffff, new THREE.Vector3()],
-        [r * 0.42, 16, 12, 0x22262e, new THREE.Vector3(0, 0, r * 0.62)],
-        [r * 0.12, 10, 8, 0xffffff, new THREE.Vector3(r * 0.2, r * 0.2, r * 0.78)],
+        [r * 0.8, 0xffffff, new THREE.Vector3()],
+        [r * 0.42, 0x22262e, new THREE.Vector3(0, 0, r * 0.62)],
+        [r * 0.12, 0xffffff, new THREE.Vector3(r * 0.2, r * 0.2, r * 0.78)],
       ];
-      const meshes = parts.map(([rad, w, h, color, off]) => {
-        const g = new THREE.SphereGeometry(rad, w, h);
-        g.translate(anchorWorld.x + xoff + off.x, anchorWorld.y + yoff + off.y, anchorWorld.z + off.z); // 绑定态=世界静置位
-        const count = g.attributes.position.count;
-        const si = new Uint16Array(count * 4), sw = new Float32Array(count * 4);
-        for (let i = 0; i < count; i++) { si[i * 4] = 0; sw[i * 4] = 1; } // 全顶点权重 1→眼骨
-        g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
-        g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
-        const mesh = new THREE.SkinnedMesh(g, new THREE.MeshToonMaterial({ color }));
-        mesh.bind(skel);
-        model.add(mesh);
-        return mesh;
-      });
-      return { bone, meshes };
+      for (const [rad, color, off] of parts) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(rad, 16, 12), new THREE.MeshToonMaterial({ color }));
+        m.position.copy(off);
+        g.add(m);
+      }
+      g.position.copy(anchorWorld.clone().add(new THREE.Vector3(xoff, yoff, 0)));
+      parent.attach(g); // 父级绑定（保世界位姿挂头骨=随头部动画实时）
+      g.userData.restScaleY = g.scale.y; // 骨架缩放补偿值（artifact scale≠1，眨眼须按它归一）
+      return { bone: g, meshes: [] };
     };
     // 逐眼像素修正（同帧对量：左(+1.4,-6.5)px、右(-8.6,-1.3)px @55.8px/世界单位）
     const eyeL = mkEye(-dx + size.y * 0.0052, 'EyeL', size.y * 0.0243);
     const eyeR = mkEye(dx - size.y * 0.0321, 'EyeR', size.y * 0.0049);
     window.__petEyeParent = (headBone && headBone.name) || 'root';
-    window.__petEyeSkin = eyeL.meshes.every((m) => m.isSkinnedMesh) ? 'skinned' : 'plain';
+    window.__petEyeSkin = eyeL.meshes.length ? 'skinned' : 'parented';
     state.eyes = { items: [eyeL, eyeR], r };
     return state.eyes;
   }
@@ -402,7 +393,8 @@
           }
           e.bone.rotation.y += (yaw - e.bone.rotation.y) * 0.12;
           e.bone.rotation.x += (pitch - e.bone.rotation.x) * 0.12;
-          e.bone.scale.y += (blink - e.bone.scale.y) * 0.55;
+          const restY = e.bone.userData && e.bone.userData.restScaleY ? e.bone.userData.restScaleY : 1;
+          e.bone.scale.y += (blink * restY - e.bone.scale.y) * 0.55;
         });
       }
       // 头顶坐标回传（2026-12-27 用户令：思考气泡在头顶显示）——含跳舞/跳起动态位
