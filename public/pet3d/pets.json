@@ -1,0 +1,11 @@
+{
+  "_comment": "真源=src/lib/pet-spec.ts BUILTIN_PETS；此文件是 3D 引擎侧镜像（pet 窗不装应用包也能查表）。改 spec 须同步此文件（见 pets3d.js 头注释）。",
+  "pets": {
+    "xiaoling": { "name": "小灵", "spec": { "kind": "blob", "ears": "antenna", "eyes": "round", "mouth": "smile", "accessory": "bell", "colors": { "body": "#bd93f9", "belly": "#d9c2f5", "accent": "#ff79c6" } } },
+    "juzi": { "name": "橘子", "spec": { "kind": "cat", "ears": "pointy", "eyes": "happy", "mouth": "cat", "accessory": "scarf", "colors": { "body": "#ffb86c", "belly": "#ffe3c2", "accent": "#ff5555" } } },
+    "yaya": { "name": "芽芽", "spec": { "kind": "sprout", "ears": "leaf", "eyes": "dot", "mouth": "smile", "accessory": "none", "colors": { "body": "#50fa7b", "belly": "#c8f7c5", "accent": "#28a745" } } },
+    "xueqiu": { "name": "雪球", "spec": { "kind": "bunny", "ears": "long", "eyes": "sleepy", "mouth": "o", "accessory": "bow", "colors": { "body": "#f1f4f8", "belly": "#ffffff", "accent": "#8be9fd" } } },
+    "xingtong": { "name": "星瞳", "spec": { "kind": "ghost", "ears": "none", "eyes": "star", "mouth": "o", "accessory": "none", "colors": { "body": "#6272a4", "belly": "#8895c4", "accent": "#f1fa8c" } } },
+    "atie": { "name": "阿铁", "spec": { "kind": "robot", "ears": "antenna", "eyes": "round", "mouth": "flat", "accessory": "glasses", "colors": { "body": "#9aa5ce", "belly": "#c5cde8", "accent": "#ff79c6" } } }
+  }
+}

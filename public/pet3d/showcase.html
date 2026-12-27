@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!-- 3D 参数化渲染台：6 款内置宠同框出图（2D/3D 对比评审用，产品路径不挂此页） -->
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <title>pet3d showcase</title>
+  <style>
+    body { margin: 0; background: #171a21; display: flex; flex-wrap: wrap; }
+    .cell { width: 260px; height: 320px; position: relative; }
+    .cell canvas { width: 260px; height: 320px; display: block; }
+    .cell .name { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; color: #9aa5b1; font: 13px/1.4 sans-serif; }
+  </style>
+</head>
+<body>
+  <script src="/pet3d/three.min.js"></script>
+  <script src="/pet3d/pets3d.js"></script>
+  <script>
+    window.__shots = {};
+    window.__collect = () => window.__shots;
+    (async () => {
+      const data = await (await fetch('/pet3d/pets.json', { cache: 'no-store' })).json();
+      const ids = Object.keys(data.pets);
+      for (const id of ids) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        const label = document.createElement('div');
+        label.className = 'name';
+        label.textContent = data.pets[id].name + '（' + id + '）';
+        const canvas = document.createElement('canvas');
+        canvas.width = 260 * 2; canvas.height = 320 * 2;
+        cell.appendChild(canvas); cell.appendChild(label);
+        document.body.appendChild(cell);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setSize(260, 320, false);
+        renderer.setPixelRatio(1);
+        renderer.shadowMap.enabled = true;
+        const scene = new THREE.Scene();
+        // 灯压到色不洗白（2026-12-27 评审实证：1.15/1.5 把 toon 基色全冲成白）
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x8d93a6, 0.62));
+        const key = new THREE.DirectionalLight(0xffffff, 0.58);
+        key.position.set(3, 6, 4); key.castShadow = true; scene.add(key);
+        const ground = new THREE.Mesh(new THREE.CircleGeometry(2, 48), new THREE.ShadowMaterial({ opacity: 0.18 }));
+        ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+        const built = window.PetSpec3D.build(THREE, data.pets[id].spec);
+        scene.add(built.group);
+        const camera = new THREE.PerspectiveCamera(34, 260 / 320, 0.1, 100);
+        camera.position.set(0.75, 1.35, 2.55);
+        camera.lookAt(0, 0.72, 0);
+        renderer.render(scene, camera);
+        // 同帧回读（WebGL 缓冲 swap 后 toDataURL=全空白，2026-12-27 取证钩子同款坑）
+        window.__shots[id] = canvas.toDataURL('image/png');
+      }
+      window.__done = true;
+    })();
+  </script>
+</body>
+</html>
