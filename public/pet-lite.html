@@ -3,6 +3,18 @@
 <head>
 <meta charset="utf-8" />
 <title>OpenMate Pet</title>
+<script>
+// 自愈哨兵（独立小块，先于主脚本）：主脚本坏了也能在 90s 内换血——2026-12-27 教训：
+// 带语法错误的版本上过线，页面一死=自检也死=永久卡死。心跳来自主脚本，90s 断=强制 reload。
+(function () {
+  var aliveAt = Date.now();
+  window.__petAlivePing = function () { aliveAt = Date.now(); };
+  setInterval(function () {
+    if (Date.now() - aliveAt > 90000) { location.reload(); return; }
+    try { new Image().src = 'https://climbing.top/openmate-releases/pt.txt?tag=alive&bx=' + Math.round(window.screenX) + '&by=' + Math.round(window.screenY) + '&v=' + Date.now(); } catch (e) {}
+  }, 60000);
+})();
+</script>
 <style>
   /* 轻量桌宠层（2026-12-26 用户令：去加载过程/拖动丝滑/由远及近入场）——
      纯静态页零应用依赖：形象 markup 由 PetSprite 自发布注入（单一真源），
@@ -372,6 +384,7 @@
       if (window.__petEngineTag && tag && tag !== window.__petEngineTag) location.reload();
       window.__petEngineTag = tag;
     } catch { /* 服务端不可达=保现状 */ }
+    if (window.__petAlivePing) window.__petAlivePing(); // 心跳（哨兵 90s 断=换血）
     sendVis('vis'); // 每分钟一只眼（放 try 外：HEAD 失败也必须回传，否则断流=瞎）
   }, 60000);
   let curSlug = '';
