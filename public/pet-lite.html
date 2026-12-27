@@ -303,7 +303,9 @@
       if (!window.Pet3D) throw new Error('pet3d missing');
       window.Pet3D.active = true;
       window.Pet3D.loadLib();
-      window.Pet3D.boot(root); // 引擎自判二次注入=remount 复用场景（pet3d.js）
+      // 开机到标记宿主（data-pet3d div）：规格挂在宿主上（2026-12-27「宠物改了吗」
+      // 实锤根修：此前开机到 root 读不到规格 → 款式全放错）
+      window.Pet3D.boot(root.querySelector('[data-pet3d]') || root);
       window.addEventListener('resize', () => window.Pet3D && window.Pet3D.resize());
     };
     const fail = (e) => {
@@ -324,18 +326,36 @@
       pet3dScripts.then(() => { try { run(); beacon('3d-remount'); } catch (e) { fail(e); } });
       return;
     }
-    pet3dScripts = load('pet3d/three.min.js')
-      .then(() => load('pet3d/GLTFLoader.js'))
-      .then(() => load('pet3d/pet3d.js'))
+    pet3dScripts = load('pet3d/three.min.js' + P3V)
+      .then(() => load('pet3d/GLTFLoader.js' + P3V))
+      .then(() => load('pet3d/pets3d.js' + P3V))
+      .then(() => load('pet3d/pet3d.js' + P3V))
       .then(() => { try { run(); beacon('3d-boot'); } catch (e) { fail(e); } })
       .catch((e) => { pet3dScripts = null; fail(e); }); // 脚本失败=清闸可重试
   }
 
-  // 冷启动：pet-config.json 里的持久化 markup
+  // ── 全 3D（2026-12-27 用户令「全改3D」）：宠物按配置 slug 取规格 → 参数化 3D ──
+  // 选谁谁 3D（pets.json=pet-spec 词表镜像）；robot3d 等 GLB 款不在表内=走原标记。
+  // ?v= 版本戳=资产换血（缓存旧引擎=取景虚高 6.62 老 bug 复现，2026-12-27 用户机实证）。
+  const P3V = '?v=1227d';
+  let curSlug = '';
+  async function specMarkupFor(slug) {
+    if (!slug) return null;
+    try {
+      const data = await (await fetch('pet3d/pets.json' + P3V, { cache: 'no-store' })).json();
+      const e = data && data.pets && data.pets[slug];
+      if (!e) return null;
+      return '<div data-pet3d="spec" data-spec="' + encodeURIComponent(JSON.stringify(e.spec)) + '"></div>';
+    } catch { return null; }
+  }
+  // 冷启动：pet-config.json 里的持久化配置
   try {
     const cfg = bridge && bridge.getConfig ? await bridge.getConfig() : null;
     if (cfg && cfg.enabled === false) { stage.style.display = 'none'; }
-    if (cfg && cfg.markup) applyMarkup(cfg.markup);
+    if (cfg && cfg.slug) curSlug = cfg.slug;
+    const specM = await specMarkupFor(cfg && cfg.slug);
+    if (specM) applyMarkup(specM); // 全 3D：规格款直接 3D
+    else if (cfg && cfg.markup) applyMarkup(cfg.markup); // GLB 款（robot3d）走原标记
     if (cfg && cfg.state) setState(cfg.state);
   } catch (e) {
     dbg('cfg err: ' + (e && (e.message || e) || 'unknown'));
@@ -355,17 +375,22 @@
         // 换款才重放入场（用户要的仪式感）；同款重播=不许再入场
         // （2026-12-27「进来又消失」根因：此前每次广播都 notifyEnter → 二次入场
         // 把飞行中途位当终点 → 窗口卡屏缘外）
-        const changed = applyMarkup(ev.markup);
-        if (changed) {
-          if (window.PetLife) {
-            window.PetLife.enter();
-            if (bridge && bridge.notifyEnter) bridge.notifyEnter();
-          } else {
-            stage.classList.remove('om-pet-enter');
-            void stage.offsetWidth;
-            stage.classList.add('om-pet-enter');
+        const apply = (m) => {
+          const changed = applyMarkup(m);
+          if (changed) {
+            if (window.PetLife) {
+              window.PetLife.enter();
+              if (bridge && bridge.notifyEnter) bridge.notifyEnter();
+            } else {
+              stage.classList.remove('om-pet-enter');
+              void stage.offsetWidth;
+              stage.classList.add('om-pet-enter');
+            }
           }
-        }
+        };
+        // 全 3D：应用侧 2D 渲染产物不进桌宠——按当前款规格转 3D 再上；GLB 款原样放行
+        if (String(ev.markup).indexOf('data-pet3d') >= 0) apply(ev.markup);
+        else specMarkupFor(curSlug).then((m) => apply(m || ev.markup));
       } else if (ev.t === 'activity' && ev.state) {
         setState(ev.state);
       } else if (ev.t === 'act' && ev.act) {
@@ -386,7 +411,12 @@
       if (!cfg) return;
       if (cfg.enabled === false) stage.style.display = 'none';
       else stage.style.display = '';
-      if (cfg.markup) applyMarkup(cfg.markup);
+      if (cfg.slug) curSlug = cfg.slug;
+      // 全 3D：换款=按新款规格上 3D（2D 渲染产物不进桌宠）
+      specMarkupFor(cfg.slug).then((m) => {
+        if (m) applyMarkup(m);
+        else if (cfg.markup) applyMarkup(cfg.markup);
+      });
     });
   }
 

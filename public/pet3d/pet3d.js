@@ -66,7 +66,7 @@
   let LIB = {};
   async function loadLib(url) {
     try {
-      const r = await fetch(url || 'pet3d/actionlib.json', { cache: 'no-store' });
+      const r = await fetch(url || 'pet3d/actionlib.json?v=1227d', { cache: 'no-store' });
       if (r.ok) { LIB = await r.json() || {}; DBG('actionlib', Object.keys(LIB).length, '招式'); }
     } catch { LIB = {}; }
     return LIB;
@@ -127,7 +127,8 @@
     // 竖窗构图：全身居中、稍俯视
     camera.position.set(0, 1.35, 3.35);
     camera.lookAt(0, 1.02, 0);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x8d93a6, 1.15));
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x8d93a6, 1.15); // toon 款压灯用（见 spec 分支）
+    scene.add(hemiLight);
     const key = new THREE.DirectionalLight(0xffffff, 1.5);
     key.position.set(3, 6, 4); key.castShadow = true; scene.add(key);
     const ground = new THREE.Mesh(new THREE.CircleGeometry(2.2, 48), new THREE.ShadowMaterial({ opacity: 0.2 }));
@@ -183,10 +184,31 @@
       }
       scheduleIdleFidget();
     };
+    // 参数化 3D 款（2026-12-27 用户令「全改3D」）：host 带规格 → pets3d.js 造型器，
+    // 与 GLB 款同走 onModel 管线（同款自动取景/就绪/入场/舞蹈层）。
+    const specRaw = host.dataset.spec;
+    if (specRaw) {
+      try {
+        const spec = JSON.parse(decodeURIComponent(specRaw));
+        const built = window.PetSpec3D.build(THREE, spec);
+        state.specRig = built.parts;
+        onModel({ scene: built.group, animations: [] });
+        // toon 款压灯（2026-12-27 评审实证：1.5/1.15 把 toon 基色冲成白；GLB 款不动）
+        hemiLight.intensity = 0.62;
+        key.intensity = 0.58;
+        DBG('spec model ready, kind:', spec.kind);
+        return true;
+      } catch (e) {
+        DBG('spec build fail', e);
+        if (window.__petBeacon) window.__petBeacon('3d-model-fail', { err: String((e && (e.message || e)) || 'unknown'), spec: 1 });
+        if (typeof window.__onPet3DLoadFail === 'function') window.__onPet3DLoadFail();
+        return false;
+      }
+    }
     // 模型加载=主路自愈（2026-12-27 用户令「禁保底遮丑」）：网络抖动重试 ×3，
     // 每次失败打点带真因；3 次仍败才报上层（探针留尸检线索，不拿 2D 顶替）。
     const loadModel = () => {
-      new THREE.GLTFLoader().load('pet3d/robot.glb', onModel, undefined, (e) => {
+      new THREE.GLTFLoader().load('pet3d/robot.glb?v=1227d', onModel, undefined, (e) => {
         glbTries += 1;
         DBG('model load fail try', glbTries, e);
         if (window.__petBeacon) window.__petBeacon('3d-model-fail', { err: String((e && (e.message || e)) || 'unknown'), n: glbTries });
