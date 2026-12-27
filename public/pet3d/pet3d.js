@@ -385,8 +385,8 @@
           if (cur && now - cur.t < 5) {
             const nx = ((cur.x - window.screenX) / Math.max(1, window.innerWidth)) * 2 - 1;
             const ny = ((cur.y - window.screenY) / Math.max(1, window.innerHeight)) * 2 - 1;
-            yaw = Math.max(-0.42, Math.min(0.42, nx * 0.5));
-            pitch = Math.max(-0.3, Math.min(0.3, -ny * 0.32));
+            yaw = Math.max(-0.24, Math.min(0.24, nx * 0.3));
+            pitch = Math.max(-0.18, Math.min(0.18, -ny * 0.2));
           } else {
             yaw = Math.sin(now * 0.6) * 0.32 + Math.sin(now * 0.21) * 0.18;
             pitch = -Math.sin(now * 1.1) * 0.12;
