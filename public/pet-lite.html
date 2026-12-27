@@ -488,10 +488,12 @@
   }
 
   // ── 拖拽（轻页=零应用开销；语义与旧版同：位移>5px=拖、否则=开菜单）──
+  // mousedown 绑 window：3D 显示层（body 上的固定层）盖住 stage 后，事件须冒泡到
+  // window 才能接住（2026-12-27「不能拖动/功能菜单失踪」同一根因：点击进不了处理器）。
   let drag = null;
   let pending = null;
   let raf = 0;
-  stage.addEventListener('mousedown', (e) => {
+  window.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
     drag = { sx: e.clientX, sy: e.clientY, moved: false, ox: e.screenX - e.clientX, oy: e.screenY - e.clientY };

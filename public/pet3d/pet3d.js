@@ -99,7 +99,7 @@
   function remount(host) {
     if (!state.renderer) return boot(host);
     state.host = host;
-    if (state.view && state.view.parentNode !== host) host.appendChild(state.view); // 展示层=2D 画布
+    if (state.view && state.view.parentNode !== document.body) document.body.appendChild(state.view); // 显示层钉视口
     resize();
     return true;
   }
@@ -135,7 +135,7 @@
     host.style.right = '0';
     host.style.top = '88px';
     host.style.bottom = '0';
-    const w = host.clientWidth || 210, h = host.clientHeight || 257;
+    const w = window.innerWidth || 210, h = Math.max(1, (window.innerHeight || 345) - 56);
     // 展示层=<img> DOM 图片通道（2026-12-27 用户机终审：气泡(DOM)可见、一切画布
     // (WebGL/2D)都不进透明窗合成层——显示面彻底弃画布，走与气泡同一条光栅管线）。
     // 3D 仍渲离屏 WebGL → toDataURL(WebP 带 alpha) → 双缓冲 img 换帧防闪烁。
@@ -145,15 +145,18 @@
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true;
     const view = document.createElement('div');
-    view.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden';
+    // 显示层=视口固定 (0,88)→窗底（2026-12-27 根因链：#stage 底右锚定+流式布局，
+    // 气泡一显示吃 341px 把宠物挤出窗底——显示层脱离 DOM 流直接钉视口，谁也挤不走）。
+    view.style.cssText = 'position:fixed;left:0;top:56px;overflow:visible;z-index:1';
     const imgs = [new Image(), new Image()];
     imgs.forEach((im) => { im.alt = ''; im.style.cssText = 'position:absolute;left:0;top:0;display:none'; view.appendChild(im); });
     let front = imgs[0];
     const blit = () => {
-      const vw = (host.clientWidth || 210) + 'px', vh = (host.clientHeight || 257) + 'px';
+      const vw = (window.innerWidth || 210), vh = Math.max(1, (window.innerHeight || 345) - 56);
+      view.style.width = vw + 'px'; view.style.height = vh + 'px';
       const back = (front === imgs[0]) ? imgs[1] : imgs[0];
       back.onload = () => {
-        back.style.width = vw; back.style.height = vh;
+        back.style.width = vw + 'px'; back.style.height = vh + 'px';
         back.style.display = 'block';
         front.style.display = 'none';
         front = back;
@@ -161,7 +164,7 @@
       back.src = glCanvas.toDataURL('image/webp', 0.92);
     };
     host.innerHTML = ''; // 3D 上场=单一形象，不叠影
-    host.appendChild(view);
+    document.body.appendChild(view);
     state.view = view; state.glCanvas = glCanvas; state.blit = blit;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
@@ -201,13 +204,15 @@
       const size = bbox.getSize(new THREE.Vector3());
       const center = bbox.getCenter(new THREE.Vector3());
       const fovRad = (camera.fov * Math.PI) / 180;
-      let dist = (size.y * 1.08) / (2 * Math.tan(fovRad / 2));
+      // 取景余量 1.22（2026-12-27「抬胳膊手被切」：1.08 只够静止姿态，动作包络（抬臂/
+      // 跳跃）出框）；宽度容差 1.3（T-pose 虚宽已封顶，抬臂侧伸再留 10% 余量）。
+      let dist = (size.y * 1.22) / (2 * Math.tan(fovRad / 2));
       const hFov = 2 * Math.atan(Math.tan(fovRad / 2) * camera.aspect);
       const distW = (size.x * 1.1) / (2 * Math.tan(hFov / 2));
       // 立绘构图按身高（2026-12-27 用户机实证：SkinnedMesh 几何=绑定姿态 T-pose，
-      // 宽度虚高 6.6 vs 站姿真宽 ~2.5 → 镜头被推远 5 倍=小不点）。宽度只许微调 ±20%，
-      // 主体永远按身高取景；宽体模型（雪球打滚等）留 20% 余量不切边。
-      dist = Math.max(dist, Math.min(distW, dist * 1.2));
+      // 宽度虚高 6.6 vs 站姿真宽 ~2.5 → 镜头被推远 5 倍=小不点）。宽度只许微调，
+      // 主体永远按身高取景；宽体模型（雪球打滚等）留余量不切边。
+      dist = Math.max(dist, Math.min(distW, dist * 1.3));
       state.fit = { sizeX: size.x, sizeY: size.y, dist, distH: (size.y * 1.08) / (2 * Math.tan(fovRad / 2)), distW };
       camera.position.set(center.x + dist * 0.28, center.y + size.y * 0.12, center.z + dist);
       camera.lookAt(center.x, center.y - size.y * 0.05, center.z);
