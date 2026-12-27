@@ -30,6 +30,8 @@ VOICE_MAP = os.path.join(MODELS, 'voice_map.json')
 # models/voice_map.json（探针选声=真值，不拍脑袋）；缺映射时统一落 melo。
 PROFILES = {
     'melo': {'engine': 'melo', 'label': '少女音'},
+    # 快声档（2026-12-27 方案1「快引擎先行」）：kokoro 直通=首句先行低延迟，后续句走音质档
+    'fast': {'engine': 'kokoro', 'label': '快声（首句先行）'},
     'shaonv': {'engine': 'theresa', 'label': '甜少女'},
     'luoli': {'engine': 'theresa', 'label': '小萝莉'},
     'yujie': {'engine': 'theresa', 'label': '御姐'},
@@ -142,7 +144,9 @@ def synthesize(text: str, voice_name: str) -> bytes:
     wav = None
     if _has_cjk(text):
         try:
-            if prof.get('engine') == 'theresa' and os.path.exists(os.path.join(THERESA_DIR, 'model.onnx')):
+            if prof.get('engine') == 'kokoro' and os.path.exists(KOKORO_MODEL) and os.path.exists(KOKORO_VOICES):
+                wav, _ = _kokoro(text)  # 快档直通（首句先行）：跳过 sherpa 慢档
+            elif prof.get('engine') == 'theresa' and os.path.exists(os.path.join(THERESA_DIR, 'model.onnx')):
                 sid = 0
                 try:
                     with open(VOICE_MAP) as f:

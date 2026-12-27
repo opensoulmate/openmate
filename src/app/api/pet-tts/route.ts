@@ -58,9 +58,15 @@ export async function GET(req: Request) {
     const parts = sentences.length ? sentences : [text];
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
-        for (const s of parts) {
+        // 方案1「快引擎先行」（2026-12-27 用户拍板）：首句 kokoro 快档 0.086s 先响，
+        // 后续句用户音质档。全部并发开火（否则「播完快句等慢句」=难听空档），按序回灌=顺序不乱。
+        const jobs = parts.map((s, i) => {
+          const v = i === 0 ? 'fast' : (voice || 'melo');
+          return viaDaemon(s, v, root).catch(() => null);
+        });
+        for (let i = 0; i < parts.length; i += 1) {
           try {
-            const j = await viaDaemon(s, voice, root);
+            const j = await jobs[i];
             if (j && j.ok && j.dataUrl) {
               const b64 = String(j.dataUrl).split(',')[1] || '';
               controller.enqueue(Buffer.from(b64, 'base64'));
