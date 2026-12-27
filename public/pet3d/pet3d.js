@@ -98,7 +98,7 @@
   function remount(host) {
     if (!state.renderer) return boot(host);
     state.host = host;
-    if (state.renderer.domElement.parentNode !== host) host.appendChild(state.renderer.domElement);
+    if (state.view && state.view.parentNode !== host) host.appendChild(state.view); // 展示层=2D 画布
     resize();
     return true;
   }
@@ -135,12 +135,28 @@
     host.style.top = '88px';
     host.style.bottom = '0';
     const w = host.clientWidth || 210, h = host.clientHeight || 257;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    // 展示层=2D 画布（2026-12-27 用户机实证：3D 画布不进 Windows 透明窗合成层
+    // =模型 ok 但桌面看不见「一直都不好使」）。3D 渲到离屏 WebGL，逐帧 blit 进
+    // 2D 画布——与用户看得见的 SVG 完全同一条显示管线。
+    const glCanvas = document.createElement('canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setSize(w, h);
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true;
-    host.innerHTML = ''; // 清掉 2D 兜底形象（3D 上场=单一形象，不叠影）
-    host.appendChild(renderer.domElement);
+    const view = document.createElement('canvas');
+    const vctx = view.getContext('2d');
+    const blit = () => {
+      if (view.width !== glCanvas.width || view.height !== glCanvas.height) {
+        view.width = glCanvas.width; view.height = glCanvas.height;
+        view.style.width = (host.clientWidth || 210) + 'px';
+        view.style.height = (host.clientHeight || 257) + 'px';
+      }
+      vctx.clearRect(0, 0, view.width, view.height);
+      vctx.drawImage(glCanvas, 0, 0);
+    };
+    host.innerHTML = ''; // 3D 上场=单一形象，不叠影
+    host.appendChild(view);
+    state.view = view; state.glCanvas = glCanvas; state.blit = blit;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
     // 竖窗构图：全身居中、稍俯视
@@ -158,7 +174,8 @@
     state.capture = () => {
       try {
         renderer.render(scene, camera);
-        return renderer.domElement.toDataURL('image/png');
+        blit();
+        return view.toDataURL('image/png'); // 读展示层=用户真看到的像素
       } catch (e) { return ''; }
     };
 
@@ -277,6 +294,7 @@
         }
       }
       renderer.render(scene, camera);
+      blit(); // 3D→2D 展示层（透明窗合成铁稳）
     };
     tick();
     state.ready = state.ready || false;
