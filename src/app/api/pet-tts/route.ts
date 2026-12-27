@@ -44,6 +44,46 @@ async function viaDaemon(text: string, voice: string, root: string) {
 // luoli/yujie/zhengtai/qingnian/dashu）。对话朗读与桌宠同走本链=一个声音
 // （2026-12-27 用户令「语音要和对话中朗读的是一个」）。合成失败显式报错，
 // 客户端兜底 speechSynthesis——不装哑巴也不假唱。
+// ── 流式合成（2026-12-27 用户令「说话延迟要彻底解决」）──
+// 根因：整句全部合成完才回 dataUrl=用户干等整段。根修=分句流水：第一句合成完
+// 立即灌流（<audio> 渐进播放），后续句子边播边合成——首音延迟从「整段」降到「一句」。
+export async function GET(req: Request) {
+  try {
+    const u = new URL(req.url);
+    const text = String(u.searchParams.get('text') || '').trim();
+    const voice = String(u.searchParams.get('voice') || '').trim();
+    if (!text) return new Response('空文本', { status: 400 });
+    const root = process.cwd();
+    const sentences = text.split(/(?<=[。！？!?；;\n])/).map((s) => s.trim()).filter(Boolean);
+    const parts = sentences.length ? sentences : [text];
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        for (const s of parts) {
+          try {
+            const j = await viaDaemon(s, voice, root);
+            if (j && j.ok && j.dataUrl) {
+              const b64 = String(j.dataUrl).split(',')[1] || '';
+              controller.enqueue(Buffer.from(b64, 'base64'));
+            } else {
+              // 单句失败=跳过继续（禁整段哑巴）
+            }
+          } catch { /* 单句异常=继续后句 */ }
+        }
+        controller.close();
+      },
+    });
+    return new Response(stream, {
+      headers: {
+        'Content-Type': 'audio/mpeg',
+        'Cache-Control': 'no-store',
+        'X-Accel-Buffering': 'no',
+      },
+    });
+  } catch (e) {
+    return new Response(String(e), { status: 500 });
+  }
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => null);
