@@ -256,16 +256,9 @@
     } catch { /* 同上 */ }
   }
   beacon('page-boot'); // 页面活着=窗在（连这个都没有=窗根本没建/没加载）
-  // 纯 3D 标记（无内嵌 2D）时的内置兜底——任何失败路径都不许空窗
-  const DEFAULT_2D_MARKUP = '<svg class="om-pet-svg" viewBox="0 0 120 132" width="120" height="132">'
-    + '<ellipse cx="60" cy="118" rx="34" ry="6" fill="rgba(0,0,0,.12)"/>'
-    + '<rect x="30" y="46" width="60" height="58" rx="22" fill="#8fa3b8"/>'
-    + '<rect x="40" y="24" width="40" height="34" rx="14" fill="#a7b8ca"/>'
-    + '<circle cx="51" cy="42" r="4.5" fill="#26313d"/><circle cx="69" cy="42" r="4.5" fill="#26313d"/>'
-    + '<rect x="22" y="62" width="12" height="30" rx="6" fill="#7c93aa"/>'
-    + '<rect x="86" y="62" width="12" height="30" rx="6" fill="#7c93aa"/>'
-    + '<rect x="42" y="100" width="12" height="18" rx="6" fill="#6f8299"/>'
-    + '<rect x="66" y="100" width="12" height="18" rx="6" fill="#6f8299"/></svg>';
+  // 纯 3D 主路：无 2D 保底（用户令）。失败走 3D 自愈重试，探针报真因。
+  let bootRetries = 0;
+  window.__petBeacon = beacon; // 3D 引擎层（pet3d.js）打点共用同一通道
   function applyMarkup(markup) {
     if (!markup || markup === root.dataset.markup) return false; // 未变化=调用方不许重放入场
     root.dataset.markup = markup;
@@ -273,14 +266,17 @@
     rebuildHitMap(); // 透明区像素命中随形象更新
     const mySeq = ++applySeq;
     if (root.querySelector('[data-pet3d]')) {
-      // 3D 桌宠（2026-12-27 用户令）：换 pet3d 引擎（three.js+机器人骨架+动作组合语法）。
-      // 内嵌的 2D 兜底形象在装载期间保持可见（不许黑屏空窗），3D 成功后引擎自清。
-      const fallbackMarkup = markup;
+      // 全 3D 主路（2026-12-27 用户令「全改3D」+「禁保底遮丑」）：失败=3D 本路自愈重试，
+      // 不留 2D 保底——保底遮真凶还给用户看错的东西（评审原话：保底没用）。
       window.__onPet3DLoadFail = () => {
-        if (mySeq !== applySeq) return; // 竞态：形象已被换掉=不回填旧兜底
-        root.innerHTML = (fallbackMarkup.indexOf('om-pet-svg') >= 0) ? fallbackMarkup : DEFAULT_2D_MARKUP;
-        rebuildHitMap();
-        beacon('3d-fallback');
+        if (mySeq !== applySeq) return;
+        bootRetries += 1;
+        beacon('3d-retry', { n: bootRetries });
+        if (bootRetries <= 3) {
+          setTimeout(() => { if (mySeq === applySeq) bootPet3D(mySeq); }, 1500);
+        } else {
+          beacon('3d-dead', { n: bootRetries }); // 3 次仍败=探针留尸检线索，不遮
+        }
       };
       bootPet3D(mySeq);
       beacon('markup-3d');

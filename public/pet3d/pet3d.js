@@ -142,7 +142,8 @@
       } catch (e) { return ''; }
     };
 
-    new THREE.GLTFLoader().load('pet3d/robot.glb', (g) => {
+    let glbTries = 0;
+    const onModel = (g) => {
       const model = g.scene;
       model.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(model);
@@ -173,6 +174,7 @@
       }
       state.ready = true;
       DBG('model ready, clips:', g.animations.map((c) => c.name).join(','));
+      if (window.__petBeacon) window.__petBeacon('3d-model-ok', { h: size.y.toFixed(2), dist: dist.toFixed(2) });
       if (!state.entered) {
         state.entered = true;
         enter(); // 首次登场=跟斗云入场（用户要的仪式感，与 2D 同拍）
@@ -180,12 +182,21 @@
         playPrim('idle', { speed: 0.92, loop: true });
       }
       scheduleIdleFidget();
-    }, undefined, (e) => {
-      DBG('model load fail', e);
-      journal({ source: 'system', act: '__model_load_fail' });
-      state.ready = false;
-      if (typeof window.__onPet3DLoadFail === 'function') window.__onPet3DLoadFail(); // 页层回落 2D（不黑屏）
-    });
+    };
+    // 模型加载=主路自愈（2026-12-27 用户令「禁保底遮丑」）：网络抖动重试 ×3，
+    // 每次失败打点带真因；3 次仍败才报上层（探针留尸检线索，不拿 2D 顶替）。
+    const loadModel = () => {
+      new THREE.GLTFLoader().load('pet3d/robot.glb', onModel, undefined, (e) => {
+        glbTries += 1;
+        DBG('model load fail try', glbTries, e);
+        if (window.__petBeacon) window.__petBeacon('3d-model-fail', { err: String((e && (e.message || e)) || 'unknown'), n: glbTries });
+        if (glbTries < 3) { setTimeout(loadModel, 1500); return; }
+        journal({ source: 'system', act: '__model_load_fail' });
+        state.ready = false;
+        if (typeof window.__onPet3DLoadFail === 'function') window.__onPet3DLoadFail();
+      });
+    };
+    loadModel();
 
     const tick = () => {
       state.raf = requestAnimationFrame(tick);
