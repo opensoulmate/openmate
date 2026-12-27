@@ -355,7 +355,7 @@
     // 模型加载=主路自愈（2026-12-27 用户令「禁保底遮丑」）：网络抖动重试 ×3，
     // 每次失败打点带真因；3 次仍败才报上层（探针留尸检线索，不拿 2D 顶替）。
     const loadModel = () => {
-      new THREE.GLTFLoader().load('pet3d/robot.glb?v=1227d', onModel, undefined, (e) => {
+      new THREE.GLTFLoader().load('pet3d/robot.glb?t=' + Date.now(), onModel, undefined, (e) => {  // 每次唯一缓存键（固定 ?v= 会永远吃旧件——模型换装不生效根因）
         glbTries += 1;
         DBG('model load fail try', glbTries, e);
         if (window.__petBeacon) window.__petBeacon('3d-model-fail', { err: String((e && (e.message || e)) || 'unknown'), n: glbTries });
