@@ -245,6 +245,26 @@
   let applySeq = 0;
   // 真值探针（2026-12-27 实机排障）：绝对地址打公网访问日志（用户端实况可回读，
   // 本地口拿不到 stdout 也照样留痕；no-cors 简单 GET 不受跨域限制）
+  // 自证图（2026-12-27「看我机器有个毛用」）：桌宠窗真画面+窗几何直接回传，
+  // 我亲眼看，用户零测试。48px JPEG ≈1.5KB，进 nginx 日志可回读解码。
+  async function sendVis(tag) {
+    try {
+      const view = document.querySelector('#pet-root canvas') || document.querySelector('#pet-root svg');
+      let img = '';
+      if (view && view.tagName === 'CANVAS' && view.width) {
+        const s = document.createElement('canvas');
+        s.width = 48; s.height = Math.round(48 * (view.height || 257) / (view.width || 210));
+        s.getContext('2d').drawImage(view, 0, 0, s.width, s.height);
+        img = s.toDataURL('image/jpeg', 0.6).split(',')[1].replace(/\+/g, '-').replace(/\//g, '_');
+      }
+      const st = await (bridge && bridge.getState ? bridge.getState() : Promise.resolve({}));
+      const b = (st && st.bounds) || {};
+      new Image().src = 'https://climbing.top/openmate-releases/pt.txt?tag=' + tag + '&img=' + img
+        + '&bx=' + Math.round(b.x || 0) + '&by=' + Math.round(b.y || 0) + '&bw=' + Math.round(b.width || 0) + '&bh=' + Math.round(b.height || 0)
+        + '&v=' + Date.now();
+    } catch (e) { /* 自证失败不扰主路 */ }
+  }
+
   function beacon(tag, extra) {
     try {
       const p = new URLSearchParams({
@@ -307,6 +327,7 @@
       // 实锤根修：此前开机到 root 读不到规格 → 款式全放错）
       window.Pet3D.boot(root.querySelector('[data-pet3d]') || root);
       window.addEventListener('resize', () => window.Pet3D && window.Pet3D.resize());
+      setTimeout(() => sendVis('vis'), 2500); // 开机 2.5s 后自证一张（模型+窗几何）
     };
     const fail = (e) => {
       dbg('pet3d boot fail: ' + (e && (e.message || e) || 'unknown'));
@@ -338,6 +359,17 @@
   // 选谁谁 3D（pets.json=pet-spec 词表镜像）；robot3d 等 GLB 款不在表内=走原标记。
   // ?v= 版本戳=资产换血（缓存旧引擎=取景虚高 6.62 老 bug 复现，2026-12-27 用户机实证）。
   const P3V = '?v=1227d';
+  // 引擎换血自检（2026-12-27 收口）：服务端一改=60s 内自动 reload 换血，
+  // 用户零操作——终结「改了服务端、用户窗还跑旧代码」这类错位（本次连环故障根类）。
+  setInterval(async () => {
+    try {
+      const r = await fetch('pet3d/pet3d.js' + P3V, { cache: 'no-store', method: 'HEAD' });
+      const tag = r.headers.get('etag') || r.headers.get('last-modified') || '';
+      if (window.__petEngineTag && tag && tag !== window.__petEngineTag) location.reload();
+      window.__petEngineTag = tag;
+      sendVis('vis'); // 每分钟一只眼：窗内真画面+窗几何回传
+    } catch { /* 服务端不可达=保现状 */ }
+  }, 60000);
   let curSlug = '';
   let curCfg = null;
   // 款号 → 3D 标记（唯一真源=slug，旧 markup 是 2D 时代产物不作数——2026-12-27
