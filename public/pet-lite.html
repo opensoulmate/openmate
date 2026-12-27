@@ -339,8 +339,16 @@
   // ?v= 版本戳=资产换血（缓存旧引擎=取景虚高 6.62 老 bug 复现，2026-12-27 用户机实证）。
   const P3V = '?v=1227d';
   let curSlug = '';
+  let curCfg = null;
+  // 款号 → 3D 标记（唯一真源=slug，旧 markup 是 2D 时代产物不作数——2026-12-27
+  // 用户机实证：robot3d 的配置里存的还是 2D SVG，靠它=永远出 2D）。GLB 款=固定标记；
+  // AI 生成款=配置里带规格；内置款=pets.json 规格表。
   async function specMarkupFor(slug) {
     if (!slug) return null;
+    if (slug === 'robot3d') return '<div data-pet3d="robot"></div>';
+    const custom = (curCfg && Array.isArray(curCfg.customPets))
+      ? curCfg.customPets.find((p) => p && p.id === slug && p.spec) : null;
+    if (custom) return '<div data-pet3d="spec" data-spec="' + encodeURIComponent(JSON.stringify(custom.spec)) + '"></div>';
     try {
       const data = await (await fetch('pet3d/pets.json' + P3V, { cache: 'no-store' })).json();
       const e = data && data.pets && data.pets[slug];
@@ -351,11 +359,12 @@
   // 冷启动：pet-config.json 里的持久化配置
   try {
     const cfg = bridge && bridge.getConfig ? await bridge.getConfig() : null;
+    curCfg = cfg;
     if (cfg && cfg.enabled === false) { stage.style.display = 'none'; }
     if (cfg && cfg.slug) curSlug = cfg.slug;
     const specM = await specMarkupFor(cfg && cfg.slug);
-    if (specM) applyMarkup(specM); // 全 3D：规格款直接 3D
-    else if (cfg && cfg.markup) applyMarkup(cfg.markup); // GLB 款（robot3d）走原标记
+    if (specM) applyMarkup(specM); // 全 3D：按款号直接 3D
+    else if (cfg && cfg.markup) applyMarkup(cfg.markup); // 未知款兜底走原标记
     if (cfg && cfg.state) setState(cfg.state);
   } catch (e) {
     dbg('cfg err: ' + (e && (e.message || e) || 'unknown'));
@@ -409,10 +418,11 @@
   if (bridge && bridge.onConfigChanged) {
     bridge.onConfigChanged((cfg) => {
       if (!cfg) return;
+      curCfg = cfg;
       if (cfg.enabled === false) stage.style.display = 'none';
       else stage.style.display = '';
       if (cfg.slug) curSlug = cfg.slug;
-      // 全 3D：换款=按新款规格上 3D（2D 渲染产物不进桌宠）
+      // 全 3D：换款=按新款号上 3D（2D 渲染产物不进桌宠）
       specMarkupFor(cfg.slug).then((m) => {
         if (m) applyMarkup(m);
         else if (cfg.markup) applyMarkup(cfg.markup);

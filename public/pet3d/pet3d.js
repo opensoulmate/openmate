@@ -103,9 +103,28 @@
     return true;
   }
 
+  // 换款=整场重建（2026-12-27「换款不换模型」根修：remount 复用旧场景，模型永远
+  // 是第一只——同款重挂才 remount，换款必须拆场重建）。
+  function teardown() {
+    try {
+      if (state.raf) cancelAnimationFrame(state.raf);
+      if (state.renderer) state.renderer.dispose();
+    } catch { /* 拆场失败不阻断重建 */ }
+    state.renderer = null; state.scene = null; state.model = null;
+    state.mixer = null; state.actions = {}; state.current = null;
+    state.ready = false; state.entered = false; state.specRig = null;
+    if (state.dance) { state.dance.on = false; state.dance.fade = 0; }
+    state.spinTween = null;
+  }
+
   function boot(host) {
     if (!window.THREE) return false;
-    if (state.ready && state.renderer) return remount(host); // 二次注入=重挂不清场（2026-12-27「进来又消失」根因②）
+    const modelKey = host.dataset.spec ? 'spec:' + host.dataset.spec : (host.dataset.pet3d || 'robot');
+    if (state.ready && state.renderer) {
+      if (modelKey === state.modelKey) return remount(host); // 同款重挂=复用场景
+      teardown(); // 换款=拆场重建
+    }
+    state.modelKey = modelKey;
     state.host = host;
     const THREE = window.THREE;
     // 画布铺满窗体（2026-12-27 用户报「机器人太大窗口没显示下」根因①：此前画布
@@ -162,7 +181,10 @@
       let dist = (size.y * 1.08) / (2 * Math.tan(fovRad / 2));
       const hFov = 2 * Math.atan(Math.tan(fovRad / 2) * camera.aspect);
       const distW = (size.x * 1.1) / (2 * Math.tan(hFov / 2));
-      dist = Math.max(dist, distW);
+      // 立绘构图按身高（2026-12-27 用户机实证：SkinnedMesh 几何=绑定姿态 T-pose，
+      // 宽度虚高 6.6 vs 站姿真宽 ~2.5 → 镜头被推远 5 倍=小不点）。宽度只许微调 ±20%，
+      // 主体永远按身高取景；宽体模型（雪球打滚等）留 20% 余量不切边。
+      dist = Math.max(dist, Math.min(distW, dist * 1.2));
       state.fit = { sizeX: size.x, sizeY: size.y, dist, distH: (size.y * 1.08) / (2 * Math.tan(fovRad / 2)), distW };
       camera.position.set(center.x + dist * 0.28, center.y + size.y * 0.12, center.z + dist);
       camera.lookAt(center.x, center.y - size.y * 0.05, center.z);
