@@ -242,21 +242,48 @@
   }
 
   // ── 形象注入（单一真源：PetSprite 渲染产物 <style>+<svg> 一体；3D 款=pet3d 标记）──
+  let applySeq = 0;
+  // 真值探针（2026-12-27 实机排障）：打到服务端访问日志=拿用户端实况，不落用户盘
+  function beacon(tag, extra) {
+    try {
+      const p = new URLSearchParams({
+        tag, ml: String((root.dataset.markup || '').length),
+        svg: String(!!root.querySelector('.om-pet-svg')), w: innerWidth, h: innerHeight,
+      });
+      if (extra) for (const k in extra) p.set(k, String(extra[k]).slice(0, 140));
+      fetch('/pet-telemetry.txt?' + p).catch(() => { /* 探针失败不影响形象 */ });
+    } catch { /* 同上 */ }
+  }
+  // 纯 3D 标记（无内嵌 2D）时的内置兜底——任何失败路径都不许空窗
+  const DEFAULT_2D_MARKUP = '<svg class="om-pet-svg" viewBox="0 0 120 132" width="120" height="132">'
+    + '<ellipse cx="60" cy="118" rx="34" ry="6" fill="rgba(0,0,0,.12)"/>'
+    + '<rect x="30" y="46" width="60" height="58" rx="22" fill="#8fa3b8"/>'
+    + '<rect x="40" y="24" width="40" height="34" rx="14" fill="#a7b8ca"/>'
+    + '<circle cx="51" cy="42" r="4.5" fill="#26313d"/><circle cx="69" cy="42" r="4.5" fill="#26313d"/>'
+    + '<rect x="22" y="62" width="12" height="30" rx="6" fill="#7c93aa"/>'
+    + '<rect x="86" y="62" width="12" height="30" rx="6" fill="#7c93aa"/>'
+    + '<rect x="42" y="100" width="12" height="18" rx="6" fill="#6f8299"/>'
+    + '<rect x="66" y="100" width="12" height="18" rx="6" fill="#6f8299"/></svg>';
   function applyMarkup(markup) {
     if (!markup || markup === root.dataset.markup) return false; // 未变化=调用方不许重放入场
     root.dataset.markup = markup;
     root.innerHTML = markup;
     rebuildHitMap(); // 透明区像素命中随形象更新
+    const mySeq = ++applySeq;
     if (root.querySelector('[data-pet3d]')) {
       // 3D 桌宠（2026-12-27 用户令）：换 pet3d 引擎（three.js+机器人骨架+动作组合语法）。
       // 内嵌的 2D 兜底形象在装载期间保持可见（不许黑屏空窗），3D 成功后引擎自清。
       const fallbackMarkup = markup;
       window.__onPet3DLoadFail = () => {
-        root.innerHTML = fallbackMarkup;
+        if (mySeq !== applySeq) return; // 竞态：形象已被换掉=不回填旧兜底
+        root.innerHTML = (fallbackMarkup.indexOf('om-pet-svg') >= 0) ? fallbackMarkup : DEFAULT_2D_MARKUP;
         rebuildHitMap();
-        pet3dBooting = null;
+        beacon('3d-fallback');
       };
-      bootPet3D();
+      bootPet3D(mySeq);
+      beacon('markup-3d');
+    } else {
+      beacon('markup-2d');
     }
     if (!enteredOnce) {
       enteredOnce = true;
@@ -266,38 +293,44 @@
     return true;
   }
 
-  // ── pet3d 引擎装载（3D 款专用；失败=回落 2D 款静态形象，不黑屏）──
-  let pet3dBooting = null;
-  function bootPet3D() {
-    if (pet3dBooting) return pet3dBooting;
-    pet3dBooting = new Promise((resolve) => {
-      const load = (src) => new Promise((res, rej) => {
-        const s = document.createElement('script');
-        s.src = src; s.onload = res; s.onerror = rej;
-        document.head.appendChild(s);
-      });
-      load('pet3d/three.min.js')
-        .then(() => load('pet3d/GLTFLoader.js'))
-        .then(() => load('pet3d/pet3d.js'))
-        .then(() => {
-          const THREE = window.THREE;
-          if (THREE && window.THREE.GLTFLoader === undefined) window.THREE.GLTFLoader = THREE.GLTFLoader || (window.THREE_GLTFLoader && window.THREE_GLTFLoader.GLTFLoader);
-          if (!window.Pet3D) throw new Error('pet3d missing');
-          window.Pet3D.active = true;
-          window.Pet3D.loadLib();
-          window.Pet3D.boot(root);
-          window.addEventListener('resize', () => window.Pet3D && window.Pet3D.resize());
-          resolve(true);
-        })
-        .catch((e) => {
-          dbg('pet3d boot fail: ' + (e && (e.message || e) || 'unknown'));
-          window.Pet3D = window.Pet3D || null;
-          pet3dBooting = null; // 允许下次重试（不许一次失败=永久空窗）
-          if (typeof window.__onPet3DLoadFail === 'function') window.__onPet3DLoadFail();
-          resolve(false);
-        });
+  // ── pet3d 引擎装载（3D 款专用；失败=回落 2D 款形象，不黑屏）──
+  // 装载闸只管脚本；开机本身不许被「装过」挡住（2026-12-27「2D、3D 不兼容」根修：
+  // 此前 3D→2D→3D 切换时 pet3dBooting 永久为真 → 二次开机被跳过 → 空窗）。
+  let pet3dScripts = null;
+  function bootPet3D(mySeq) {
+    const run = () => {
+      if (mySeq !== applySeq) return; // 形象已换代=弃本次开机
+      const THREE = window.THREE;
+      if (THREE && window.THREE.GLTFLoader === undefined) window.THREE.GLTFLoader = THREE.GLTFLoader || (window.THREE_GLTFLoader && window.THREE_GLTFLoader.GLTFLoader);
+      if (!window.Pet3D) throw new Error('pet3d missing');
+      window.Pet3D.active = true;
+      window.Pet3D.loadLib();
+      window.Pet3D.boot(root); // 引擎自判二次注入=remount 复用场景（pet3d.js）
+      window.addEventListener('resize', () => window.Pet3D && window.Pet3D.resize());
+    };
+    const fail = (e) => {
+      dbg('pet3d boot fail: ' + (e && (e.message || e) || 'unknown'));
+      beacon('3d-boot-fail', { err: String((e && (e.message || e)) || 'unknown') });
+      if (typeof window.__onPet3DLoadFail === 'function') window.__onPet3DLoadFail();
+    };
+    if (window.Pet3D && window.Pet3D.boot) {
+      try { run(); beacon('3d-remount'); } catch (e) { fail(e); }
+      return;
+    }
+    const load = (src) => new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
     });
-    return pet3dBooting;
+    if (pet3dScripts) {
+      pet3dScripts.then(() => { try { run(); beacon('3d-remount'); } catch (e) { fail(e); } });
+      return;
+    }
+    pet3dScripts = load('pet3d/three.min.js')
+      .then(() => load('pet3d/GLTFLoader.js'))
+      .then(() => load('pet3d/pet3d.js'))
+      .then(() => { try { run(); beacon('3d-boot'); } catch (e) { fail(e); } })
+      .catch((e) => { pet3dScripts = null; fail(e); }); // 脚本失败=清闸可重试
   }
 
   // 冷启动：pet-config.json 里的持久化 markup
