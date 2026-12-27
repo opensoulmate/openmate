@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2255N
+// rev 2277Q
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -286,28 +286,23 @@
     // 嘴=口型 morph（数字人：原机器人加嘴+ a/i/u/e/o 五型，装配层写进模型）
     state.mouth = null; state.face = null;
     // 肢体=基线落手 + 动态手势层（用户令：「不能一直水平或一直 69°」=随说话一直动）
-    // 轴根修（2026-12-27）：rotation.z 拧的是骨长轴=纯扭转手臂纹丝不动；改四元数绕
-    // 「世界 Z 在骨局部系的像」旋转=手臂真正从 T 位垂下。
+    // 轴根修 v3（2026-12-27 真因终局）：前两版失效=取轴时世界矩阵未刷新→getWorldQuaternion
+    // 恒等阵→「世界 Z 的像」退化成骨局部 Z=骨长轴=纯扭转=手臂纹丝不动。改为 tick 首帧
+    // （模型已入场景、矩阵定型）再取轴+落手，之后手势层叠其上。（skill 铁律：取世界坐标前
+    // 必须 updateWorldMatrix(true,true)——这次照做了。）
     state.vrmBones = {};
-    const WORLD_Z = new THREE.Vector3(0, 0, 1);
+    state.poseReady = false;
+    const POSE_SEED = { UpperArmL: -1.20, UpperArmR: 1.20, LowerArmL: -0.12, LowerArmR: 0.12, ShoulderL: -0.10, ShoulderR: 0.10 }; // 2026-12-27 实测 +1.20=举手，垂手取负
     model.traverse((o) => {
       const n = o.name || '';
       if (!o.isBone) return;
-      const key = n.replace(/^J_Bip_C_/, '');
-      if (!/(UpperArmL|UpperArmR|LowerArmL|LowerArmR|HandL|HandR|Head|Neck|Spine|ShoulderL|ShoulderR)$/i.test(key)) return;
-      const wq = new THREE.Quaternion();
-      o.getWorldQuaternion(wq);
-      const axis = WORLD_Z.clone().applyQuaternion(wq.clone().invert()).normalize();
-      const baseQ = o.quaternion.clone();
-      const spin = (axisV, ang) => new THREE.Quaternion().setFromAxisAngle(axisV, ang);
-      if (/UpperArmL$/i.test(key)) o.quaternion.copy(baseQ).multiply(spin(axis, 1.20));
-      if (/UpperArmR$/i.test(key)) o.quaternion.copy(baseQ).multiply(spin(axis, -1.20));
-      if (/LowerArmL$/i.test(key)) o.quaternion.copy(baseQ).multiply(spin(axis, 0.12));
-      if (/LowerArmR$/i.test(key)) o.quaternion.copy(baseQ).multiply(spin(axis, -0.12));
-      if (/ShoulderL$/i.test(key)) o.quaternion.copy(baseQ).multiply(spin(axis, 0.10));
-      if (/ShoulderR$/i.test(key)) o.quaternion.copy(baseQ).multiply(spin(axis, -0.10));
-      state.vrmBones[key] = { bone: o, baseQ: o.quaternion.clone(), axis };
+      // VRoid 真名是 J_Bip_L_UpperArm（侧别在中段）——归一成 UpperArmL；J_Bip_C_Spine→Spine
+      const mm = n.match(/^J_Bip_([LCR])_(\w+)$/);
+      const key = mm ? (mm[2] + (mm[1] === 'L' ? 'L' : mm[1] === 'R' ? 'R' : '')) : n.replace(/^J_Bip_C_/, '');
+      if (!/^(UpperArmL|UpperArmR|LowerArmL|LowerArmR|HandL|HandR|Head|Neck|Spine|ShoulderL|ShoulderR)$/.test(key)) return;
+      state.vrmBones[key] = { bone: o, seed: POSE_SEED[key] || 0, baseQ: null, axis: null };
     });
+    model.rotation.y += Math.PI; // VRM 面向 -Z=镜头只见背（vision 两次实证）——转身 180° 面向用户
     // VRM 数字人（Shino 实测）：Face.baked 41 morph，口型 A/I/U/E/O=29-33、Blink=12、情绪 0-4
     let face = null;
     model.traverse((o) => { if (o.isMesh && o.morphTargetInfluences && o.morphTargetInfluences.length >= 41) face = o; });
@@ -377,6 +372,21 @@
 
     const tick = () => {
       state.raf = requestAnimationFrame(tick);
+      state.tickFrames = (state.tickFrames || 0) + 1;
+      state.__lastFrame = performance.now();
+      try {
+        tickBody();
+      } catch (e) {
+        window.__petErrs = window.__petErrs || [];
+        window.__petErrs.push('tick: ' + String(e && e.message));
+      }
+    };
+    // RAF 看门狗（2026-12-27 实证 frames=1）：隐形窗/老显卡合成器会掐死 requestAnimationFrame
+    // （定时器不受影响=心跳照跑、动画全瞎）。250ms 没来帧就手推一帧——动画永续。
+    setInterval(() => {
+      if (performance.now() - (state.__lastFrame || 0) > 250) tick();
+    }, 120);
+    const tickBody = () => {
       const dt = state.clock.getDelta();
       if (state.mixer) state.mixer.update(dt * (state.timeScale || 1));
       if (state.spinTween) {
@@ -416,8 +426,22 @@
         const sp = state.speak || 0;
         const amp = 0.35 + sp * 0.65;
         const B = state.vrmBones;
+        // 首帧：世界矩阵定型后取轴（世界 Z 在骨局部系的像）+基线落手
+        if (!state.poseReady) {
+          state.model.updateWorldMatrix(true, true);
+          const WZ = new THREE.Vector3(0, 0, 1);
+          Object.keys(B).forEach((k) => {
+            const b = B[k];
+            const wq = new THREE.Quaternion();
+            b.bone.getWorldQuaternion(wq);
+            b.axis = WZ.clone().applyQuaternion(wq.clone().invert()).normalize();
+            if (b.seed) b.bone.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(b.axis, b.seed));
+            b.baseQ = b.bone.quaternion.clone();
+          });
+          state.poseReady = true;
+        }
         const set = (name, ax, v) => {
-          const b = B[name]; if (!b) return;
+          const b = B[name]; if (!b || !b.baseQ) return;
           const q = new THREE.Quaternion().setFromAxisAngle(b.axis, v);
           b.bone.quaternion.copy(b.baseQ).multiply(q);
         };
@@ -654,6 +678,7 @@
     set active(v) { state.active = !!v; },
     get ready() { return state.ready; },
     PRIMS, ALIAS, setMouth, getMouth, setFace,
+    getPoseDebug: () => ({ poseReady: !!state.poseReady, keys: Object.keys(state.vrmBones || {}), modelSet: !!state.model, hasUpdate: !!(state.model && state.model.updateWorldMatrix), axes: Object.values(state.vrmBones || {}).map((b) => (b.axis ? [Math.round(b.axis.x*100)/100, Math.round(b.axis.y*100)/100, Math.round(b.axis.z*100)/100] : null)), frames: state.tickFrames || 0, vis: (document.visibilityState || '?') + '/' + (document.hidden ? 'hidden' : 'shown') + '/raf' + (window.requestAnimationFrame ? 'Y' : 'N'), errs: (window.__petErrs || []).slice(-5) }),
   };
   // 口型 API（数字人接 TTS：setMouth({A:0.8,I:0.2,...})，0-1 幅度）
   function setFace(w) {
