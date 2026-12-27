@@ -98,12 +98,12 @@ function restoreRestBounds() {
   const area = screen.getPrimaryDisplay().workArea;
   try {
     const raw = JSON.parse(fs.readFileSync(boundsFile(), 'utf8'));
-    return clampToWorkarea({
-      x: Number(raw.x),
-      y: Number(raw.y),
-      width: PET_REST_W,
-      height: PET_REST_H,
-    });
+    const x = Number(raw.x), y = Number(raw.y);
+    // 坏值即弃（2026-12-27「闪一下消失」实证复现：NaN 穿过钳制 → 入场飞行坐标全
+    // NaN → setPosition 抛错 → 动画自弃 → 窗钉死屏外）。落位文件=外部输入，
+    // 非有限几何在此边界作废回默认锚点，绝不带病进飞行。
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return defaultPetBounds(area);
+    return clampToWorkarea({ x, y, width: PET_REST_W, height: PET_REST_H });
   } catch {
     return defaultPetBounds(area);
   }
@@ -188,8 +188,9 @@ function playEntrance() {
   ];
   const t0 = Date.now();
   const dur = 1400;
+  console.log('[pet:entrance] start rest=', JSON.stringify(rest));
   const timer = setInterval(() => {
-    if (!petWin || petWin.isDestroyed()) { clearInterval(timer); return; }
+    if (!petWin || petWin.isDestroyed()) { clearInterval(timer); console.log('[pet:entrance] win gone'); return; }
     const k = Math.min(1, (Date.now() - t0) / dur);
     const segF = k * (pts.length - 1);
     const seg = Math.min(pts.length - 2, Math.floor(segF));
@@ -198,7 +199,12 @@ function playEntrance() {
     const e = segK * segK * (3 - 2 * segK); // smoothstep：起跳利落、落地稳
     const x = Math.round(a.x + (b.x - a.x) * e);
     const y = Math.round(a.y + (b.y - a.y) * e - Math.sin(Math.PI * segK) * (b.lift || 0));
-    try { petWin.setPosition(x, y, false); } catch { clearInterval(timer); return; }
+    try { petWin.setPosition(x, y, false); } catch (err) {
+      clearInterval(timer);
+      console.log('[pet:entrance] 飞行失败落位:', String(err && err.message || err));
+      applyBounds(rest); // 任何一帧失败=立刻落位锚点，绝不弃尸屏外
+      return;
+    }
     if (k >= 1) {
       clearInterval(timer);
       playLandBounce(rest); // 落地=很有弹性的跳几下
@@ -215,7 +221,11 @@ function playLandBounce(rest) {
     const k = Math.min(1, (Date.now() - t0) / dur);
     const amp = 30 * (1 - k);
     const y = Math.round(rest.y - Math.abs(Math.sin(k * Math.PI * 2.6)) * amp);
-    try { petWin.setPosition(rest.x, y, false); } catch { clearInterval(timer); return; }
+    try { petWin.setPosition(rest.x, y, false); } catch {
+      clearInterval(timer);
+      applyBounds(rest); // 弹跳半途失败同样必须落位
+      return;
+    }
     if (k >= 1) {
       clearInterval(timer);
       try { petWin.setBounds(rest); } catch { /* 已到位 */ }
