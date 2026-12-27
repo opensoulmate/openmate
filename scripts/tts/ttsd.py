@@ -78,6 +78,15 @@ def main() -> int:
         probe.close()
 
     srv = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+    # 开机预热（2026-12-27 实测冷启动 26.8s：首句=模型加载惩罚）——把加载挪到服务
+    # 启动时，用户第一句就是热的（常驻后亚秒）。失败不拦服务（降级链自己会走）。
+    try:
+        import time as _time
+        _t0 = _time.time()
+        synth.synthesize('好', 'melo')
+        print(f'ttsd warmup {( _time.time() - _t0):.1f}s', flush=True)
+    except Exception as e:  # noqa: BLE001
+        print(f'ttsd warmup 失败（降级链兜底）: {e!r}', file=sys.stderr, flush=True)
     print(f'ttsd listening 127.0.0.1:{PORT}', flush=True)
     try:
         srv.serve_forever()

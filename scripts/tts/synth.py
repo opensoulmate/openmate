@@ -94,7 +94,7 @@ def _build_sherpa(model_dir: str, sherpa_onnx):
     rule_fsts = [os.path.join(model_dir, f) for f in ('date.fst', 'number.fst')
                  if os.path.exists(os.path.join(model_dir, f))]
     cfg = sherpa_onnx.OfflineTtsConfig(
-        model=sherpa_onnx.OfflineTtsModelConfig(vits=vits, num_threads=2),
+        model=sherpa_onnx.OfflineTtsModelConfig(vits=vits, num_threads=max(4, min(8, (os.cpu_count() or 4) // 2))),
         rule_fsts=','.join(rule_fsts) if rule_fsts else '',
         max_num_sentences=1,
     )
