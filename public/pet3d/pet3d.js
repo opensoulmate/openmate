@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2142K
+// rev 2233L
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -125,7 +125,12 @@
     // 模型自带眼骨（2026-12-27 Blender 方案2定稿：EyeL/EyeR 随 GLB 固化=贴合不飘）：
     // 直接驱动模型眼骨（转骨=视线、缩骨=眨眼），不再运行时附加几何。
     const own = [];
-    model.traverse((o) => { if (/^eye[lr]$/i.test(o.name || '')) own.push(o); }); // 骨或装配节点皆可（Blender/装配层两条路通吃）
+    // VRM 数字人眼骨优先（J_Adj_L/R_FaceEye，排除 FaceEyeSet）；其余款按 EyeL/EyeR 名
+    model.traverse((o) => {
+      const n = o.name || '';
+      if (/FaceEye$/i.test(n) && !own.includes(o)) own.push(o);
+    });
+    model.traverse((o) => { if (/^eye[lr]$/i.test(o.name || '') && !own.includes(o)) own.push(o); });
     if (own.length >= 2) {
       own.sort((a, b) => (a.name < b.name ? -1 : 1));
       state.eyes = { items: own.slice(0, 2).map((b) => ({ bone: b, meshes: [] })), r: 0 };
@@ -278,6 +283,30 @@
       camera.position.set(center.x + dist * 0.28, center.y + size.y * 0.12, center.z + dist);
       camera.lookAt(center.x, center.y - size.y * 0.05, center.z);
       if (!state.specRig) attachEyes(THREE, model); // GLB 款补眼球（用户令）
+    // 嘴=口型 morph（数字人：原机器人加嘴+ a/i/u/e/o 五型，装配层写进模型）
+    state.mouth = null; state.face = null;
+    // VRM 零动作=静置 T-pose（用户令「胳膊一直水平伸直」）：上臂旋落=自然站姿
+    model.traverse((o) => {
+      const n = o.name || '';
+      if (o.isBone && /UpperArmL$/i.test(n)) o.rotation.z += 1.20;
+      if (o.isBone && /UpperArmR$/i.test(n)) o.rotation.z -= 1.20;
+      if (o.isBone && /LowerArmL$/i.test(n)) o.rotation.z += 0.12;
+      if (o.isBone && /LowerArmR$/i.test(n)) o.rotation.z -= 0.12;
+      if (o.isBone && /ShoulderL$/i.test(n)) o.rotation.z += 0.10;
+      if (o.isBone && /ShoulderR$/i.test(n)) o.rotation.z -= 0.10;
+    });
+    // VRM 数字人（Shino 实测）：Face.baked 41 morph，口型 A/I/U/E/O=29-33、Blink=12、情绪 0-4
+    let face = null;
+    model.traverse((o) => { if (o.isMesh && o.morphTargetInfluences && o.morphTargetInfluences.length >= 41) face = o; });
+    if (face) {
+      const mk = (arr) => { const o = {}; arr.forEach(([k, i]) => { if (i < face.morphTargetInfluences.length) o[k] = { mesh: face, index: i, weight: 1 }; }); return o; };
+      state.mouth = { vrm: mk([['A', 29], ['I', 30], ['U', 31], ['E', 32], ['O', 33]]) };
+      state.face = mk([['Joy', 2], ['Angry', 0], ['Sorrow', 3], ['Fun', 1], ['Surprised', 4], ['Blink', 12]]);
+    } else {
+      model.traverse((o) => {
+        if (/mouth/i.test(o.name || '') && o.morphTargetDictionary) state.mouth = { mesh: o, dict: o.morphTargetDictionary };
+      });
+    }
       state.fitTopY = bbox.max.y; // 头顶世界高（思考气泡贴头顶用）
       DBG('autofit size:', size.y.toFixed(2), 'dist:', dist.toFixed(2));
       state.mixer = new THREE.AnimationMixer(model);
@@ -394,7 +423,13 @@
           e.bone.rotation.y += (yaw - e.bone.rotation.y) * 0.12;
           e.bone.rotation.x += (pitch - e.bone.rotation.x) * 0.12;
           const restY = e.bone.userData && e.bone.userData.restScaleY ? e.bone.userData.restScaleY : 1;
-          e.bone.scale.y += (blink * restY - e.bone.scale.y) * 0.55;
+          if (state.face && state.face.Blink) {
+            const b = state.face.Blink;
+            const cur = b.mesh.morphTargetInfluences[b.index];
+            b.mesh.morphTargetInfluences[b.index] = cur + ((1 - blink) - cur) * 0.55;
+          } else {
+            e.bone.scale.y += (blink * restY - e.bone.scale.y) * 0.55;
+          }
         });
       }
       // 头顶坐标回传（2026-12-27 用户令：思考气泡在头顶显示）——含跳舞/跳起动态位
@@ -575,7 +610,42 @@
     get active() { return state.active; },
     set active(v) { state.active = !!v; },
     get ready() { return state.ready; },
-    PRIMS, ALIAS,
+    PRIMS, ALIAS, setMouth, getMouth, setFace,
   };
+  // 口型 API（数字人接 TTS：setMouth({A:0.8,I:0.2,...})，0-1 幅度）
+  function setFace(w) {
+    if (!state.face) return false;
+    for (const k of Object.keys(state.face)) {
+      const b = state.face[k];
+      b.mesh.morphTargetInfluences[b.index] = Math.max(0, Math.min(1, (w && (w[k] !== undefined ? w[k] : w[k.toLowerCase()])) || 0)) * b.weight;
+    }
+    return true;
+  }
+  function setMouth(weights) {
+    if (!state.mouth) return false;
+    const m = state.mouth;
+    if (m.vrm) {
+      for (const k of Object.keys(m.vrm)) {
+        const b = m.vrm[k];
+        b.mesh.morphTargetInfluences[b.index] = Math.max(0, Math.min(1, (weights && (weights[k] !== undefined ? weights[k] : weights[k.toLowerCase()])) || 0)) * b.weight;
+      }
+      return true;
+    }
+    for (const k of Object.keys(m.dict)) {
+      const v = Math.max(0, Math.min(1, (weights && (weights[k] !== undefined ? weights[k] : (weights[k.toUpperCase()] !== undefined ? weights[k.toUpperCase()] : weights[k.toLowerCase()]))) || 0));
+      m.mesh.morphTargetInfluences[m.dict[k]] = v;
+    }
+    return true;
+  }
+  function getMouth() {
+    if (!state.mouth) return null;
+    const m = state.mouth, out = {};
+    if (m.vrm) {
+      for (const k of Object.keys(m.vrm)) out[k] = m.vrm[k].mesh.morphTargetInfluences[m.vrm[k].index];
+      return out;
+    }
+    for (const k of Object.keys(m.dict)) out[k] = m.mesh.morphTargetInfluences[m.dict[k]];
+    return out;
+  }
   window.Pet3D = api;
 })();
