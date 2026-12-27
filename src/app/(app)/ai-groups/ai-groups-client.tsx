@@ -22,7 +22,8 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useAIGroupsStore, type AgentRole, type GroupMessage } from '@/stores/ai-groups-store';
 import MarkdownContent from '@/components/markdown-content';
 import { MessageBubble, favoriteToKnowledge, resolveAgentAvatar } from '@/components/message-bubble';
-import { ChatStream, MessageTimelineRail, deriveTimelineEntries, useTimelineActiveIndex, type TimelineMessage } from '@opensoulmate/openface';
+import { copyToClipboard } from '@/lib/clipboard';
+import { ChatStream, MessageTimelineRail, deriveTimelineEntries, type TimelineMessage } from '@opensoulmate/openface';
 import { extractViewData, MessageViewTabs, MessageViews } from '@/components/message-views';
 import { SmartPrompt } from '@/components/smart-prompt';
 
@@ -147,18 +148,21 @@ export default function AIGroupsClient({ bare }: { bare?: boolean } = {}) {
   })), [messages]);
   const agentEntries = useMemo(() => deriveTimelineEntries(timelineMsgs, 'agent'), [timelineMsgs]);
   const userEntries = useMemo(() => deriveTimelineEntries(timelineMsgs, 'user'), [timelineMsgs]);
-  const agentActive = useTimelineActiveIndex(scrollRef, agentEntries);
-  const userActive = useTimelineActiveIndex(scrollRef, userEntries);
+  // 滚动当前刻度改由轨内自算（MessageTimelineRail scrollRef）——2026-12-09 大内容上滑闪烁根修①
   const timelineJump = useCallback((id: string) => {
     document.getElementById(`msg-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+  // 稳定引用：内联箭头破 MarkdownContent(memo)→大内容整块重排（上滑闪烁根修②）
+  const handleCodeApply = useCallback((code: string) => {
+    void copyToClipboard(code);
   }, []);
 
   /* ========== 副作用：移动端面板收起（面板在右列=与侧栏互斥由 app-shell 移动逻辑统一处理） ========== */
   /* 原「showGroupPanel 与侧栏/右栏互斥」效应删除：面板家族入右列后 rightPanelOpen 即面板开，
      旧判据恒真会秒关面板；移动互斥沿用 app-shell 移动侧栏逻辑（开侧栏=收右列） */
   useEffect(() => {
-    if (isMobile) setRightPanelView(null);
-  }, [isMobile, setRightPanelView]);
+    if (isMobile) setRightPanelOpen(false);
+  }, [isMobile, setRightPanelOpen]);
 
   /* ========== 副作用：消息列表自动滚动到底部 ========== */
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight }); }, [messages]);
@@ -235,9 +239,9 @@ export default function AIGroupsClient({ bare }: { bare?: boolean } = {}) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {/* 任务看板开关（右列面板家族成员：与群组管理/工作区同簇互斥） */}
+          {/* 任务看板开关（rightpanel 容器槽：与群组管理/目录区同簇互斥） */}
           {selectedGroup && (
-            <button onClick={(e) => { e.stopPropagation(); setRightPanelView(tasksPanelOpen ? null : 'tasks'); }}
+            <button onClick={(e) => { e.stopPropagation(); const next = !tasksPanelOpen; setRightPanelView(next ? 'tasks' : null); setRightPanelOpen(next); }}
               className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${tasksPanelOpen ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="切换任务板"
               title="任务看板">
@@ -247,7 +251,7 @@ export default function AIGroupsClient({ bare }: { bare?: boolean } = {}) {
           )}
           {/* 群组管理按钮（任务看板同款：图标+计数+高亮） */}
           {selectedGroup && (
-            <button onClick={(e) => { e.stopPropagation(); const next = !showGroupPanel; setRightPanelView(next ? 'groupManage' : null); if (next) setRightPanelOpen(true); }}
+            <button onClick={(e) => { e.stopPropagation(); const next = !showGroupPanel; setRightPanelView(next ? 'groupManage' : null); setRightPanelOpen(next); }}
               className={`shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${showGroupPanel ? 'text-primary' : 'text-muted-foreground'}`}
               aria-label="群组设置"
               title="群组管理">
@@ -255,10 +259,10 @@ export default function AIGroupsClient({ bare }: { bare?: boolean } = {}) {
               <span className="text-[10px] font-medium">{selectedGroup.agents?.length || 0}</span>
             </button>
           )}
-          {/* 工作区=当前工作目录查看器（右列面板家族成员，用户拍板定义） */}
-          <button onClick={(e) => { e.stopPropagation(); setRightPanelView(rightPanelOpenState && rightPanelView === 'cwd' ? null : 'cwd'); }}
-            className={`shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${rightPanelOpenState && rightPanelView === 'cwd' ? 'text-primary' : 'text-muted-foreground'}`}
-            aria-label="切换工作区">
+          {/* 目录区面（rightpanel 容器槽「目录区」视图，O 契约；工作台只从右下角工作台钮进出） */}
+          <button onClick={(e) => { e.stopPropagation(); const next = !(rightPanelOpenState && rightPanelView === 'files'); setRightPanelView(next ? 'files' : null); setRightPanelOpen(next); }}
+            className={`shrink-0 p-2 hover:bg-muted/50 active:bg-muted transition-colors touch-manipulation ${rightPanelOpenState && rightPanelView === 'files' ? 'text-primary' : 'text-muted-foreground'}`}
+            aria-label="切换目录区" title="目录区">
             <PanelLeft className="w-4 h-4 scale-x-[-1]" />
           </button>
         </div>
@@ -283,8 +287,8 @@ export default function AIGroupsClient({ bare }: { bare?: boolean } = {}) {
         <MessageViewTabs view={groupView} onChange={setGroupView} data={groupViewData} />
       )}
       <ChatStream scrollRef={scrollRef}
-        railLeft={<MessageTimelineRail entries={agentEntries} activeIndex={agentActive} onJump={timelineJump} side="left" className="relative" />}
-        railRight={<MessageTimelineRail entries={userEntries} activeIndex={userActive} onJump={timelineJump} side="right" className="absolute top-0 bottom-0 z-10" style={{ position: 'absolute', right: 6 }} />}>
+        railLeft={<MessageTimelineRail entries={agentEntries} scrollRef={scrollRef} onJump={timelineJump} side="left" className="relative" />}
+        railRight={<MessageTimelineRail entries={userEntries} scrollRef={scrollRef} onJump={timelineJump} side="right" className="absolute top-0 bottom-0 z-10" style={{ position: 'absolute', right: 8 }} />}>
         {groupView === 'messages' && (<>
         {/* 未选择群组时的空状态 */}
         {!selectedGroup && (
@@ -347,9 +351,7 @@ export default function AIGroupsClient({ bare }: { bare?: boolean } = {}) {
                   useAIGroupsStore.getState().setMessages(prev => prev.filter(m => m.id !== msg.id));
                 },
               }}>
-              <MarkdownContent content={msg.content} onCodeApply={(code: string) => {
-                navigator.clipboard?.writeText(code).catch(() => {});
-              }} />
+              <MarkdownContent content={msg.content} onCodeApply={handleCodeApply} />
               {showThinking && msg.metadata && Object.keys(msg.metadata).length > 0 && (
                 <div className="mt-1.5 text-[10px] text-muted-foreground/50 font-mono border-t border-border/40 pt-1 space-y-0.5">
                   {msg.metadata.trigger_msg_id && <div>溯源 trigger: {String(msg.metadata.trigger_msg_id)}</div>}
@@ -406,11 +408,11 @@ export default function AIGroupsClient({ bare }: { bare?: boolean } = {}) {
           {/* ===== 输入框：共用会话页 SmartPrompt 组件（用户拍板：输入框必须共用） ===== */}
           <SmartPrompt
             initialTask={editDraft}
+            sessionId={selectedGroup?.id}
             mentions={[
               { id: 'all', label: t('aiGroups.mentionAll', '所有人'), icon: <Users className="w-3.5 h-3.5 text-primary" /> },
               ...(selectedGroup?.agents || []).map((a: any) => ({ id: a.agent_id, label: a.name, icon: <Bot className="w-3.5 h-3.5 text-muted-foreground" /> })),
             ]}
-            statsText={messages.length > 0 ? `${messages.length}条` : undefined}
             onFieldsChange={(f) => setSendReady(!!(f.task || '').trim())}
             onSend={(assembled) => { if (!wsConnected) return; sendText(assembled); setEditDraft(''); setSendReady(false); }}
             isLoading={sendingMessage}

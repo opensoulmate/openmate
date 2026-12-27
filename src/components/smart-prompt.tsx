@@ -95,8 +95,6 @@ interface SmartPromptProps {
   sessionId?: string;
   /** Increment to trigger full clear (all fields + expanded) */
   clearTrigger?: number;
-  /** 统计文字（如 "12条 · $0.35"），显示在工具栏 */
-  statsText?: string;
   /** 业务控制钮——按钮的代码全在本组件内，页面只传状态和回调 */
   controls?: PromptControls;
   /** Increment to force-load sessionFields into SmartPrompt (for edit/external updates) */
@@ -202,7 +200,6 @@ export function SmartPrompt({
   onClearInput,
   sessionId,
   clearTrigger,
-  statsText,
   controls,
   loadFieldsTrigger,
   mentions,
@@ -775,9 +772,6 @@ export function SmartPrompt({
           <RotateCcw className="w-4 h-4" />
         </ChatToolButton>
         <ContextRing sessionId={sessionId} />
-        {statsText && (
-          <span className="text-label-sm text-text-tertiary whitespace-nowrap">{statsText}</span>
-        )}
         {/* 输入模式切换钮（微信/豆包式，原发送按钮键位不变）：点一下 文字 ↔ 语音，图标随模式变
             （键盘图标↔麦克风图标），模式状态会话级持久；语音模式下输入区=「按住 说话」大按钮，
             按住监听、松开转写并直接发送。轻提示/报错在编辑器下方整行展示（extra 槽）

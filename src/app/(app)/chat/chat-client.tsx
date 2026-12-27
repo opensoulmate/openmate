@@ -1835,20 +1835,6 @@ export function ChatClient() {
     // 回滚后不收列（2026-12-03 用户令）：容器开合不被业务动作打扰
   }, [pendingChatRollback, updateCurrentSessionMessages, setShowCheckpoints]);
 
-  // ── Session cumulative stats ────────────────────────────────
-  const sessionStats = useMemo(() => {
-    let totalIn = 0, totalOut = 0, totalCost = 0, msgCount = 0;
-    for (const msg of messages) {
-      if (msg.role === 'agent' && msg.tokenUsage) {
-        totalIn += msg.tokenUsage.input;
-        totalOut += msg.tokenUsage.output;
-        totalCost += calculateCost(msg.tokenUsage);
-        msgCount++;
-      }
-    }
-    return { totalIn, totalOut, totalCost, msgCount };
-  }, [messages]);
-
   // ── Message action handlers ──────────────────────────────────
 
   // Get plain text from message parts
@@ -3300,7 +3286,6 @@ export function ChatClient() {
               sessionId={effectiveSessionId || undefined}
               clearTrigger={clearTrigger}
               loadFieldsTrigger={loadFieldsTrigger}
-              statsText={sessionStats.msgCount > 0 ? `${sessionStats.msgCount}条 · $${sessionStats.totalCost.toFixed(3)}` : undefined}
               onFieldsChange={(newFields) => {
                 const sid = useAppStore.getState().activeSessionId;
                 if (!sid) return;
