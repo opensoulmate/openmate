@@ -140,6 +140,15 @@ def _espeak(text: str) -> tuple[bytes, int]:
 
 def synthesize(text: str, voice_name: str) -> bytes:
     """唯一合成入口：声线档(theresa) → melo → kokoro → espeak-ng 四级。返回 wav 字节。"""
+    # 台词缓存进合成入口（2026-12-27）：此前缓存只在 CLI main()，ttsd 直调本函数=缓存
+    # 白建、重复台词每次 5-10s 重算。常见台词（问候/应答/固定句）命中即 0ms。
+    import hashlib
+    cache_dir = os.path.join(MODELS, 'cache')
+    cache_key = hashlib.sha1((voice_name + '\u0000' + text).encode('utf-8')).hexdigest()[:24]
+    cache_file = os.path.join(cache_dir, cache_key + '.wav')
+    if os.path.exists(cache_file) and os.path.getsize(cache_file) > 44:
+        with open(cache_file, 'rb') as f:
+            return f.read()
     prof = PROFILES.get(voice_name, PROFILES['melo'])
     wav = None
     if _has_cjk(text):
@@ -171,6 +180,12 @@ def synthesize(text: str, voice_name: str) -> bytes:
                 print('kokoro 失败降级: ' + str(e)[:120], file=sys.stderr)
     if wav is None:
         wav, _ = _espeak(text)
+    try:
+        os.makedirs(cache_dir, exist_ok=True)
+        with open(cache_file, 'wb') as f:
+            f.write(wav)
+    except Exception:  # noqa: BLE001 —— 缓存写失败不碍出声
+        pass
     return wav
 
 
