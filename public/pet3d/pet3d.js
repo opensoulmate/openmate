@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 1949G
+// rev 2003H
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -125,43 +125,50 @@
     const bbox = new THREE.Box3().setFromObject(model);
     const size = bbox.getSize(new THREE.Vector3());
     const r = Math.max(0.05, size.y * 0.05);
-    // 用户令：「找到它原有渲染眼睛的黑色圆形中增加眼球」——黑圆眼=眼眶本体（撤多余
-    // 黑环），白眼球放进去。坐标=像素探针同帧对量（摆动抵消）：黑眼 (73.2,63.8)/
-    // (140.5,64.7) vs 原白球 (65.6,52.9)/(105.7,51.1) → 位置右移+下移、间距 67px。
-    // 换算世界：x=脸心+size.y·0.09、y=顶下 23%、间距 ±size.y·0.142、球径 size.y·0.05。
+    // 用户规格（三令合一定稿）：「改皮肤」「应该挂在皮肤上」「黑圆眼中增加眼球」——
+    // 眼球做成蒙皮（SkinnedMesh+skinIndex/skinWeight 指到眼骨，眼骨挂头骨下）：
+    // 与皮肤同一套骨架解算=随头部动画实时变形=真正一体；转眼骨=瞳孔游移、缩眼骨=眨眼。
+    // 世界锚点=像素探针同帧对量实证（摆动抵消）：x=脸心+size.y·0.09、y=顶下 23%、
+    // 间距 ±size.y·0.142、球径 size.y·0.05。
     const c = bbox.getCenter(new THREE.Vector3());
-    model.updateWorldMatrix(true, true); // 必须先刷世界矩阵：否则 worldToLocal 拿恒等阵=错位
-    // 挂头部骨（用户规格：「找到它原有渲染眼睛的黑色圆形中增加眼球」+「机器人是动的，
-    // 钉坐标不实时」——骨架实测 Head_1=头骨；挂骨上=头部动画实时带着走=与脑袋一体）。
-    // 无头骨=退化挂根。
+    model.updateWorldMatrix(true, true); // 必须先刷世界矩阵：否则换算拿恒等阵=错位
     let headBone = null;
     model.traverse((o) => { if (o.isBone && /head/i.test(o.name || '')) headBone = o; });
     const parent = headBone || model;
-    parent.updateWorldMatrix(true, true);
-    // 世界锚点（像素对位实证值）——挂骨用 attach 保世界位姿（用户令：挂在皮肤上=
-    // 与蒙皮同拍跟随；手动换算骨骼局部系会把眼球换进骨里=白球消失，2026-12-27 实证）。
     const anchorWorld = new THREE.Vector3(c.x + size.y * 0.09, bbox.max.y - size.y * 0.23, c.z + size.z * 0.42);
-    const y = anchorWorld.y, z = anchorWorld.z, xc = anchorWorld.x;
     const dx = size.y * 0.142;
-    const mkEye = (x) => {
-      const g = new THREE.Group();
-      // 眼球=白球+瞳孔+高光（整组转动=瞳孔沿球面游移，永在黑眼内）
-      const eye = new THREE.Group();
-      const white = new THREE.Mesh(new THREE.SphereGeometry(r * 0.8, 20, 16), new THREE.MeshToonMaterial({ color: 0xffffff }));
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(r * 0.42, 16, 12), new THREE.MeshToonMaterial({ color: 0x22262e }));
-      pupil.position.z = r * 0.62;
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(r * 0.12, 10, 8), new THREE.MeshToonMaterial({ color: 0xffffff }));
-      glint.position.set(r * 0.2, r * 0.2, r * 0.78);
-      eye.add(white, pupil, glint);
-      g.add(eye);
-      g.position.set(xc + x, y, z); // 落在黑圆眼正中=与脑袋一体（用户令）
-      return { g, eye };
+    const mkEye = (xoff, name) => {
+      // 眼骨：世界位姿放好再 attach 到头骨=随皮肤
+      const bone = new THREE.Bone();
+      bone.name = name;
+      bone.position.copy(anchorWorld.clone().add(new THREE.Vector3(xoff, 0, 0)));
+      parent.attach(bone);
+      bone.updateWorldMatrix(true, false);
+      const skel = new THREE.Skeleton([bone]); // 逆绑定矩阵=由眼骨当前世界位姿解算
+      const parts = [
+        [r * 0.8, 20, 16, 0xffffff, new THREE.Vector3()],
+        [r * 0.42, 16, 12, 0x22262e, new THREE.Vector3(0, 0, r * 0.62)],
+        [r * 0.12, 10, 8, 0xffffff, new THREE.Vector3(r * 0.2, r * 0.2, r * 0.78)],
+      ];
+      const meshes = parts.map(([rad, w, h, color, off]) => {
+        const g = new THREE.SphereGeometry(rad, w, h);
+        g.translate(anchorWorld.x + xoff + off.x, anchorWorld.y + off.y, anchorWorld.z + off.z); // 绑定态=世界静置位
+        const count = g.attributes.position.count;
+        const si = new Uint16Array(count * 4), sw = new Float32Array(count * 4);
+        for (let i = 0; i < count; i++) { si[i * 4] = 0; sw[i * 4] = 1; } // 全顶点权重 1→眼骨
+        g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+        g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+        const mesh = new THREE.SkinnedMesh(g, new THREE.MeshToonMaterial({ color }));
+        mesh.bind(skel);
+        model.add(mesh);
+        return mesh;
+      });
+      return { bone, meshes };
     };
-    const eyeL = mkEye(-dx);
-    const eyeR = mkEye(dx);
-    parent.attach(eyeL.g); // attach=保世界位姿挂骨（与蒙皮同拍实时跟随）
-    parent.attach(eyeR.g);
+    const eyeL = mkEye(-dx, 'EyeL');
+    const eyeR = mkEye(dx, 'EyeR');
     window.__petEyeParent = (headBone && headBone.name) || 'root';
+    window.__petEyeSkin = eyeL.meshes.every((m) => m.isSkinnedMesh) ? 'skinned' : 'plain';
     state.eyes = { items: [eyeL, eyeR], r };
     return state.eyes;
   }
@@ -357,17 +364,17 @@
           if (d.fade <= 0) { d.bob = 0; d.sway = 0; state.model.rotation.z = 0; }
         }
       }
-      // 眼球：转动游移（嵌在眼眶内）+眨眼（2026-12-27 用户令：眼球在眼眶里动）
+      // 眼球（蒙皮眼骨）：转骨=瞳孔游移、缩骨=眨眼（与皮肤同拍，2026-12-27 用户规格）
       if (state.eyes) {
         const t = performance.now() / 1000;
         const look = Math.sin(t * 0.6) * 0.5 + Math.sin(t * 0.21) * 0.3;
         const bob = Math.sin(t * 1.1) * 0.22;
-        state.eyes.items.forEach((e) => {
-          e.eye.rotation.y = look * 0.42;
-          e.eye.rotation.x = -bob * 0.3;
-        });
         const blink = (Math.sin(t * 1.9) > 0.988 || Math.sin(t * 0.47) > 0.997) ? 0.1 : 1;
-        state.eyes.items.forEach((e) => { e.eye.scale.y += (blink - e.eye.scale.y) * 0.55; });
+        state.eyes.items.forEach((e) => {
+          e.bone.rotation.y = look * 0.42;
+          e.bone.rotation.x = -bob * 0.3;
+          e.bone.scale.y += (blink - e.bone.scale.y) * 0.55;
+        });
       }
       // 头顶坐标回传（2026-12-27 用户令：思考气泡在头顶显示）——含跳舞/跳起动态位
       if (state.fitTopY !== undefined && window.__petHead && state.model) {
