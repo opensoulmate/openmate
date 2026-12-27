@@ -257,6 +257,13 @@ function createPetWindow() {
     },
   });
   petWin = win;
+  // 视线跟随（2026-12-27 用户方案：眼球跟鼠标视线）：桌宠窗 pointer-events:none
+  // 收不到鼠标事件——主进程 12fps 推全局光标给页面（preload:onPetCursor→__petCursor）。
+  const cursorTimer = setInterval(() => {
+    if (!win || win.isDestroyed()) { clearInterval(cursorTimer); return; }
+    const p = screen.getCursorScreenPoint();
+    win.webContents.send('pet:cursor', p.x, p.y);
+  }, 80);
   // 透明区鼠标穿透（2026-12-26 用户令「透明的部分应该鼠标穿透」）：X11 输入形状
   // （desktop/x11-input-shape.py，官方 setShape/forward 两条路实测皆断——详见
   // x11-input-shape.py 文档头）：命中区=精灵不透明条带，其余点击穿透到背后窗口。

@@ -122,6 +122,17 @@
   // GLB 款通用眼球：白眼球+黑瞳孔（怠速游移）+眼睑眨眼（开合）。定位=模型头区
   // （头顶下 16%、正面 +z）；参数款自带眼型（瞳孔/眨眼后走 specRig）。
   function attachEyes(THREE, model) {
+    // 模型自带眼骨（2026-12-27 Blender 方案2定稿：EyeL/EyeR 随 GLB 固化=贴合不飘）：
+    // 直接驱动模型眼骨（转骨=视线、缩骨=眨眼），不再运行时附加几何。
+    const own = [];
+    model.traverse((o) => { if (/^eye[lr]$/i.test(o.name || '')) own.push(o); }); // 骨或装配节点皆可（Blender/装配层两条路通吃）
+    if (own.length >= 2) {
+      own.sort((a, b) => (a.name < b.name ? -1 : 1));
+      state.eyes = { items: own.slice(0, 2).map((b) => ({ bone: b, meshes: [] })), r: 0 };
+      window.__petEyeSkin = 'model-bones';
+      window.__petEyeParent = own[0].parent ? own[0].parent.name : 'root';
+      return state.eyes;
+    }
     const bbox = new THREE.Box3().setFromObject(model);
     const size = bbox.getSize(new THREE.Vector3());
     const r = Math.max(0.05, size.y * 0.05);
@@ -364,15 +375,32 @@
           if (d.fade <= 0) { d.bob = 0; d.sway = 0; state.model.rotation.z = 0; }
         }
       }
-      // 眼球（蒙皮眼骨）：转骨=瞳孔游移、缩骨=眨眼（与皮肤同拍，2026-12-27 用户规格）
+      // 眼球（蒙皮眼骨）：视线跟鼠标+随机眨眼（2026-12-27 用户方案：「跟随鼠标视线
+      // +随机眨眼」；桌宠窗 pointer-events:none 收不到鼠标=光标由主进程推送 __petCursor，
+      // 无数据/超 5s=退化扫视）。转骨=视线、缩骨=眨眼，与皮肤同拍。
       if (state.eyes) {
-        const t = performance.now() / 1000;
-        const look = Math.sin(t * 0.6) * 0.5 + Math.sin(t * 0.21) * 0.3;
-        const bob = Math.sin(t * 1.1) * 0.22;
-        const blink = (Math.sin(t * 1.9) > 0.988 || Math.sin(t * 0.47) > 0.997) ? 0.1 : 1;
+        const now = performance.now() / 1000;
         state.eyes.items.forEach((e) => {
-          e.bone.rotation.y = look * 0.42;
-          e.bone.rotation.x = -bob * 0.3;
+          if (e.nextBlink === undefined) e.nextBlink = now + 1.2 + Math.random() * 3.5;
+          let blink = 1;
+          if (now >= e.nextBlink) {
+            const ph = now - e.nextBlink;
+            if (ph > 0.15) e.nextBlink = now + 1.2 + Math.random() * 4.2;
+            else blink = Math.max(0.12, Math.abs(Math.cos(ph * Math.PI / 0.15)));
+          }
+          let yaw = 0, pitch = 0;
+          const cur = window.__petCursor;
+          if (cur && now - cur.t < 5) {
+            const nx = ((cur.x - window.screenX) / Math.max(1, window.innerWidth)) * 2 - 1;
+            const ny = ((cur.y - window.screenY) / Math.max(1, window.innerHeight)) * 2 - 1;
+            yaw = Math.max(-0.42, Math.min(0.42, nx * 0.5));
+            pitch = Math.max(-0.3, Math.min(0.3, -ny * 0.32));
+          } else {
+            yaw = Math.sin(now * 0.6) * 0.32 + Math.sin(now * 0.21) * 0.18;
+            pitch = -Math.sin(now * 1.1) * 0.12;
+          }
+          e.bone.rotation.y += (yaw - e.bone.rotation.y) * 0.12;
+          e.bone.rotation.x += (pitch - e.bone.rotation.x) * 0.12;
           e.bone.scale.y += (blink - e.bone.scale.y) * 0.55;
         });
       }
