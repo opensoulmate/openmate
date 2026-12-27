@@ -323,6 +323,7 @@
     if (!t) return 0;
     if (opts.silent) return Math.max(1800, t.length * 160); // 只亮头顶云不出声（自语用）
     squint(true);
+    if (window.Pet3D && window.Pet3D.setState) window.Pet3D.setState('speaking');
     const bridge = window.openmateDesktop && window.openmateDesktop.pet;
     let voice = 'melo';
     try { voice = localStorage.getItem('openmate-pet-voice') || 'melo'; } catch { /* noop */ }
@@ -344,6 +345,7 @@
       }
     }
     squint(false);
+    if (window.Pet3D && window.Pet3D.setState) window.Pet3D.setState('idle');
     return ms;
   }
 

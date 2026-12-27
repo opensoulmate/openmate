@@ -455,9 +455,10 @@
         if (pa) {
           const u = Math.min(1, (performance.now() - pa.t0) / pa.dur);
           const pose = samplePose(pa.def, u);
+          const scale = state.procScale || 1; // 语义强度→幅度
           Object.keys(pose).forEach((r) => {
             const v = pose[r];
-            ['z', 'x', 'y'].forEach((ax) => add(r, ax, v[ax]));
+            ['z', 'x', 'y'].forEach((ax) => add(r, ax, v[ax] * scale));
           });
           if (u >= 1) state.procAct = null;
         } else {
@@ -704,6 +705,45 @@
     });
     return out;
   }
+  // ── 语义动作 API（2026-12-27 用户规格：上层 Agent 只发语义指令）────────────
+  // play(wave, emotion=happy, intensity=0.7)：渲染层选动作/叠加情绪/强度缩放/过渡。
+  // 组合哲学（用户规格「基础 clip+混合」）：动作=基线姿势+关键帧 delta+微动层+舞步层
+  // 四通道合成，不搞一语义一文件。
+  const EMOTION_FACE = { happy: 'Joy', joy: 'Joy', angry: 'Angry', sad: 'Sorrow', sorrow: 'Sorrow', fun: 'Fun', surprised: 'Surprised', surprise: 'Surprised', neutral: null };
+  const STATE_FX = {
+    idle: { face: null },
+    listening: { face: null },   // 视线锁定+头微侧=gaze 层已有
+    thinking: { act: 'think', face: 'Fun' },
+    speaking: { face: null },    // 口型层接管（setMouth 驱动）
+    happy: { act: 'happy', face: 'Joy' },
+  };
+  function play(name, opts) {
+    opts = opts || {};
+    const intensity = Math.max(0, Math.min(1, opts.intensity == null ? 0.7 : opts.intensity));
+    const emo = opts.emotion ? EMOTION_FACE[String(opts.emotion).toLowerCase()] : undefined;
+    if (state.face && emo !== undefined) {
+      const w = {};
+      Object.keys(state.face).forEach((k) => { w[k] = 0; });
+      if (emo) w[emo] = 0.25 + intensity * 0.65;
+      setFace(w);
+    }
+    state.procScale = 0.55 + intensity * 0.75; // 强度→关键帧幅度缩放
+    return act(name, { speed: opts.speed || 1, durMs: opts.durMs, say: opts.say });
+  }
+  function setState(s) {
+    state.uiState = s;
+    const fx = STATE_FX[s];
+    if (!fx) return false;
+    if (state.face) {
+      const w = {};
+      Object.keys(state.face).forEach((k) => { w[k] = 0; });
+      if (fx.face) w[fx.face] = 0.35;
+      setFace(w);
+    }
+    if (fx.act && !state.procAct) play(fx.act, { intensity: 0.5 });
+    return true;
+  }
+
   function playProc(prim, opts) {
     opts = opts || {};
     const name = PROC_ACTS[prim] ? prim : (ALIAS[prim] && PROC_ACTS[ALIAS[prim]] ? ALIAS[prim] : null);
@@ -917,7 +957,7 @@
       d.fade = 1;
       return true;
     },
-    act,
+    act, play, setState,
     PRIMS, ALIAS, setMouth, getMouth, setFace,
     getPoseDebug: () => ({ poseReady: !!state.poseReady, keys: Object.keys(state.vrmBones || {}), modelSet: !!state.model, hasUpdate: !!(state.model && state.model.updateWorldMatrix), axes: Object.values(state.vrmBones || {}).map((b) => (b.axis ? [Math.round(b.axis.x*100)/100, Math.round(b.axis.y*100)/100, Math.round(b.axis.z*100)/100] : null)), frames: state.tickFrames || 0, vis: (document.visibilityState || '?') + '/' + (document.hidden ? 'hidden' : 'shown') + '/raf' + (window.requestAnimationFrame ? 'Y' : 'N'), errs: (window.__petErrs || []).slice(-5) }),
   };
