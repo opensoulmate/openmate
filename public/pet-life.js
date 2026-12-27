@@ -224,6 +224,57 @@
     });
   }
 
+  // 流式播放（2026-12-27 用户令「说话延迟彻底解决」）：/api/pet-tts 分句流水边合成边
+  // 回传，<audio> 渐进播放——首音=首句合成（约 0.2-0.5s）而非整段；Analyser 包络驱动
+  // 嘴型与整段版同款。失败=0 让调用方逐级兜底（dataUrl→远端→系统声），不装哑巴。
+  function playStreamUrl(url) {
+    return new Promise((resolve) => {
+      stopSpeech();
+      try {
+        const audio = new Audio(url);
+        const t0 = performance.now();
+        let settled = false;
+        const finish = (ms) => {
+          if (settled) return;
+          settled = true; speaking = false; driveMouth(0);
+          resolve(ms);
+        };
+        audio.addEventListener('error', () => finish(0));
+        audio.addEventListener('ended', () => {
+          const d = (isFinite(audio.duration) && audio.duration > 0) ? audio.duration * 1000 : (performance.now() - t0);
+          finish(Math.round(d));
+        });
+        audCtx = audCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = audCtx;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const srcNode = ctx.createMediaElementSource(audio);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        srcNode.connect(analyser);
+        analyser.connect(ctx.destination);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        speaking = true;
+        let running = true;
+        const tick = () => {
+          if (!running || settled) return;
+          analyser.getByteTimeDomainData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i += 1) { const v = (data[i] - 128) / 128; sum += v * v; }
+          driveMouth(Math.min(1, Math.sqrt(sum / data.length) * 4.6));
+          requestAnimationFrame(tick);
+        };
+        const src = {
+          stop() {
+            running = false;
+            try { audio.pause(); audio.removeAttribute('src'); } catch { /* 已停 */ }
+          },
+        };
+        currentAudio = { src };
+        audio.play().then(() => { tick(); }).catch(() => finish(0));
+      } catch { speaking = false; resolve(0); }
+    });
+  }
+
   function speakFallback(text) {
     return new Promise((resolve) => {
       try {
@@ -274,14 +325,21 @@
     let voice = 'melo';
     try { voice = localStorage.getItem('openmate-pet-voice') || 'melo'; } catch { /* noop */ }
     let ms = 0;
-    if (bridge && bridge.synthesize) {
-      try {
-        const r = await bridge.synthesize(t, voice);
-        if (r && r.ok && r.dataUrl) ms = await playAudioDataUrl(r.dataUrl);
-        else ms = await speakRemoteOrFallback(t); // 本地合成失败=服务端声线→系统声
-      } catch { ms = await speakRemoteOrFallback(t); }
-    } else {
-      ms = await speakRemoteOrFallback(t);
+    // 流式优先（2026-12-27 根治说话延迟）：分句流水边合成边播，首音=首句合成；
+    // 失败逐级兜底=流式→本地整段 dataUrl→服务端声线→系统声（禁哑巴）。
+    try {
+      ms = await playStreamUrl('/api/pet-tts?text=' + encodeURIComponent(t) + '&voice=' + encodeURIComponent(voice));
+    } catch { ms = 0; }
+    if (!ms) {
+      if (bridge && bridge.synthesize) {
+        try {
+          const r = await bridge.synthesize(t, voice);
+          if (r && r.ok && r.dataUrl) ms = await playAudioDataUrl(r.dataUrl);
+          else ms = await speakRemoteOrFallback(t); // 本地合成失败=服务端声线→系统声
+        } catch { ms = await speakRemoteOrFallback(t); }
+      } else {
+        ms = await speakRemoteOrFallback(t);
+      }
     }
     squint(false);
     return ms;
