@@ -209,6 +209,7 @@
             for (let i = 0; i < data.length; i += 1) { const v = (data[i] - 128) / 128; sum += v * v; }
             const rms = Math.sqrt(sum / data.length);
             driveMouth(Math.min(1, rms * 4.6));
+            if (window.Pet3D && window.Pet3D.tapBeat) window.Pet3D.tapBeat(rms); // 伴乐跳舞：拍点锁相
             requestAnimationFrame(tick);
           };
           currentAudio = { src };
@@ -261,6 +262,7 @@
           let sum = 0;
           for (let i = 0; i < data.length; i += 1) { const v = (data[i] - 128) / 128; sum += v * v; }
           driveMouth(Math.min(1, Math.sqrt(sum / data.length) * 4.6));
+          if (window.Pet3D && window.Pet3D.tapBeat) window.Pet3D.tapBeat(Math.sqrt(sum / data.length)); // 伴乐跳舞：拍点锁相
           requestAnimationFrame(tick);
         };
         const src = {
@@ -355,7 +357,13 @@
     if (sayM) { speak(sayM[1].trim(), { state: 'working' }); return; }
     const has = (re) => re.test(t);
     if (has(/唱|来一?首/)) { const m = t.match(/(?:唱|说|来一?首)[：:，, ]*(.+)/); act('happy', { say: false }); speak(m ? m[1] : '啦啦啦～'); return; }
-    if (has(/舞|dance/i)) { act('dance'); return; }
+    if (has(/不跳|别跳|停下|stop.?dance/i)) { if (window.Pet3D && window.Pet3D.danceOff) window.Pet3D.danceOff(); return; }
+    if (has(/舞|dance/i)) {
+      act('dance');
+      const bpm = t.match(/(\d{2,3})\s*bpm/i);
+      if (bpm && window.Pet3D && window.Pet3D.danceOn) window.Pet3D.danceOn(Number(bpm[1]));
+      return;
+    }
     if (has(/转|spin/i)) { act('spin'); return; }
     if (has(/挥手|打招呼|你好|hello|hi/i)) { act('wave'); return; }
     if (has(/跳|jump/i)) { act('jump'); return; }

@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2277Q
+// rev 2288R
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -299,7 +299,7 @@
       // VRoid 真名是 J_Bip_L_UpperArm（侧别在中段）——归一成 UpperArmL；J_Bip_C_Spine→Spine
       const mm = n.match(/^J_Bip_([LCR])_(\w+)$/);
       const key = mm ? (mm[2] + (mm[1] === 'L' ? 'L' : mm[1] === 'R' ? 'R' : '')) : n.replace(/^J_Bip_C_/, '');
-      if (!/^(UpperArmL|UpperArmR|LowerArmL|LowerArmR|HandL|HandR|Head|Neck|Spine|ShoulderL|ShoulderR)$/.test(key)) return;
+      if (!/^(UpperArmL|UpperArmR|LowerArmL|LowerArmR|HandL|HandR|Head|Neck|Spine|ShoulderL|ShoulderR|UpperLegL|UpperLegR|LowerLegL|LowerLegR|FootL|FootR)$/.test(key)) return;
       state.vrmBones[key] = { bone: o, seed: POSE_SEED[key] || 0, baseQ: null, axis: null };
     });
     model.rotation.y += Math.PI; // VRM 面向 -Z=镜头只见背（vision 两次实证）——转身 180° 面向用户
@@ -419,49 +419,94 @@
           if (d.fade <= 0) { d.bob = 0; d.sway = 0; state.model.rotation.z = 0; }
         }
       }
-      // 肢体手势层（2026-12-27 用户令：数字人肢体随说话动态变化——禁静止）：
-      // 强度=0.35 基础摆 + speak·0.65 说话增强；多频正弦=不重复的自然手势。
+      // 肢体三通道（2026-12-27 用户令「常用动作+伴乐跳舞」）：①动作库关键帧 ②正弦微动
+      // （说话增强）③舞步踩点（phase 驱动腿/臂/头）。统一合成→骨骼应用=不打架。
       if (state.vrmBones) {
         const t = performance.now() / 1000;
         const sp = state.speak || 0;
         const amp = 0.35 + sp * 0.65;
         const B = state.vrmBones;
-        // 首帧：世界矩阵定型后取轴（世界 Z 在骨局部系的像）+基线落手
+        // 首帧：世界矩阵定型后取轴（世界 Z/X/Y 在骨局部系的像）+基线落手
         if (!state.poseReady) {
           state.model.updateWorldMatrix(true, true);
           const WZ = new THREE.Vector3(0, 0, 1);
+          const WX = new THREE.Vector3(1, 0, 0);
+          const WY = new THREE.Vector3(0, 1, 0);
           Object.keys(B).forEach((k) => {
             const b = B[k];
             const wq = new THREE.Quaternion();
             b.bone.getWorldQuaternion(wq);
-            b.axis = WZ.clone().applyQuaternion(wq.clone().invert()).normalize();
+            const inv = wq.clone().invert();
+            b.axis = WZ.clone().applyQuaternion(inv).normalize();
+            b.axisX = WX.clone().applyQuaternion(inv).normalize();
+            b.axisY = WY.clone().applyQuaternion(inv).normalize();
             if (b.seed) b.bone.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(b.axis, b.seed));
             b.baseQ = b.bone.quaternion.clone();
           });
           state.poseReady = true;
         }
-        const set = (name, ax, v) => {
-          const b = B[name]; if (!b || !b.baseQ) return;
-          const q = new THREE.Quaternion().setFromAxisAngle(b.axis, v);
-          b.bone.quaternion.copy(b.baseQ).multiply(q);
+        const ang = {};
+        const add = (role, ax, v) => {
+          if (!v || !B[role]) return;
+          ang[role] = ang[role] || {};
+          ang[role][ax] = (ang[role][ax] || 0) + v;
         };
-        set('UpperArmL', 'z', Math.sin(t * 1.55) * 0.16 * amp + Math.sin(t * 0.47) * 0.10 * amp);
-        set('UpperArmR', 'z', -Math.sin(t * 1.42 + 1.1) * 0.15 * amp - Math.sin(t * 0.53 + 0.6) * 0.11 * amp);
-        set('UpperArmL', 'x', Math.sin(t * 0.9 + 0.3) * 0.10 * amp);
-        set('UpperArmR', 'x', Math.sin(t * 1.05 + 2.0) * 0.10 * amp);
-        set('LowerArmL', 'z', 0.12 + Math.sin(t * 1.9 + 0.8) * 0.13 * amp);
-        set('LowerArmR', 'z', -0.12 - Math.sin(t * 1.75 + 1.9) * 0.13 * amp);
-        set('LowerArmL', 'x', Math.sin(t * 1.22 + 1.4) * 0.12 * amp);
-        set('LowerArmR', 'x', Math.sin(t * 1.36 + 0.2) * 0.12 * amp);
-        set('HandL', 'y', Math.sin(t * 2.2 + 0.5) * 0.18 * amp);
-        set('HandR', 'y', Math.sin(t * 2.0 + 1.7) * 0.18 * amp);
-        set('Head', 'y', Math.sin(t * 0.82) * 0.10 + Math.sin(t * 0.31) * 0.06 + sp * Math.sin(t * 2.6) * 0.06);
-        set('Head', 'x', Math.sin(t * 1.12 + 0.9) * 0.055 + sp * Math.sin(t * 3.1 + 1.2) * 0.05);
-        set('Neck', 'x', Math.sin(t * 1.12 + 1.2) * 0.03);
-        set('Spine', 'y', Math.sin(t * 0.42 + 0.7) * 0.05 + sp * Math.sin(t * 1.6) * 0.04);
-        set('Spine', 'x', Math.sin(t * 0.63) * 0.028);
-        set('ShoulderL', 'z', 0.10 + Math.sin(t * 1.3 + 2.2) * 0.05 * amp);
-        set('ShoulderR', 'z', -0.10 - Math.sin(t * 1.2 + 0.4) * 0.05 * amp);
+        const pa = state.procAct;
+        if (pa) {
+          const u = Math.min(1, (performance.now() - pa.t0) / pa.dur);
+          const pose = samplePose(pa.def, u);
+          Object.keys(pose).forEach((r) => {
+            const v = pose[r];
+            ['z', 'x', 'y'].forEach((ax) => add(r, ax, v[ax]));
+          });
+          if (u >= 1) state.procAct = null;
+        } else {
+          // 正弦微动（无动作时的"活着"）
+          add('UpperArmL', 'z', Math.sin(t * 1.55) * 0.16 * amp + Math.sin(t * 0.47) * 0.10 * amp);
+          add('UpperArmR', 'z', -Math.sin(t * 1.42 + 1.1) * 0.15 * amp - Math.sin(t * 0.53 + 0.6) * 0.11 * amp);
+          add('UpperArmL', 'x', Math.sin(t * 0.9 + 0.3) * 0.10 * amp);
+          add('UpperArmR', 'x', Math.sin(t * 1.05 + 2.0) * 0.10 * amp);
+          add('LowerArmL', 'z', 0.12 + Math.sin(t * 1.9 + 0.8) * 0.13 * amp);
+          add('LowerArmR', 'z', -0.12 - Math.sin(t * 1.75 + 1.9) * 0.13 * amp);
+          add('LowerArmL', 'x', Math.sin(t * 1.22 + 1.4) * 0.12 * amp);
+          add('LowerArmR', 'x', Math.sin(t * 1.36 + 0.2) * 0.12 * amp);
+          add('HandL', 'y', Math.sin(t * 2.2 + 0.5) * 0.18 * amp);
+          add('HandR', 'y', Math.sin(t * 2.0 + 1.7) * 0.18 * amp);
+          add('Head', 'y', Math.sin(t * 0.82) * 0.10 + Math.sin(t * 0.31) * 0.06 + sp * Math.sin(t * 2.6) * 0.06);
+          add('Head', 'x', Math.sin(t * 1.12 + 0.9) * 0.055 + sp * Math.sin(t * 3.1 + 1.2) * 0.05);
+          add('Neck', 'x', Math.sin(t * 1.12 + 1.2) * 0.03);
+          add('Spine', 'y', Math.sin(t * 0.42 + 0.7) * 0.05 + sp * Math.sin(t * 1.6) * 0.04);
+          add('Spine', 'x', Math.sin(t * 0.63) * 0.028);
+          add('ShoulderL', 'z', 0.10 + Math.sin(t * 1.3 + 2.2) * 0.05 * amp);
+          add('ShoulderR', 'z', -0.10 - Math.sin(t * 1.2 + 0.4) * 0.05 * amp);
+        }
+        // 舞步踩点层：腿交替踩/臂摆/头晃——phase 由拍点（tapBeat）锁定=随乐踩点
+        const d = state.dance;
+        if (d && (d.on || d.fade > 0)) {
+          const ph = d.phase * Math.PI * 2;
+          const e = (0.45 + d.energy) * (d.on ? 1 : d.fade);
+          add('UpperLegL', 'x', -Math.max(0, Math.sin(ph)) * 0.42 * e);
+          add('UpperLegR', 'x', -Math.max(0, Math.sin(ph + Math.PI)) * 0.42 * e);
+          add('LowerLegL', 'x', Math.max(0, Math.sin(ph)) * 0.55 * e);
+          add('LowerLegR', 'x', Math.max(0, Math.sin(ph + Math.PI)) * 0.55 * e);
+          add('UpperArmL', 'z', Math.sin(ph) * 0.55 * e);
+          add('UpperArmR', 'z', -Math.sin(ph + Math.PI) * 0.55 * e);
+          add('LowerArmL', 'z', 0.3 + Math.sin(ph * 2) * 0.35 * e);
+          add('LowerArmR', 'z', -0.3 - Math.sin(ph * 2 + 1) * 0.35 * e);
+          add('Head', 'z', Math.sin(ph) * 0.12 * e);
+          add('Head', 'x', Math.sin(ph * 2) * 0.07 * e);
+          add('Spine', 'y', Math.sin(ph) * 0.08 * e);
+        }
+        Object.keys(ang).forEach((role) => {
+          const b = B[role];
+          if (!b || !b.baseQ) return;
+          const v = ang[role];
+          const q = new THREE.Quaternion();
+          if (v.z) q.multiply(new THREE.Quaternion().setFromAxisAngle(b.axis, v.z));
+          if (v.x) q.multiply(new THREE.Quaternion().setFromAxisAngle(b.axisX, v.x));
+          if (v.y) q.multiply(new THREE.Quaternion().setFromAxisAngle(b.axisY, v.y));
+          b.bone.quaternion.copy(b.baseQ).multiply(q);
+        });
       }
       // 眼球（蒙皮眼骨）：视线跟鼠标+随机眨眼（2026-12-27 用户方案：「跟随鼠标视线
       // +随机眨眼」；桌宠窗 pointer-events:none 收不到鼠标=光标由主进程推送 __petCursor，
@@ -523,9 +568,166 @@
     state.camera.updateProjectionMatrix();
   }
 
+
+  // ── 程序化动作库（2026-12-27 用户令「今晚必须实现常用动作+伴乐跳舞」）────────
+  // Shino 无动画剪辑=关键帧程序化（open-annie 手 K 剪辑库的原生同款思路）；
+  // 帧格式 {t:0..1, p:{骨:{z/x/y:弧度}}}，smoothstep 插值，末帧 {}=自然回位。
+  // 符号约定（实测）：UpperArmL z+ =举、UpperArmR z- =举；腿 x+ =抬/ x- =踢。
+  const PROC_ACTS = {
+    wave: { dur: 1500, frames: [
+      { t: 0, p: {} },
+      { t: 0.15, p: { UpperArmR: { z: -2.0, x: -0.15 }, LowerArmR: { z: -0.6 }, Head: { z: 0.06, y: 0.12 } } },
+      { t: 0.32, p: { UpperArmR: { z: -2.0, x: -0.15 }, LowerArmR: { z: -1.1 }, HandR: { y: 0.5 } } },
+      { t: 0.50, p: { UpperArmR: { z: -2.0, x: -0.15 }, LowerArmR: { z: -0.35 }, HandR: { y: -0.5 } } },
+      { t: 0.68, p: { UpperArmR: { z: -2.0, x: -0.15 }, LowerArmR: { z: -1.1 }, HandR: { y: 0.5 } } },
+      { t: 0.85, p: { UpperArmR: { z: -1.6, x: -0.1 }, LowerArmR: { z: -0.6 } } },
+      { t: 1, p: {} },
+    ] },
+    nod: { dur: 1100, frames: [
+      { t: 0, p: {} }, { t: 0.28, p: { Head: { x: 0.34 }, Neck: { x: 0.1 } } },
+      { t: 0.52, p: { Head: { x: -0.06 } } }, { t: 0.76, p: { Head: { x: 0.3 } } }, { t: 1, p: {} },
+    ] },
+    shake: { dur: 1200, frames: [
+      { t: 0, p: {} }, { t: 0.25, p: { Head: { y: -0.38 } } }, { t: 0.48, p: { Head: { y: 0.38 } } },
+      { t: 0.72, p: { Head: { y: -0.26 } } }, { t: 1, p: {} },
+    ] },
+    cheer: { dur: 1700, frames: [
+      { t: 0, p: {} },
+      { t: 0.22, p: { UpperArmL: { z: 2.5 }, UpperArmR: { z: -2.5 }, LowerArmL: { z: 0.5 }, LowerArmR: { z: -0.5 }, Head: { x: -0.12 }, Spine: { x: -0.05 } } },
+      { t: 0.5, p: { UpperArmL: { z: 2.15 }, UpperArmR: { z: -2.15 }, LowerArmL: { z: 0.95 }, LowerArmR: { z: -0.95 }, Head: { x: -0.04 } } },
+      { t: 0.78, p: { UpperArmL: { z: 2.5 }, UpperArmR: { z: -2.5 }, LowerArmL: { z: 0.5 }, LowerArmR: { z: -0.5 }, Head: { x: -0.12 } } },
+      { t: 1, p: {} },
+    ] },
+    shrug: { dur: 1600, frames: [
+      { t: 0, p: {} },
+      { t: 0.28, p: { ShoulderL: { z: 0.5 }, ShoulderR: { z: -0.5 }, UpperArmL: { z: 0.35, x: 0.3 }, UpperArmR: { z: -0.35, x: 0.3 }, LowerArmL: { z: 0.7, x: 0.5 }, LowerArmR: { z: -0.7, x: 0.5 }, HandL: { y: 0.45 }, HandR: { y: -0.45 }, Head: { z: 0.08, y: 0.1 } } },
+      { t: 0.62, p: { ShoulderL: { z: 0.5 }, ShoulderR: { z: -0.5 }, UpperArmL: { z: 0.35, x: 0.3 }, UpperArmR: { z: -0.35, x: 0.3 }, LowerArmL: { z: 0.7, x: 0.5 }, LowerArmR: { z: -0.7, x: 0.5 }, HandL: { y: 0.45 }, HandR: { y: -0.45 }, Head: { z: 0.08, y: 0.1 } } },
+      { t: 1, p: {} },
+    ] },
+    think: { dur: 2200, frames: [
+      { t: 0, p: {} },
+      { t: 0.25, p: { UpperArmR: { z: -0.55, x: -0.8 }, LowerArmR: { z: -1.75 }, HandR: { x: 0.35 }, Head: { z: 0.14, y: -0.18, x: 0.08 }, Neck: { x: 0.06 } } },
+      { t: 0.65, p: { UpperArmR: { z: -0.55, x: -0.8 }, LowerArmR: { z: -1.7 }, HandR: { x: 0.35 }, Head: { z: 0.1, y: -0.14, x: 0.11 }, Neck: { x: 0.06 } } },
+      { t: 1, p: {} },
+    ] },
+    point: { dur: 1500, frames: [
+      { t: 0, p: {} },
+      { t: 0.28, p: { UpperArmL: { z: 0.2, x: -1.35 }, LowerArmL: { z: -0.12 }, HandL: { x: -0.2 }, Head: { y: 0.22, x: -0.05 } } },
+      { t: 0.68, p: { UpperArmL: { z: 0.2, x: -1.35 }, LowerArmL: { z: -0.12 }, HandL: { x: -0.2 }, Head: { y: 0.18, x: -0.05 } } },
+      { t: 1, p: {} },
+    ] },
+    clap: { dur: 1600, frames: [
+      { t: 0, p: {} },
+      { t: 0.16, p: { UpperArmL: { z: 0.55, x: -0.65 }, UpperArmR: { z: -0.55, x: -0.65 }, LowerArmL: { z: 0.95 }, LowerArmR: { z: -0.95 }, HandL: { y: 0.35 }, HandR: { y: -0.35 } } },
+      { t: 0.33, p: { UpperArmL: { z: 0.55, x: -0.65 }, UpperArmR: { z: -0.55, x: -0.65 }, LowerArmL: { z: 1.18 }, LowerArmR: { z: -1.18 }, HandL: { y: 0.15 }, HandR: { y: -0.15 } } },
+      { t: 0.5, p: { UpperArmL: { z: 0.55, x: -0.65 }, UpperArmR: { z: -0.55, x: -0.65 }, LowerArmL: { z: 0.9 }, LowerArmR: { z: -0.9 }, HandL: { y: 0.35 }, HandR: { y: -0.35 } } },
+      { t: 0.67, p: { UpperArmL: { z: 0.55, x: -0.65 }, UpperArmR: { z: -0.55, x: -0.65 }, LowerArmL: { z: 1.18 }, LowerArmR: { z: -1.18 }, HandL: { y: 0.15 }, HandR: { y: -0.15 } } },
+      { t: 1, p: {} },
+    ] },
+    jump: { dur: 1300, frames: [
+      { t: 0, p: {} },
+      { t: 0.25, p: { UpperLegL: { x: 0.55 }, UpperLegR: { x: 0.55 }, LowerLegL: { x: -0.85 }, LowerLegR: { x: -0.85 }, UpperArmL: { z: 1.6 }, UpperArmR: { z: -1.6 }, Spine: { x: 0.12 } } },
+      { t: 0.5, p: { UpperLegL: { x: -0.06 }, UpperLegR: { x: -0.06 }, LowerLegL: { x: 0.12 }, LowerLegR: { x: 0.12 }, UpperArmL: { z: 2.6 }, UpperArmR: { z: -2.6 }, Head: { x: -0.1 } } },
+      { t: 0.75, p: { UpperLegL: { x: 0.45 }, UpperLegR: { x: 0.45 }, LowerLegL: { x: -0.7 }, LowerLegR: { x: -0.7 }, UpperArmL: { z: 1.8 }, UpperArmR: { z: -1.8 }, Spine: { x: 0.1 } } },
+      { t: 1, p: {} },
+    ] },
+    bow: { dur: 1800, frames: [
+      { t: 0, p: {} },
+      { t: 0.3, p: { Spine: { x: 0.35 }, Head: { x: 0.3 }, Neck: { x: 0.12 }, UpperArmL: { x: 0.15 }, UpperArmR: { x: 0.15 } } },
+      { t: 0.62, p: { Spine: { x: 0.35 }, Head: { x: 0.3 }, Neck: { x: 0.12 }, UpperArmL: { x: 0.15 }, UpperArmR: { x: 0.15 } } },
+      { t: 1, p: {} },
+    ] },
+    stretch: { dur: 2000, frames: [
+      { t: 0, p: {} },
+      { t: 0.3, p: { UpperArmL: { z: 2.6, x: -0.3 }, UpperArmR: { z: -2.6, x: -0.3 }, Spine: { x: -0.15 }, Head: { x: -0.15 } } },
+      { t: 0.62, p: { UpperArmL: { z: 2.6, x: -0.3 }, UpperArmR: { z: -2.6, x: -0.3 }, Spine: { x: -0.12 }, Head: { x: -0.12 } } },
+      { t: 1, p: {} },
+    ] },
+    thumbsup: { dur: 1500, frames: [
+      { t: 0, p: {} },
+      { t: 0.3, p: { UpperArmR: { z: -1.15, x: -0.35 }, LowerArmR: { z: -1.55 }, HandR: { x: -0.25 }, Head: { z: 0.05, y: 0.1 } } },
+      { t: 0.7, p: { UpperArmR: { z: -1.15, x: -0.35 }, LowerArmR: { z: -1.5 }, HandR: { x: -0.25 }, Head: { z: 0.05, y: 0.1 } } },
+      { t: 1, p: {} },
+    ] },
+    happy: { dur: 1500, frames: [
+      { t: 0, p: {} },
+      { t: 0.3, p: { UpperArmL: { z: 2.1 }, UpperArmR: { z: -2.1 }, LowerArmL: { z: 0.7 }, LowerArmR: { z: -0.7 }, Head: { x: -0.1 }, Spine: { x: -0.05 } } },
+      { t: 0.6, p: { UpperArmL: { z: 1.5 }, UpperArmR: { z: -1.5 }, LowerArmL: { z: 0.4 }, LowerArmR: { z: -0.4 }, Head: { x: -0.03 } } },
+      { t: 1, p: {} },
+    ] },
+    laugh: { dur: 1800, frames: [
+      { t: 0, p: {} },
+      { t: 0.28, p: { Head: { x: -0.22 }, Spine: { x: -0.1, y: 0.08 }, UpperArmL: { z: 0.25 }, UpperArmR: { z: -0.25 }, LowerArmL: { z: 0.45 }, LowerArmR: { z: -0.45 } } },
+      { t: 0.55, p: { Head: { x: -0.05 }, Spine: { x: -0.03, y: 0.02 }, UpperArmL: { z: 0.12 }, UpperArmR: { z: -0.12 } } },
+      { t: 0.8, p: { Head: { x: -0.18 }, Spine: { x: -0.08, y: 0.06 } } },
+      { t: 1, p: {} },
+    ] },
+    punch: { dur: 1200, frames: [
+      { t: 0, p: {} },
+      { t: 0.25, p: { UpperArmR: { x: -1.2, z: -0.3 }, LowerArmR: { z: -1.2 }, Spine: { y: -0.18 } } },
+      { t: 0.45, p: { UpperArmR: { x: -1.55, z: -0.15 }, LowerArmR: { z: -0.08 }, Spine: { y: 0.22 }, Head: { y: 0.15 } } },
+      { t: 0.72, p: { UpperArmR: { x: -1.2, z: -0.3 }, LowerArmR: { z: -1.2 } } },
+      { t: 1, p: {} },
+    ] },
+    walk: { dur: 1800, frames: [
+      { t: 0, p: {} },
+      { t: 0.25, p: { UpperLegL: { x: -0.45 }, LowerLegL: { x: 0.15 }, UpperLegR: { x: 0.3 }, LowerLegR: { x: -0.55 }, UpperArmL: { x: 0.35 }, UpperArmR: { x: -0.3 } } },
+      { t: 0.5, p: {} },
+      { t: 0.75, p: { UpperLegR: { x: -0.45 }, LowerLegR: { x: 0.15 }, UpperLegL: { x: 0.3 }, LowerLegL: { x: -0.55 }, UpperArmR: { x: 0.35 }, UpperArmL: { x: -0.3 } } },
+      { t: 1, p: {} },
+    ] },
+    dance: { dur: 8000, frames: [{ t: 0, p: {} }, { t: 1, p: {} }] }, // 舞=根变换舞步层（tick 内 phase 驱动）
+  };
+  function samplePose(def, u) {
+    const fr = def.frames;
+    let i = 0;
+    while (i < fr.length - 1 && u > fr[i + 1].t) i += 1;
+    const a = fr[i];
+    const b = fr[Math.min(i + 1, fr.length - 1)];
+    const span = Math.max(1e-6, b.t - a.t);
+    let k = Math.max(0, Math.min(1, (u - a.t) / span));
+    k = k * k * (3 - 2 * k);
+    const out = {};
+    const keys = {};
+    Object.keys(a.p || {}).forEach((x) => { keys[x] = 1; });
+    Object.keys(b.p || {}).forEach((x) => { keys[x] = 1; });
+    Object.keys(keys).forEach((role) => {
+      const pa = (a.p && a.p[role]) || {};
+      const pb = (b.p && b.p[role]) || {};
+      const v = {};
+      ['z', 'x', 'y'].forEach((ax) => {
+        const va = pa[ax] || 0;
+        const vb = pb[ax] || 0;
+        if (va || vb) v[ax] = va + (vb - va) * k;
+      });
+      out[role] = v;
+    });
+    return out;
+  }
+  function playProc(prim, opts) {
+    opts = opts || {};
+    const name = PROC_ACTS[prim] ? prim : (ALIAS[prim] && PROC_ACTS[ALIAS[prim]] ? ALIAS[prim] : null);
+    if (prim === 'dance' || name === 'dance') {
+      const d = state.dance;
+      if (d) { d.on = true; d.energy = 1; }
+      return delay(Math.round(opts.durMs || 8000));
+    }
+    const def = name && PROC_ACTS[name];
+    if (!def) return Promise.resolve(false);
+    const speed = opts.speed || 1;
+    state.procAct = { def, t0: performance.now(), dur: Math.round(def.dur / speed) };
+    return new Promise((resolve) => {
+      const check = () => {
+        if (state.procAct) { setTimeout(check, 90); return; }
+        resolve(true);
+      };
+      setTimeout(check, Math.round(def.dur / speed) + 50);
+    });
+  }
+
   // ── 播放内核：clip + 叠加转体 + 循环/单发 ──
   function playPrim(prim, opts) {
-    if (!state.ready || !state.mixer) return Promise.resolve(false);
+    if (!state.ready) return Promise.resolve(false);
     const THREE = window.THREE;
     opts = opts || {};
     const clipName = PRIMS[prim];
@@ -537,7 +739,7 @@
     }
     if (prim === 'pause') return delay(Math.round(420 / (opts.speed || 1)));
     const action = state.actions[clipName];
-    if (!action) return Promise.resolve(false);
+    if (!action || !state.mixer) return playProc(prim, opts); // VRM 零剪辑=程序化动作库
     const speed = (opts.speed || 1) * (opts.primSpeed || 1);
     const loop = !!opts.loop;
     if (state.current && state.current !== action) state.current.fadeOut(0.18);
@@ -677,6 +879,45 @@
     get active() { return state.active; },
     set active(v) { state.active = !!v; },
     get ready() { return state.ready; },
+    tapBeat(energy) {
+      const b = state.beat || (state.beat = { ema: 0, last: 0, iv: [] });
+      const now = performance.now();
+      b.ema = b.ema * 0.92 + energy * 0.08;
+      if (energy > b.ema * 1.45 + 0.012 && now - b.last > 240) {
+        if (b.last) {
+          b.iv.push(now - b.last);
+          if (b.iv.length > 8) b.iv.shift();
+        }
+        b.last = now;
+        const d = state.dance;
+        if (d && (d.on || d.fade > 0)) {
+          d.energy = Math.min(1.2, d.energy + 0.7);
+          d.phase = 0; // 拍点锁相=踩点
+          if (b.iv.length >= 3) {
+            const sorted = b.iv.slice().sort((x, y) => x - y);
+            const med = sorted[Math.floor(sorted.length / 2)];
+            const bpm = Math.max(70, Math.min(180, 60000 / Math.max(200, med)));
+            if (Math.abs(bpm - (d.bpm || 120)) > 6) d.bpm = bpm;
+          }
+        }
+      }
+    },
+    danceOn(bpm) {
+      const d = state.dance;
+      if (!d) return false;
+      d.on = true;
+      d.energy = 1;
+      if (bpm) d.bpm = Math.max(70, Math.min(180, bpm));
+      return true;
+    },
+    danceOff() {
+      const d = state.dance;
+      if (!d) return false;
+      d.on = false;
+      d.fade = 1;
+      return true;
+    },
+    act,
     PRIMS, ALIAS, setMouth, getMouth, setFace,
     getPoseDebug: () => ({ poseReady: !!state.poseReady, keys: Object.keys(state.vrmBones || {}), modelSet: !!state.model, hasUpdate: !!(state.model && state.model.updateWorldMatrix), axes: Object.values(state.vrmBones || {}).map((b) => (b.axis ? [Math.round(b.axis.x*100)/100, Math.round(b.axis.y*100)/100, Math.round(b.axis.z*100)/100] : null)), frames: state.tickFrames || 0, vis: (document.visibilityState || '?') + '/' + (document.hidden ? 'hidden' : 'shown') + '/raf' + (window.requestAnimationFrame ? 'Y' : 'N'), errs: (window.__petErrs || []).slice(-5) }),
   };
