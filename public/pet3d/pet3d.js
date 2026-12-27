@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 1812C
+// rev 1826D
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -136,24 +136,29 @@
     host.style.top = '88px';
     host.style.bottom = '0';
     const w = host.clientWidth || 210, h = host.clientHeight || 257;
-    // 展示层=2D 画布（2026-12-27 用户机实证：3D 画布不进 Windows 透明窗合成层
-    // =模型 ok 但桌面看不见「一直都不好使」）。3D 渲到离屏 WebGL，逐帧 blit 进
-    // 2D 画布——与用户看得见的 SVG 完全同一条显示管线。
+    // 展示层=<img> DOM 图片通道（2026-12-27 用户机终审：气泡(DOM)可见、一切画布
+    // (WebGL/2D)都不进透明窗合成层——显示面彻底弃画布，走与气泡同一条光栅管线）。
+    // 3D 仍渲离屏 WebGL → toDataURL(WebP 带 alpha) → 双缓冲 img 换帧防闪烁。
     const glCanvas = document.createElement('canvas');
     const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setSize(w, h);
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true;
-    const view = document.createElement('canvas');
-    const vctx = view.getContext('2d');
+    const view = document.createElement('div');
+    view.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden';
+    const imgs = [new Image(), new Image()];
+    imgs.forEach((im) => { im.alt = ''; im.style.cssText = 'position:absolute;left:0;top:0;display:none'; view.appendChild(im); });
+    let front = imgs[0];
     const blit = () => {
-      if (view.width !== glCanvas.width || view.height !== glCanvas.height) {
-        view.width = glCanvas.width; view.height = glCanvas.height;
-        view.style.width = (host.clientWidth || 210) + 'px';
-        view.style.height = (host.clientHeight || 257) + 'px';
-      }
-      vctx.clearRect(0, 0, view.width, view.height);
-      vctx.drawImage(glCanvas, 0, 0);
+      const vw = (host.clientWidth || 210) + 'px', vh = (host.clientHeight || 257) + 'px';
+      const back = (front === imgs[0]) ? imgs[1] : imgs[0];
+      back.onload = () => {
+        back.style.width = vw; back.style.height = vh;
+        back.style.display = 'block';
+        front.style.display = 'none';
+        front = back;
+      };
+      back.src = glCanvas.toDataURL('image/webp', 0.92);
     };
     host.innerHTML = ''; // 3D 上场=单一形象，不叠影
     host.appendChild(view);
@@ -176,7 +181,7 @@
       try {
         renderer.render(scene, camera);
         blit();
-        return view.toDataURL('image/png'); // 读展示层=用户真看到的像素
+        return glCanvas.toDataURL('image/png'); // 读渲染源（展示层=img 无法回读）
       } catch (e) { return ''; }
     };
 

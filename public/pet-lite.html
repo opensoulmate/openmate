@@ -261,13 +261,21 @@
   // 我亲眼看，用户零测试。48px JPEG ≈1.5KB，进 nginx 日志可回读解码。
   async function sendVis(tag) {
     try {
-      const view = document.querySelector('#pet-root canvas') || document.querySelector('#pet-root svg');
       let img = '';
-      if (view && view.tagName === 'CANVAS' && view.width) {
-        const s = document.createElement('canvas');
-        s.width = 48; s.height = Math.round(48 * (view.height || 257) / (view.width || 210));
-        s.getContext('2d').drawImage(view, 0, 0, s.width, s.height);
-        img = s.toDataURL('image/jpeg', 0.6).split(',')[1].replace(/\+/g, '-').replace(/\//g, '_');
+      // 取证从渲染源（Pet3D.capture=离屏 WebGL 同帧回读）：展示层已换 <img> 无从回读
+      const shot = (window.Pet3D && window.Pet3D.capture) ? window.Pet3D.capture() : '';
+      if (shot && shot.length > 100) {
+        img = await new Promise((resolve) => {
+          const im = new Image();
+          im.onload = () => {
+            const s = document.createElement('canvas');
+            s.width = 48; s.height = Math.max(1, Math.round(48 * (im.height || 257) / (im.width || 210)));
+            s.getContext('2d').drawImage(im, 0, 0, s.width, s.height);
+            resolve(s.toDataURL('image/jpeg', 0.6).split(',')[1].replace(/\+/g, '-').replace(/\//g, '_'));
+          };
+          im.onerror = () => resolve('');
+          im.src = shot;
+        });
       }
       const st = await (bridge && bridge.getState ? bridge.getState() : Promise.resolve({}));
       const b = (st && st.bounds) || {};
