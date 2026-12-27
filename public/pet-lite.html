@@ -98,12 +98,25 @@
   }
   /* 说话层（数字人）：嘴型按音频包络驱动 */
   .om-pet-svg .om-pet-mouth { transform-box: fill-box; transform-origin: 50% 20%; will-change: transform; }
+  /* 听拍跳舞·2D 律动（2026-12-27 用户令「播放音乐还能跳舞」）：3D 款走 pet3d 舞蹈层，
+     2D 款用本 CSS 律动；--om-beat-dur 由 JS 按 BPM 调速（60/bpm 秒），静默即停回静息 */
+  @keyframes omPetDance {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    25%      { transform: translateY(-5px) rotate(0deg); }
+    50%      { transform: translateY(0) rotate(3deg); }
+    75%      { transform: translateY(-5px) rotate(0deg); }
+  }
+  #stage.om-dance #pet-root {
+    animation: omPetDance var(--om-beat-dur, 0.52s) ease-in-out infinite;
+    transform-origin: 50% 100%;
+  }
 </style>
 </head>
 <body>
   <div id="stage" class="om-pet-enter"><div id="pet-root"></div><div id="bubble"></div></div>
 
 <script src="pet-life.js"></script>
+<script src="pet-beat.js"></script>
 <script>
 (async () => {
   const bubble = document.getElementById('bubble');
@@ -228,17 +241,63 @@
     }
   }
 
-  // ── 形象注入（单一真源：PetSprite 渲染产物 <style>+<svg> 一体）──
+  // ── 形象注入（单一真源：PetSprite 渲染产物 <style>+<svg> 一体；3D 款=pet3d 标记）──
   function applyMarkup(markup) {
-    if (!markup || markup === root.dataset.markup) return;
+    if (!markup || markup === root.dataset.markup) return false; // 未变化=调用方不许重放入场
     root.dataset.markup = markup;
     root.innerHTML = markup;
     rebuildHitMap(); // 透明区像素命中随形象更新
+    if (root.querySelector('[data-pet3d]')) {
+      // 3D 桌宠（2026-12-27 用户令）：换 pet3d 引擎（three.js+机器人骨架+动作组合语法）。
+      // 内嵌的 2D 兜底形象在装载期间保持可见（不许黑屏空窗），3D 成功后引擎自清。
+      const fallbackMarkup = markup;
+      window.__onPet3DLoadFail = () => {
+        root.innerHTML = fallbackMarkup;
+        rebuildHitMap();
+        pet3dBooting = null;
+      };
+      bootPet3D();
+    }
     if (!enteredOnce) {
       enteredOnce = true;
       if (window.PetLife) window.PetLife.enter(); // 精灵放大落地
       if (bridge && bridge.notifyEnter) bridge.notifyEnter(); // 主进程窗口由远及近滑行
     }
+    return true;
+  }
+
+  // ── pet3d 引擎装载（3D 款专用；失败=回落 2D 款静态形象，不黑屏）──
+  let pet3dBooting = null;
+  function bootPet3D() {
+    if (pet3dBooting) return pet3dBooting;
+    pet3dBooting = new Promise((resolve) => {
+      const load = (src) => new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = src; s.onload = res; s.onerror = rej;
+        document.head.appendChild(s);
+      });
+      load('pet3d/three.min.js')
+        .then(() => load('pet3d/GLTFLoader.js'))
+        .then(() => load('pet3d/pet3d.js'))
+        .then(() => {
+          const THREE = window.THREE;
+          if (THREE && window.THREE.GLTFLoader === undefined) window.THREE.GLTFLoader = THREE.GLTFLoader || (window.THREE_GLTFLoader && window.THREE_GLTFLoader.GLTFLoader);
+          if (!window.Pet3D) throw new Error('pet3d missing');
+          window.Pet3D.active = true;
+          window.Pet3D.loadLib();
+          window.Pet3D.boot(root);
+          window.addEventListener('resize', () => window.Pet3D && window.Pet3D.resize());
+          resolve(true);
+        })
+        .catch((e) => {
+          dbg('pet3d boot fail: ' + (e && (e.message || e) || 'unknown'));
+          window.Pet3D = window.Pet3D || null;
+          pet3dBooting = null; // 允许下次重试（不许一次失败=永久空窗）
+          if (typeof window.__onPet3DLoadFail === 'function') window.__onPet3DLoadFail();
+          resolve(false);
+        });
+    });
+    return pet3dBooting;
   }
 
   // 冷启动：pet-config.json 里的持久化 markup
@@ -262,14 +321,19 @@
       const d = (e && e.data) || {};
       const ev = d.ev || d;
       if (ev.t === 'sprite-markup' && ev.markup) {
-        applyMarkup(ev.markup);
-        if (window.PetLife) {
-          window.PetLife.enter(); // 换款=再跑一次入场（用户要的仪式感）
-          if (bridge && bridge.notifyEnter) bridge.notifyEnter();
-        } else {
-          stage.classList.remove('om-pet-enter');
-          void stage.offsetWidth;
-          stage.classList.add('om-pet-enter');
+        // 换款才重放入场（用户要的仪式感）；同款重播=不许再入场
+        // （2026-12-27「进来又消失」根因：此前每次广播都 notifyEnter → 二次入场
+        // 把飞行中途位当终点 → 窗口卡屏缘外）
+        const changed = applyMarkup(ev.markup);
+        if (changed) {
+          if (window.PetLife) {
+            window.PetLife.enter();
+            if (bridge && bridge.notifyEnter) bridge.notifyEnter();
+          } else {
+            stage.classList.remove('om-pet-enter');
+            void stage.offsetWidth;
+            stage.classList.add('om-pet-enter');
+          }
         }
       } else if (ev.t === 'activity' && ev.state) {
         setState(ev.state);
@@ -338,6 +402,29 @@
       };
     }
   } catch { /* 引擎缺失=只静态展示 */ }
+
+  // ── 听拍跳舞（2026-12-27 用户令「播放音乐还能跳舞」+「根据电脑所有音频内容来进行动作」）──
+  // pet-beat 听系统混音（QQ音乐/网易云/视频/游戏 BGM 全在内，纯本地分析）→ 每拍驱动：
+  // 3D 款=pet3d 舞蹈层（拍点律动+Dance 底 clip），2D 款=CSS 律动随 BPM 调速；静默 3s 同停。
+  try {
+    if (window.PetBeat) {
+      window.PetBeat.onBeat = (ev) => {
+        const p3 = window.Pet3D;
+        if (p3 && p3.ready) {
+          stage.classList.remove('om-dance'); // 3D 自己跳，不叠 CSS 舞
+          p3.beat(ev);
+        } else {
+          stage.style.setProperty('--om-beat-dur', (60 / Math.max(70, ev.bpm || 120)).toFixed(3) + 's');
+          stage.classList.add('om-dance');
+        }
+      };
+      window.PetBeat.onSilence = () => {
+        stage.classList.remove('om-dance');
+        if (window.Pet3D && window.Pet3D.ready) window.Pet3D.danceOff();
+      };
+      window.PetBeat.start();
+    }
+  } catch (e) { dbg('beat err: ' + (e && (e.message || e) || 'unknown')); }
 
   // ── 指令/动作广播（与 lib/pet-sync 同通道；面板输入框/agent 驱动同口）──
   // {t:'act', act:'dance'|…} → 动作；{t:'command', text:'跳个舞'} → 意图解析

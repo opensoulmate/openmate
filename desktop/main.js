@@ -1,5 +1,5 @@
 // OpenMate Desktop — Electron 薄壳（对标 Hermes Desktop 架构：壳+同一后端，同步架构自带）
-const { app, BrowserWindow, Tray, Menu, shell, nativeImage, nativeTheme, ipcMain, dialog, webContents, session } = require('electron');
+const { app, BrowserWindow, Tray, Menu, shell, nativeImage, nativeTheme, ipcMain, dialog, webContents, session, desktopCapturer } = require('electron');
 // 全透明窗口图标（1x1 RGBA 全透明 PNG）：标题栏小 logo 去掉的可靠途径——1.3.17 实测
 // 标题栏无图标/logo；1.3.18 的 setIcon(空图) 在 Windows 回落 exe 图标导致 logo 复活（实证回退）。
 // 【已告知副作用】任务栏/Alt-Tab 图标同步空白；mac dock 走应用包不受影响。
@@ -24,6 +24,10 @@ const CHROME_UA = (() => {
 // ⑩ 媒体页基础：autoplay 与 Chrome 手动点播语义不同会把视频页卡成黑帧——放开手势门槛
 // （agent 直驱场景无手势可发；人看视频页自动起播同真浏览器「带声需手势」由页面自管）
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// ⑪ 3D 桌宠 WebGL（2026-12-27 开发机 GTX 870M 实证「creating WebGL context failed」根因）：
+// 老 Kepler 驱动进 Chromium GPU 黑名单→WebGL 回退软件渲染，而新版 Chromium 默认锁软件
+// WebGL。放行 SwiftShader=无新卡/驱动黑名单环境也能起 3D 桌宠（有真 GPU 时照常走硬件）。
+app.commandLine.appendSwitch('enable-unsafe-swiftshader'); // 只放行软件兜底；有真 GPU 照常走硬件
 
 // ── 下载引擎子进程（Python 引擎薄壳集成）────────────────────────────
 // 铁律：下载逻辑全部在 Python 引擎侧（python -m download_engine / PyInstaller 冻结单文件），
@@ -599,6 +603,27 @@ app.whenReady().then(async () => {
     callback(true);
   });
   session.defaultSession.setPermissionCheckHandler(() => true);
+  // ⑫ 听拍跳舞·系统音频回环（2026-12-27 用户令「播放音乐还能跳舞」+「根据电脑所有
+  // 音频内容来进行动作」）：把电脑混音里正在播的一切（QQ音乐/网易云/视频/游戏 BGM）
+  // 接进桌宠节拍分析。Windows=WASAPI 回环免驱动，Linux=Pulse/PipeWire。
+  // 约束实证：video 形式必填（audio:'loopback' 单发=Invalid capture constraints），
+  // 渲染层拿到流即弃视频轨；callback 只可调一次（请求取消后二次回抛=异常）。
+  const wireLoopback = (ses) => ses.setDisplayMediaRequestHandler(async (request, callback) => {
+    let done = false;
+    const reply = (arg) => {
+      if (done) return;
+      done = true;
+      try { callback(arg); } catch (e) { /* 请求已取消 */ }
+    };
+    try {
+      const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } });
+      if (!sources.length) return reply({});
+      reply({ video: sources[0], audio: 'loopback' });
+    } catch (e) {
+      reply({});
+    }
+  }, { useSystemPicker: false });
+  wireLoopback(session.defaultSession);
   // ── 工作台浏览器会话（①持久会话 + ⑧下载落盘 + ⑩媒体权限）──
   // webview 用独立持久分区 persist:openmate-web（渲染层 <webview partition> 同名）：
   // cookies/localStorage/登录态落盘 userData/Partitions/openmate-web，重启壳仍在。
@@ -607,6 +632,7 @@ app.whenReady().then(async () => {
     callback(true); // 与主窗同款全放行（媒体/麦克风/剪贴板——⑩媒体页基础）
   });
   webSession.setPermissionCheckHandler(() => true);
+  wireLoopback(webSession); // 工作台会话同款回环（webview 里的媒体页也能进节拍）
   // ② 分区会话级 UA 兜底（页内 iframe/worker 的 navigator.userAgent 同口径）
   webSession.setUserAgent(CHROME_UA);
   // ⑧ 下载落盘：页面点下载/导航触发下载 → 直接存系统下载目录（agent 语义=落盘不弹框），
