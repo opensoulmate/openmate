@@ -44,6 +44,19 @@ async function viaDaemon(text: string, voice: string, root: string) {
 // luoli/yujie/zhengtai/qingnian/dashu）。对话朗读与桌宠同走本链=一个声音
 // （2026-12-27 用户令「语音要和对话中朗读的是一个」）。合成失败显式报错，
 // 客户端兜底 speechSynthesis——不装哑巴也不假唱。
+// WAV 分块拼接（2026-12-27 根修）：每块自带 RIFF 头=直拼只有首块能响。
+// 首块留头但长度置 0xFFFFFFFF（流式未知长，播放器读到 EOF），后续块剥头裸 PCM。
+function wavChunk(buf: Buffer, isFirst: boolean): Buffer {
+  const idx = buf.indexOf('data', 30);
+  if (idx < 0 || idx + 8 > buf.length) return buf;
+  const payload = buf.subarray(idx + 8);
+  if (!isFirst) return payload;
+  const head = Buffer.from(buf.subarray(0, idx + 8));
+  head.writeUInt32LE(0xffffffff, 4);
+  head.writeUInt32LE(0xffffffff, idx + 4);
+  return Buffer.concat([head, payload]);
+}
+
 // ── 流式合成（2026-12-27 用户令「说话延迟要彻底解决」）──
 // 根因：整句全部合成完才回 dataUrl=用户干等整段。根修=分句流水：第一句合成完
 // 立即灌流（<audio> 渐进播放），后续句子边播边合成——首音延迟从「整段」降到「一句」。
@@ -54,8 +67,20 @@ export async function GET(req: Request) {
     const voice = String(u.searchParams.get('voice') || '').trim();
     if (!text) return new Response('空文本', { status: 400 });
     const root = process.cwd();
+    // 方案二「分句流式改造」（2026-12-27 用户拍板）：句→短语级切分（标点+16 字双界），
+    // 首块越短首音越快（melo ~1s/字）；全块并发开火按序回灌=无空档。
     const sentences = text.split(/(?<=[。！？!?；;\n])/).map((s) => s.trim()).filter(Boolean);
-    const parts = sentences.length ? sentences : [text];
+    const parts: string[] = [];
+    for (const s of (sentences.length ? sentences : [text])) {
+      const pieces = s.split(/(?<=[，,、：:…—])/).map((x) => x.trim()).filter(Boolean);
+      let buf = '';
+      for (const piece of pieces) {
+        if (buf && (buf + piece).length > 16) { parts.push(buf); buf = piece; }
+        else buf += piece;
+      }
+      if (buf) parts.push(buf);
+    }
+    while (parts.length > 1 && parts[0].length < 3) parts[1] = parts.shift() + parts[1];
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         // 方案1「快引擎先行」（2026-12-27 用户拍板）：首句 kokoro 快档 0.086s 先响，
@@ -69,7 +94,7 @@ export async function GET(req: Request) {
             const j = await jobs[i];
             if (j && j.ok && j.dataUrl) {
               const b64 = String(j.dataUrl).split(',')[1] || '';
-              controller.enqueue(Buffer.from(b64, 'base64'));
+              controller.enqueue(wavChunk(Buffer.from(b64, 'base64'), i === 0));
             } else {
               // 单句失败=跳过继续（禁整段哑巴）
             }
