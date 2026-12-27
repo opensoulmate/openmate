@@ -19,7 +19,7 @@ function ensureTtsd(root: string) {
 }
 async function viaDaemon(text: string, voice: string, root: string) {
   ensureTtsd(root);
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
       const res = await fetch(TTSD, {
         method: 'POST',
@@ -31,8 +31,9 @@ async function viaDaemon(text: string, voice: string, root: string) {
       if (j && j.ok && j.dataUrl) return j;
       return null; // daemon 在但合成失败=不再打扰它，走一次性兜底
     } catch {
-      // daemon 未就绪：等它热完身再试一次（首个请求要加载模型）
-      await new Promise((r) => setTimeout(r, 1500));
+      // daemon 冷启=加载 melo 模型 6s+（2026-12-27 空响应根因：只试 1 次 1.5s=全放弃）：
+      // 递增退避多试（1.5/4/6.5/9s≈21s 覆盖冷启）。
+      await new Promise((r) => setTimeout(r, 1500 + attempt * 2500));
     }
   }
   return null;
@@ -46,6 +47,30 @@ async function viaDaemon(text: string, voice: string, root: string) {
 // 客户端兜底 speechSynthesis——不装哑巴也不假唱。
 // WAV 分块拼接（2026-12-27 根修）：每块自带 RIFF 头=直拼只有首块能响。
 // 首块留头但长度置 0xFFFFFFFF（流式未知长，播放器读到 EOF），后续块剥头裸 PCM。
+async function oneShotSynth(text: string, voice: string, root: string): Promise<{ ok: boolean; dataUrl?: string } | null> {
+  // 守护挂了=一次性合成兜底（与 POST 同款 spawn，禁哑巴）
+  const { spawn } = await import('child_process');
+  const pathMod = await import('path');
+  const py = pathMod.join(root, 'scripts', 'tts', '.venv', 'bin', 'python');
+  const script = pathMod.join(root, 'scripts', 'tts', 'synth.py');
+  const args = voice ? [script, '--voice', voice] : [script];
+  return new Promise((resolve) => {
+    let stdout = ''; let child;
+    try { child = spawn(py, args, { stdio: ['pipe', 'pipe', 'pipe'] }); } catch { resolve(null); return; }
+    const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* 已退 */ } resolve(null); }, 30000);
+    child.stdout.on('data', (d: Buffer) => { stdout += d; });
+    child.on('error', () => { clearTimeout(timer); resolve(null); });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      const s = stdout.trim();
+      if (code === 0 && s.startsWith('data:audio')) resolve({ ok: true, dataUrl: s });
+      else resolve(null);
+    });
+    child.stdin.write(text);
+    child.stdin.end();
+  });
+}
+
 function wavChunk(buf: Buffer, isFirst: boolean): Buffer {
   const idx = buf.indexOf('data', 30);
   if (idx < 0 || idx + 8 > buf.length) return buf;
@@ -80,14 +105,14 @@ export async function GET(req: Request) {
       }
       if (buf) parts.push(buf);
     }
-    while (parts.length > 1 && parts[0].length < 3) parts[1] = parts.shift() + parts[1];
+    while (parts.length > 1 && parts[0].length < 3) { parts[1] = parts[0] + parts[1]; parts.shift(); }
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         // 方案1「快引擎先行」（2026-12-27 用户拍板）：首句 kokoro 快档 0.086s 先响，
         // 后续句用户音质档。全部并发开火（否则「播完快句等慢句」=难听空档），按序回灌=顺序不乱。
         const jobs = parts.map((s, i) => {
           const v = i === 0 ? 'fast' : (voice || 'melo');
-          return viaDaemon(s, v, root).catch(() => null);
+          return viaDaemon(s, v, root).catch(() => null).then((j) => (j && j.ok) ? j : oneShotSynth(s, v, root).catch(() => null));
         });
         for (let i = 0; i < parts.length; i += 1) {
           try {
