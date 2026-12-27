@@ -169,7 +169,9 @@ function applyPanelBounds(open) {
 // 精灵从小不点放大（pet-life enter() 翻 1080°+落地 squash），两路同一事件起跑。
 function playEntrance() {
   if (!petWin || petWin.isDestroyed()) return;
-  const rest = petWin.getBounds();
+  // 终点=记忆静息位（2026-12-27「进来又消失」根因①：取当前 bounds 会在二次触发时
+  // 把飞行中途位当终点→飞出屏外；入场动画必须与当前位置无关才可重入）
+  const rest = restoreRestBounds();
   const area = getWorkArea();
   const start = {
     x: area.x + area.width + 24,               // 屏幕右缘外（入场前看不见）
@@ -392,19 +394,21 @@ ipcMain.handle('pet:hide', () => {
   return loadConfig();
 });
 
-// 说话数字人（2026-12-26 用户令「会说话」）：本地开源 TTS（kokoro-onnx）合成 →
-// data URL 音频回渲染层（包络驱动嘴型在 pet-life.js）。失败显式报错不装哑巴。
-ipcMain.handle('pet:synthesize', async (_e, text) => {
+// 说话数字人（2026-12-26 用户令「会说话」）：本地开源 TTS（声线档 melo/御姐/萝莉…，
+// 与对话朗读同一声音真源）合成 → data URL 音频回渲染层（包络驱动嘴型在 pet-life.js）。
+// 失败显式报错不装哑巴。
+ipcMain.handle('pet:synthesize', async (_e, text, voice) => {
   const t = String(text || '').trim();
   if (!t) return { ok: false, error: '空文本' };
   const { spawn } = require('child_process');
   const py = path.join(__dirname, '..', 'scripts', 'tts', '.venv', 'bin', 'python');
   const script = path.join(__dirname, '..', 'scripts', 'tts', 'synth.py');
+  const args = voice ? [script, '--voice', String(voice)] : [script];
   return await new Promise((resolve) => {
     let out = '', err = '';
     let child;
     try {
-      child = spawn(py, [script], { stdio: ['pipe', 'pipe', 'pipe'] });
+      child = spawn(py, args, { stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) {
       resolve({ ok: false, error: String(e && e.message || e) });
       return;

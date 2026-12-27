@@ -37,6 +37,7 @@ export function PetBootPublisher() {
         state="idle"
         size={120}
         publish
+        render3d={entry.render === 'robot3d'}
         onPublish={(markup) => {
           const bridge = (window as unknown as {
             openmateDesktop?: { pet?: { setConfig: (p: { markup: string }) => Promise<unknown> } };

@@ -32,6 +32,12 @@ export interface PetEntry {
   name: string;
   spec: PetSpec;
   custom?: boolean;
+  /**
+   * 渲染层：'svg'=2D 参数化精灵（默认）；'robot3d'=3D 引擎（pet3d：three.js +
+   * 机器人骨架 + 动作组合语法 + 自学习动作库，2026-12-27 用户令）。
+   * 3D 款的 spec 仅作选择列表头像（2D 图），不参与 3D 造型。
+   */
+  render?: 'svg' | 'robot3d';
 }
 
 export const PET_KINDS: PetKind[] = ['blob', 'cat', 'robot', 'sprout', 'ghost', 'bunny'];
@@ -76,6 +82,19 @@ export function validatePetSpec(raw: unknown): { name: string; spec: PetSpec } |
 
 /** 内置多款（可选可换）——同一词表的不同取值，全部走唯一渲染实现。 */
 export const BUILTIN_PETS: PetEntry[] = [
+  {
+    id: 'robot3d',
+    name: '小灵机器人',
+    render: 'robot3d',
+    spec: {
+      kind: 'robot',
+      ears: 'antenna',
+      eyes: 'round',
+      mouth: 'smile',
+      accessory: 'none',
+      colors: { body: '#a6b1c7', belly: '#d3dbe6', accent: '#bd93f9' },
+    },
+  },
   {
     id: 'xiaoling',
     name: '小灵',

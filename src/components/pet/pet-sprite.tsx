@@ -35,9 +35,18 @@ interface PetSpriteProps {
   publish?: boolean;
   /** 发布回调（持久化到 pet-config.json = 冷启动可用） */
   onPublish?: (markup: string) => void;
+  /**
+   * 3D 渲染模式（2026-12-27 用户令：3D 桌宠加进来，2D 保留）：
+   * 本体不发 SVG，发改标记 → 轻量层切 pet3d 引擎（three.js + 机器人骨架）；
+   * 本页预览仍画 2D 图（选择列表里的头像就是 2D 形象）。
+   */
+  render3d?: boolean;
 }
 
-export function PetSprite({ spec, state, size = 120, className, style, publish, onPublish }: PetSpriteProps) {
+/** 3D 桌宠渲染标记（pet-lite 见此标记=boot pet3d 引擎） */
+export const ROBOT3D_MARKUP = '<div data-pet3d="robot"></div>';
+
+export function PetSprite({ spec, state, size = 120, className, style, publish, onPublish, render3d }: PetSpriteProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const bodyD = useMemo(() => genRectPath(118, 110), []);
   const bellyD = useMemo(() => genRectPath(64, 58), []);
@@ -251,12 +260,15 @@ export function PetSprite({ spec, state, size = 120, className, style, publish, 
   const specKey = JSON.stringify(spec);
   useEffect(() => {
     if (!publish) return;
-    const markup = wrapRef.current?.innerHTML || '';
+    // 3D 款：标记+内嵌 2D 兜底形象（WebGL 起不来的环境仍有形象，3D 成功后引擎自清）
+    const markup = render3d
+      ? `<div data-pet3d="robot">${wrapRef.current?.innerHTML || ''}</div>`
+      : (wrapRef.current?.innerHTML || '');
     if (!markup) return;
     broadcastPetEvent({ t: 'sprite-markup', markup });
     onPublish?.(markup);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [publish, specKey, size]);
+  }, [publish, specKey, size, render3d]);
 
   return (
     <div ref={wrapRef} className={className} style={{ width: size, height: (size * 220) / 200, position: 'relative', ...style }}>
