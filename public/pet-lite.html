@@ -32,18 +32,28 @@
   /* 说话云朵（2026-12-26 用户令：全显/居中头顶/云朵样式）——挂 #stage 内跟随精灵
      （拖动/入场同体，居中=left:50%+translateX(-50%)）；PET_REST_H=250 留出头顶气泡区。
      云形=有机 blob 轮廓 + 上缘双鼓包(::before) + 垂向头顶的思考尾巴(::after) 递小圆粒 */
+  /* 气泡字体=攀岩者站同款「汇文明朝」（2026-12-27 用户点名要打字机那个艺术感字体）。
+     站点样式真值：weather-effects.css 的 font-family: "Huiwen Mincho", "Noto Serif SC"…
+     本地打包 woff2（subset 110KB）离线可用 */
+  @font-face {
+    font-family: 'Huiwen Mincho';
+    src: url('fonts/huiwen-mincho-subset.woff2') format('woff2');
+    font-display: swap;
+  }
   #bubble {
     position: absolute;
     left: 50%;
     bottom: calc(100% + 56px);
     transform: translateX(-50%);
+    /* 大小随文字量变化（2026-12-27 用户令）：短句=小云，长句=撑到上限换行长高 */
     width: max-content;
-    max-width: 150px;
-    min-height: 96px;
+    min-width: 88px;
+    max-width: 168px;
+    min-height: 84px;
     box-sizing: border-box;
     pointer-events: none;
     color: #27272a;
-    font: 500 12px/1.5 system-ui, sans-serif;
+    font: 500 13px/1.6 'Huiwen Mincho', 'Noto Serif SC', 'Noto Serif CJK SC', 'SimSun', 'STSong', 'Songti SC', serif;
     text-align: center;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -53,7 +63,7 @@
     /* ☁️ thought bubble·漫画思考云（用户从三款 mock 里拍板 ①）：
        配方原样=uicookies .cb-think「八鼓包并集思考云」，只换填充色/内距适配文字。
        云身=八粒椭圆鼓包 radial-gradient 并集（::before），尾巴=两粒递小圆（::after）。 */
-    padding: 34px 26px 38px;
+    padding: 26px 22px 30px;
     filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.28));
   }
   #bubble::before {

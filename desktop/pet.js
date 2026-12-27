@@ -163,27 +163,29 @@ function applyPanelBounds(open) {
 }
 
 // ── 入场：孙悟空翻筋斗跳入（2026-12-27 用户令「从屏幕右上角很小翻筋斗跳到桌面」）──
-// 窗口=工作区右上角起点沿三段抛物弧跳到停驻位（逐帧 setPosition=拖动同款轻路径）；
-// 页内精灵同步翻转放大（pet-life enter()：rotate 1080°）——两路同一事件起跑，
-// 合起来=小不点从右上角翻着跟头跳下来站定。旧版=左侧远处直线滑入，已按令重做。
+// 入场（2026-12-27 用户令 v2「从屏幕外面跑进来/右上方一个跟斗云翻进来/由远及近/
+// 落地很有弹性地跳几下」）：窗口=屏幕右上角「屏幕外」起点沿俯冲三跳弧线飞到停驻位
+// （逐帧 setPosition=拖动同款轻路径）→ 落地衰减弹跳两下半；由远及近的距离感=页内
+// 精灵从小不点放大（pet-life enter() 翻 1080°+落地 squash），两路同一事件起跑。
 function playEntrance() {
   if (!petWin || petWin.isDestroyed()) return;
   const rest = petWin.getBounds();
   const area = getWorkArea();
   const start = {
-    x: area.x + area.width - PET_REST_W - PET_CORNER_MARGIN,
-    y: area.y + PET_CORNER_MARGIN,
+    x: area.x + area.width + 24,               // 屏幕右缘外（入场前看不见）
+    y: area.y - Math.round(PET_REST_H * 0.45), // 大半个身子在屏幕上缘外
   };
   try { petWin.setPosition(start.x, start.y, false); } catch { return; }
-  // 路径点：起点→三跳落点（lift=该跳弧顶抬升量=先抬后落的跟头感）
+  // 路径点：屏外右上→掠过右上角→三跳落点（lift=该跳弧顶抬升量=先抬后落的跟头感）
   const pts = [
     start,
-    { x: start.x + (rest.x - start.x) * 0.32, y: start.y + (rest.y - start.y) * 0.30, lift: 56 },
-    { x: start.x + (rest.x - start.x) * 0.68, y: start.y + (rest.y - start.y) * 0.68, lift: 38 },
-    { x: rest.x, y: rest.y, lift: 18 },
+    { x: area.x + area.width - PET_REST_W - 8, y: area.y + 8, lift: 26 },
+    { x: start.x + (rest.x - start.x) * 0.45, y: start.y + (rest.y - start.y) * 0.42, lift: 52 },
+    { x: start.x + (rest.x - start.x) * 0.76, y: start.y + (rest.y - start.y) * 0.75, lift: 32 },
+    { x: rest.x, y: rest.y, lift: 14 },
   ];
   const t0 = Date.now();
-  const dur = 1000;
+  const dur = 1400;
   const timer = setInterval(() => {
     if (!petWin || petWin.isDestroyed()) { clearInterval(timer); return; }
     const k = Math.min(1, (Date.now() - t0) / dur);
@@ -195,6 +197,23 @@ function playEntrance() {
     const x = Math.round(a.x + (b.x - a.x) * e);
     const y = Math.round(a.y + (b.y - a.y) * e - Math.sin(Math.PI * segK) * (b.lift || 0));
     try { petWin.setPosition(x, y, false); } catch { clearInterval(timer); return; }
+    if (k >= 1) {
+      clearInterval(timer);
+      playLandBounce(rest); // 落地=很有弹性的跳几下
+    }
+  }, 16);
+}
+
+// 落地弹跳：竖向衰减弹跳两下半（30px→0，约 0.75s），回位后重申精灵命中形状
+function playLandBounce(rest) {
+  const t0 = Date.now();
+  const dur = 760;
+  const timer = setInterval(() => {
+    if (!petWin || petWin.isDestroyed()) { clearInterval(timer); return; }
+    const k = Math.min(1, (Date.now() - t0) / dur);
+    const amp = 30 * (1 - k);
+    const y = Math.round(rest.y - Math.abs(Math.sin(k * Math.PI * 2.6)) * amp);
+    try { petWin.setPosition(rest.x, y, false); } catch { clearInterval(timer); return; }
     if (k >= 1) {
       clearInterval(timer);
       try { petWin.setBounds(rest); } catch { /* 已到位 */ }

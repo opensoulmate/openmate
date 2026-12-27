@@ -333,20 +333,26 @@
     later(glance, rnd(9000, 18000));
   }
 
-  // ── 入场：孙悟空翻筋斗（2026-12-27 用户令「从屏幕右上角很小翻筋斗跳到桌面」）──
-  // 页内=翻转 1080°（3 个跟头）+从小不点放大落地；窗口飞行弧线在 pet.js 同拍。
+  // ── 入场：孙悟空翻筋斗 v2（2026-12-27 用户令「屏幕外右上方一个跟斗云翻进来/
+  // 由远及近/落地很有弹性地跳几下」）──
+  // 页内=翻转 1080°（3 个跟头）+从小不点放大→落地 squash 弹跳两下；
+  // 窗口飞行+落地弹跳在 pet.js（1400ms+760ms），两路同拍合成一个观感。
   function enter() {
     const svg = svgOf(root);
     if (!svg) return;
     actAnims = cancelAll(actAnims);
     const a = move(svg, [
-      { transform: 'translate(46px, -34px) scale(0.16) rotate(0deg)', opacity: 0, offset: 0 },
-      { transform: 'translate(30px, -22px) scale(0.34) rotate(340deg)', opacity: 1, offset: 0.16 },
-      { transform: 'translate(12px, -8px) scale(0.62) rotate(720deg)', offset: 0.4 },
-      { transform: 'translate(0, 0) scale(1.07) rotate(1040deg)', offset: 0.66, easing: 'cubic-bezier(.22,.8,.3,1)' },
-      { transform: 'translate(0, -7px) scale(0.97) rotate(1072deg)', offset: 0.82 },
-      { transform: 'translate(0, 0) scale(1) rotate(1080deg)', offset: 1 },
-    ], { duration: 1000, easing: 'cubic-bezier(.22,.8,.3,1)' });
+      { transform: 'translate(52px, -38px) scale(0.14) rotate(0deg)', opacity: 0, offset: 0 },
+      { transform: 'translate(34px, -25px) scale(0.32) rotate(360deg)', opacity: 1, offset: 0.12 },
+      { transform: 'translate(14px, -9px) scale(0.6) rotate(740deg)', offset: 0.32 },
+      { transform: 'translate(0, -4px) scale(0.92) rotate(1000deg)', offset: 0.52 },
+      // 落地弹性：压扁→弹起拉伸→再压→回位（与窗口 playLandBounce 衰减弹跳同拍）
+      { transform: 'translate(0, 0) scale(1.05, 0.92) rotate(1080deg)', offset: 0.65 },
+      { transform: 'translate(0, -10px) scale(0.94, 1.1)', offset: 0.73 },
+      { transform: 'translate(0, 0) scale(1.04, 0.95)', offset: 0.82 },
+      { transform: 'translate(0, -4px) scale(0.98, 1.03)', offset: 0.9 },
+      { transform: 'translate(0, 0) scale(1)', offset: 1 },
+    ], { duration: 2160, easing: 'cubic-bezier(.22,.8,.3,1)' });
     if (a) { actAnims.push(a); a.onfinish = () => { actAnims = cancelAll(actAnims); }; }
   }
 

@@ -42,7 +42,8 @@
         "to": "public",
         "filter": [
          "pet-lite.html",
-         "pet-life.js"
+         "pet-life.js",
+         "fonts/**"
         ]
        }
       ]
@@ -74,7 +75,8 @@
         "to": "public",
         "filter": [
          "pet-lite.html",
-         "pet-life.js"
+         "pet-life.js",
+         "fonts/**"
         ]
        }
       ]

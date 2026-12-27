@@ -8,8 +8,6 @@ import os
 import sys
 import wave
 
-import numpy as np
-
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models', 'kokoro-v1.0.onnx')
 VOICES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models', 'voices-v1.0.bin')
 
@@ -37,14 +35,21 @@ def main() -> int:
     # 首选 kokoro（高质量，数字人声线）；模型未就绪/加载失败=espeak-ng 兜底出声
     if os.path.exists(MODEL) and os.path.exists(VOICES):
         try:
+            import numpy as np
+
             from kokoro_onnx import Kokoro
 
             k = Kokoro(MODEL, VOICES)
             has_cjk = any('\u4e00' <= ch <= '\u9fff' for ch in text)
-            voice, lang = ('zf_xiaobei', 'zh') if has_cjk else ('af_heart', 'en-us')
+            # 声线语言码真值（2026-12-27 用户报「一直在说 chinese ledder」根因）：
+            # kokoro-onnx 的 espeak 后端不吃 'zh'/'zh-cn'，只认 'cmn'；之前用 'zh' 必抛
+            # RuntimeError → 落到英文声 af_heart 读中文 = 叽里咕噜听不懂的怪音。
+            voice, lang = ('zf_xiaobei', 'cmn') if has_cjk else ('af_heart', 'en-us')
             try:
                 samples, sr = k.create(text, voice=voice, speed=1.06, lang=lang)
             except Exception:
+                if has_cjk:
+                    raise  # 中文宁可转 espeak-ng 中文兜底，也绝不拿英文声读中文
                 samples, sr = k.create(text, voice='af_heart', speed=1.06, lang='en-us')
             samples = np.asarray(samples, dtype=np.float32)
             peak = float(np.max(np.abs(samples))) if samples.size else 0.0
