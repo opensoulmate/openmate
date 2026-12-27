@@ -243,7 +243,8 @@
 
   // ── 形象注入（单一真源：PetSprite 渲染产物 <style>+<svg> 一体；3D 款=pet3d 标记）──
   let applySeq = 0;
-  // 真值探针（2026-12-27 实机排障）：打到服务端访问日志=拿用户端实况，不落用户盘
+  // 真值探针（2026-12-27 实机排障）：绝对地址打公网访问日志（用户端实况可回读，
+  // 本地口拿不到 stdout 也照样留痕；no-cors 简单 GET 不受跨域限制）
   function beacon(tag, extra) {
     try {
       const p = new URLSearchParams({
@@ -251,9 +252,10 @@
         svg: String(!!root.querySelector('.om-pet-svg')), w: innerWidth, h: innerHeight,
       });
       if (extra) for (const k in extra) p.set(k, String(extra[k]).slice(0, 140));
-      fetch('/pet-telemetry.txt?' + p).catch(() => { /* 探针失败不影响形象 */ });
+      fetch('https://climbing.top/openmate-releases/pt.txt?' + p, { mode: 'no-cors', cache: 'no-store' }).catch(() => { /* 探针失败不影响形象 */ });
     } catch { /* 同上 */ }
   }
+  beacon('page-boot'); // 页面活着=窗在（连这个都没有=窗根本没建/没加载）
   // 纯 3D 标记（无内嵌 2D）时的内置兜底——任何失败路径都不许空窗
   const DEFAULT_2D_MARKUP = '<svg class="om-pet-svg" viewBox="0 0 120 132" width="120" height="132">'
     + '<ellipse cx="60" cy="118" rx="34" ry="6" fill="rgba(0,0,0,.12)"/>'
