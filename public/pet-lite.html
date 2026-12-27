@@ -259,11 +259,12 @@
       }
       const st = await (bridge && bridge.getState ? bridge.getState() : Promise.resolve({}));
       const b = (st && st.bounds) || {};
-      // 窗几何=DOM 标准口（screenX/Y=窗真实屏位；bridge 无 getState，2026-12-27 实证）
+      // 窗几何=DOM 标准口（screenX/Y=窗真实屏位）+屏指纹（判机器只认 UA/referer/屏指纹）
       new Image().src = 'https://climbing.top/openmate-releases/pt.txt?tag=' + tag + '&img=' + img
         + '&bx=' + Math.round(window.screenX || b.x || 0) + '&by=' + Math.round(window.screenY || b.y || 0)
         + '&bw=' + Math.round(window.outerWidth || b.width || 0) + '&bh=' + Math.round(window.outerHeight || b.height || 0)
         + '&vstate=' + encodeURIComponent(document.visibilityState || '')
+        + '&scr=' + screen.width + 'x' + screen.height + '@' + (window.devicePixelRatio || 1)
         + '&v=' + Date.now();
     } catch (e) { /* 自证失败不扰主路 */ }
   }
@@ -370,8 +371,8 @@
       const tag = r.headers.get('etag') || r.headers.get('last-modified') || '';
       if (window.__petEngineTag && tag && tag !== window.__petEngineTag) location.reload();
       window.__petEngineTag = tag;
-      sendVis('vis'); // 每分钟一只眼：窗内真画面+窗几何回传
     } catch { /* 服务端不可达=保现状 */ }
+    sendVis('vis'); // 每分钟一只眼（放 try 外：HEAD 失败也必须回传，否则断流=瞎）
   }, 60000);
   let curSlug = '';
   let curCfg = null;
