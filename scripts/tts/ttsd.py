@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""OpenMate 常驻 TTS 合成服务（2026-12-27 架构清单「独立 TTS Worker」）。
+
+模型加载一次常驻内存，后续请求亚秒~秒级回音（此前每句冷启动 325MB 模型=大延迟根因）。
+仅监听 127.0.0.1（默认 61850），纯本机服务零外发。
+
+  GET  /health            -> {"ok": true, "voices": [...]}
+  POST /synthesize        -> {"text": "...", "voice": "melo"} -> {"ok": true, "dataUrl": "data:audio/wav;base64,..."}
+
+按端口占用单实例：已被占用时直接退出（由 route.ts 按需拉起）。
+"""
+import base64
+import json
+import os
+import socket
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import synth  # noqa: E402  —— 复用同一合成实现，模型随首个请求常驻
+
+PORT = int(os.environ.get('OPENPET_TTS_PORT', '61850'))
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):  # noqa: ANN002 —— 静音访问日志
+        pass
+
+    def _json(self, obj, code=200):
+        data = json.dumps(obj, ensure_ascii=False).encode('utf-8')
+        self.send_response(code)
+        self.send_header('content-type', 'application/json; charset=utf-8')
+        self.send_header('content-length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        if self.path.startswith('/health'):
+            self._json({'ok': True, 'voices': list(synth.PROFILES.keys())})
+        else:
+            self._json({'ok': False, 'error': 'not found'}, 404)
+
+    def do_POST(self):
+        if not self.path.startswith('/synthesize'):
+            self._json({'ok': False, 'error': 'not found'}, 404)
+            return
+        try:
+            length = int(self.headers.get('content-length', 0))
+            req = json.loads(self.rfile.read(length) or b'{}')
+        except Exception:  # noqa: BLE001
+            self._json({'ok': False, 'error': 'bad json'}, 400)
+            return
+        text = (req.get('text') or '').strip()
+        voice = (req.get('voice') or 'melo').strip() or 'melo'
+        if not text:
+            self._json({'ok': False, 'error': '空文本'}, 400)
+            return
+        try:
+            wav = synth.synthesize(text, voice)
+            self._json({
+                'ok': True,
+                'dataUrl': 'data:audio/wav;base64,' + base64.b64encode(wav).decode('ascii'),
+            })
+        except Exception as e:  # noqa: BLE001 —— 单句失败不拖垮服务
+            self._json({'ok': False, 'error': repr(e)[:200]}, 500)
+
+
+def main() -> int:
+    # 单实例守卫：端口已被占=已有 ttsd 在跑，直接退（不是错误）
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        probe.connect(('127.0.0.1', PORT))
+        print(f'ttsd 已在 127.0.0.1:{PORT} 运行，本实例退出', file=sys.stderr)
+        return 0
+    except OSError:
+        pass
+    finally:
+        probe.close()
+
+    srv = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+    print(f'ttsd listening 127.0.0.1:{PORT}', flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

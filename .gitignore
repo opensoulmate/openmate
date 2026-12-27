@@ -20,6 +20,9 @@ admin-ui/.tmp/
 *.bak
 desktop/dist/
 *.apk
+# === TTS 模型/虚拟环境（模型按需下载几百 MB，绝不入库）===
+scripts/tts/.venv/
+scripts/tts/models/
 
 # === 密钥/证书（严禁入库）===
 certs/

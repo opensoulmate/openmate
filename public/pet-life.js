@@ -177,8 +177,17 @@
   }
 
   // ── 说话（数字人嘴型）：TTS 合成→包络驱动嘴；speechSynthesis 兜底 ──
+  // 打断控制（2026-12-27 架构清单）：新台词进来立刻掐掉上一句+清队列，不叠音
+  let currentAudio = null;
+  function stopSpeech() {
+    // 朗读按钮等外部播放器可经 window.__petStopSpeech 互斥（2026-12-27）
+    try { if (currentAudio && currentAudio.src) currentAudio.src.stop(); } catch { /* 已停 */ }
+    currentAudio = null;
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch { /* noop */ }
+  }
   function playAudioDataUrl(dataUrl) {
     return new Promise((resolve) => {
+      stopSpeech();
       try {
         audCtx = audCtx || new (window.AudioContext || window.webkitAudioContext)();
         const ctx = audCtx;
@@ -202,7 +211,12 @@
             driveMouth(Math.min(1, rms * 4.6));
             requestAnimationFrame(tick);
           };
-          src.onended = () => { running = false; speaking = false; driveMouth(0); resolve(buf.duration * 1000); };
+          currentAudio = { src };
+          src.onended = () => {
+            running = false; speaking = false; driveMouth(0);
+            if (currentAudio && currentAudio.src === src) currentAudio = null;
+            resolve(buf.duration * 1000);
+          };
           src.start();
           tick();
         }).catch(() => { speaking = false; driveMouth(0); resolve(0); });
@@ -215,6 +229,7 @@
       try {
         const synth = window.speechSynthesis;
         if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { resolve(0); return; }
+        stopSpeech(); // 打断：不叠音
         const u = new SpeechSynthesisUtterance(text);
         u.rate = 1.08; u.pitch = 1.25;
         speaking = true;
@@ -229,13 +244,15 @@
   }
 
   // 服务端声线（2026-12-27「按对话内容生成语音」）：同来源 /api/pet-tts 走服务端
-  // kokoro 真人声线——远程端（Windows 客户端连 Linux 服务）没有本地模型也能开口。
+  // 声线档（melo/御姐/萝莉…，与对话朗读同一声音真源）——远程端没有本地模型也能开口。
   async function synthRemote(text) {
     try {
+      let voice = 'melo';
+      try { voice = localStorage.getItem('openmate-pet-voice') || 'melo'; } catch { /* noop */ }
       const r = await fetch('/api/pet-tts', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, voice }),
       });
       const j = await r.json();
       if (j && j.ok && j.dataUrl) return j.dataUrl;
@@ -254,10 +271,12 @@
     if (opts.silent) return Math.max(1800, t.length * 160); // 只亮头顶云不出声（自语用）
     squint(true);
     const bridge = window.openmateDesktop && window.openmateDesktop.pet;
+    let voice = 'melo';
+    try { voice = localStorage.getItem('openmate-pet-voice') || 'melo'; } catch { /* noop */ }
     let ms = 0;
     if (bridge && bridge.synthesize) {
       try {
-        const r = await bridge.synthesize(t);
+        const r = await bridge.synthesize(t, voice);
         if (r && r.ok && r.dataUrl) ms = await playAudioDataUrl(r.dataUrl);
         else ms = await speakRemoteOrFallback(t); // 本地合成失败=服务端声线→系统声
       } catch { ms = await speakRemoteOrFallback(t); }
@@ -365,18 +384,21 @@
     return api;
   }
 
+  // 3D 模式委托（2026-12-27 用户令：3D 桌宠+2D 保留）：pet3d 引擎在场时
+  // 动作/入场/睡眠/唤醒走 3D（机器人骨架+动作组合语法），气泡语音台词仍走本体 speak。
+  const d3 = () => (window.Pet3D && window.Pet3D.active ? window.Pet3D : null);
   const api = {
     attach,
-    enter,
-    act,
-    sleep,
-    wake,
+    enter: () => (d3() ? d3().enter() : enter()),
+    act: (name, opts) => (d3() ? d3().act(name, opts) : act(name, opts)),
+    sleep: () => (d3() ? d3().sleep() : sleep()),
+    wake: () => (d3() ? d3().wake() : wake()),
     speak,
     speakAudio: playAudioDataUrl,
     command,
-    driveMouth,
-    setBusy: (v) => { busy = !!v; },
-    isBusy: () => busy,
+    driveMouth: (o, w) => { if (!d3()) driveMouth(o, w); else d3().driveMouth(o, w); },
+    setBusy: (v) => { busy = !!v; if (d3()) d3().setBusy(v); },
+    isBusy: () => (d3() ? d3().isBusy() : busy),
   };
   window.PetLife = api;
   // 旧接口兼容（pet-lite 原 __omPetSpeak）+ 统一驱动口（广播/面板/agent 同口）
@@ -388,6 +410,8 @@
       if (svg && s) svg.setAttribute('data-state', s);
     },
   };
-  window.__omPetAct = (name, opts) => act(name, opts);
+  window.__omPetAct = (name, opts) => api.act(name, opts);
   window.__omPetCommand = (text) => command(text);
+  window.__petStopSpeech = stopSpeech; // 朗读按钮互斥钩子（2026-12-27）
+  window.__petSpeakAudio = playAudioDataUrl; // 朗读共用桌宠播放引擎（WebAudio+resume，绕 autoplay 拦截）
 })();

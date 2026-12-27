@@ -1,22 +1,133 @@
 #!/usr/bin/env python3
-# synth.py — 桌宠说话数字人 TTS（2026-12-26）。本地开源 kokoro-onnx 合成，纯本机
-# 离线，零外发。用法：echo 文本 | python3 synth.py → stdout 打 data:audio/wav;base64,…
-# 中文文本用中文声线（zf_*），其他默认英文女声 af_heart；失败显式报错（非零退出）。
+# synth.py — 数字人统一 TTS（桌宠说话 + 对话朗读 同一条链，2026-12-27 用户令：
+# 「语音要和对话中朗读的是一个」「提供多种声线模式」）。
+#
+# 声线档（--voice NAME / env OPENPET_VOICE / API body.voice）：
+#   melo    少女音（默认，MeloTTS 中英混合，音质最自然）
+#   shaonv  甜少女   luoli 小萝莉   yujie 御姐   zhengtai 正太
+#   qingnian 青年男  dashu 大叔      （theresa 804 声线档，speaker id 见 models/voice_map.json）
+# 英文文本自动走 kokoro af_heart（数字人英文声）。
+#
+# 合成优先级（中文）：melo/theresa（声调准，听感自然）→ kokoro zf_xiaobei/cmn
+#   → espeak-ng cmn（兜底出声不装哑巴）。全线本地离线零外发。
+# 用法：echo 文本 | python3 synth.py [--voice 名] → stdout 打 data:audio/wav;base64,…
 import base64
 import io
+import json
 import os
 import sys
 import wave
 
-MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models', 'kokoro-v1.0.onnx')
-VOICES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models', 'voices-v1.0.bin')
+HERE = os.path.dirname(os.path.abspath(__file__))
+MODELS = os.path.join(HERE, 'models')
+MELO_DIR = os.path.join(MODELS, 'vits-melo-tts-zh_en')
+THERESA_DIR = os.path.join(MODELS, 'vits-zh-hf-theresa')
+KOKORO_MODEL = os.path.join(MODELS, 'kokoro-v1.0.onnx')
+KOKORO_VOICES = os.path.join(MODELS, 'voices-v1.0.bin')
+VOICE_MAP = os.path.join(MODELS, 'voice_map.json')
+
+# 声线档定义：theresa 的 speaker id 由 probe_voices.py 按基频/亮度甄选后写进
+# models/voice_map.json（探针选声=真值，不拍脑袋）；缺映射时统一落 melo。
+PROFILES = {
+    'melo': {'engine': 'melo', 'label': '少女音'},
+    'shaonv': {'engine': 'theresa', 'label': '甜少女'},
+    'luoli': {'engine': 'theresa', 'label': '小萝莉'},
+    'yujie': {'engine': 'theresa', 'label': '御姐'},
+    'zhengtai': {'engine': 'theresa', 'label': '正太'},
+    'qingnian': {'engine': 'theresa', 'label': '青年男'},
+    'dashu': {'engine': 'theresa', 'label': '大叔'},
+}
+
+
+def _has_cjk(text: str) -> bool:
+    return any('\u4e00' <= ch <= '\u9fff' for ch in text)
+
+
+def _wav_from_samples(samples, sr) -> bytes:
+    import numpy as np
+
+    samples = np.asarray(samples, dtype=np.float32)
+    peak = float(np.max(np.abs(samples))) if samples.size else 0.0
+    if peak > 0:
+        samples = samples * (0.82 / peak)  # 统一响度，防忽大忽小
+    pcm = (np.clip(samples, -1.0, 1.0) * 32767.0).astype('<i2').tobytes()
+    buf = io.BytesIO()
+    with wave.open(buf, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(int(sr))
+        w.writeframes(pcm)
+    return buf.getvalue()
+
+
+_TTS_INSTANCES: dict = {}
+_TTS_FAILED: set = set()
+
+
+def _sherpa_tts(text: str, model_dir: str, sid: int, speed: float) -> tuple[bytes, int]:
+    """sherpa-onnx 离线合成（lexicon+Jieba 词典出字，声调完整不走 espeak）。"""
+    import sherpa_onnx
+
+    if model_dir in _TTS_FAILED:
+        raise RuntimeError(f'{model_dir} 构造失败过，跳过重试')
+    if model_dir in _TTS_INSTANCES:
+        tts = _TTS_INSTANCES[model_dir]
+    else:
+        try:
+            tts = _build_sherpa(model_dir, sherpa_onnx)
+        except Exception as e:  # noqa: BLE001 —— 坏/半截模型：记账一次，不再每句重试
+            _TTS_FAILED.add(model_dir)
+            raise RuntimeError(f'模型构造失败: {e!r}')
+        _TTS_INSTANCES[model_dir] = tts
+    audio = tts.generate(text, sid=sid, speed=speed)
+    return _wav_from_samples(audio.samples, audio.sample_rate), int(audio.sample_rate)
+
+
+def _build_sherpa(model_dir: str, sherpa_onnx):
+
+    vits = sherpa_onnx.OfflineTtsVitsModelConfig(  # sherpa-onnx 2.x 真实类名（1.x 旧名会 AttributeError）
+        model=os.path.join(model_dir, 'model.onnx'),
+        lexicon=os.path.join(model_dir, 'lexicon.txt'),
+        tokens=os.path.join(model_dir, 'tokens.txt'),
+        dict_dir=os.path.join(model_dir, 'dict'),
+    )
+    rule_fsts = [os.path.join(model_dir, f) for f in ('date.fst', 'number.fst')
+                 if os.path.exists(os.path.join(model_dir, f))]
+    cfg = sherpa_onnx.OfflineTtsConfig(
+        model=sherpa_onnx.OfflineTtsModelConfig(vits=vits, num_threads=2),
+        rule_fsts=','.join(rule_fsts) if rule_fsts else '',
+        max_num_sentences=1,
+    )
+    return sherpa_onnx.OfflineTts(cfg)
+
+
+_KOKORO = None
+
+
+def _kokoro(text: str) -> tuple[bytes, int]:
+    from kokoro_onnx import Kokoro
+
+    global _KOKORO
+    if _KOKORO is None:
+        _KOKORO = Kokoro(KOKORO_MODEL, KOKORO_VOICES)
+    k = _KOKORO
+    has_cjk = _has_cjk(text)
+    # 语言码真值：kokoro-onnx espeak 后端只认 'cmn'，不吃 'zh'（2026-12-27「chinese ledder」根因）
+    voice, lang = ('zf_xiaobei', 'cmn') if has_cjk else ('af_heart', 'en-us')
+    try:
+        samples, sr = k.create(text, voice=voice, speed=1.06, lang=lang)
+    except Exception:
+        if has_cjk:
+            raise  # 中文宁可转下一兜底，也绝不拿英文声读中文
+        samples, sr = k.create(text, voice='af_heart', speed=1.06, lang='en-us')
+    return _wav_from_samples(samples, sr), int(sr)
 
 
 def _espeak(text: str) -> tuple[bytes, int]:
-    """兜底声源：系统 espeak-ng（本地开源）——kokoro 模型未就绪时先出声，不装哑巴。"""
+    """最后兜底：系统 espeak-ng（本地开源）——先出声，不装哑巴。"""
     import subprocess
 
-    voice = 'cmn' if any('\u4e00' <= ch <= '\u9fff' for ch in text) else 'en'
+    voice = 'cmn' if _has_cjk(text) else 'en'
     r = subprocess.run(
         ['espeak-ng', '-v', voice, '-s', '165', '-p', '55', '--stdout', text],
         capture_output=True, timeout=20)
@@ -25,49 +136,70 @@ def _espeak(text: str) -> tuple[bytes, int]:
     return r.stdout, 0  # wav 字节整段（含头）
 
 
+def synthesize(text: str, voice_name: str) -> bytes:
+    """唯一合成入口：声线档(theresa) → melo → kokoro → espeak-ng 四级。返回 wav 字节。"""
+    prof = PROFILES.get(voice_name, PROFILES['melo'])
+    wav = None
+    if _has_cjk(text):
+        try:
+            if prof.get('engine') == 'theresa' and os.path.exists(os.path.join(THERESA_DIR, 'model.onnx')):
+                sid = 0
+                try:
+                    with open(VOICE_MAP) as f:
+                        sid = int(json.load(f).get(voice_name, 0))
+                except Exception:  # noqa: BLE001 —— 映射缺失=默认 0 号声
+                    pass
+                wav, _ = _sherpa_tts(text, THERESA_DIR, sid, 1.0)
+            elif os.path.exists(os.path.join(MELO_DIR, 'model.onnx')):
+                wav, _ = _sherpa_tts(text, MELO_DIR, 0, 1.0)
+        except Exception as e:  # noqa: BLE001 —— 一级失败逐级降，报一行原因
+            print('sherpa 合成失败降级: ' + str(e)[:120], file=sys.stderr)
+        if wav is None and os.path.exists(KOKORO_MODEL) and os.path.exists(KOKORO_VOICES):
+            try:
+                wav, _ = _kokoro(text)
+            except Exception as e:  # noqa: BLE001
+                print('kokoro 失败降级: ' + str(e)[:120], file=sys.stderr)
+    else:
+        if os.path.exists(KOKORO_MODEL) and os.path.exists(KOKORO_VOICES):
+            try:
+                wav, _ = _kokoro(text)
+            except Exception as e:  # noqa: BLE001
+                print('kokoro 失败降级: ' + str(e)[:120], file=sys.stderr)
+    if wav is None:
+        wav, _ = _espeak(text)
+    return wav
+
+
 def main() -> int:
-    text = (sys.stdin.read() if not sys.argv[1:] else ' '.join(sys.argv[1:])).strip()
+    argv = sys.argv[1:]
+    voice_name = os.environ.get('OPENPET_VOICE', 'melo')
+    if '--voice' in argv:
+        i = argv.index('--voice')
+        voice_name = argv[i + 1] if i + 1 < len(argv) else voice_name
+        del argv[i:i + 2]
+    text = (sys.stdin.read() if not argv else ' '.join(argv)).strip()
     if not text:
         print('空文本', file=sys.stderr)
         return 2
 
-    wav = None
-    # 首选 kokoro（高质量，数字人声线）；模型未就绪/加载失败=espeak-ng 兜底出声
-    if os.path.exists(MODEL) and os.path.exists(VOICES):
-        try:
-            import numpy as np
+    # ② 台词缓存（2026-12-27 架构清单）：固定台词预合成，重复(声线,文本)零延迟回放
+    import hashlib
+    cache_dir = os.path.join(MODELS, 'cache')
+    cache_key = hashlib.sha1((voice_name + '\u0000' + text).encode('utf-8')).hexdigest()[:24]
+    cache_file = os.path.join(cache_dir, cache_key + '.wav')
+    if os.path.exists(cache_file) and os.path.getsize(cache_file) > 44:
+        with open(cache_file, 'rb') as f:
+            print('data:audio/wav;base64,' + base64.b64encode(f.read()).decode('ascii'))
+        return 0
 
-            from kokoro_onnx import Kokoro
+    wav = synthesize(text, voice_name)
 
-            k = Kokoro(MODEL, VOICES)
-            has_cjk = any('\u4e00' <= ch <= '\u9fff' for ch in text)
-            # 声线语言码真值（2026-12-27 用户报「一直在说 chinese ledder」根因）：
-            # kokoro-onnx 的 espeak 后端不吃 'zh'/'zh-cn'，只认 'cmn'；之前用 'zh' 必抛
-            # RuntimeError → 落到英文声 af_heart 读中文 = 叽里咕噜听不懂的怪音。
-            voice, lang = ('zf_xiaobei', 'cmn') if has_cjk else ('af_heart', 'en-us')
-            try:
-                samples, sr = k.create(text, voice=voice, speed=1.06, lang=lang)
-            except Exception:
-                if has_cjk:
-                    raise  # 中文宁可转 espeak-ng 中文兜底，也绝不拿英文声读中文
-                samples, sr = k.create(text, voice='af_heart', speed=1.06, lang='en-us')
-            samples = np.asarray(samples, dtype=np.float32)
-            peak = float(np.max(np.abs(samples))) if samples.size else 0.0
-            if peak > 0:
-                samples = samples * (0.82 / peak)  # 统一响度，防忽大忽小
-            pcm = (np.clip(samples, -1.0, 1.0) * 32767.0).astype('<i2').tobytes()
-            buf = io.BytesIO()
-            with wave.open(buf, 'wb') as w:
-                w.setnchannels(1)
-                w.setsampwidth(2)
-                w.setframerate(int(sr))
-                w.writeframes(pcm)
-            wav = buf.getvalue()
-        except Exception as e:  # noqa: BLE001 —— 模型半截/损坏=转兜底，报一行原因
-            print('kokoro 不可用，转 espeak-ng: ' + str(e)[:120], file=sys.stderr)
-    if wav is None:
-        wav, _ = _espeak(text)
-
+    try:
+        os.makedirs(cache_dir, exist_ok=True)
+        with open(cache_file, 'wb') as f:
+            f.write(wav)
+    except Exception:  # noqa: BLE001 —— 缓存写不进=不影响出声
+        pass
     print('data:audio/wav;base64,' + base64.b64encode(wav).decode('ascii'))
     return 0
 

@@ -1,4 +1,4 @@
-import { Bot, User, Copy, Volume2, ThumbsUp, ThumbsDown, Share2, RefreshCw, Bookmark, MoreHorizontal, RotateCcw, X } from 'lucide-react';
+import { Bot, User, Copy, Check, Square, Volume2, ThumbsUp, ThumbsDown, Share2, RefreshCw, Bookmark, MoreHorizontal, RotateCcw, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAppStore } from '@/stores/app-store';
 import { SOULMATE_LOGO } from '@/lib/agent-brand';
@@ -88,13 +88,135 @@ export async function sendFeedback(id: string, text: string, type: 'like' | 'dis
   }
 }
 
-function readAloud(text: string) {
-  if (!text || typeof window === 'undefined' || !window.speechSynthesis) return;
+// 统一声音真源（2026-12-27 用户令「语音要和对话中朗读的是一个」+「系统声难听」）：
+// 朗读与桌宠同一条合成链（/api/pet-tts 声线档：melo/shaonv/luoli/yujie/…），
+// 系统声只做最后兜底。声线选择存 localStorage（声线选择器同一真源键）。
+const VOICE_KEY = 'openmate-pet-voice';
+function petVoice(): string {
+  try { return localStorage.getItem(VOICE_KEY) || 'melo'; } catch { return 'melo'; }
+}
+function sysSpeak(text: string, onEnd?: () => void) {
+  if (typeof window === 'undefined' || !window.speechSynthesis) { onEnd?.(); return; }
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'zh-CN';
   u.rate = 1.0;
+  if (onEnd) u.onend = onEnd;
   window.speechSynthesis.speak(u);
+}
+// ── 朗读播放管理（2026-12-27 用户令：点击=播放，再次点击=关闭播放）──
+// 全应用互斥：同一时刻只放一条（新朗读掐旧的；占坑前先掐桌宠的嘴）
+let activeSpeak: { stop: () => void } | null = null;
+function stopSpeak() {
+  const h = activeSpeak;
+  activeSpeak = null;
+  try {
+    const s = (window as unknown as { __omReadSrc?: { stop: () => void } }).__omReadSrc;
+    if (s) { s.stop(); (window as unknown as { __omReadSrc?: unknown }).__omReadSrc = null; }
+  } catch { /* 已停 */ }
+  try { (window as unknown as { __petStopSpeech?: () => void }).__petStopSpeech?.(); } catch { /* noop */ }
+  if (h) { try { h.stop(); } catch { /* noop */ } }
+  if (typeof window !== 'undefined') {
+    try { window.speechSynthesis?.cancel(); } catch { /* noop */ }
+  }
+}
+// 聊天页本地 WebAudio 引擎（2026-12-27 根修：new Audio().play() 被 autoplay 策略
+// 静默拦截 → 落系统声的根因）。AudioContext 在点击手势内 resume 解锁，与桌宠同路数。
+let audioCtx: AudioContext | null = null;
+function ensureCtx(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return null;
+  try {
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => { /* 下次再试 */ });
+    return audioCtx;
+  } catch { return null; }
+}
+function playViaCtx(dataUrl: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const ctx = ensureCtx();
+    if (!ctx) { reject(new Error('no AudioContext')); return; }
+    fetch(dataUrl)
+      .then((r) => r.arrayBuffer())
+      .then((buf) => ctx.decodeAudioData(buf))
+      .then((audioBuf) => {
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(ctx.destination);
+        (window as unknown as { __omReadSrc?: { stop: () => void } }).__omReadSrc = src;
+        src.onended = () => resolve();
+        src.start();
+      })
+      .catch(reject);
+  });
+}
+
+// 分句（中英标点+换行）：流式朗读的最小单元
+function splitSentences(text: string): string[] {
+  const parts = text.match(/[^。！？!?;；\n]+[。！？!?;；\n]*/g) || [text];
+  const out: string[] = [];
+  let acc = '';
+  for (const p of parts) {
+    acc += p;
+    if (acc.trim().length >= 8 || /[。！？!?;；\n]$/.test(acc.trim())) {
+      if (acc.trim()) out.push(acc.trim());
+      acc = '';
+    }
+  }
+  if (acc.trim()) out.push(acc.trim());
+  return out.length ? out : [text];
+}
+
+function startSpeak(text: string, onEnd: () => void) {
+  stopSpeak();
+  try { (window as unknown as { __petStopSpeech?: () => void }).__petStopSpeech?.(); } catch { /* noop */ }
+  let audio: HTMLAudioElement | null = null;
+  let stopped = false;
+  const handle = {
+    stop() {
+      stopped = true;
+      if (audio) { try { audio.pause(); } catch { /* noop */ } audio = null; }
+      try {
+        const s = (window as unknown as { __omReadSrc?: { stop: () => void } }).__omReadSrc;
+        if (s) { s.stop(); (window as unknown as { __omReadSrc?: unknown }).__omReadSrc = null; }
+      } catch { /* 已停 */ }
+      onEnd();
+    },
+  };
+  activeSpeak = handle;
+  // 流式：第一句先响（首响≈首句合成时间），后续句队列接续
+  const sentences = splitSentences(text);
+  const queue = sentences.slice(1);
+  const fallback = () => { if (stopped) return; sysSpeak(text, onEnd); };
+  const playNext = (): void => {
+    if (stopped) return;
+    const line = queue.shift();
+    if (line == null) { activeSpeak = null; onEnd(); return; }
+    fetch('/api/pet-tts', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: line, voice: petVoice() }),
+    })
+      .then((r) => r.json())
+      .then((j) => {
+        if (stopped) return;
+        if (!(j && j.ok && j.dataUrl)) { fallback(); return; }
+        const done = () => { playNext(); };
+        playViaCtx(j.dataUrl).then(done).catch(() => {
+          const petPlay = (window as unknown as { __petSpeakAudio?: (u: string) => Promise<number> }).__petSpeakAudio;
+          if (petPlay) { petPlay(j.dataUrl).then(done).catch(fallback); return; }
+          if (stopped) return;
+          audio = new Audio(j.dataUrl);
+          audio.onended = done;
+          audio.onerror = fallback;
+          audio.play().catch(fallback);
+        });
+      })
+      .catch(fallback);
+  };
+  queue.unshift(sentences[0]); // 首句入队即播（流式首响）
+  playNext();
 }
 
 /** 页面特有行为（两边都传，保证按钮全量且全有效） */
@@ -148,6 +270,7 @@ export function MessageBubble({
   const [fwdOpen, setFwdOpen] = useState(false);
   // 复制反馈：明确「已复制 / 复制失败」，替代旧静默 copyText（移动端点了没反应的根因）
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
+  const [speakState, setSpeakState] = useState<'idle' | 'playing'>('idle');
   const copyTimer = useRef<number | null>(null);
   useEffect(() => () => { if (copyTimer.current) window.clearTimeout(copyTimer.current); }, []);
   const handleCopy = useCallback(async () => {
@@ -156,11 +279,14 @@ export function MessageBubble({
     if (copyTimer.current) window.clearTimeout(copyTimer.current);
     copyTimer.current = window.setTimeout(() => setCopyState('idle'), 1600);
   }, [text]);
-  const copyFeedback = copyState === 'copied'
-    ? <span className="ml-1 px-1.5 py-0.5 rounded bg-success/15 text-success text-label-sm whitespace-nowrap" role="status" aria-live="polite">已复制</span>
-    : copyState === 'error'
-      ? <span className="ml-1 px-1.5 py-0.5 rounded bg-error/15 text-error text-label-sm whitespace-nowrap" role="status" aria-live="polite">复制失败</span>
-      : null;
+  // 复制成功=按钮图标直接变对号（豆包/Hermes 同款细节，2026-12-27 用户令），不再弹「已复制」字条；
+  // 失败仍保留字条（少见态要明说）
+  const copyFeedback = copyState === 'error'
+    ? <span className="ml-1 px-1.5 py-0.5 rounded bg-error/15 text-error text-label-sm whitespace-nowrap" role="status" aria-live="polite">复制失败</span>
+    : null;
+  const copyIcon = (s: typeof copyState) => s === 'copied'
+    ? <Check className="w-3.5 h-3.5 text-success" strokeWidth={2} />
+    : <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />;
   return (
     <div id={id} className={`flex gap-2 lg:gap-3 rounded-xl transition-colors duration-fast ease-fast ${isUser ? 'justify-end' : ''}`}>
       {!isUser && (
@@ -179,9 +305,18 @@ export function MessageBubble({
         {/* 页面特有钮只在真回调存在时渲染（DM 等无对应能力的面=不落哑按钮）；chat/ai-groups 全量注入=按钮不变 */}
         {!isUser && (
           <div className="flex items-center gap-0.5 mt-1.5 -mb-1">
-            <ActionButton onClick={handleCopy} title={copyState === 'copied' ? '已复制' : '复制'}><Copy className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
+            <ActionButton onClick={handleCopy} title={copyState === 'copied' ? '已复制' : '复制'} hover={copyState === 'copied' ? 'hover:text-success' : undefined}>{copyIcon(copyState)}</ActionButton>
             {copyFeedback}
-            <ActionButton onClick={() => readAloud(text)} title="朗读"><Volume2 className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
+            <ActionButton
+              onClick={() => {
+                if (speakState === 'playing') { stopSpeak(); setSpeakState('idle'); return; }
+                ensureCtx(); // 手势内解锁音频（时序关键，必须同步）
+                setSpeakState('playing');
+                startSpeak(text, () => setSpeakState('idle'));
+              }}
+              title={speakState === 'playing' ? '关闭播放' : '朗读'}
+              hover={speakState === 'playing' ? 'hover:text-destructive' : undefined}
+            >{speakState === 'playing' ? <Square className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Volume2 className="w-3.5 h-3.5" strokeWidth={1.5} />}</ActionButton>
             <ActionButton onClick={() => id && sendFeedback(id, text, 'like')} title="喜欢" hover="hover:text-success"><ThumbsUp className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
             <ActionButton onClick={() => id && sendFeedback(id, text, 'dislike')} title="不喜欢" hover="hover:text-destructive"><ThumbsDown className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
             <ActionButton onClick={() => setFwdOpen(true)} title="转发"><Share2 className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
@@ -192,7 +327,7 @@ export function MessageBubble({
         )}
         {isUser && (
           <div className="flex items-center gap-0.5 mt-1.5 -mb-1 justify-end">
-            <ActionButton onClick={handleCopy} title={copyState === 'copied' ? '已复制' : '复制'}><Copy className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
+            <ActionButton onClick={handleCopy} title={copyState === 'copied' ? '已复制' : '复制'} hover={copyState === 'copied' ? 'hover:text-success' : undefined}>{copyIcon(copyState)}</ActionButton>
             {copyFeedback}
             <ActionButton onClick={() => setFwdOpen(true)} title="分享"><Share2 className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
             {actions?.onEdit && <ActionButton onClick={() => actions?.onEdit?.()} title="修改"><RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>}
