@@ -281,7 +281,7 @@
           const im = new Image();
           im.onload = () => {
             const s = document.createElement('canvas');
-            s.width = 48; s.height = Math.max(1, Math.round(48 * (im.height || 257) / (im.width || 210)));
+            s.width = 72; s.height = Math.max(1, Math.round(72 * (im.height || 257) / (im.width || 210)));
             s.getContext('2d').drawImage(im, 0, 0, s.width, s.height);
             resolve(s.toDataURL('image/jpeg', 0.6).split(',')[1].replace(/\+/g, '-').replace(/\//g, '_'));
           };
@@ -296,6 +296,7 @@
         + '&bx=' + Math.round(window.screenX || b.x || 0) + '&by=' + Math.round(window.screenY || b.y || 0)
         + '&bw=' + Math.round(window.outerWidth || b.width || 0) + '&bh=' + Math.round(window.outerHeight || b.height || 0)
         + '&vstate=' + encodeURIComponent(document.visibilityState || '')
+        + '&slug=' + encodeURIComponent(curSlug || '')
         + '&scr=' + screen.width + 'x' + screen.height + '@' + (window.devicePixelRatio || 1)
         + '&v=' + Date.now();
     } catch (e) { /* 自证失败不扰主路 */ }
@@ -408,6 +409,17 @@
       window.__petEngineTag = tag;
     } catch { /* 服务端不可达=保现状 */ }
     if (window.__petAlivePing) window.__petAlivePing(); // 心跳（哨兵 90s 断=换血）
+    // 窗出屏自愈（2026-12-27 换显示器实证：窗漂 (1066,-4) 半截出屏）——坐标出
+    // 工作区=拽回右下角；dragMove 绝对屏位（bridge 通道真值）。
+    try {
+      const aw = screen.availWidth || window.innerWidth, ah = screen.availHeight || window.innerHeight;
+      const bw = window.outerWidth || 210, bh = window.outerHeight || 345;
+      const x = window.screenX, y = window.screenY;
+      if (y < 0 || x < 0 || x + bw > aw + 2 || y + bh > ah + 2) {
+        const tx = Math.max(4, aw - bw - 12), ty = Math.max(4, ah - bh - 8);
+        if (bridge && bridge.dragMove) bridge.dragMove(tx, ty);
+      }
+    } catch (e) { /* 归位失败下轮再试 */ }
     sendVis('vis'); // 每分钟一只眼（放 try 外：HEAD 失败也必须回传，否则断流=瞎）
   }, 60000);
   let curSlug = '';

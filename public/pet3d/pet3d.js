@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 1933F
+// rev 1949G
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -131,8 +131,17 @@
     // 换算世界：x=脸心+size.y·0.09、y=顶下 23%、间距 ±size.y·0.142、球径 size.y·0.05。
     const c = bbox.getCenter(new THREE.Vector3());
     model.updateWorldMatrix(true, true); // 必须先刷世界矩阵：否则 worldToLocal 拿恒等阵=错位
-    const anchor = model.worldToLocal(new THREE.Vector3(c.x + size.y * 0.09, bbox.max.y - size.y * 0.23, c.z + size.z * 0.42));
-    const y = anchor.y, z = anchor.z, xc = anchor.x;
+    // 挂头部骨（用户规格：「找到它原有渲染眼睛的黑色圆形中增加眼球」+「机器人是动的，
+    // 钉坐标不实时」——骨架实测 Head_1=头骨；挂骨上=头部动画实时带着走=与脑袋一体）。
+    // 无头骨=退化挂根。
+    let headBone = null;
+    model.traverse((o) => { if (o.isBone && /head/i.test(o.name || '')) headBone = o; });
+    const parent = headBone || model;
+    parent.updateWorldMatrix(true, true);
+    // 世界锚点（像素对位实证值）——挂骨用 attach 保世界位姿（用户令：挂在皮肤上=
+    // 与蒙皮同拍跟随；手动换算骨骼局部系会把眼球换进骨里=白球消失，2026-12-27 实证）。
+    const anchorWorld = new THREE.Vector3(c.x + size.y * 0.09, bbox.max.y - size.y * 0.23, c.z + size.z * 0.42);
+    const y = anchorWorld.y, z = anchorWorld.z, xc = anchorWorld.x;
     const dx = size.y * 0.142;
     const mkEye = (x) => {
       const g = new THREE.Group();
@@ -150,7 +159,9 @@
     };
     const eyeL = mkEye(-dx);
     const eyeR = mkEye(dx);
-    model.add(eyeL.g, eyeR.g);
+    parent.attach(eyeL.g); // attach=保世界位姿挂骨（与蒙皮同拍实时跟随）
+    parent.attach(eyeR.g);
+    window.__petEyeParent = (headBone && headBone.name) || 'root';
     state.eyes = { items: [eyeL, eyeR], r };
     return state.eyes;
   }
