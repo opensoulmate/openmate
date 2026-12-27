@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2003H
+// rev 2110J
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -148,11 +148,11 @@
     const parent = headBone || model;
     const anchorWorld = new THREE.Vector3(c.x + size.y * 0.09, bbox.max.y - size.y * 0.23, c.z + size.z * 0.42);
     const dx = size.y * 0.142;
-    const mkEye = (xoff, name) => {
+    const mkEye = (xoff, name, yoff) => {
       // 眼骨：世界位姿放好再 attach 到头骨=随皮肤
       const bone = new THREE.Bone();
       bone.name = name;
-      bone.position.copy(anchorWorld.clone().add(new THREE.Vector3(xoff, 0, 0)));
+      bone.position.copy(anchorWorld.clone().add(new THREE.Vector3(xoff, yoff, 0)));
       parent.attach(bone);
       bone.updateWorldMatrix(true, false);
       const skel = new THREE.Skeleton([bone]); // 逆绑定矩阵=由眼骨当前世界位姿解算
@@ -163,7 +163,7 @@
       ];
       const meshes = parts.map(([rad, w, h, color, off]) => {
         const g = new THREE.SphereGeometry(rad, w, h);
-        g.translate(anchorWorld.x + xoff + off.x, anchorWorld.y + off.y, anchorWorld.z + off.z); // 绑定态=世界静置位
+        g.translate(anchorWorld.x + xoff + off.x, anchorWorld.y + yoff + off.y, anchorWorld.z + off.z); // 绑定态=世界静置位
         const count = g.attributes.position.count;
         const si = new Uint16Array(count * 4), sw = new Float32Array(count * 4);
         for (let i = 0; i < count; i++) { si[i * 4] = 0; sw[i * 4] = 1; } // 全顶点权重 1→眼骨
@@ -176,8 +176,9 @@
       });
       return { bone, meshes };
     };
-    const eyeL = mkEye(-dx, 'EyeL');
-    const eyeR = mkEye(dx, 'EyeR');
+    // 逐眼像素修正（同帧对量：左(+1.4,-6.5)px、右(-8.6,-1.3)px @55.8px/世界单位）
+    const eyeL = mkEye(-dx + size.y * 0.0052, 'EyeL', size.y * 0.0243);
+    const eyeR = mkEye(dx - size.y * 0.0321, 'EyeR', size.y * 0.0049);
     window.__petEyeParent = (headBone && headBone.name) || 'root';
     window.__petEyeSkin = eyeL.meshes.every((m) => m.isSkinnedMesh) ? 'skinned' : 'plain';
     state.eyes = { items: [eyeL, eyeR], r };
@@ -409,7 +410,8 @@
         const hv = new THREE.Vector3(state.model.position.x, state.fitTopY + (state.model.position.y || 0), state.model.position.z);
         hv.project(camera);
         const TOP = 56, VH = Math.max(1, (window.innerHeight || 345) - TOP);
-        window.__petHead((hv.x * 0.5 + 0.5) * (window.innerWidth || 210), TOP + (-hv.y * 0.5 + 0.5) * VH);
+        // 气泡再上移 16px（2026-12-27 用户令「思考气泡应该再往上一点」）
+        window.__petHead((hv.x * 0.5 + 0.5) * (window.innerWidth || 210), TOP + (-hv.y * 0.5 + 0.5) * VH - 16);
       }
       renderer.render(scene, camera);
       blit(); // 3D→2D 展示层（透明窗合成铁稳）
