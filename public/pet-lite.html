@@ -163,6 +163,18 @@
   const root = document.getElementById('pet-root');
   const stage = document.getElementById('stage');
   const bubble = document.getElementById('bubble');
+  // 思考气泡=贴头顶（2026-12-27 用户令）：3D 引擎每帧回传头顶屏幕坐标（含跳舞/跳起
+  // 动态位），气泡悬浮其上、水平居中。
+  window.__petHead = (x, y) => {
+    try {
+      if (!bubble) return;
+      bubble.style.position = 'fixed';
+      const w = bubble.offsetWidth || 160, h = bubble.offsetHeight || 80;
+      const vw = window.innerWidth || 210;
+      bubble.style.left = Math.max(2, Math.min(vw - w - 2, x - w / 2)) + 'px';
+      bubble.style.top = Math.max(2, y - h - 8) + 'px';
+    } catch (e) { /* 气泡定位失败不扰主路 */ }
+  };
   const TRANSIENT_MS = 3500; // 与 lib/pet-activity PET_TRANSIENT_MS 同口径
   // 透明区穿透状态（须在首次 applyMarkup 前初始化：rebuildHitMap 同步写 hitCanvas）
   let hitCanvas = null;
@@ -371,10 +383,13 @@
       pet3dScripts.then(() => { try { run(); beacon('3d-remount'); } catch (e) { fail(e); } });
       return;
     }
-    pet3dScripts = load('pet3d/three.min.js' + P3V)
-      .then(() => load('pet3d/GLTFLoader.js' + P3V))
-      .then(() => load('pet3d/pets3d.js' + P3V))
-      .then(() => load('pet3d/pet3d.js' + P3V))
+    // 每次开机唯一键=强制取新（2026-12-27 最深病根实证：常量 ?v= 是固定缓存键=
+    // 改了代码不生效——一晚上眼睛挪位/层序全白改，渲染图纹丝不动）。
+    const PV = '?t=' + Date.now();
+    pet3dScripts = load('pet3d/three.min.js' + PV)
+      .then(() => load('pet3d/GLTFLoader.js' + PV))
+      .then(() => load('pet3d/pets3d.js' + PV))
+      .then(() => load('pet3d/pet3d.js' + PV))
       .then(() => { try { run(); beacon('3d-boot'); } catch (e) { fail(e); } })
       .catch((e) => { pet3dScripts = null; fail(e); }); // 脚本失败=清闸可重试
   }

@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 1901E
+// rev 1933F
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -124,17 +124,19 @@
   function attachEyes(THREE, model) {
     const bbox = new THREE.Box3().setFromObject(model);
     const size = bbox.getSize(new THREE.Vector3());
-    const r = Math.max(0.05, size.y * 0.052);
-    const y = bbox.max.y - size.y * 0.16;
-    const z = bbox.getCenter(new THREE.Vector3()).z + size.z * 0.42;
-    const dx = size.x * 0.13;
+    const r = Math.max(0.05, size.y * 0.05);
+    // 用户令：「找到它原有渲染眼睛的黑色圆形中增加眼球」——黑圆眼=眼眶本体（撤多余
+    // 黑环），白眼球放进去。坐标=像素探针同帧对量（摆动抵消）：黑眼 (73.2,63.8)/
+    // (140.5,64.7) vs 原白球 (65.6,52.9)/(105.7,51.1) → 位置右移+下移、间距 67px。
+    // 换算世界：x=脸心+size.y·0.09、y=顶下 23%、间距 ±size.y·0.142、球径 size.y·0.05。
+    const c = bbox.getCenter(new THREE.Vector3());
+    model.updateWorldMatrix(true, true); // 必须先刷世界矩阵：否则 worldToLocal 拿恒等阵=错位
+    const anchor = model.worldToLocal(new THREE.Vector3(c.x + size.y * 0.09, bbox.max.y - size.y * 0.23, c.z + size.z * 0.42));
+    const y = anchor.y, z = anchor.z, xc = anchor.x;
+    const dx = size.y * 0.142;
     const mkEye = (x) => {
       const g = new THREE.Group();
-      // 眼眶=黑色环（正对镜头）：白眼球嵌在环内，转动也出不了框（用户令：
-      // 「眼球应该一直在眼眶（黑色）里面」——瞳孔沿球面游移而非平移出框）。
-      const socket = new THREE.Mesh(new THREE.TorusGeometry(r * 0.86, r * 0.22, 14, 28),
-        new THREE.MeshToonMaterial({ color: 0x14171d }));
-      // 眼球=白球+瞳孔+高光（整组转动=看哪儿都嵌在眼眶里）
+      // 眼球=白球+瞳孔+高光（整组转动=瞳孔沿球面游移，永在黑眼内）
       const eye = new THREE.Group();
       const white = new THREE.Mesh(new THREE.SphereGeometry(r * 0.8, 20, 16), new THREE.MeshToonMaterial({ color: 0xffffff }));
       const pupil = new THREE.Mesh(new THREE.SphereGeometry(r * 0.42, 16, 12), new THREE.MeshToonMaterial({ color: 0x22262e }));
@@ -142,9 +144,8 @@
       const glint = new THREE.Mesh(new THREE.SphereGeometry(r * 0.12, 10, 8), new THREE.MeshToonMaterial({ color: 0xffffff }));
       glint.position.set(r * 0.2, r * 0.2, r * 0.78);
       eye.add(white, pupil, glint);
-      eye.position.z = r * 0.34; // 眼球压在眼眶之上（用户令：眼球最顶层，黑环只作边框不遮挡）
-      g.add(socket, eye);
-      g.position.set(x, y, z);
+      g.add(eye);
+      g.position.set(xc + x, y, z); // 落在黑圆眼正中=与脑袋一体（用户令）
       return { g, eye };
     };
     const eyeL = mkEye(-dx);
@@ -256,6 +257,7 @@
       camera.position.set(center.x + dist * 0.28, center.y + size.y * 0.12, center.z + dist);
       camera.lookAt(center.x, center.y - size.y * 0.05, center.z);
       if (!state.specRig) attachEyes(THREE, model); // GLB 款补眼球（用户令）
+      state.fitTopY = bbox.max.y; // 头顶世界高（思考气泡贴头顶用）
       DBG('autofit size:', size.y.toFixed(2), 'dist:', dist.toFixed(2));
       state.mixer = new THREE.AnimationMixer(model);
       for (const clip of g.animations) {
@@ -355,6 +357,13 @@
         });
         const blink = (Math.sin(t * 1.9) > 0.988 || Math.sin(t * 0.47) > 0.997) ? 0.1 : 1;
         state.eyes.items.forEach((e) => { e.eye.scale.y += (blink - e.eye.scale.y) * 0.55; });
+      }
+      // 头顶坐标回传（2026-12-27 用户令：思考气泡在头顶显示）——含跳舞/跳起动态位
+      if (state.fitTopY !== undefined && window.__petHead && state.model) {
+        const hv = new THREE.Vector3(state.model.position.x, state.fitTopY + (state.model.position.y || 0), state.model.position.z);
+        hv.project(camera);
+        const TOP = 56, VH = Math.max(1, (window.innerHeight || 345) - TOP);
+        window.__petHead((hv.x * 0.5 + 0.5) * (window.innerWidth || 210), TOP + (-hv.y * 0.5 + 0.5) * VH);
       }
       renderer.render(scene, camera);
       blit(); // 3D→2D 展示层（透明窗合成铁稳）
