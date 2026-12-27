@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2233L
+// rev 2244M
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -285,15 +285,20 @@
       if (!state.specRig) attachEyes(THREE, model); // GLB 款补眼球（用户令）
     // 嘴=口型 morph（数字人：原机器人加嘴+ a/i/u/e/o 五型，装配层写进模型）
     state.mouth = null; state.face = null;
-    // VRM 零动作=静置 T-pose（用户令「胳膊一直水平伸直」）：上臂旋落=自然站姿
+    // 肢体=基线落手 + 动态手势层（用户令：「不能一直水平或一直 69°」=随说话一直动）
+    state.vrmBones = {};
     model.traverse((o) => {
       const n = o.name || '';
-      if (o.isBone && /UpperArmL$/i.test(n)) o.rotation.z += 1.20;
-      if (o.isBone && /UpperArmR$/i.test(n)) o.rotation.z -= 1.20;
-      if (o.isBone && /LowerArmL$/i.test(n)) o.rotation.z += 0.12;
-      if (o.isBone && /LowerArmR$/i.test(n)) o.rotation.z -= 0.12;
-      if (o.isBone && /ShoulderL$/i.test(n)) o.rotation.z += 0.10;
-      if (o.isBone && /ShoulderR$/i.test(n)) o.rotation.z -= 0.10;
+      if (!o.isBone) return;
+      if (/UpperArmL$/i.test(n)) o.rotation.z += 1.20;
+      if (/UpperArmR$/i.test(n)) o.rotation.z -= 1.20;
+      if (/LowerArmL$/i.test(n)) o.rotation.z += 0.12;
+      if (/LowerArmR$/i.test(n)) o.rotation.z -= 0.12;
+      if (/ShoulderL$/i.test(n)) o.rotation.z += 0.10;
+      if (/ShoulderR$/i.test(n)) o.rotation.z -= 0.10;
+      if (/(UpperArmL|UpperArmR|LowerArmL|LowerArmR|HandL|HandR|Head|Neck|Spine|ShoulderL|ShoulderR)$/i.test(n)) {
+        state.vrmBones[n.replace(/^J_Bip_C_/, '')] = { bone: o, base: o.rotation.clone() };
+      }
     });
     // VRM 数字人（Shino 实测）：Face.baked 41 morph，口型 A/I/U/E/O=29-33、Blink=12、情绪 0-4
     let face = null;
@@ -395,6 +400,32 @@
           state.model.rotation.z = d.sway * d.fade;
           if (d.fade <= 0) { d.bob = 0; d.sway = 0; state.model.rotation.z = 0; }
         }
+      }
+      // 肢体手势层（2026-12-27 用户令：数字人肢体随说话动态变化——禁静止）：
+      // 强度=0.35 基础摆 + speak·0.65 说话增强；多频正弦=不重复的自然手势。
+      if (state.vrmBones) {
+        const t = performance.now() / 1000;
+        const sp = state.speak || 0;
+        const amp = 0.35 + sp * 0.65;
+        const B = state.vrmBones;
+        const set = (name, axis, v) => { const b = B[name]; if (b) b.bone.rotation[axis] = b.base[axis] + v; };
+        set('UpperArmL', 'z', Math.sin(t * 1.55) * 0.16 * amp + Math.sin(t * 0.47) * 0.10 * amp);
+        set('UpperArmR', 'z', -Math.sin(t * 1.42 + 1.1) * 0.15 * amp - Math.sin(t * 0.53 + 0.6) * 0.11 * amp);
+        set('UpperArmL', 'x', Math.sin(t * 0.9 + 0.3) * 0.10 * amp);
+        set('UpperArmR', 'x', Math.sin(t * 1.05 + 2.0) * 0.10 * amp);
+        set('LowerArmL', 'z', 0.12 + Math.sin(t * 1.9 + 0.8) * 0.13 * amp);
+        set('LowerArmR', 'z', -0.12 - Math.sin(t * 1.75 + 1.9) * 0.13 * amp);
+        set('LowerArmL', 'x', Math.sin(t * 1.22 + 1.4) * 0.12 * amp);
+        set('LowerArmR', 'x', Math.sin(t * 1.36 + 0.2) * 0.12 * amp);
+        set('HandL', 'y', Math.sin(t * 2.2 + 0.5) * 0.18 * amp);
+        set('HandR', 'y', Math.sin(t * 2.0 + 1.7) * 0.18 * amp);
+        set('Head', 'y', Math.sin(t * 0.82) * 0.10 + Math.sin(t * 0.31) * 0.06 + sp * Math.sin(t * 2.6) * 0.06);
+        set('Head', 'x', Math.sin(t * 1.12 + 0.9) * 0.055 + sp * Math.sin(t * 3.1 + 1.2) * 0.05);
+        set('Neck', 'x', Math.sin(t * 1.12 + 1.2) * 0.03);
+        set('Spine', 'y', Math.sin(t * 0.42 + 0.7) * 0.05 + sp * Math.sin(t * 1.6) * 0.04);
+        set('Spine', 'x', Math.sin(t * 0.63) * 0.028);
+        set('ShoulderL', 'z', 0.10 + Math.sin(t * 1.3 + 2.2) * 0.05 * amp);
+        set('ShoulderR', 'z', -0.10 - Math.sin(t * 1.2 + 0.4) * 0.05 * amp);
       }
       // 眼球（蒙皮眼骨）：视线跟鼠标+随机眨眼（2026-12-27 用户方案：「跟随鼠标视线
       // +随机眨眼」；桌宠窗 pointer-events:none 收不到鼠标=光标由主进程推送 __petCursor，
@@ -624,6 +655,12 @@
   function setMouth(weights) {
     if (!state.mouth) return false;
     const m = state.mouth;
+    // 语音幅度=肢体手势强度（用户令：肢体动作随说话变化）
+    if (weights) {
+      let s = 0;
+      ['A', 'I', 'U', 'E', 'O'].forEach((k) => { s += Math.max(0, Math.min(1, (weights[k] ?? weights[k.toLowerCase()]) || 0)); });
+      state.speak = Math.min(1, s);
+    }
     if (m.vrm) {
       for (const k of Object.keys(m.vrm)) {
         const b = m.vrm[k];
