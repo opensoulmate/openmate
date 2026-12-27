@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2288R
+// rev 2299S
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -28,6 +28,9 @@
   };
   // 2D 时代动作名 → 3D 原语（旧信封无缝兼容；猜不中的进「待学习缺口」日记）
   const ALIAS = {
+    // v1.0 清单 ID（2026-12-27 用户命名规范）→内部动作
+    greet_wave: 'wave', shake_head: 'shake', happy_cheer: 'cheer', thumbs_up: 'thumbsup',
+    point_forward: 'point',
     happy: 'jump', giggle: 'hop', stretch: 'thumbsup', think: 'idle',
     greet: 'wave', bye: 'wave', agree: 'nod', refuse: 'shake', angry: 'punch',
     sleep: 'sit', wake: 'jump', land: 'hop', enter: 'hop',
@@ -87,8 +90,9 @@
       let prim = (m[1] || '').toLowerCase();
       const num = m[2] ? parseInt(m[2], 10) : 0;      // spin360 → 360°
       const times = m[3] ? parseInt(m[3], 10) : 1;     // nod*2 → 两次
-      if (!PRIMS[prim]) prim = ALIAS[prim] || prim;
-      if (PRIMS[prim] === undefined) { missed.push(part.trim()); continue; } // 未知词=缺口
+      // 语义回退（v1.0 清单）：程序化动作库的名字同样有效（surprised/facepalm…）
+      if (!PRIMS[prim] && !PROC_ACTS[prim]) prim = ALIAS[prim] || prim;
+      if (PRIMS[prim] === undefined && !PROC_ACTS[prim]) { missed.push(part.trim()); continue; } // 未知词=缺口
       steps.push({ prim, times: Math.max(1, Math.min(8, times)), deg: prim === 'spin' ? (num || 360) : 0, speed });
     }
     return { steps: steps.length ? steps : [{ prim: 'idle', times: 1, deg: 0, speed }], missed };
@@ -424,7 +428,7 @@
       if (state.vrmBones) {
         const t = performance.now() / 1000;
         const sp = state.speak || 0;
-        const amp = 0.35 + sp * 0.65;
+        let amp = 0.35 + sp * 0.65;
         const B = state.vrmBones;
         // 首帧：世界矩阵定型后取轴（世界 Z/X/Y 在骨局部系的像）+基线落手
         if (!state.poseReady) {
@@ -446,6 +450,14 @@
           state.poseReady = true;
         }
         const ang = {};
+        const fx = STATE_FX[state.uiState] || null;
+        const ampState = fx && fx.amp != null ? fx.amp : 1;
+        if (fx && fx.loop) {
+          Object.keys(fx.loop).forEach((r) => {
+            const v = fx.loop[r];
+            ['z', 'x', 'y'].forEach((ax) => add(r, ax, v[ax]));
+          });
+        }
         const add = (role, ax, v) => {
           if (!v || !B[role]) return;
           ang[role] = ang[role] || {};
@@ -462,7 +474,8 @@
           });
           if (u >= 1) state.procAct = null;
         } else {
-          // 正弦微动（无动作时的"活着"）
+          // 正弦微动（无动作时的"活着"）——幅度乘状态系数（away=0.4）
+          amp = amp * ampState;
           add('UpperArmL', 'z', Math.sin(t * 1.55) * 0.16 * amp + Math.sin(t * 0.47) * 0.10 * amp);
           add('UpperArmR', 'z', -Math.sin(t * 1.42 + 1.1) * 0.15 * amp - Math.sin(t * 0.53 + 0.6) * 0.11 * amp);
           add('UpperArmL', 'x', Math.sin(t * 0.9 + 0.3) * 0.10 * amp);
@@ -677,6 +690,43 @@
       { t: 0.75, p: { UpperLegR: { x: -0.45 }, LowerLegR: { x: 0.15 }, UpperLegL: { x: 0.3 }, LowerLegL: { x: -0.55 }, UpperArmR: { x: 0.35 }, UpperArmL: { x: -0.3 } } },
       { t: 1, p: {} },
     ] },
+    surprised: { dur: 1400, frames: [
+      { t: 0, p: {} },
+      { t: 0.18, p: { Spine: { x: -0.22 }, Head: { x: -0.18 }, Neck: { x: -0.06 }, UpperArmL: { z: 0.5, x: -0.25 }, UpperArmR: { z: -0.5, x: -0.25 }, LowerArmL: { z: 0.55 }, LowerArmR: { z: -0.55 } } },
+      { t: 0.55, p: { Spine: { x: -0.22 }, Head: { x: -0.18 }, Neck: { x: -0.06 }, UpperArmL: { z: 0.5, x: -0.25 }, UpperArmR: { z: -0.5, x: -0.25 }, LowerArmL: { z: 0.55 }, LowerArmR: { z: -0.55 } } },
+      { t: 1, p: {} },
+    ] },
+    confused_tilt: { dur: 1600, frames: [
+      { t: 0, p: {} },
+      { t: 0.22, p: { Head: { z: 0.32, y: 0.08 }, Neck: { z: 0.08 }, UpperArmR: { z: -0.3, x: 0.15 }, LowerArmR: { z: -0.6 } } },
+      { t: 0.68, p: { Head: { z: 0.29, y: 0.05 }, Neck: { z: 0.08 }, UpperArmR: { z: -0.3, x: 0.15 }, LowerArmR: { z: -0.6 } } },
+      { t: 1, p: {} },
+    ] },
+    facepalm: { dur: 1900, frames: [
+      { t: 0, p: {} },
+      { t: 0.25, p: { UpperArmR: { x: 1.15, z: -0.35 }, LowerArmR: { z: -1.5, x: -0.3 }, HandR: { x: 0.3 }, Head: { x: 0.2, z: 0.08 }, Spine: { x: 0.1 } } },
+      { t: 0.62, p: { UpperArmR: { x: 1.15, z: -0.35 }, LowerArmR: { z: -1.5, x: -0.3 }, HandR: { x: 0.3 }, Head: { x: 0.22, z: 0.08 }, Spine: { x: 0.11 } } },
+      { t: 1, p: {} },
+    ] },
+    lean_in: { dur: 1700, frames: [
+      { t: 0, p: {} },
+      { t: 0.3, p: { Spine: { x: 0.18 }, Neck: { x: 0.06 }, Head: { x: 0.05 }, UpperArmL: { x: 0.12 }, UpperArmR: { x: 0.12 } } },
+      { t: 0.68, p: { Spine: { x: 0.18 }, Neck: { x: 0.06 }, Head: { x: 0.05 }, UpperArmL: { x: 0.12 }, UpperArmR: { x: 0.12 } } },
+      { t: 1, p: {} },
+    ] },
+    step_back: { dur: 1500, frames: [
+      { t: 0, p: {} },
+      { t: 0.25, p: { Spine: { x: -0.14 }, Head: { x: -0.08 }, UpperLegL: { x: -0.18 }, LowerLegL: { x: 0.2 }, UpperArmL: { z: 0.35, x: 0.2 }, UpperArmR: { z: -0.35, x: 0.2 } } },
+      { t: 0.55, p: { Spine: { x: -0.1 }, UpperLegR: { x: -0.12 }, LowerLegR: { x: 0.14 } } },
+      { t: 1, p: {} },
+    ] },
+    farewell: { dur: 1700, frames: [
+      { t: 0, p: {} },
+      { t: 0.2, p: { UpperArmR: { z: -1.8, x: -0.1 }, LowerArmR: { z: -0.75 }, Head: { z: 0.05, y: 0.1 } } },
+      { t: 0.45, p: { UpperArmR: { z: -1.8, x: -0.1 }, LowerArmR: { z: -1.15 }, HandR: { y: 0.4 }, Head: { z: 0.05, y: 0.1 } } },
+      { t: 0.7, p: { UpperArmR: { z: -1.8, x: -0.1 }, LowerArmR: { z: -0.55 }, HandR: { y: -0.35 }, Head: { z: 0.05, y: 0.1 } } },
+      { t: 1, p: {} },
+    ] },
     dance: { dur: 8000, frames: [{ t: 0, p: {} }, { t: 1, p: {} }] }, // 舞=根变换舞步层（tick 内 phase 驱动）
   };
   function samplePose(def, u) {
@@ -711,14 +761,23 @@
   // 四通道合成，不搞一语义一文件。
   const EMOTION_FACE = { happy: 'Joy', joy: 'Joy', angry: 'Angry', sad: 'Sorrow', sorrow: 'Sorrow', fun: 'Fun', surprised: 'Surprised', surprise: 'Surprised', neutral: null };
   const STATE_FX = {
-    idle: { face: null },
-    listening: { face: null },   // 视线锁定+头微侧=gaze 层已有
-    thinking: { act: 'think', face: 'Fun' },
-    speaking: { face: null },    // 口型层接管（setMouth 驱动）
-    happy: { act: 'happy', face: 'Joy' },
+    // v1.0 基础常驻状态表（loop=持续姿态偏置 loopPose；amp=微动幅度系数）
+    idle: { face: null, loop: null, amp: 1 },
+    listening: { face: null, loop: { Spine: { x: 0.1 }, Head: { x: 0.06 } }, amp: 0.8 },   // 微前倾+注视
+    thinking: { act: 'think', face: 'Fun', loop: { Head: { z: 0.08, y: -0.15, x: 0.06 } }, amp: 0.55 }, // 抬头侧头节奏放缓
+    speaking: { face: null, loop: null, amp: 1 },    // 口型层接管（setMouth 驱动）
+    away: { face: null, loop: { Head: { y: 0.25, x: -0.05 } }, amp: 0.4 },                 // 走神=视线移开幅度小
+    happy: { act: 'happy', face: 'Joy', loop: null, amp: 1 },
   };
   function play(name, opts) {
     opts = opts || {};
+    // JSON 调用协议（v1.0）：{action, emotion, intensity, duration, interruptible}
+    if (name && typeof name === 'object') {
+      const j = name;
+      opts = { emotion: j.emotion, intensity: j.intensity, duration: j.duration, interruptible: j.interruptible, speed: j.speed, durMs: j.durMs, say: j.say };
+      name = j.action;
+    }
+    if (opts.interruptible !== false && state.procAct) state.procAct = null; // 可打断=立即切换
     const intensity = Math.max(0, Math.min(1, opts.intensity == null ? 0.7 : opts.intensity));
     const emo = opts.emotion ? EMOTION_FACE[String(opts.emotion).toLowerCase()] : undefined;
     if (state.face && emo !== undefined) {
@@ -728,7 +787,11 @@
       setFace(w);
     }
     state.procScale = 0.55 + intensity * 0.75; // 强度→关键帧幅度缩放
-    return act(name, { speed: opts.speed || 1, durMs: opts.durMs, say: opts.say });
+    // duration=期望时长→速度换算（规格件）
+    let speed = opts.speed || 1;
+    const defA = PROC_ACTS[name] || PROC_ACTS[ALIAS[name]];
+    if (opts.duration && defA) speed = Math.max(0.3, Math.min(3, (defA.dur / 1000) / Math.max(0.2, opts.duration)));
+    return act(name, { speed, durMs: opts.durMs, say: opts.say });
   }
   function setState(s) {
     state.uiState = s;
@@ -957,9 +1020,9 @@
       d.fade = 1;
       return true;
     },
-    act, play, setState,
+    act, play, setState, procKeys: () => Object.keys(PROC_ACTS),
     PRIMS, ALIAS, setMouth, getMouth, setFace,
-    getPoseDebug: () => ({ poseReady: !!state.poseReady, keys: Object.keys(state.vrmBones || {}), modelSet: !!state.model, hasUpdate: !!(state.model && state.model.updateWorldMatrix), axes: Object.values(state.vrmBones || {}).map((b) => (b.axis ? [Math.round(b.axis.x*100)/100, Math.round(b.axis.y*100)/100, Math.round(b.axis.z*100)/100] : null)), frames: state.tickFrames || 0, vis: (document.visibilityState || '?') + '/' + (document.hidden ? 'hidden' : 'shown') + '/raf' + (window.requestAnimationFrame ? 'Y' : 'N'), errs: (window.__petErrs || []).slice(-5) }),
+    getPoseDebug: () => ({ poseReady: !!state.poseReady, keys: Object.keys(state.vrmBones || {}), modelSet: !!state.model, hasUpdate: !!(state.model && state.model.updateWorldMatrix), axes: Object.values(state.vrmBones || {}).map((b) => (b.axis ? [Math.round(b.axis.x*100)/100, Math.round(b.axis.y*100)/100, Math.round(b.axis.z*100)/100] : null)), frames: state.tickFrames || 0, ui: state.uiState || null, proc: state.procAct ? Object.keys((state.procAct.def.frames[1] || {}).p || {}) : null, dance: state.dance ? { on: state.dance.on, fade: state.dance.fade } : null, arms: (state.vrmBones && state.vrmBones.UpperArmL && state.vrmBones.UpperArmL.baseQ) ? ['L', state.vrmBones.UpperArmL.seed, Math.round(state.vrmBones.UpperArmL.bone.quaternion.angleTo(state.vrmBones.UpperArmL.baseQ) * 100) / 100, 'R', state.vrmBones.UpperArmR.seed, Math.round(state.vrmBones.UpperArmR.bone.quaternion.angleTo(state.vrmBones.UpperArmR.baseQ) * 100) / 100] : null, vis: (document.visibilityState || '?') + '/' + (document.hidden ? 'hidden' : 'shown') + '/raf' + (window.requestAnimationFrame ? 'Y' : 'N'), errs: (window.__petErrs || []).slice(-5) }),
   };
   // 口型 API（数字人接 TTS：setMouth({A:0.8,I:0.2,...})，0-1 幅度）
   function setFace(w) {
