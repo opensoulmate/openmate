@@ -489,7 +489,7 @@
       } else if (ev.t === 'act' && ev.act) {
         // 说干什么就干什么（数字人）：{t:'act', act:'dance'|…, say:'台词'}
         if (window.PetLife) {
-          window.PetLife.act(String(ev.act), ev.opts || { say: !ev.say });
+          window.PetLife.act(String(ev.act), ev.opts || { say: !!ev.say }); // 无台词=只动不念（2026-12-27 根修「多说了」：动作自带词只留本地菜单）
           if (ev.say) setTimeout(() => { if (window.PetLife) window.PetLife.speak(String(ev.say)); }, 400);
         }
       } else if (ev.t === 'command' && ev.text) {

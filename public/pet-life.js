@@ -291,6 +291,10 @@
   function command(text) {
     const t = String(text || '').trim();
     if (!t) return;
+    // 台词直念（2026-12-27 根修「多说了 spin」）：[[say:台词]] 走到这里时带「说：」前缀=
+    // 纯台词，禁进关键词路由器——否则台词里带"转/舞/跳"字就被劫持成动作+念动作自带词。
+    const sayM = t.match(/^说[：:]\s*([\s\S]+)$/);
+    if (sayM) { speak(sayM[1].trim(), { state: 'working' }); return; }
     const has = (re) => re.test(t);
     if (has(/唱|来一?首/)) { const m = t.match(/(?:唱|说|来一?首)[：:，, ]*(.+)/); act('happy', { say: false }); speak(m ? m[1] : '啦啦啦～'); return; }
     if (has(/舞|dance/i)) { act('dance'); return; }
