@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2244M
+// rev 2255N
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -286,19 +286,27 @@
     // 嘴=口型 morph（数字人：原机器人加嘴+ a/i/u/e/o 五型，装配层写进模型）
     state.mouth = null; state.face = null;
     // 肢体=基线落手 + 动态手势层（用户令：「不能一直水平或一直 69°」=随说话一直动）
+    // 轴根修（2026-12-27）：rotation.z 拧的是骨长轴=纯扭转手臂纹丝不动；改四元数绕
+    // 「世界 Z 在骨局部系的像」旋转=手臂真正从 T 位垂下。
     state.vrmBones = {};
+    const WORLD_Z = new THREE.Vector3(0, 0, 1);
     model.traverse((o) => {
       const n = o.name || '';
       if (!o.isBone) return;
-      if (/UpperArmL$/i.test(n)) o.rotation.z += 1.20;
-      if (/UpperArmR$/i.test(n)) o.rotation.z -= 1.20;
-      if (/LowerArmL$/i.test(n)) o.rotation.z += 0.12;
-      if (/LowerArmR$/i.test(n)) o.rotation.z -= 0.12;
-      if (/ShoulderL$/i.test(n)) o.rotation.z += 0.10;
-      if (/ShoulderR$/i.test(n)) o.rotation.z -= 0.10;
-      if (/(UpperArmL|UpperArmR|LowerArmL|LowerArmR|HandL|HandR|Head|Neck|Spine|ShoulderL|ShoulderR)$/i.test(n)) {
-        state.vrmBones[n.replace(/^J_Bip_C_/, '')] = { bone: o, base: o.rotation.clone() };
-      }
+      const key = n.replace(/^J_Bip_C_/, '');
+      if (!/(UpperArmL|UpperArmR|LowerArmL|LowerArmR|HandL|HandR|Head|Neck|Spine|ShoulderL|ShoulderR)$/i.test(key)) return;
+      const wq = new THREE.Quaternion();
+      o.getWorldQuaternion(wq);
+      const axis = WORLD_Z.clone().applyQuaternion(wq.clone().invert()).normalize();
+      const baseQ = o.quaternion.clone();
+      const spin = (axisV, ang) => new THREE.Quaternion().setFromAxisAngle(axisV, ang);
+      if (/UpperArmL$/i.test(key)) o.quaternion.copy(baseQ).multiply(spin(axis, 1.20));
+      if (/UpperArmR$/i.test(key)) o.quaternion.copy(baseQ).multiply(spin(axis, -1.20));
+      if (/LowerArmL$/i.test(key)) o.quaternion.copy(baseQ).multiply(spin(axis, 0.12));
+      if (/LowerArmR$/i.test(key)) o.quaternion.copy(baseQ).multiply(spin(axis, -0.12));
+      if (/ShoulderL$/i.test(key)) o.quaternion.copy(baseQ).multiply(spin(axis, 0.10));
+      if (/ShoulderR$/i.test(key)) o.quaternion.copy(baseQ).multiply(spin(axis, -0.10));
+      state.vrmBones[key] = { bone: o, baseQ: o.quaternion.clone(), axis };
     });
     // VRM 数字人（Shino 实测）：Face.baked 41 morph，口型 A/I/U/E/O=29-33、Blink=12、情绪 0-4
     let face = null;
@@ -408,7 +416,11 @@
         const sp = state.speak || 0;
         const amp = 0.35 + sp * 0.65;
         const B = state.vrmBones;
-        const set = (name, axis, v) => { const b = B[name]; if (b) b.bone.rotation[axis] = b.base[axis] + v; };
+        const set = (name, ax, v) => {
+          const b = B[name]; if (!b) return;
+          const q = new THREE.Quaternion().setFromAxisAngle(b.axis, v);
+          b.bone.quaternion.copy(b.baseQ).multiply(q);
+        };
         set('UpperArmL', 'z', Math.sin(t * 1.55) * 0.16 * amp + Math.sin(t * 0.47) * 0.10 * amp);
         set('UpperArmR', 'z', -Math.sin(t * 1.42 + 1.1) * 0.15 * amp - Math.sin(t * 0.53 + 0.6) * 0.11 * amp);
         set('UpperArmL', 'x', Math.sin(t * 0.9 + 0.3) * 0.10 * amp);
