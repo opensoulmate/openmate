@@ -172,7 +172,7 @@
       const w = bubble.offsetWidth || 160, h = bubble.offsetHeight || 80;
       const vw = window.innerWidth || 210;
       bubble.style.left = Math.max(2, Math.min(vw - w - 2, x - w / 2)) + 'px';
-      bubble.style.top = Math.max(2, y - h) + 'px'; // 底边贴头顶（2026-12-28 用户令「最底部应该在桌宠的头顶」）
+      bubble.style.top = Math.max(2, y - h - 45) + 'px'; // 尾巴尖贴头顶=气泡整体在头上方（2026-12-28 两令合一：「最底部在头顶」+「在头上方」；尾巴 ::after 两圆垂盒下 ~45px）
     } catch (e) { /* 气泡定位失败不扰主路 */ }
   };
   const TRANSIENT_MS = 3500; // 与 lib/pet-activity PET_TRANSIENT_MS 同口径

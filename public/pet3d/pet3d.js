@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2301T
+// rev 2302U
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -567,8 +567,11 @@
         hv.project(camera);
         // 投影到画布实测矩形（2026-12-28「气泡悬空」根修：此前写死 TOP=56 偏移=窗型一变就
         // 整体错位——NDC→屏幕必须落在 renderer 画布的真实位置上）。
+        // 画布是离屏的（getBoundingClientRect=全零）——显示真身=<img> 展示层（state.view），
+        // 投影必须挂它的矩形（2026-12-28 像素探针实锤）。
+        const vw = state.view ? state.view.getBoundingClientRect() : null;
         const cv = state.renderer && state.renderer.domElement ? state.renderer.domElement.getBoundingClientRect() : null;
-        const R = cv && cv.width ? cv : { left: 0, top: 0, width: window.innerWidth || 210, height: window.innerHeight || 345 };
+        const R = (vw && vw.width) ? vw : ((cv && cv.width) ? cv : { left: 0, top: 0, width: window.innerWidth || 210, height: window.innerHeight || 345 });
         window.__petHead(R.left + (hv.x * 0.5 + 0.5) * R.width, R.top + (-hv.y * 0.5 + 0.5) * R.height); // 底边贴头顶
       }
       renderer.render(scene, camera);
