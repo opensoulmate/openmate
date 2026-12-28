@@ -92,15 +92,24 @@ function queueSpeech(frag: string): void {
   if (key.length >= 3 && spokenCover.some((c) => c.includes(key))) return; // 近窗覆盖
   speakBuf.push(clean);
   const joined = sanitizeSpeech(speakBuf.join(''));
-  // 并句 flush：句末标点=立即成段；攒够 ~18 字=一段；软标点且 ≥2 片=自然断点；
-  // 否则 420ms 静默兜底（流末片不留夜）。
-  if (/[。！？…!?]$/.test(clean) || joined.length >= 18
-      || (/[，、；：,;]$/.test(clean) && speakBuf.length >= 2)) {
-    flushSpeak();
-    return;
+  // 切句策略（2026-12-29 语速忽快忽慢根修，按外部专家分析落）：碎片合成=每段
+  // 各自起调（实测每字 204-313ms 波动 1.5 倍）。改意群级长段：
+  // · 首段：≥8 字且带标点（或 ≥12 字）就走=压首音延迟；
+  // · 后续：句号/叹问=成段；软标点须 ≥16 字意群；22 字成段、32 字硬顶；
+  // · 700ms 静默=流末兜底（等下一片攒大段，但不无限等）。
+  const isEnd = /[。！？…!?]$/.test(clean);
+  const isSoft = /[，、；：,;]$/.test(clean);
+  const firstOfTurn = spokenKeys.length === 0 && spokenCover.length === 0;
+  if (firstOfTurn) {
+    if ((isEnd || isSoft) && joined.length >= 8) { flushSpeak(); return; }
+    if (joined.length >= 12) { flushSpeak(); return; }
+  } else {
+    if (isEnd && joined.length >= 14) { flushSpeak(); return; }   // 句号且已成意群
+    if (joined.length >= 30 || joined.length >= 40) { flushSpeak(); return; } // 30 目标/40 硬顶
+    if (isSoft && joined.length >= 18) { flushSpeak(); return; }   // 逗号意群 ≥18 字
   }
   if (speakFlushTimer) clearTimeout(speakFlushTimer);
-  speakFlushTimer = setTimeout(flushSpeak, 420);
+  speakFlushTimer = setTimeout(flushSpeak, 700);
 }
 
 /** 回合起点清账：判重窗/缓冲跨回合互不相吞（下回合同句=合法重说） */

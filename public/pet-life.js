@@ -185,6 +185,7 @@
   // 打断控制（2026-12-27 架构清单）：新台词进来立刻掐掉上一句+清队列，不叠音
   let currentAudio = null;
   function stopSpeech() {
+    speechNextTime = 0; // 打断=时间轴清零（下一条重新起头）
     speakQueue.length = 0; // 显式打断=队列一并清（2026-12-28）
     // 朗读按钮等外部播放器可经 window.__petStopSpeech 互斥（2026-12-27）
     try { if (currentAudio && currentAudio.src) currentAudio.src.stop(); } catch { /* 已停 */ }
@@ -192,8 +193,9 @@
     try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch { /* noop */ }
   }
   function playAudioDataUrl(dataUrl) {
+    // 不再内部 stopSpeech：下一条台词的合成与上一条的播放重叠（预取），内部停=掐死上一条；
+    // 显式打断仍走 PetLife.stopSpeech（清队列+重置时间轴）。
     return new Promise((resolve) => {
-      stopSpeech();
       try {
         audCtx = audCtx || new (window.AudioContext || window.webkitAudioContext)();
         const ctx = audCtx;
@@ -234,13 +236,17 @@
   // 流式播放（2026-12-27 用户令「说话延迟彻底解决」）：/api/pet-tts 分句流水边合成边
   // 回传，<audio> 渐进播放——首音=首句合成（约 0.2-0.5s）而非整段；Analyser 包络驱动
   // 嘴型与整段版同款。失败=0 让调用方逐级兜底（dataUrl→远端→系统声），不装哑巴。
+  let speechNextTime = 0; // 跨台词连续时间轴（2026-12-29「一会儿快一会儿慢」根修）
+  window.__petAudioStat = { underruns: 0, chunks: 0, segs: 0 };
   function playStreamUrl(url) {
     // WebAudio 分块即到即播（2026-12-28 用户三报「延迟严重」根修）：实测 <audio> 拉 WAV
     // 流（未知长）要攒完整段 3.4s 才 'canplay'=「流式合成」全被播放器缓冲吃掉。改 fetch 流
     // 逐块进 AudioBufferSourceNode 首尾相接排期：首块到=出声（服务端合成多快就多快）。
     // 嘼型/伴乐拍点照走 Analyser 同一链。首声耗时打点回遥测（用户端真值，不再拿开发机自嗨）。
+    // 不再内部 stopSpeech（2026-12-29 排队丢件根因）：下一条台词的合成与上一条的播放
+    // 重叠（预取），内部停=掐上一条+清队列=排队的再下一条被扫掉。显式打断仍走
+    // PetLife.stopSpeech（清队列+重置时间轴），打断语义不变。
     return new Promise((resolve) => {
-      stopSpeech();
       try {
         audCtx = audCtx || new (window.AudioContext || window.webkitAudioContext)();
         const ctx = audCtx;
@@ -252,7 +258,8 @@
         const t0 = performance.now();
         let stopped = false;
         let started = false;
-        let nextTime = 0;
+        // 接续共享时间轴：与上一条首尾相接（+90ms 固定气口=自然换气，停顿不再忽长忽短）
+        let nextTime = speechNextTime > 0 ? speechNextTime + 0.09 : 0;
         let totalMs = 0;
         let firstChunkAt = 0;
         const srcs = [];
@@ -291,8 +298,17 @@
           s.buffer = ab;
           s.connect(analyser);
           const startAt = Math.max(ctx.currentTime + 0.06, nextTime); // 抖动缓冲 60ms（防突发断音）
+          // 欠载/气口客观度量（2026-12-29：「一会儿快一会儿慢」不靠耳朵猜）：
+          // 与上一块末尾的缝 >20ms = 排期断档（underrun），打点回遥测看真实分布。
+          if (window.__petAudioStat) {
+            const gap = Math.round((startAt - nextTime) * 1000);
+            if (nextTime > 0 && gap > 20) window.__petAudioStat.underruns += 1;
+            if (nextTime > 0 && gap > 20 && window.__petBeacon) window.__petBeacon('audio-gap', { ms: gap });
+            window.__petAudioStat.chunks += 1;
+          }
           s.start(startAt);
           nextTime = startAt + ab.duration;
+          speechNextTime = nextTime; // 回写共享时间轴=下一条从这接上
           totalMs += ab.duration * 1000;
           srcs.push(s);
           if (!started) {
@@ -329,12 +345,20 @@
                 buf = new Uint8Array(0);
               }
             }
-            const wait = Math.max(0, (nextTime - ctx.currentTime) * 1000 + 120);
+            // 排期完立即返回：队列下一条马上开始合成（与本条播放重叠）——此前等音频
+            // 播完+120ms 才返回=台词间空 200-500ms 随机停顿（「一会儿快一会儿慢」根因）。
+            if (window.__petAudioStat) window.__petAudioStat.segs += 1;
+            if (window.__petBeacon) window.__petBeacon('audio-seg', { ms: Math.round(totalMs), fetchMs: firstChunkAt });
+            resolve(Math.round(totalMs) || 1);
+            const wait = Math.max(0, (nextTime - ctx.currentTime) * 1000 + 60);
+            const mySrc = src;
             setTimeout(() => {
               if (stopped) return;
-              speaking = false;
-              driveMouth(0);
-              resolve(Math.round(totalMs) || 1);
+              // 只有仍是自己占着话筒才收状态（下一条已开口=不许掐它的嘴）
+              if (currentAudio && currentAudio.src === mySrc) {
+                speaking = false;
+                driveMouth(0);
+              }
             }, wait);
           } catch (e) {
             if (window.__petBeacon) window.__petBeacon('audio-fail', { err: String((e && e.message) || 'x').slice(0, 60) });
@@ -441,12 +465,14 @@
     opts = opts || {};
     const t = String(text || '').trim();
     if (!t) return 0;
+    if (opts.silent) return Math.max(1800, t.length * 160); // 只亮头顶云不出声（自语用）
+    // ⚠️ silent 分支必须在占锁之前返回：此前它在 speakBusy=true 之后 return=speakBusy
+    // 永不归还，此后所有台词都进队列没人泵=整只桌宠变哑（语音不同步的根因之一）
     if (speakBusy && !opts.flush) {
       speakQueue.push({ text: t, opts });
       return 1;
     }
     speakBusy = true;
-    if (opts.silent) return Math.max(1800, t.length * 160); // 只亮头顶云不出声（自语用）
     squint(true);
     if (window.Pet3D && window.Pet3D.setState) window.Pet3D.setState('speaking');
     const bridge = window.openmateDesktop && window.openmateDesktop.pet;
@@ -456,8 +482,8 @@
     // 本地 TTS 优先（2026-12-28 用户问「客户端本地TTS」；遥测实锤网络仅 0.12s、慢在服务端
     // 合成 2.4-3.8s）：Web Speech 系统声=合成即出声+音频不出机。开关 'openmate-pet-tts'
     // =local/pocket（声线键 openmate-pet-voice 只管服务端音色，互不干扰）。
-    let ttsMode = 'local';
-    try { ttsMode = localStorage.getItem('openmate-pet-tts') || 'local'; } catch { /* noop */ }
+    let ttsMode = 'pocket'; // 默认=pocket 音色（2026-12-28 用户：系统声太难听）；'openmate-pet-tts'=local 可切回本地
+    try { ttsMode = localStorage.getItem('openmate-pet-tts') || 'pocket'; } catch { /* noop */ }
     if (ttsMode === 'local') {
       try { ms = await speakLocal(t); } catch { ms = 0; }
     }
