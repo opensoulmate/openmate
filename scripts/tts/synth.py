@@ -189,6 +189,101 @@ def _espeak(text: str) -> tuple[bytes, int]:
     return r.stdout, 0  # wav 字节整段（含头）
 
 
+def _pcm16(samples) -> bytes:
+    """张量/数组 → 16bit PCM（float 归一化；int16 直通）。"""
+    import numpy as np
+    if hasattr(samples, 'detach'):
+        samples = samples.detach().cpu().numpy()
+    a = np.asarray(samples)
+    if a.dtype.kind == 'f':
+        a = np.clip(a, -1.0, 1.0)
+        a = (a * 32767.0).astype('<i2')
+    elif a.dtype != np.dtype('<i2'):
+        a = a.astype('<i2')
+    return a.tobytes()
+
+
+def synthesize_stream(text: str, voice_name: str):
+    """流式合成（2026-12-29 首声提速主刀）：yield (pcm_bytes, sample_rate)。
+    pocket=generate_audio_stream 真逐块（首帧实测 0.105s，整段 0.53s）；其余引擎
+    整段合成后切块 yield（行为兼容，路由/客户端无需感知引擎差异）。"""
+    # 缓存先查（命中=零延迟整段回放；未命中=流式合成并回填）
+    import hashlib
+    cache_dir = os.path.join(MODELS, 'cache')
+    cache_key = hashlib.sha1((voice_name + '\u0000' + text).encode('utf-8')).hexdigest()[:24]
+    cache_file = os.path.join(cache_dir, cache_key + '.wav')
+    if os.path.exists(cache_file) and os.path.getsize(cache_file) > 44:
+        with open(cache_file, 'rb') as f:
+            body = f.read()[44:]
+        for i in range(0, max(1, len(body)), 32768):
+            yield body[i:i + 32768], 24000
+        return
+    prof = PROFILES.get(voice_name, PROFILES['pocket'])
+    if prof.get('engine') == 'pocket':
+        import io
+        import numpy as np
+        import soundfile as sf
+        parts = []
+        sr0 = 24000
+        for pcm, sr in _pocket_stream(text):
+            parts.append(pcm)
+            sr0 = sr
+            yield pcm, sr
+        # 回填缓存（整段 wav，供下条同句命中）
+        try:
+            raw = np.frombuffer(b''.join(parts), dtype='<i2').astype(np.float32) / 32768.0
+            buf = io.BytesIO()
+            sf.write(buf, raw, sr0, format='WAV', subtype='PCM_16')
+            with open(cache_file, 'wb') as f:
+                f.write(buf.getvalue())
+        except Exception:  # noqa: BLE001 —— 缓存写失败不影响出声
+            pass
+        return
+    wav = synthesize(text, voice_name)
+    body = wav[44:] if len(wav) > 44 else wav
+    sr = 22050
+    try:
+        import io
+        import soundfile as sf
+        info = sf.info(io.BytesIO(wav))
+        sr = int(info.samplerate)
+    except Exception:  # noqa: BLE001 —— 头解析失败=按常见率继续
+        pass
+    for i in range(0, max(1, len(body)), 32768):
+        yield body[i:i + 32768], sr
+
+
+def _pocket_stream(text: str):
+    """pocket 真流式：首帧即 yield（~0.105s）。与 _pocket_synth 共享常驻状态+锁。"""
+    global _POCKET
+    import importlib.util
+    with _POCKET_LOCK:
+        if _POCKET['demo'] is None:
+            demo_path = os.path.join(MODELS, 'pocket-zh', 'demo.py')
+            spec = importlib.util.spec_from_file_location('pocket_demo', demo_path)
+            demo = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(demo)
+            _POCKET['demo'] = demo
+            _POCKET['model'] = demo.load()
+            prompt = os.path.join(MODELS, 'pocket-zh', 'pocket_prompt.wav')
+            trimmed = demo._trim_prompt(prompt)
+            _POCKET['state'] = _POCKET['model'].get_state_for_audio_prompt(trimmed)
+        demo = _POCKET['demo']
+        model = _POCKET['model']
+        t = text
+        if demo.normalize_tn is not None:
+            t = demo.normalize_tn(t)
+            t = t.replace('\n', '').replace('\r', '').replace('\t', '')
+        if demo.normalize_punct_width is not None:
+            t = demo.normalize_punct_width(t)
+        sr = model.sample_rate
+        sr = int(sr() if callable(sr) else sr)
+        for chunk in model.generate_audio_stream(_POCKET['state'], t):
+            pcm = _pcm16(chunk)
+            if pcm:
+                yield pcm, sr
+
+
 def synthesize(text: str, voice_name: str) -> bytes:
     """唯一合成入口：声线档(theresa) → melo → kokoro → espeak-ng 四级。返回 wav 字节。"""
     # 台词缓存进合成入口（2026-12-27）：此前缓存只在 CLI main()，ttsd 直调本函数=缓存

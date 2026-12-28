@@ -10,6 +10,7 @@
 按端口占用单实例：已被占用时直接退出（由 route.ts 按需拉起）。
 """
 import base64
+import struct
 import json
 import os
 import socket
@@ -41,6 +42,41 @@ class Handler(BaseHTTPRequestHandler):
             self._json({'ok': False, 'error': 'not found'}, 404)
 
     def do_POST(self):
+        if self.path.startswith('/synthesize/stream'):
+            # 流式合成（2026-12-29 首声提速主刀）：首帧即发（~0.1s），close-delimited
+            # 无 Content-Length=边合成边推；头 44 字节 RIFF（data 长度置未知）+裸 PCM 直拼。
+            try:
+                length = int(self.headers.get('content-length', 0))
+                req = json.loads(self.rfile.read(length) or b'{}')
+            except Exception:  # noqa: BLE001
+                self._json({'ok': False, 'error': 'bad json'}, 400)
+                return
+            text = (req.get('text') or '').strip()
+            voice = (req.get('voice') or 'pocket').strip() or 'pocket'
+            if not text:
+                self._json({'ok': False, 'error': '空文本'}, 400)
+                return
+            try:
+                gen = synth.synthesize_stream(text, voice)
+                first = next(gen, None)
+                self.send_response(200)
+                self.send_header('Content-Type', 'audio/wav')
+                self.send_header('Cache-Control', 'no-store')
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                if first is None:
+                    return
+                pcm, sr = first
+                hdr = struct.pack('<4sI4s4sIHHIIHH4sI', b'RIFF', 0xFFFFFFFF, b'WAVE', b'fmt ', 16, 1, 1, int(sr), int(sr) * 2, 2, 16, b'data', 0xFFFFFFFF)
+                self.wfile.write(hdr)
+                self.wfile.write(pcm)
+                self.wfile.flush()
+                for pcm, _sr in gen:
+                    self.wfile.write(pcm)
+                    self.wfile.flush()
+            except Exception as e:  # noqa: BLE001 —— 已上头无法改状态码，记账兜底
+                print('ttsd 流式中断: ' + repr(e)[:160], file=sys.stderr)
+            return
         if not self.path.startswith('/synthesize'):
             self._json({'ok': False, 'error': 'not found'}, 404)
             return

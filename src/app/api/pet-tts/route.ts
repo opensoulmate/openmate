@@ -98,6 +98,23 @@ export async function GET(req: Request) {
     const voice = String(u.searchParams.get('voice') || '').trim();
     if (!text) return new Response('空文本', { status: 400 });
     const root = process.cwd();
+    // 流式直通（2026-12-29 首声提速主刀）：ttsd /synthesize/stream 首帧实测 68-118ms
+    // 边合成边推，前端 WebAudio 逐块即播——「分段合成排队+播放器攒流」两层延迟全免。
+    await ensureTtsd(root);
+    try {
+      const upstream = await fetch('http://127.0.0.1:61850/synthesize/stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, voice: voice || 'pocket' }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (upstream.ok && upstream.body) {
+        return new Response(upstream.body, {
+          headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store', 'X-Tts-Stream': '1' },
+        });
+      }
+    } catch { /* 流式端点不可用=走下方分段兜底（禁哑巴） */ }
+    // ── 分段兜底（流式失败时的老路）──────────────────────────────────────
     // 方案二「分句流式改造」（2026-12-27 用户拍板）：句→短语级切分（标点+16 字双界），
     // 首块越短首音越快（melo ~1s/字）；全块并发开火按序回灌=无空档。
     const sentences = text.split(/(?<=[。！？!?；;\n])/).map((s) => s.trim()).filter(Boolean);
