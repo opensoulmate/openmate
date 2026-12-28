@@ -237,6 +237,13 @@ function playLandBounce(rest) {
 // ── 窗口 ─────────────────────────────────────────────────────────────
 function createPetWindow() {
   if (petWin && !petWin.isDestroyed()) return petWin;
+  // 孤儿清场（2026-12-28「2 个数字人」）：漏跟踪的旧桌宠窗一律销毁再建（跨实例的
+  // 由 pet-lite.html 单窗王位闸兜底，页面层同源可见一切窗）。
+  try {
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (!w.isDestroyed() && w.getTitle() === 'OpenMate Pet' && w !== petWin) w.destroy();
+    }
+  } catch (e) { /* 清场失败不阻建窗 */ }
   const bounds = restoreRestBounds();
   if (panelOpen) panelOpen = false;
   const win = new BrowserWindow({

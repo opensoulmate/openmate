@@ -166,6 +166,26 @@
   try {
   const bridge = window.openmateDesktop && window.openmateDesktop.pet;
   const root = document.getElementById('pet-root');
+  // ── 单窗王位闸（2026-12-28 用户报「2 个数字人」根修）──遥测实证桌面双窗（旧 210×345 +
+  // 新 210×400 交替上报）。同源 localStorage 王位战：时间戳大者为王，旧窗 1.5s 内自关；
+  // 窗自重载=新 id=正常换代不打架。跨 Electron 实例也有效（页面层兜底一切建窗路径）。
+  (function petWinKingship() {
+    try {
+      const KEY = 'om-pet-win-king';
+      const myId = Date.now() * 1000 + (Math.random() * 999 | 0);
+      const beat = () => { try { localStorage.setItem(KEY, String(myId)); } catch (e) { } };
+      beat();
+      setInterval(() => {
+        let king = 0;
+        try { king = parseInt(localStorage.getItem(KEY) || '0', 10) || 0; } catch (e) { return; }
+        if (king > myId) {
+          window.close(); // 有更新的窗=我是重复窗，自灭（closed 处理器只清状态不拦）
+        } else {
+          beat();
+        }
+      }, 1500);
+    } catch (e) { /* 存储不可用=不拦主路 */ }
+  })();
   const stage = document.getElementById('stage');
   const bubble = document.getElementById('bubble');
   // 思考气泡=贴头顶（2026-12-27 用户令）：3D 引擎每帧回传头顶屏幕坐标（含跳舞/跳起
