@@ -345,6 +345,54 @@
     });
   }
 
+  // ── 客户端本地 TTS（2026-12-28 用户问「客户端本地TTS」+遥测实锤网络仅 0.12s、慢在服务端合成）──
+  // Web Speech API=Chromium 内置走系统语音：合成即出声（~0.2s）、音频不出机。口型用边界事件
+  // +伪幅度驱动（无 Analyser 可用）；不可用/无中文声=回退服务端流（pocket 音色）。
+  function localVoice() {
+    try {
+      const vs = ((window.speechSynthesis && window.speechSynthesis.getVoices()) || []).filter((v) => /zh|Chinese|cmn/i.test(v.lang || '') || /Xiaoxiao|Yunxi|Xiaoyi|Yunyang|Huihui|Yaoyao|Kangkang|Hanhan/i.test(v.name || ''));
+      // 优选神经声（Win11 在线神经声质量最好）→ 其它中文声；老 SAPI 兜底
+      const pick = (re) => vs.find((v) => re.test(v.name || '')) || null;
+      return pick(/Xiaoxiao|Yunxi|Xiaoyi|Yunyang/i) || pick(/Huihui|Yaoyao|Kangkang|Hanhan/i) || vs[0] || null;
+    } catch { return null; }
+  }
+  function speakLocal(text) {
+    return new Promise((resolve) => {
+      try {
+        if (!('speechSynthesis' in window)) return resolve(0);
+        const v = localVoice();
+        if (!v || !/zh|Chinese|cmn/i.test(v.lang || '')) return resolve(0); // 无中文声=别拿英文念中文
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.voice = v; u.rate = 1.04; u.pitch = 1.06;
+        const t0 = performance.now();
+        let spoken = 0;
+        let mouthT = 0;
+        u.onstart = () => {
+          spoken = 1;
+          if (window.__petBeacon) window.__petBeacon('audio-first', { ms: Math.round(performance.now() - t0), local: 1, v: (v.name || '').slice(0, 20) });
+          if (window.Pet3D && window.Pet3D.setState) window.Pet3D.setState('speaking');
+          // 伪幅度口型：说话期间张合（边界事件补相位）
+          mouthT = setInterval(() => {
+            const o = 0.32 + Math.abs(Math.sin(performance.now() / 96)) * 0.5;
+            driveMouth(o, 0.06);
+          }, 60);
+        };
+        u.onboundary = () => { try { driveMouth(0.85, 0.08); } catch { /* noop */ } };
+        const done = () => {
+          clearInterval(mouthT);
+          driveMouth(0);
+          if (window.Pet3D && window.Pet3D.setState) window.Pet3D.setState('idle');
+          resolve(spoken ? Math.round(performance.now() - t0) : 0);
+        };
+        u.onend = done;
+        u.onerror = done;
+        window.speechSynthesis.speak(u);
+        setTimeout(() => { if (!spoken) done(); }, 4000); // 系统语音无 start=判死回退
+      } catch { resolve(0); }
+    });
+  }
+
   function speakFallback(text) {
     return new Promise((resolve) => {
       try {
@@ -405,11 +453,21 @@
     let voice = 'pocket';
     try { voice = localStorage.getItem('openmate-pet-voice') || 'pocket'; } catch { /* noop */ }
     let ms = 0;
-    // 流式优先（2026-12-27 根治说话延迟）：分句流水边合成边播，首音=首句合成；
+    // 本地 TTS 优先（2026-12-28 用户问「客户端本地TTS」；遥测实锤网络仅 0.12s、慢在服务端
+    // 合成 2.4-3.8s）：Web Speech 系统声=合成即出声+音频不出机。开关 'openmate-pet-tts'
+    // =local/pocket（声线键 openmate-pet-voice 只管服务端音色，互不干扰）。
+    let ttsMode = 'local';
+    try { ttsMode = localStorage.getItem('openmate-pet-tts') || 'local'; } catch { /* noop */ }
+    if (ttsMode === 'local') {
+      try { ms = await speakLocal(t); } catch { ms = 0; }
+    }
+    // 流式兜底（本地无中文声/被禁/失败）：分句流水边合成边播，首音=首句合成；
     // 失败逐级兜底=流式→本地整段 dataUrl→服务端声线→系统声（禁哑巴）。
-    try {
-      ms = await playStreamUrl('/api/pet-tts?text=' + encodeURIComponent(t) + '&voice=' + encodeURIComponent(voice));
-    } catch { ms = 0; }
+    if (!ms) {
+      try {
+        ms = await playStreamUrl('/api/pet-tts?text=' + encodeURIComponent(t) + '&voice=' + encodeURIComponent(voice));
+      } catch { ms = 0; }
+    }
     if (!ms) {
       if (bridge && bridge.synthesize) {
         try {
