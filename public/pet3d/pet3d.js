@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2299S
+// rev 2301T
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -306,7 +306,10 @@
       if (!/^(UpperArmL|UpperArmR|LowerArmL|LowerArmR|HandL|HandR|Head|Neck|Spine|ShoulderL|ShoulderR|UpperLegL|UpperLegR|LowerLegL|LowerLegR|FootL|FootR)$/.test(key)) return;
       state.vrmBones[key] = { bone: o, seed: POSE_SEED[key] || 0, baseQ: null, axis: null };
     });
-    model.rotation.y += Math.PI; // VRM 面向 -Z=镜头只见背（vision 两次实证）——转身 180° 面向用户
+    // 面向镜头根修（2026-12-28「不能看屁股」）：不写死 180°——按相机实际方位求朝向角
+    // （VRM 正面=局部 -Z，让正面正对相机）：θ=atan2(-dx,-dz)，相机在哪边都正面朝用户。
+    model.rotation.y = Math.atan2(camera.position.x - model.position.x, camera.position.z - model.position.z) + Math.PI;
+    state.faceYaw = model.rotation.y; // 舞步/转圈收势回位的基准
     // VRM 数字人（Shino 实测）：Face.baked 41 morph，口型 A/I/U/E/O=29-33、Blink=12、情绪 0-4
     let face = null;
     model.traverse((o) => { if (o.isMesh && o.morphTargetInfluences && o.morphTargetInfluences.length >= 41) face = o; });
@@ -414,7 +417,7 @@
           d.sway += (swayT - d.sway) * Math.min(1, dt * 10);
           state.model.position.y = d.baseY + d.bob;
           state.model.rotation.z = d.sway;
-          if (!state.spinTween) state.model.rotation.y = d.yawBase + yawT;
+          if (!state.spinTween) state.model.rotation.y = (state.faceYaw != null ? state.faceYaw : d.yawBase) + yawT;
         } else {
           // 舞停：0.6s 把偏移柔回 0（不硬弹回），再交还 idle
           d.fade = Math.max(0, d.fade - dt * 1.6);
@@ -562,9 +565,11 @@
       if (state.fitTopY !== undefined && window.__petHead && state.model) {
         const hv = new THREE.Vector3(state.model.position.x, state.fitTopY + (state.model.position.y || 0), state.model.position.z);
         hv.project(camera);
-        const TOP = 56, VH = Math.max(1, (window.innerHeight || 345) - TOP);
-        // 气泡再上移 16px（2026-12-27 用户令「思考气泡应该再往上一点」）
-        window.__petHead((hv.x * 0.5 + 0.5) * (window.innerWidth || 210), TOP + (-hv.y * 0.5 + 0.5) * VH - 16);
+        // 投影到画布实测矩形（2026-12-28「气泡悬空」根修：此前写死 TOP=56 偏移=窗型一变就
+        // 整体错位——NDC→屏幕必须落在 renderer 画布的真实位置上）。
+        const cv = state.renderer && state.renderer.domElement ? state.renderer.domElement.getBoundingClientRect() : null;
+        const R = cv && cv.width ? cv : { left: 0, top: 0, width: window.innerWidth || 210, height: window.innerHeight || 345 };
+        window.__petHead(R.left + (hv.x * 0.5 + 0.5) * R.width, R.top + (-hv.y * 0.5 + 0.5) * R.height); // 底边贴头顶
       }
       renderer.render(scene, camera);
       blit(); // 3D→2D 展示层（透明窗合成铁稳）
