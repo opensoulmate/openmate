@@ -300,8 +300,8 @@
   // 声线档（melo/御姐/萝莉…，与对话朗读同一声音真源）——远程端没有本地模型也能开口。
   async function synthRemote(text) {
     try {
-      let voice = 'melo';
-      try { voice = localStorage.getItem('openmate-pet-voice') || 'melo'; } catch { /* noop */ }
+      let voice = 'pocket';
+      try { voice = localStorage.getItem('openmate-pet-voice') || 'pocket'; } catch { /* noop */ }
       const r = await fetch('/api/pet-tts', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -325,8 +325,8 @@
     squint(true);
     if (window.Pet3D && window.Pet3D.setState) window.Pet3D.setState('speaking');
     const bridge = window.openmateDesktop && window.openmateDesktop.pet;
-    let voice = 'melo';
-    try { voice = localStorage.getItem('openmate-pet-voice') || 'melo'; } catch { /* noop */ }
+    let voice = 'pocket';
+    try { voice = localStorage.getItem('openmate-pet-voice') || 'pocket'; } catch { /* noop */ }
     let ms = 0;
     // 流式优先（2026-12-27 根治说话延迟）：分句流水边合成边播，首音=首句合成；
     // 失败逐级兜底=流式→本地整段 dataUrl→服务端声线→系统声（禁哑巴）。

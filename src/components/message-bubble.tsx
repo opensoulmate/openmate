@@ -92,8 +92,10 @@ export async function sendFeedback(id: string, text: string, type: 'like' | 'dis
 // 朗读与桌宠同一条合成链（/api/pet-tts 声线档：melo/shaonv/luoli/yujie/…），
 // 系统声只做最后兜底。声线选择存 localStorage（声线选择器同一真源键）。
 const VOICE_KEY = 'openmate-pet-voice';
+// 默认 pocket（2026-12-28 用户「没觉得快」真凶）：声线键从未写入=一直吃旧默认 melo
+// （MeloTTS ~1s/字，首字节实测 5.7s vs pocket 1.1s）——切主引擎时漏改的客户端默认值。
 function petVoice(): string {
-  try { return localStorage.getItem(VOICE_KEY) || 'melo'; } catch { return 'melo'; }
+  try { return localStorage.getItem(VOICE_KEY) || 'pocket'; } catch { return 'pocket'; }
 }
 function sysSpeak(text: string, onEnd?: () => void) {
   if (typeof window === 'undefined' || !window.speechSynthesis) { onEnd?.(); return; }
