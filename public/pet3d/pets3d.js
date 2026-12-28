@@ -94,27 +94,41 @@
   }
 
   function buildMouth(THREE, kind) {
+    // 口型骨架（2026-12-28 用户令「给自画 3D 加嘴才能驱动口型」）：口腔内胆随语音幅度
+    // 开合（scale.y 0.05→1.4）+ 下唇随动微降 + 各款唇形（smile/o/cat/flat）压在上缘=闭口表情不变。
     const g = new THREE.Group();
     const dark = '#26313d';
+    const open = blob(THREE, 0.115, 1, 1, 0.42, dark); // 口腔内胆（张嘴显形）
+    open.position.set(0, -0.035, -0.008);
+    open.scale.y = 0.05;
+    g.add(open);
+    const jaw = new THREE.Group(); // 下唇/下巴随动组
+    jaw.position.set(0, -0.045, 0.012);
+    g.add(jaw);
     if (kind === 'smile') {
       const t = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.024, 8, 16, Math.PI), toon(THREE, dark));
-      t.rotation.z = Math.PI; // 弧口朝上=微笑
+      t.rotation.z = Math.PI; // 弧口朝上=微笑（上唇）
+      t.position.y = 0.052;
       g.add(t);
     } else if (kind === 'o') {
       const t = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.026, 8, 18), toon(THREE, dark));
+      t.position.y = 0.018;
       g.add(t);
     } else if (kind === 'cat') {
       // ω 猫嘴=两段小弧
       for (const x of [-0.05, 0.05]) {
         const t = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.022, 8, 12, Math.PI), toon(THREE, dark));
-        t.position.x = x;
+        t.position.set(x, 0.04, 0);
         t.rotation.z = Math.PI;
         g.add(t);
       }
     } else { // flat
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.026, 0.03), toon(THREE, dark));
+      m.position.y = 0.038;
       g.add(m);
     }
+    g.userData.mouthOpen = open;
+    g.userData.mouthJaw = jaw;
     return g;
   }
 
@@ -390,7 +404,7 @@
       g.add(tail);
     }
 
-    return { group: g, parts: { root: g, head, body: bodyMesh, armL, armR, legL, legR, tail } };
+    return { group: g, parts: { root: g, head, body: bodyMesh, armL, armR, legL, legR, tail, mouthOpen: (mouth && mouth.userData && mouth.userData.mouthOpen) || null, mouthJaw: (mouth && mouth.userData && mouth.userData.mouthJaw) || null } };
   }
 
   /** 对外：PetSpec → { group, parts }（THREE 由调用方传入，零依赖可测） */

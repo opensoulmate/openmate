@@ -31,9 +31,14 @@
 
   // ── 嘴型/表情 ──
   function driveMouth(openness, wide) {
+    const o = Math.max(0, Math.min(1, openness || 0));
+    // 3D 口型同步（2026-12-28 用户令「加嘴才能驱动口型」）：同一语音幅度喂 VRM morph/
+    // 生成款口型骨架（setMouth 内部按 state.speak 分发）。
+    if (window.Pet3D && window.Pet3D.setMouth) {
+      try { window.Pet3D.setMouth({ A: o, O: o * 0.55, I: o * 0.3 }); } catch (e) { /* 引擎未就绪 */ }
+    }
     const m = mouthOf(root);
     if (!m) return;
-    const o = Math.max(0, Math.min(1, openness || 0));
     const w = wide == null ? o * 0.18 : wide;
     m.style.transform = `scaleY(${1 + o * 1.15}) scaleX(${1 + w})`;
   }
@@ -249,6 +254,7 @@
         let started = false;
         let nextTime = 0;
         let totalMs = 0;
+        let firstChunkAt = 0;
         const srcs = [];
         const src = {
           stop() {
@@ -284,7 +290,7 @@
           const s = ctx.createBufferSource();
           s.buffer = ab;
           s.connect(analyser);
-          const startAt = Math.max(ctx.currentTime + 0.02, nextTime);
+          const startAt = Math.max(ctx.currentTime + 0.06, nextTime); // 抖动缓冲 60ms（防突发断音）
           s.start(startAt);
           nextTime = startAt + ab.duration;
           totalMs += ab.duration * 1000;
@@ -292,7 +298,7 @@
           if (!started) {
             started = true;
             tick();
-            if (window.__petBeacon) window.__petBeacon('audio-first', { ms: Math.round(performance.now() - t0) });
+            if (window.__petBeacon) window.__petBeacon('audio-first', { ms: Math.round(performance.now() - t0), fetchMs: firstChunkAt });
           }
         };
         (async () => {
@@ -305,6 +311,10 @@
             for (;;) {
               const { done, value } = await reader.read();
               if (done) break;
+              if (!firstChunkAt) {
+                firstChunkAt = Math.round(performance.now() - t0);
+                if (window.__petBeacon) window.__petBeacon('audio-fetch', { ms: firstChunkAt }); // 分段遥测：首音频块到前端
+              }
               const merged = new Uint8Array(buf.length + value.length);
               merged.set(buf, 0);
               merged.set(value, buf.length);
@@ -556,5 +566,9 @@
   window.__omPetAct = (name, opts) => api.act(name, opts);
   window.__omPetCommand = (text) => command(text);
   window.__petStopSpeech = stopSpeech; // 朗读按钮互斥钩子（2026-12-27）
+  // AudioContext 手势保险（web 端 autoplay 限制；Electron 壳已 appendSwitch 放行——双保险）
+  ['pointerdown', 'mousedown', 'keydown', 'touchstart'].forEach((ev) => {
+    window.addEventListener(ev, () => { try { if (audCtx && audCtx.state === 'suspended') audCtx.resume().catch(() => {}); } catch (e) { /* noop */ } }, { once: true, capture: true });
+  });
   window.__petSpeakAudio = playAudioDataUrl; // 朗读共用桌宠播放引擎（WebAudio+resume，绕 autoplay 拦截）
 })();

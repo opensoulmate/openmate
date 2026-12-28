@@ -411,6 +411,13 @@
     const tickBody = () => {
       const dt = state.clock.getDelta();
       if (state.mixer) state.mixer.update(dt * (state.timeScale || 1));
+      // 生成款口型驱动（2026-12-28）：语音幅度 →口腔开合+下唇随动（与 VRM morph 同源 state.speak）
+      if (state.specRig && state.specRig.mouthOpen) {
+        const d = Math.max(0, Math.min(1, state.speak || 0));
+        state.specRig.__md = (state.specRig.__md || 0) * 0.55 + d * 0.45;
+        state.specRig.mouthOpen.scale.y = 0.05 + state.specRig.__md * 1.35;
+        if (state.specRig.mouthJaw) state.specRig.mouthJaw.position.y = -0.045 - state.specRig.__md * 0.06;
+      }
       if (state.spinTween) {
         const t = Math.min(1, (performance.now() - state.spinTween.t0) / state.spinTween.dur);
         state.model.rotation.y = state.spinTween.from + (state.spinTween.to - state.spinTween.from) * (t * t * (3 - 2 * t));
@@ -1061,7 +1068,7 @@
     PRIMS, ALIAS, setMouth, getMouth, setFace,
     getPoseDebug: () => ({ poseReady: !!state.poseReady, keys: Object.keys(state.vrmBones || {}), modelSet: !!state.model, hasUpdate: !!(state.model && state.model.updateWorldMatrix), axes: Object.values(state.vrmBones || {}).map((b) => (b.axis ? [Math.round(b.axis.x*100)/100, Math.round(b.axis.y*100)/100, Math.round(b.axis.z*100)/100] : null)), frames: state.tickFrames || 0,
       fitTopY: state.fitTopY, headTopGap: state.headTopGap, lastAnchor: state.lastAnchor, modelY: state.model ? state.model.position.y : null, modelX: state.model ? state.model.position.x : null,
-      headBone: state.vrmBones && state.vrmBones.Head && state.vrmBones.Head.bone ? (v => [Math.round(v.x*1000)/1000, Math.round(v.y*1000)/1000, Math.round(v.z*1000)/1000])(state.vrmBones.Head.bone.getWorldPosition(new THREE.Vector3())) : null, ui: state.uiState || null, proc: state.procAct ? Object.keys((state.procAct.def.frames[1] || {}).p || {}) : null, dance: state.dance ? { on: state.dance.on, fade: state.dance.fade } : null, arms: (state.vrmBones && state.vrmBones.UpperArmL && state.vrmBones.UpperArmL.baseQ) ? ['L', state.vrmBones.UpperArmL.seed, Math.round(state.vrmBones.UpperArmL.bone.quaternion.angleTo(state.vrmBones.UpperArmL.baseQ) * 100) / 100, 'R', state.vrmBones.UpperArmR.seed, Math.round(state.vrmBones.UpperArmR.bone.quaternion.angleTo(state.vrmBones.UpperArmR.baseQ) * 100) / 100] : null, vis: (document.visibilityState || '?') + '/' + (document.hidden ? 'hidden' : 'shown') + '/raf' + (window.requestAnimationFrame ? 'Y' : 'N'), errs: (window.__petErrs || []).slice(-5) }),
+      mouthRig: state.specRig && state.specRig.mouthOpen ? [Math.round((state.specRig.mouthOpen.scale.y || 0) * 100) / 100, Math.round((state.speak || 0) * 100) / 100, !!(state.specRig.mouthOpen)] : null, headBone: state.vrmBones && state.vrmBones.Head && state.vrmBones.Head.bone ? (v => [Math.round(v.x*1000)/1000, Math.round(v.y*1000)/1000, Math.round(v.z*1000)/1000])(state.vrmBones.Head.bone.getWorldPosition(new THREE.Vector3())) : null, ui: state.uiState || null, proc: state.procAct ? Object.keys((state.procAct.def.frames[1] || {}).p || {}) : null, dance: state.dance ? { on: state.dance.on, fade: state.dance.fade } : null, arms: (state.vrmBones && state.vrmBones.UpperArmL && state.vrmBones.UpperArmL.baseQ) ? ['L', state.vrmBones.UpperArmL.seed, Math.round(state.vrmBones.UpperArmL.bone.quaternion.angleTo(state.vrmBones.UpperArmL.baseQ) * 100) / 100, 'R', state.vrmBones.UpperArmR.seed, Math.round(state.vrmBones.UpperArmR.bone.quaternion.angleTo(state.vrmBones.UpperArmR.baseQ) * 100) / 100] : null, vis: (document.visibilityState || '?') + '/' + (document.hidden ? 'hidden' : 'shown') + '/raf' + (window.requestAnimationFrame ? 'Y' : 'N'), errs: (window.__petErrs || []).slice(-5) }),
   };
   // 口型 API（数字人接 TTS：setMouth({A:0.8,I:0.2,...})，0-1 幅度）
   function setFace(w) {
@@ -1073,14 +1080,15 @@
     return true;
   }
   function setMouth(weights) {
-    if (!state.mouth) return false;
-    const m = state.mouth;
-    // 语音幅度=肢体手势强度（用户令：肢体动作随说话变化）
+    // 语音幅度=肢体手势+口型驱动强度（含无 morph 的程序生成款——2026-12-28 前记在
+    // state.mouth 早退之后=生成款永远拿不到说话量）
     if (weights) {
       let s = 0;
       ['A', 'I', 'U', 'E', 'O'].forEach((k) => { s += Math.max(0, Math.min(1, (weights[k] ?? weights[k.toLowerCase()]) || 0)); });
       state.speak = Math.min(1, s);
     }
+    if (!state.mouth) return false;
+    const m = state.mouth;
     if (m.vrm) {
       for (const k of Object.keys(m.vrm)) {
         const b = m.vrm[k];
