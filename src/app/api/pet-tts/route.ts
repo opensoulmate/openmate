@@ -9,7 +9,13 @@ export const dynamic = 'force-dynamic';
 // 模型加载一次常驻内存（此前每句冷启动 325MB 模型=大延迟根因）。
 // 首访自动拉起 ttsd.py；不在时落回一次性合成，链路永不因它挂掉。
 const TTSD = 'http://127.0.0.1:61850/synthesize';
-function ensureTtsd(root: string) {
+async function ensureTtsd(root: string) {
+  // 查活再生（2026-12-28 根修）：此前每请求无脑 spawn 一个 ttsd.py——幽灵进程各付一次
+  // torch import（~1s CPU）再退，合成被抢核=越跑越慢。活着就一个字不干。
+  try {
+    const probe = await fetch('http://127.0.0.1:61850/health', { signal: AbortSignal.timeout(400) });
+    if (probe.ok) return;
+  } catch { /* 不在=下面拉起 */ }
   try {
     const py = path.join(root, 'scripts', 'tts', '.venv', 'bin', 'python');
     const daemon = path.join(root, 'scripts', 'tts', 'ttsd.py');
@@ -18,7 +24,7 @@ function ensureTtsd(root: string) {
   } catch { /* 拉不起来=下面的一次性合成兜底 */ }
 }
 async function viaDaemon(text: string, voice: string, root: string) {
-  ensureTtsd(root);
+  await ensureTtsd(root);
   for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
       const res = await fetch(TTSD, {
@@ -100,7 +106,9 @@ export async function GET(req: Request) {
       const pieces = s.split(/(?<=[，,、：:…—])/).map((x) => x.trim()).filter(Boolean);
       let buf = '';
       for (const piece of pieces) {
-        if (buf && (buf + piece).length > 16) { parts.push(buf); buf = piece; }
+        // 粒度 16→8 字（2026-12-28 实测「没感觉快」根修）：16 字会把两个自然短语
+        // 并成一块=首字节等整句合成 2.3s；8 字=首块合成 ~1.1s 首字节直接减半。
+        if (buf && (buf + piece).length > 8) { parts.push(buf); buf = piece; }
         else buf += piece;
       }
       if (buf) parts.push(buf);
@@ -108,11 +116,15 @@ export async function GET(req: Request) {
     while (parts.length > 1 && parts[0].length < 3) { parts[1] = parts[0] + parts[1]; parts.shift(); }
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
-        // 方案1「快引擎先行」（2026-12-27 用户拍板）：首句 kokoro 快档 0.086s 先响，
-        // 后续句用户音质档。全部并发开火（否则「播完快句等慢句」=难听空档），按序回灌=顺序不乱。
-        const jobs = parts.map((s, i) => {
-          const v = i === 0 ? 'fast' : (voice || 'melo');
-          return viaDaemon(s, v, root).catch(() => null).then((j) => (j && j.ok) ? j : oneShotSynth(s, v, root).catch(() => null));
+        // 全块统一 pocket（2026-12-28 切主）：方案1「首块 kokoro 快档先行」残留作废——
+        // kokoro 每调用重载模型 ~5s=首字节反被拖到 6s；pocket 热态 1.2-2s/句+状态常驻缓存。
+        // 首块 80ms 抢跑（2026-12-28 实测并发块在 daemon 合成锁上乱序=首块排队垫底=首字节
+        // 3.6s）——抢跑保证首块先拿锁=首字节即首块合成时长；其余块按 80ms 级联开火按序回灌。
+        type SynthResult = { ok: boolean; dataUrl?: string } | null;
+        const jobs: Promise<SynthResult>[] = parts.map((s, i) => {
+          const v = voice || 'pocket';
+          const run = (): Promise<SynthResult> => viaDaemon(s, v, root).catch(() => null).then((j) => (j && j.ok) ? j : oneShotSynth(s, v, root).catch(() => null));
+          return i === 0 ? run() : new Promise<SynthResult>((res) => setTimeout(() => run().then(res), 80 * i));
         });
         for (let i = 0; i < parts.length; i += 1) {
           try {
