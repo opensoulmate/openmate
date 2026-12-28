@@ -310,7 +310,10 @@
     });
     // 面向镜头根修（2026-12-28「不能看屁股」）：不写死 180°——按相机实际方位求朝向角
     // （VRM 正面=局部 -Z，让正面正对相机）：θ=atan2(-dx,-dz)，相机在哪边都正面朝用户。
-    model.rotation.y = Math.atan2(camera.position.x - model.position.x, camera.position.z - model.position.z) + Math.PI;
+    // faceBase=按模型来源取朝向基准（2026-12-28 用户报「自己画的 3D 桌宠全背对屏幕」根修）：
+    // GLB/VRM 款静息脸朝局部 -Z=需 +π 转正；PetSpec3D 程序生成款脸朝 +Z（脸件挂在
+    // z=+0.44/0.475）=再 +π 就背对。生成路显式置 faceBase=0，GLB 路维持 π。
+    model.rotation.y = Math.atan2(camera.position.x - model.position.x, camera.position.z - model.position.z) + (state.faceBase != null ? state.faceBase : Math.PI);
     state.faceYaw = model.rotation.y; // 舞步/转圈收势回位的基准
     // VRM 数字人（Shino 实测）：Face.baked 41 morph，口型 A/I/U/E/O=29-33、Blink=12、情绪 0-4
     let face = null;
@@ -351,18 +354,22 @@
     };
     // 参数化 3D 款（2026-12-27 用户令「全改3D」）：host 带规格 → pets3d.js 造型器，
     // 与 GLB 款同走 onModel 管线（同款自动取景/就绪/入场/舞蹈层）。
+    // 2026-12-28 根修：此处原 `return true` 早退=跳过 tick()/RAF 看门狗=生成款从不渲染
+    // （探针 frames=0 实锤）——改 specDone 落到同一渲染循环。
+    let specDone = false;
     const specRaw = host.dataset.spec;
     if (specRaw) {
       try {
         const spec = JSON.parse(decodeURIComponent(specRaw));
         const built = window.PetSpec3D.build(THREE, spec);
         state.specRig = built.parts;
+        state.faceBase = 0; // 生成款脸朝 +Z：朝向基准 0（GLB 款才是 π）
         onModel({ scene: built.group, animations: [] });
         // toon 款压灯（2026-12-27 评审实证：1.5/1.15 把 toon 基色冲成白；GLB 款不动）
         hemiLight.intensity = 0.62;
         key.intensity = 0.58;
         DBG('spec model ready, kind:', spec.kind);
-        return true;
+        specDone = true; // 不早退：继续走 tick()/看门狗（2026-12-28）
       } catch (e) {
         DBG('spec build fail', e);
         if (window.__petBeacon) window.__petBeacon('3d-model-fail', { err: String((e && (e.message || e)) || 'unknown'), spec: 1 });
@@ -383,7 +390,7 @@
         if (typeof window.__onPet3DLoadFail === 'function') window.__onPet3DLoadFail();
       });
     };
-    loadModel();
+    if (!specDone) loadModel(); // 生成款已就位=不走 GLB 加载（2026-12-28）
 
     const tick = () => {
       state.raf = requestAnimationFrame(tick);

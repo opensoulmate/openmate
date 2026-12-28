@@ -256,10 +256,29 @@
       }));
     } catch { return null; }
   }
+  // 3D 数字人命中图（2026-12-28 用户报「透明部分鼠标不穿透」根修①）：显示层 <img>
+  // （WebGL 离屏 blit 上来，alpha 通道=剪影）周期性刷进 hitCanvas——此前只认 .om-pet-svg，
+  // 3D 款直接早退=永远整窗命中。
+  const displayImg = () => Array.from(document.querySelectorAll('img')).find((i) => i.width > 100) || null;
+  function refreshHit3D() {
+    const img = displayImg();
+    if (!img || !img.width) return false;
+    try {
+      const c = hitCanvas || document.createElement('canvas');
+      const w = Math.max(1, Math.round(img.naturalWidth || img.width));
+      const h = Math.max(1, Math.round(img.naturalHeight || img.height));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      hitCanvas = c;
+      return true;
+    } catch { return false; }
+  }
   function rebuildHitMap() {
     hitCanvas = null;
     const svg = root.querySelector('.om-pet-svg');
-    if (!svg) return;
+    if (!svg) { refreshHit3D(); return; }
     try {
       const rect = svg.getBoundingClientRect();
       const xml = new XMLSerializer().serializeToString(svg);
@@ -527,7 +546,7 @@
         // 说干什么就干什么（数字人）：{t:'act', act:'dance'|…, say:'台词'}
         if (window.PetLife) {
           window.PetLife.act(String(ev.act), ev.opts || { say: !!ev.say }); // 无台词=只动不念（2026-12-27 根修「多说了」：动作自带词只留本地菜单）
-          if (ev.say) setTimeout(() => { if (window.PetLife) window.PetLife.speak(String(ev.say)); }, 400);
+          if (ev.say) setTimeout(() => { if (window.PetLife) window.PetLife.speak(String(ev.say)); }, 60); // 400→60ms（2026-12-28 延迟链收口：动作起步一帧足够）
         }
       } else if (ev.t === 'command' && ev.text) {
         if (window.PetLife) window.PetLife.command(String(ev.text));
@@ -557,6 +576,38 @@
   let drag = null;
   let pending = null;
   let raf = 0;
+  // ── 透明区鼠标穿透驱动（2026-12-28 用户报「透明部分不穿透」根修②）────────────
+  // preload 的 setMouseIgnore 通道此前从未被驱动=窗口默认整窗吃鼠标。现在：mousemove
+  // （setIgnoreMouseEvents(true,{forward:true}) 转发进来）按像素命中回报——踩在人身上
+  // =收鼠标（可点可拖），踩透明区=穿透到背后窗口。命中图 260ms 刷一次（动作跟手）。
+  let hitAtMs = 0;
+  let ignoreState = null;
+  function hitTest(x, y) {
+    try {
+      const img = displayImg();
+      const svg = root.querySelector('.om-pet-svg');
+      const el = img || svg;
+      if (!el || !hitCanvas) return false;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
+      const ctx = hitCanvas.getContext('2d', { willReadFrequently: true });
+      const px = Math.min(hitCanvas.width - 1, Math.max(0, Math.round((x - r.left) / r.width * hitCanvas.width)));
+      const py = Math.min(hitCanvas.height - 1, Math.max(0, Math.round((y - r.top) / r.height * hitCanvas.height)));
+      return ctx.getImageData(px, py, 1, 1).data[3] > 24;
+    } catch { return false; }
+  }
+  window.addEventListener('mousemove', (e) => {
+    if (drag) return; // 拖动期主进程已强制收住，不抢
+    const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    if (now - hitAtMs > 260) { hitAtMs = now; if (!root.querySelector('.om-pet-svg')) refreshHit3D(); }
+    const over = hitTest(e.clientX, e.clientY);
+    if (over !== ignoreState) {
+      ignoreState = over;
+      if (bridge && bridge.setMouseIgnore) bridge.setMouseIgnore(!over);
+    }
+  });
+  if (bridge && bridge.setMouseIgnore) bridge.setMouseIgnore(true); // 初始=透明区穿透
   window.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
     e.preventDefault();

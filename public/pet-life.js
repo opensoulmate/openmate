@@ -180,6 +180,7 @@
   // 打断控制（2026-12-27 架构清单）：新台词进来立刻掐掉上一句+清队列，不叠音
   let currentAudio = null;
   function stopSpeech() {
+    speakQueue.length = 0; // 显式打断=队列一并清（2026-12-28）
     // 朗读按钮等外部播放器可经 window.__petStopSpeech 互斥（2026-12-27）
     try { if (currentAudio && currentAudio.src) currentAudio.src.stop(); } catch { /* 已停 */ }
     currentAudio = null;
@@ -317,10 +318,19 @@
     return url ? await playAudioDataUrl(url) : await speakFallback(t);
   }
 
+  // 说话排队（2026-12-28 流式开口）：多条 [[say:短句]] 依次播不互踩——此前每条 speak
+  // 都 stopSpeech 打断前一条=分句标签只留最后一条。显式 stopSpeech 仍清队列（打断语义不变）。
+  const speakQueue = [];
+  let speakBusy = false;
   async function speak(text, opts) {
     opts = opts || {};
     const t = String(text || '').trim();
     if (!t) return 0;
+    if (speakBusy && !opts.flush) {
+      speakQueue.push({ text: t, opts });
+      return 1;
+    }
+    speakBusy = true;
     if (opts.silent) return Math.max(1800, t.length * 160); // 只亮头顶云不出声（自语用）
     squint(true);
     if (window.Pet3D && window.Pet3D.setState) window.Pet3D.setState('speaking');
@@ -346,6 +356,9 @@
     }
     squint(false);
     if (window.Pet3D && window.Pet3D.setState) window.Pet3D.setState('idle');
+    speakBusy = false;
+    const nxt = speakQueue.shift(); // 排队泵：下一条开口（分句标签连播不互踩）
+    if (nxt) setTimeout(() => { speak(nxt.text, nxt.opts); }, 20);
     return ms;
   }
 

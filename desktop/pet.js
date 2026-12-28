@@ -559,6 +559,7 @@ ipcMain.on('pet:notify-enter', () => {
 // 开/关菜单=窗体扩/收（宠物锚定不动）
 ipcMain.on('pet:set-panel', (_e, v) => {
   panelOpen = !!(v && v.open);
+  if (panelOpen) setPetIgnore(false); // 面板要交互=整窗收鼠标；关面板后由渲染层像素命中重新接管
   setPetIgnore(false); // 面板开=整窗收鼠标（穿透只在宠物层静息态）
   applyPanelBounds(panelOpen);
   // 轻量层↔应用面板切页：开=加载应用 ?shell=panel（首开一次 boot），关=回 pet.html 秒开
