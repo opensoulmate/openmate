@@ -17,7 +17,7 @@ export type PetSyncEvent =
   | { t: 'hello'; from: 'pet' }
   /** 活动状态广播（主窗→宠物窗，唯一上行方向） */
   | { t: 'activity'; state: PetActivityState; from: 'main' }
-  /** 形象渲染产物发布（PetSprite 自发布→轻量宠物层 pet.html 展示；2026-12-26 桌宠去加载过程） */
+  /** 形象渲染产物发布（3D 时代已由 slug 直建接管，事件保留兼容旧窗） */
   | { t: 'sprite-markup'; markup: string }
   // 数字人指令（2026-12-26 用户令「你跟它说干什么，它就干什么」）：动作/意图广播
   | { t: 'act'; act: string; say?: string; opts?: Record<string, unknown> }

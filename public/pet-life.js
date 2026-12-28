@@ -230,51 +230,108 @@
   // 回传，<audio> 渐进播放——首音=首句合成（约 0.2-0.5s）而非整段；Analyser 包络驱动
   // 嘴型与整段版同款。失败=0 让调用方逐级兜底（dataUrl→远端→系统声），不装哑巴。
   function playStreamUrl(url) {
+    // WebAudio 分块即到即播（2026-12-28 用户三报「延迟严重」根修）：实测 <audio> 拉 WAV
+    // 流（未知长）要攒完整段 3.4s 才 'canplay'=「流式合成」全被播放器缓冲吃掉。改 fetch 流
+    // 逐块进 AudioBufferSourceNode 首尾相接排期：首块到=出声（服务端合成多快就多快）。
+    // 嘼型/伴乐拍点照走 Analyser 同一链。首声耗时打点回遥测（用户端真值，不再拿开发机自嗨）。
     return new Promise((resolve) => {
       stopSpeech();
       try {
-        const audio = new Audio(url);
-        const t0 = performance.now();
-        let settled = false;
-        const finish = (ms) => {
-          if (settled) return;
-          settled = true; speaking = false; driveMouth(0);
-          resolve(ms);
-        };
-        audio.addEventListener('error', () => finish(0));
-        audio.addEventListener('ended', () => {
-          const d = (isFinite(audio.duration) && audio.duration > 0) ? audio.duration * 1000 : (performance.now() - t0);
-          finish(Math.round(d));
-        });
         audCtx = audCtx || new (window.AudioContext || window.webkitAudioContext)();
         const ctx = audCtx;
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        const srcNode = ctx.createMediaElementSource(audio);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 512;
-        srcNode.connect(analyser);
         analyser.connect(ctx.destination);
         const data = new Uint8Array(analyser.frequencyBinCount);
+        const t0 = performance.now();
+        let stopped = false;
+        let started = false;
+        let nextTime = 0;
+        let totalMs = 0;
+        const srcs = [];
+        const src = {
+          stop() {
+            stopped = true;
+            srcs.forEach((s) => { try { s.stop(); } catch { /* 已停 */ } });
+          },
+        };
+        currentAudio = { src };
         speaking = true;
-        let running = true;
         const tick = () => {
-          if (!running || settled) return;
+          if (stopped || !speaking) return;
           analyser.getByteTimeDomainData(data);
           let sum = 0;
           for (let i = 0; i < data.length; i += 1) { const v = (data[i] - 128) / 128; sum += v * v; }
           driveMouth(Math.min(1, Math.sqrt(sum / data.length) * 4.6));
-          if (window.Pet3D && window.Pet3D.tapBeat) window.Pet3D.tapBeat(Math.sqrt(sum / data.length)); // 伴乐跳舞：拍点锁相
+          if (window.Pet3D && window.Pet3D.tapBeat) window.Pet3D.tapBeat(Math.sqrt(sum / data.length));
           requestAnimationFrame(tick);
         };
-        const src = {
-          stop() {
-            running = false;
-            try { audio.pause(); audio.removeAttribute('src'); } catch { /* 已停 */ }
-          },
+        const pushPcm = (bytes, fmt) => {
+          if (!fmt || stopped || !bytes.length) return;
+          const bytesPer = fmt.bits / 8;
+          const frames = Math.floor(bytes.length / (bytesPer * fmt.channels));
+          if (frames <= 0) return;
+          const ab = ctx.createBuffer(fmt.channels, frames, fmt.sampleRate);
+          const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          for (let c = 0; c < fmt.channels; c += 1) {
+            const ch = ab.getChannelData(c);
+            for (let i = 0; i < frames; i += 1) {
+              const o = (i * fmt.channels + c) * bytesPer;
+              ch[i] = fmt.bits === 16 ? (dv.getInt16(o, true) / 32768) : dv.getFloat32(o, true);
+            }
+          }
+          const s = ctx.createBufferSource();
+          s.buffer = ab;
+          s.connect(analyser);
+          const startAt = Math.max(ctx.currentTime + 0.02, nextTime);
+          s.start(startAt);
+          nextTime = startAt + ab.duration;
+          totalMs += ab.duration * 1000;
+          srcs.push(s);
+          if (!started) {
+            started = true;
+            tick();
+            if (window.__petBeacon) window.__petBeacon('audio-first', { ms: Math.round(performance.now() - t0) });
+          }
         };
-        currentAudio = { src };
-        audio.play().then(() => { tick(); }).catch(() => finish(0));
-      } catch { speaking = false; resolve(0); }
+        (async () => {
+          try {
+            const resp = await fetch(url);
+            if (!resp.ok || !resp.body) throw new Error('stream ' + resp.status);
+            const reader = resp.body.getReader();
+            let buf = new Uint8Array(0);
+            let fmt = null;
+            for (;;) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              const merged = new Uint8Array(buf.length + value.length);
+              merged.set(buf, 0);
+              merged.set(value, buf.length);
+              buf = merged;
+              if (!fmt && buf.length >= 44) {
+                const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+                fmt = { channels: dv.getUint16(22, true), sampleRate: dv.getUint32(24, true), bits: dv.getUint16(34, true) };
+                pushPcm(buf.subarray(44), fmt); // 首块带 RIFF 头（长度置未知），后续=裸 PCM 直拼
+                buf = new Uint8Array(0);
+              } else if (fmt && buf.length) {
+                pushPcm(buf, fmt);
+                buf = new Uint8Array(0);
+              }
+            }
+            const wait = Math.max(0, (nextTime - ctx.currentTime) * 1000 + 120);
+            setTimeout(() => {
+              if (stopped) return;
+              speaking = false;
+              driveMouth(0);
+              resolve(Math.round(totalMs) || 1);
+            }, wait);
+          } catch (e) {
+            if (window.__petBeacon) window.__petBeacon('audio-fail', { err: String((e && e.message) || 'x').slice(0, 60) });
+            speaking = false; driveMouth(0); resolve(0);
+          }
+        })();
+      } catch { speaking = false; driveMouth(0); resolve(0); }
     });
   }
 
@@ -473,6 +530,7 @@
   // 动作/入场/睡眠/唤醒走 3D（机器人骨架+动作组合语法），气泡语音台词仍走本体 speak。
   const d3 = () => (window.Pet3D && window.Pet3D.active ? window.Pet3D : null);
   const api = {
+    stopSpeech: () => { try { stopSpeech(); } catch (e) { /* noop */ } }, // 新回合冲队列（2026-12-28 串词根修）
     attach,
     enter: () => (d3() ? d3().enter() : enter()),
     act: (name, opts) => (d3() ? d3().act(name, opts) : act(name, opts)),

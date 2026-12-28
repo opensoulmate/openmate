@@ -3,7 +3,7 @@
 //
 // 桌面壳角落常驻小宠物：对 agent 活动作反应（idle/thinking/working/done/error
 // 五态动画，真源=主窗 chat-client 的活动广播，见 lib/pet-activity.ts 推导）。
-// 宠物可选可换（内置多款 + AI 生成款同一 PetSpec 词表、唯一渲染=PetSprite），
+// 宠物可选可换（内置多款 + AI 生成款同一 PetSpec 词表、唯一渲染=PetSpec3D 3D），
 // 可开关（本窗隐藏 + 托盘菜单切换），可拖位（渲染层把手算坐标 → desktop/pet.js
 // setBounds，与 HUD 同款手势语义：clientX 位移量，screenX 会随窗动自增禁用）。
 //
@@ -11,7 +11,7 @@
 // （272×420）宠物视觉位置不动，收起恢复静息几何（desktop/pet.js 记忆持久化）。
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PetSprite } from '@/components/pet/pet-sprite';
+import { Pet3DPreview } from '@/components/pet/pet-3d-preview';
 import { SuperEllipse } from '@/components/ui/super-ellipse';
 import { PET_TRANSIENT_MS, type PetActivityState } from '@/lib/pet-activity';
 import { allPets, DEFAULT_PET_ID, findPet, validatePetSpec, type PetEntry, type PetSpec } from '@/lib/pet-spec';
@@ -30,7 +30,7 @@ interface PetConfig {
   enabled: boolean;
   slug: string;
   customPets: PetEntry[];
-  /** 形象渲染产物（PetSprite 自发布）：轻量宠物层 pet.html 展示源 */
+  /** 形象渲染产物（3D 时代已并入 slug 直建，字段留存兼容旧配置） */
   markup?: string;
 }
 interface PetBridge {
@@ -332,7 +332,7 @@ export default function PetClient() {
                       className={`flex w-full flex-col items-center gap-1 rounded-lg p-1.5 ${selected ? 'bg-primary/15' : 'hover:bg-muted'}`}
                     >
                       <SuperEllipse size={48} fill="transparent">
-                        <PetSprite spec={p.spec} state="idle" size={42} />
+                        <Pet3DPreview spec={p.spec} size={42} />
                       </SuperEllipse>
                       <span className="flex items-center gap-0.5 text-xs">
                         {selected && <Check className="h-3 w-3 text-primary" />}
@@ -382,7 +382,7 @@ export default function PetClient() {
               {preview && (
                 <div className="mt-2 flex items-center gap-2 rounded-lg bg-muted/30 p-2">
                   <SuperEllipse size={52} fill="transparent">
-                    <PetSprite spec={preview.spec} state="done" size={46} />
+                    <Pet3DPreview spec={preview.spec} size={46} />
                   </SuperEllipse>
                   <div className="flex-1">
                     <div className="text-sm font-medium">{preview.name}</div>
@@ -431,16 +431,9 @@ export default function PetClient() {
         onMouseDown={onPetMouseDown}
         style={{ position: 'absolute', right: 15, bottom: 4, cursor: 'grab' }}
       >
-        <PetSprite
-          spec={activePet.spec}
-          state={activity}
-          size={120}
-          publish
-          onPublish={(markup) => {
-            // 持久化进 pet-config.json：轻量宠物层 pet.html 冷启动展示源（零加载过程）
-            petBridge()?.setConfig({ markup }).catch(() => {});
-          }}
-        />
+        {/* 桌宠预览=3D 模型真身（2026-12-28 用户令「2D 全撤，预览也用 3D」）：
+            与桌宠窗同一 PetSpec3D 造型真源；形象发布链随之撤销（桌宠窗按 slug 自建 3D） */}
+        <Pet3DPreview spec={activePet.spec} size={120} />
       </div>
     </div>
   );

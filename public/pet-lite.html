@@ -17,7 +17,7 @@
 </script>
 <style>
   /* 轻量桌宠层（2026-12-26 用户令：去加载过程/拖动丝滑/由远及近入场）——
-     纯静态页零应用依赖：形象 markup 由 PetSprite 自发布注入（单一真源），
+     纯静态页零应用依赖：形象按款号直建 3D（PetSpec3D/GLB，2026-12-28 2D 时代结束），
      本页只做 展示/动画/拖拽/说话驱动。 */
   html, body {
     background: transparent !important;
@@ -277,42 +277,15 @@
   }
   function rebuildHitMap() {
     hitCanvas = null;
-    const svg = root.querySelector('.om-pet-svg');
-    if (!svg) { refreshHit3D(); return; }
-    try {
-      const rect = svg.getBoundingClientRect();
-      const xml = new XMLSerializer().serializeToString(svg);
-      const img = new Image();
-      img.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = Math.max(1, Math.round(rect.width) || 120);
-        c.height = Math.max(1, Math.round(rect.height) || 132);
-        const ctx = c.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(img, 0, 0, c.width, c.height);
-        hitCanvas = c;
-        const strips = computeStrips();
-        if (strips && strips.length && bridge && bridge.setHitShape) bridge.setHitShape(strips);
-      };
-      img.onerror = () => {
-        // 命中图建不了=精灵盒兜底（可拖可点，透明穿透少一点但不残）
-        const r = svg.getBoundingClientRect();
-        if (bridge && bridge.setHitShape) {
-          bridge.setHitShape([{ x: Math.floor(r.left), y: Math.floor(r.top), width: Math.ceil(r.width), height: Math.ceil(r.height) }]);
-        }
-      };
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
-    } catch { /* 命中图建不了=保持默认整窗 */ }
+    refreshHit3D(); // 2D SVG 栅格化命中图已退役（2026-12-28 2D 时代结束）：只认 3D 显示层 alpha
   }
 
-
-  // ── 状态（data-state 驱动，动画真源=PetSprite 自带 keyframes 随 markup 注入）──
+  // ── 状态（data-state 驱动，动画真源=pet3d 引擎/动作库）──
   let bubbleTimer = 0;
   let stateTimer = 0;
   const STATE_LABEL = { thinking: '思考中…', working: '工作中…', done: '完成啦', error: '出错了' };
   function setState(s) {
-    const svg = root.querySelector('.om-pet-svg');
-    if (svg && s) svg.setAttribute('data-state', s);
-    clearTimeout(stateTimer);
+    clearTimeout(stateTimer); // 2D SVG data-state 分支已退役（3D 状态走 Pet3D.setState）
     const label = STATE_LABEL[s] || '';
     if (label) showBubble(label);
     else document.getElementById('bubble').style.display = 'none';
@@ -321,7 +294,7 @@
     }
   }
 
-  // ── 形象注入（单一真源：PetSprite 渲染产物 <style>+<svg> 一体；3D 款=pet3d 标记）──
+  // ── 形象注入（3D 单一真源：data-pet3d 标记 → pet3d 引擎；2D 渲染产物已退役）──
   let applySeq = 0;
   // 真值探针（2026-12-27 实机排障）：绝对地址打公网访问日志（用户端实况可回读，
   // 本地口拿不到 stdout 也照样留痕；no-cors 简单 GET 不受跨域限制）
@@ -546,7 +519,15 @@
         // 说干什么就干什么（数字人）：{t:'act', act:'dance'|…, say:'台词'}
         if (window.PetLife) {
           window.PetLife.act(String(ev.act), ev.opts || { say: !!ev.say }); // 无台词=只动不念（2026-12-27 根修「多说了」：动作自带词只留本地菜单）
-          if (ev.say) setTimeout(() => { if (window.PetLife) window.PetLife.speak(String(ev.say)); }, 60); // 400→60ms（2026-12-28 延迟链收口：动作起步一帧足够）
+          // 60ms 起步（原 400ms 空等砍掉）+ 回合边界冲队列（2026-12-28 用户报「说的内容乱七八糟」
+          // 根修：多句排队时旧回合台词会晚播串词——距上一条 >2.5s=新回合，先掐旧队列再开口。
+          if (ev.say) setTimeout(() => {
+            if (!window.PetLife) return;
+            const now = Date.now();
+            if (now - (window.__petSayAt || 0) > 2500) { try { window.PetLife.stopSpeech(); } catch (e) { /* noop */ } }
+            window.__petSayAt = now;
+            window.PetLife.speak(String(ev.say));
+          }, 60);
         }
       } else if (ev.t === 'command' && ev.text) {
         if (window.PetLife) window.PetLife.command(String(ev.text));

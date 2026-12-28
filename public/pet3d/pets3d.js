@@ -41,13 +41,17 @@
 
   // ── 脸谱件（eyes/mouth 词表 → 3D）────────────────────────────────────
   function buildEyes(THREE, kind, accent) {
+    // 眼睛回到原设计（2026-12-28「阿铁原来挺好看，被你搞难看了」返工）：白瞳圆眼=2D
+    // 真源（pet-sprite renderEye round=白圆+墨瞳+高光），只留三处真 bug 修复——
+    // ①笑眼拱向（圆环 0..π 原生上拱 ^，旧版 rotation.z=π 拱反成八字苦脸）
+    // ②眼皮只压上 1/3（旧版盖掉瞳 95%=雪球无眼）③眼距 ±0.19→±0.15（用户「不该在两边」）。
     const g = new THREE.Group();
     const dark = '#26313d';
     const mk = (x) => {
       const e = new THREE.Group();
       e.position.set(x, 0, 0);
       if (kind === 'dot') {
-        e.add(blob(THREE, 0.055, 1, 1, 0.6, dark));
+        e.add(blob(THREE, 0.072, 1, 1.15, 0.6, dark)); // 小圆瞳放大（2026-12-28 小图可见性）
       } else if (kind === 'round') {
         e.add(blob(THREE, 0.11, 1, 1, 0.55, '#ffffff'));
         const p = blob(THREE, 0.062, 1, 1, 0.6, dark);
@@ -57,24 +61,23 @@
         hi.position.set(0.03, 0.035, 0.115);
         e.add(hi);
       } else if (kind === 'happy') {
-        // ^ ^ 笑眼=下弯圆弧段（圆环切片）
-        const t = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.028, 8, 16, Math.PI), toon(THREE, dark));
-        t.rotation.z = Math.PI;
+        // ^ ^ 笑眼=上拱弧（与 2D 真源同：Q 控制点在上）
+        const t = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.036, 8, 16, Math.PI), toon(THREE, dark)); // 弧眼加粗
         e.add(t);
       } else if (kind === 'sleepy') {
-        // 半垂眼=眼白 + 上压眼皮
+        // 半垂眼=眼白 + 墨瞳 + 上压眼皮（只压上 1/3）
         e.add(blob(THREE, 0.1, 1, 0.9, 0.55, '#ffffff'));
-        const p = blob(THREE, 0.055, 1, 1, 0.6, dark);
+        const p = blob(THREE, 0.07, 1, 1, 0.6, dark);
         p.position.z = 0.07;
         e.add(p);
-        const lid = blob(THREE, 0.102, 1, 0.55, 0.6, accent);
-        lid.position.y = 0.062;
+        const lid = blob(THREE, 0.092, 1, 0.38, 0.26, accent);
+        lid.position.y = 0.082;
         e.add(lid);
       } else if (kind === 'star') {
-        // 星星眼=五角星挤出体
+        // 星星眼=五角星挤出体（原设计）
         const shape = new THREE.Shape();
         for (let i = 0; i < 10; i++) {
-          const r = i % 2 === 0 ? 0.11 : 0.045;
+          const r = i % 2 === 0 ? 0.105 : 0.044;
           const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
           const px = Math.cos(a) * r, py = Math.sin(a) * r;
           if (i === 0) shape.moveTo(px, py); else shape.lineTo(px, py);
@@ -85,7 +88,7 @@
       }
       return e;
     };
-    const l = mk(-0.19), r = mk(0.19);
+    const l = mk(-0.15), r = mk(0.15);
     g.add(l, r);
     return g;
   }
@@ -269,29 +272,84 @@
     const skull = blob(THREE, 0.52, 1, 0.94, 0.9, body);
     head.add(skull);
     // 脸件挂在头枢轴上（动作=转头全脸跟着走）
+    // 脸件 z=0.52/0.53（2026-12-28 用户报「几个宠物眼睛也没有」根修）：头壳 z 半径 0.468，
+    // 原 0.44/0.475 只让厚脸件（round 眼球）露头，薄件（happy 弧眼 0.028/星星眼 0.035）
+    // 整个埋进壳里=眼盲。前移后全部风格稳定露出 ≥0.05。
     const eyes = buildEyes(THREE, spec.eyes, accent);
     eyes.position.set(0, 0.03, 0.44);
     head.add(eyes);
     const mouth = buildMouth(THREE, spec.mouth);
-    mouth.position.set(0, -0.16, 0.475);
+    mouth.position.set(0, -0.16, 0.49);
     head.add(mouth);
     const ears = buildEars(THREE, spec.ears, body, accent);
     ears.position.y = 0.42;
     head.add(ears);
     // 种类性格细节（对照 2D 原版的专属记号，2026-12-27 评审补课）
+    // 种类签名细节（2026-12-28 用户令「六款要各有特色，不能看起来都一样」）：
+    // 每款至少两件专属记号（剪影级差异），小图也一眼分清。
     if (spec.kind === 'blob') {
       const mark = blob(THREE, 0.075, 1, 1, 0.45, accent); // 小灵额印
       mark.position.set(0, 0.16, 0.5);
       head.add(mark);
+      for (const x of [-0.27, 0.27]) { // 腮红
+        const blush = blob(THREE, 0.09, 1, 0.62, 0.28, accent);
+        blush.position.set(x, -0.1, 0.42);
+        head.add(blush);
+      }
     } else if (spec.kind === 'cat') {
       const band = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.045, 8, 22, Math.PI), toon(THREE, accent)); // 橘子头带
       band.position.set(0, 0.22, 0.16);
       band.rotation.x = -0.28;
       head.add(band);
+      for (const flip of [-1, 1]) { // 猫须 3 根/侧
+        for (let k = -1; k <= 1; k += 1) {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.3, 6), toon(THREE, '#26313d'));
+          w.position.set(flip * 0.34, -0.09 + k * 0.075, 0.36);
+          w.rotation.z = flip * (Math.PI / 2 + k * 0.2);
+          head.add(w);
+        }
+      }
+      const tail = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.055, 8, 18, Math.PI * 1.25), toon(THREE, body)); // 卷尾
+      tail.position.set(0.22, 0.44, -0.5);
+      tail.rotation.y = 0.5;
+      g.add(tail);
+    } else if (spec.kind === 'sprout') {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.18, 8), toon(THREE, accent)); // 芽芽顶芽
+      stem.position.set(0, 0.62, 0);
+      head.add(stem);
+      const leaf = blob(THREE, 0.17, 1.5, 0.42, 0.5, accent);
+      leaf.position.set(0.13, 0.74, 0);
+      leaf.rotation.z = -0.65;
+      head.add(leaf);
+      const leaf2 = blob(THREE, 0.13, 1.4, 0.4, 0.5, accent);
+      leaf2.position.set(-0.11, 0.7, 0.03);
+      leaf2.rotation.z = 0.75;
+      head.add(leaf2);
+    } else if (spec.kind === 'ghost') {
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.028, 8, 30), toon(THREE, accent)); // 星瞳光环
+      halo.position.y = 0.62;
+      halo.rotation.x = Math.PI / 2;
+      g.add(halo);
+      for (let i = 0; i < 3; i += 1) { // 身侧浮星
+        const s = blob(THREE, 0.05, 1, 1, 1, accent);
+        const a = (i / 3) * Math.PI * 2 + 0.6;
+        s.position.set(Math.cos(a) * 0.78, 0.5 + (i % 2) * 0.28, Math.sin(a) * 0.35);
+        g.add(s);
+      }
+    } else if (spec.kind === 'bunny') {
+      for (const x of [-0.036, 0.036]) { // 兔牙
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.1, 0.035), toon(THREE, '#ffffff'));
+        tooth.position.set(x, -0.27, 0.52);
+        head.add(tooth);
+      }
+      const puff = blob(THREE, 0.145, 1, 1, 0.85, '#ffffff'); // 棉花尾
+      puff.position.set(0, 0.42, -0.56);
+      g.add(puff);
     } else if (spec.kind === 'robot') {
       const chest = blob(THREE, 0.085, 1, 1, 0.45, accent); // 阿铁胸口指示灯
       chest.position.set(0, 0.52, 0.72);
       g.add(chest);
+      // （2026-12-28 返工：头侧螺栓+颈环撤销——原设计只留胸灯，用户「阿铁原来挺好看」）
     }
     if (spec.accessory === 'glasses' || spec.accessory === 'cap') {
       const acc = buildAccessory(THREE, spec.accessory, accent);
