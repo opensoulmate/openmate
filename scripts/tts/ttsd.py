@@ -51,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json({'ok': False, 'error': 'bad json'}, 400)
             return
         text = (req.get('text') or '').strip()
-        voice = (req.get('voice') or 'melo').strip() or 'melo'
+        voice = (req.get('voice') or 'pocket').strip() or 'pocket'
         if not text:
             self._json({'ok': False, 'error': '空文本'}, 400)
             return
@@ -83,7 +83,12 @@ def main() -> int:
     try:
         import time as _time
         _t0 = _time.time()
-        synth.synthesize('好', 'melo')
+        # 预热 pocket 主引擎（2026-12-28 切主）：冷启=模型加载 4.5s+音色状态编码 1.1s
+        # 一次性付清，用户第一句即热速（1.4-2s/句）；失败退 melo 预热（降级链自己会走）。
+        try:
+            synth.synthesize('好', 'pocket')
+        except Exception:  # noqa: BLE001
+            synth.synthesize('好', 'melo')
         print(f'ttsd warmup {( _time.time() - _t0):.1f}s', flush=True)
     except Exception as e:  # noqa: BLE001
         print(f'ttsd warmup 失败（降级链兜底）: {e!r}', file=sys.stderr, flush=True)

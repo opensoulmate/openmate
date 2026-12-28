@@ -30,6 +30,9 @@ VOICE_MAP = os.path.join(MODELS, 'voice_map.json')
 # models/voice_map.json（探针选声=真值，不拍脑袋）；缺映射时统一落 melo。
 PROFILES = {
     'melo': {'engine': 'melo', 'label': '少女音'},
+    # PocketTTS-ZH-6L（Apache-2.0 可商用）：int8 CPU 实测合成 RTF 0.70（1.4 倍实时），
+    # 音色状态编码一次缓存（~1.1s）；melo 实测 ~1s/字=延迟主源（2026-12-28 跑分后切主）
+    'pocket': {'engine': 'pocket', 'label': 'Pocket中文（低延迟）'},
     # 快声档（2026-12-27 方案1「快引擎先行」）：kokoro 直通=首句先行低延迟，后续句走音质档
     'fast': {'engine': 'kokoro', 'label': '快声（首句先行）'},
     'shaonv': {'engine': 'theresa', 'label': '甜少女'},
@@ -39,6 +42,54 @@ PROFILES = {
     'qingnian': {'engine': 'theresa', 'label': '青年男'},
     'dashu': {'engine': 'theresa', 'label': '大叔'},
 }
+
+
+# ── PocketTTS-ZH-6L 引擎（hustfyb/PocketTTS-ZH-6L，Apache-2.0）────────────────
+# 跑分（2026-12-28 本机）：合成 3.09s 音频=2.17s（RTF 0.70）；音色状态编码 1.13s
+# 一次缓存复用；模型加载 4.5s（daemon 生命周期内摊销）。
+_POCKET = {'demo': None, 'model': None, 'state': None}
+_POCKET_LOCK = __import__('threading').Lock()
+
+
+def _pocket_synth(text: str) -> bytes:
+    global _POCKET
+    import io
+    import importlib.util
+    import numpy as np
+    import soundfile as sf
+    with _POCKET_LOCK:
+        if _POCKET['demo'] is None:
+            demo_path = os.path.join(MODELS, 'pocket-zh', 'demo.py')
+            spec = importlib.util.spec_from_file_location('pocket_demo', demo_path)
+            demo = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(demo)
+            _POCKET['demo'] = demo
+            _POCKET['model'] = demo.load()
+            prompt = os.path.join(MODELS, 'pocket-zh', 'pocket_prompt.wav')
+            trimmed = demo._trim_prompt(prompt)
+            _POCKET['state'] = _POCKET['model'].get_state_for_audio_prompt(trimmed)
+        demo = _POCKET['demo']
+        model = _POCKET['model']
+        t = text
+        if demo.normalize_tn is not None:
+            t = demo.normalize_tn(t)
+            t = t.replace('\n', '').replace('\r', '').replace('\t', '')
+        if demo.normalize_punct_width is not None:
+            t = demo.normalize_punct_width(t)
+        outs = []
+        for piece in demo._split_for_generation(model, t):
+            for attempt in range(2):
+                audio = model.generate_audio(_POCKET['state'], piece)
+                a = audio.detach().cpu().numpy() if hasattr(audio, 'detach') else np.asarray(audio)
+                if a.size and float(np.sqrt(np.mean(np.square(a)))) > 0.01:
+                    outs.append(a.astype('float32'))
+                    break
+        if not outs:
+            raise RuntimeError('pocket: 空合成')
+        full = np.concatenate(outs)
+        buf = io.BytesIO()
+        sf.write(buf, full, model.sample_rate, format='WAV')
+        return buf.getvalue()
 
 
 def _has_cjk(text: str) -> bool:
@@ -149,11 +200,13 @@ def synthesize(text: str, voice_name: str) -> bytes:
     if os.path.exists(cache_file) and os.path.getsize(cache_file) > 44:
         with open(cache_file, 'rb') as f:
             return f.read()
-    prof = PROFILES.get(voice_name, PROFILES['melo'])
+    prof = PROFILES.get(voice_name, PROFILES['pocket'])  # 默认=Pocket 低延迟（2026-12-28）
     wav = None
     if _has_cjk(text):
         try:
-            if prof.get('engine') == 'kokoro' and os.path.exists(KOKORO_MODEL) and os.path.exists(KOKORO_VOICES):
+            if prof.get('engine') == 'pocket':
+                wav = _pocket_synth(text)  # 低延迟主引擎（RTF 0.70，音色状态常驻缓存）
+            elif prof.get('engine') == 'kokoro' and os.path.exists(KOKORO_MODEL) and os.path.exists(KOKORO_VOICES):
                 wav, _ = _kokoro(text)  # 快档直通（首句先行）：跳过 sherpa 慢档
             elif prof.get('engine') == 'theresa' and os.path.exists(os.path.join(THERESA_DIR, 'model.onnx')):
                 sid = 0
