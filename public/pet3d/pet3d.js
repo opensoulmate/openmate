@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2302U
+// rev 2303V
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -561,6 +561,9 @@
           }
         });
       }
+      renderer.render(scene, camera);
+      blit(); // 3D→2D 展示层（透明窗合成铁稳）——先出帧，几何回传在后（2026-12-28 帧序根修：
+      // 回传若异常曾把整帧拖死=窗空白；渲染永远先行，回传只是旁路）
       // 头顶坐标回传（2026-12-27 用户令：思考气泡在头顶显示）——含跳舞/跳起动态位
       if (state.fitTopY !== undefined && window.__petHead && state.model) {
         const hv = new THREE.Vector3(state.model.position.x, state.fitTopY + (state.model.position.y || 0), state.model.position.z);
@@ -574,8 +577,6 @@
         const R = (vw && vw.width) ? vw : ((cv && cv.width) ? cv : { left: 0, top: 0, width: window.innerWidth || 210, height: window.innerHeight || 345 });
         window.__petHead(R.left + (hv.x * 0.5 + 0.5) * R.width, R.top + (-hv.y * 0.5 + 0.5) * R.height); // 底边贴头顶
       }
-      renderer.render(scene, camera);
-      blit(); // 3D→2D 展示层（透明窗合成铁稳）
     };
     tick();
     state.ready = state.ready || false;
