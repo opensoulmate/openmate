@@ -291,7 +291,7 @@ export default function PetClient() {
       {stateLabel && (
         <div
           style={{ position: 'absolute', right: 12, bottom: 148, maxWidth: 200 }}
-          className="pointer-events-none rounded-lg border bg-background/95 px-2.5 py-1 text-xs font-medium shadow-lg"
+          className="pointer-events-none rounded-lg bg-background/95 px-2.5 py-1 text-xs font-medium shadow-lg"
         >
           {stateLabel}
         </div>
@@ -380,7 +380,7 @@ export default function PetClient() {
               </div>
               {genError && <div className="mt-1.5 text-xs text-destructive">{genError}</div>}
               {preview && (
-                <div className="mt-2 flex items-center gap-2 rounded-lg border p-2">
+                <div className="mt-2 flex items-center gap-2 rounded-lg bg-muted/30 p-2">
                   <SuperEllipse size={52} fill="transparent">
                     <PetSprite spec={preview.spec} state="done" size={46} />
                   </SuperEllipse>

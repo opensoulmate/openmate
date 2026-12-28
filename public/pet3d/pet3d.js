@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2303V
+// rev 2304W
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -285,7 +285,9 @@
       }
       state.fit = { sizeX: size.x, sizeY: size.y, dist, distH: (size.y * 1.08) / (2 * Math.tan(fovRad / 2)), distW };
       camera.position.set(center.x + dist * 0.28, center.y + size.y * 0.12, center.z + dist);
-      camera.lookAt(center.x, center.y - size.y * 0.05, center.z);
+      // 注视点抬高（2026-12-28「窗口太小/气泡没地方」根修）：目标抬高=模型在画面下移，
+      // 头顶上方留出 ~0.16×view 气泡区（云 84+尾 22=106px 零重叠全显）；原 -0.05 头贴顶。
+      camera.lookAt(center.x, center.y + size.y * 0.09, center.z);
       if (!state.specRig) attachEyes(THREE, model); // GLB 款补眼球（用户令）
     // 嘴=口型 morph（数字人：原机器人加嘴+ a/i/u/e/o 五型，装配层写进模型）
     state.mouth = null; state.face = null;
@@ -323,6 +325,12 @@
       });
     }
       state.fitTopY = bbox.max.y; // 头顶世界高（思考气泡贴头顶用）
+      // 头顶偏移=盒顶-头骨（头骨投影+此偏移=头顶；盒顶投影本身 XY 双偏，弃用）
+      try {
+        model.updateWorldMatrix(true, true);
+        const hb = (state.vrmBones && state.vrmBones.Head && state.vrmBones.Head.bone) || null;
+        if (hb) state.headTopGap = bbox.max.y - hb.getWorldPosition(new THREE.Vector3()).y;
+      } catch (e) { state.headTopGap = 0.2; }
       DBG('autofit size:', size.y.toFixed(2), 'dist:', dist.toFixed(2));
       state.mixer = new THREE.AnimationMixer(model);
       for (const clip of g.animations) {
@@ -566,7 +574,17 @@
       // 回传若异常曾把整帧拖死=窗空白；渲染永远先行，回传只是旁路）
       // 头顶坐标回传（2026-12-27 用户令：思考气泡在头顶显示）——含跳舞/跳起动态位
       if (state.fitTopY !== undefined && window.__petHead && state.model) {
-        const hv = new THREE.Vector3(state.model.position.x, state.fitTopY + (state.model.position.y || 0), state.model.position.z);
+        // 头骨真身投影（2026-12-28 用户三连报「气泡在旁边」终修）：包围盒顶投影 XY 双偏
+        // （实测投影(202,131) vs 头顶真实(250,70)）——包围盒顶是模型加载时的盒，不是头。
+        // 头骨每帧取世界坐标（点头/跳舞/跳起都跟手），头顶偏移=盒顶-头骨（fit 时量一次）。
+        const headBone = state.vrmBones && state.vrmBones.Head && state.vrmBones.Head.bone;
+        const hv = new THREE.Vector3();
+        if (headBone) {
+          headBone.getWorldPosition(hv);
+          hv.y += (state.headTopGap != null ? state.headTopGap : 0.2);
+        } else {
+          hv.set(state.model.position.x, state.fitTopY + (state.model.position.y || 0), state.model.position.z);
+        }
         hv.project(camera);
         // 投影到画布实测矩形（2026-12-28「气泡悬空」根修：此前写死 TOP=56 偏移=窗型一变就
         // 整体错位——NDC→屏幕必须落在 renderer 画布的真实位置上）。
@@ -575,7 +593,10 @@
         const vw = state.view ? state.view.getBoundingClientRect() : null;
         const cv = state.renderer && state.renderer.domElement ? state.renderer.domElement.getBoundingClientRect() : null;
         const R = (vw && vw.width) ? vw : ((cv && cv.width) ? cv : { left: 0, top: 0, width: window.innerWidth || 210, height: window.innerHeight || 345 });
-        window.__petHead(R.left + (hv.x * 0.5 + 0.5) * R.width, R.top + (-hv.y * 0.5 + 0.5) * R.height); // 底边贴头顶
+        const anchorX = R.left + (hv.x * 0.5 + 0.5) * R.width;
+        const anchorY = R.top + (-hv.y * 0.5 + 0.5) * R.height;
+        state.lastAnchor = [Math.round(anchorX), Math.round(anchorY), hv.x, hv.y, R.left, R.top, R.width, R.height];
+        window.__petHead(anchorX, anchorY); // 底边贴头顶
       }
     };
     tick();
@@ -1031,7 +1052,9 @@
     },
     act, play, setState, procKeys: () => Object.keys(PROC_ACTS),
     PRIMS, ALIAS, setMouth, getMouth, setFace,
-    getPoseDebug: () => ({ poseReady: !!state.poseReady, keys: Object.keys(state.vrmBones || {}), modelSet: !!state.model, hasUpdate: !!(state.model && state.model.updateWorldMatrix), axes: Object.values(state.vrmBones || {}).map((b) => (b.axis ? [Math.round(b.axis.x*100)/100, Math.round(b.axis.y*100)/100, Math.round(b.axis.z*100)/100] : null)), frames: state.tickFrames || 0, ui: state.uiState || null, proc: state.procAct ? Object.keys((state.procAct.def.frames[1] || {}).p || {}) : null, dance: state.dance ? { on: state.dance.on, fade: state.dance.fade } : null, arms: (state.vrmBones && state.vrmBones.UpperArmL && state.vrmBones.UpperArmL.baseQ) ? ['L', state.vrmBones.UpperArmL.seed, Math.round(state.vrmBones.UpperArmL.bone.quaternion.angleTo(state.vrmBones.UpperArmL.baseQ) * 100) / 100, 'R', state.vrmBones.UpperArmR.seed, Math.round(state.vrmBones.UpperArmR.bone.quaternion.angleTo(state.vrmBones.UpperArmR.baseQ) * 100) / 100] : null, vis: (document.visibilityState || '?') + '/' + (document.hidden ? 'hidden' : 'shown') + '/raf' + (window.requestAnimationFrame ? 'Y' : 'N'), errs: (window.__petErrs || []).slice(-5) }),
+    getPoseDebug: () => ({ poseReady: !!state.poseReady, keys: Object.keys(state.vrmBones || {}), modelSet: !!state.model, hasUpdate: !!(state.model && state.model.updateWorldMatrix), axes: Object.values(state.vrmBones || {}).map((b) => (b.axis ? [Math.round(b.axis.x*100)/100, Math.round(b.axis.y*100)/100, Math.round(b.axis.z*100)/100] : null)), frames: state.tickFrames || 0,
+      fitTopY: state.fitTopY, headTopGap: state.headTopGap, lastAnchor: state.lastAnchor, modelY: state.model ? state.model.position.y : null, modelX: state.model ? state.model.position.x : null,
+      headBone: state.vrmBones && state.vrmBones.Head && state.vrmBones.Head.bone ? (v => [Math.round(v.x*1000)/1000, Math.round(v.y*1000)/1000, Math.round(v.z*1000)/1000])(state.vrmBones.Head.bone.getWorldPosition(new THREE.Vector3())) : null, ui: state.uiState || null, proc: state.procAct ? Object.keys((state.procAct.def.frames[1] || {}).p || {}) : null, dance: state.dance ? { on: state.dance.on, fade: state.dance.fade } : null, arms: (state.vrmBones && state.vrmBones.UpperArmL && state.vrmBones.UpperArmL.baseQ) ? ['L', state.vrmBones.UpperArmL.seed, Math.round(state.vrmBones.UpperArmL.bone.quaternion.angleTo(state.vrmBones.UpperArmL.baseQ) * 100) / 100, 'R', state.vrmBones.UpperArmR.seed, Math.round(state.vrmBones.UpperArmR.bone.quaternion.angleTo(state.vrmBones.UpperArmR.baseQ) * 100) / 100] : null, vis: (document.visibilityState || '?') + '/' + (document.hidden ? 'hidden' : 'shown') + '/raf' + (window.requestAnimationFrame ? 'Y' : 'N'), errs: (window.__petErrs || []).slice(-5) }),
   };
   // 口型 API（数字人接 TTS：setMouth({A:0.8,I:0.2,...})，0-1 幅度）
   function setFace(w) {

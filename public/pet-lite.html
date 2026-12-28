@@ -31,6 +31,10 @@
     position: fixed;
     right: 15px;
     bottom: 4px;
+    /* 气泡永远压在数字人之上（2026-12-28 用户报「气泡有一部分被人遮挡」根修）：
+       3D 显示层（view，z-index:1 挂 body）盖住 #stage(z-index:auto) 里的气泡——
+       #stage 入场 transform 给它建了层叠上下文，内部 z-index:2 出不去；提 #stage 到 3 即胜出。 */
+    z-index: 3;
   }
   /* 由远及近跑过来：远（小）→ 近（原尺寸）+ 滑入 + 落地轻弹 */
   @keyframes omPetRunIn {
@@ -100,13 +104,14 @@
     content: '';
     position: absolute;
     z-index: -1;
-    top: calc(100% - 4px);
+    top: calc(100% - 2px);
     left: 24%;
     width: 46px;
-    height: 52px;
+    height: 30px;
+    /* 尾巴压扁（2026-12-28「压根不能重叠」）：可视最低点=盒底下 22px（原 45px 垂进头发） */
     background:
-      radial-gradient(circle at 72% 26%, #f6f6f7 10px, #0000 10.5px),
-      radial-gradient(circle at 22% 82%, #f6f6f7 6px, #0000 6.5px);
+      radial-gradient(circle at 72% 25%, #f6f6f7 10px, #0000 10.5px),
+      radial-gradient(circle at 22% 60%, #f6f6f7 6px, #0000 6.5px);
   }
   /* 说话层（数字人）：嘴型按音频包络驱动 */
   .om-pet-svg .om-pet-mouth { transform-box: fill-box; transform-origin: 50% 20%; will-change: transform; }
@@ -169,10 +174,22 @@
     try {
       if (!bubble) return;
       bubble.style.position = 'fixed';
+      // 清残留锚定（2026-12-28 用户报「气泡在旁边」根修②）：CSS 基础层 left:50%+translateX(-50%)
+      // +bottom:calc(100%+56px) 还在生效——JS 只写 top/left 时 translateX 把气泡再左拖半个身位、
+      // bottom 残留拽住底边=位置双偏。改 absolute 定位即清。
+      bubble.style.bottom = 'auto';
+      bubble.style.transformOrigin = '50% 100%';
       const w = bubble.offsetWidth || 160, h = bubble.offsetHeight || 80;
       const vw = window.innerWidth || 210;
+      const TAIL = 22; // 尾巴小圆可视最低点在云盒底下的距离（::after 压扁后）
+      // 「只能在上方+压根不能重叠」终版（2026-12-28 用户令）：尾巴尖=头顶，云朵整体悬在头上方；
+      // 窗矮放不下=气泡以底边中点为锚等比缩（不压人不顶穿窗），默认窗型 s=1 全尺寸。
+      const space = y - 2;
+      const s = space < h + TAIL ? Math.max(0.55, space / (h + TAIL)) : 1;
+      bubble.style.transform = s < 0.999 ? 'scale(' + s.toFixed(3) + ')' : 'none';
+      bubble.dataset.tailS = s;
       bubble.style.left = Math.max(2, Math.min(vw - w - 2, x - w / 2)) + 'px';
-      bubble.style.top = Math.max(2, y - h - 45) + 'px'; // 尾巴尖贴头顶=气泡整体在头上方（2026-12-28 两令合一：「最底部在头顶」+「在头上方」；尾巴 ::after 两圆垂盒下 ~45px）
+      bubble.style.top = (y - h - s * TAIL) + 'px'; // 尾尖=头顶，云朵悬空（零重叠）
     } catch (e) { /* 气泡定位失败不扰主路 */ }
   };
   const TRANSIENT_MS = 3500; // 与 lib/pet-activity PET_TRANSIENT_MS 同口径
