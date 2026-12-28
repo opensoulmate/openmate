@@ -27,7 +27,7 @@ import { NetworkWaitBanner } from '@/components/network-wait-banner';
 import { buildUserMessage } from './user-message';
 import { broadcastHudEvent, onHudEvent, diffMessages, isHudWindow, type HudMessage } from '@/lib/hud-sync';
 import { derivePetActivity, PET_TRANSIENT_MS, type PetActivityState } from '@/lib/pet-activity';
-import { broadcastPetEvent, consumePetDirectives, onPetEvent, stripPetDirectives } from '@/lib/pet-sync';
+import { broadcastPetEvent, consumePetDirectives, resetSpeechConsumption, onPetEvent, stripPetDirectives } from '@/lib/pet-sync';
 import { perfMark } from '@/lib/perf-marks';
 import { firstUnreadIndex } from '@/lib/unread-jump';
 import { flattenTreeSessions, pickDeleteLanding } from '@/lib/session-landing';
@@ -2771,7 +2771,7 @@ export function ChatClient() {
     // 只认 loading 会把带标签的末包漏掉（「说了转圈但没转」的根因）
     if (loading || prevPetLoadingRef.current) consumePetDirectives(agentText);
     // 回合起点快照（loading 假→真那一拍）：收尾时文本没变过=空回合，不算完成
-    if (loading && !prevPetLoadingRef.current) turnStartAgentTextRef.current = agentText;
+    if (loading && !prevPetLoadingRef.current) { turnStartAgentTextRef.current = agentText; resetSpeechConsumption(); }
     const state = derivePetActivity({
       loading,
       prevLoading: prevPetLoadingRef.current,

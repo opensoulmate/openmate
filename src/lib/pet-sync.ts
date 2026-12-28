@@ -39,7 +39,79 @@ export function stripPetDirectives(text: string): string {
     .replace(/\n{3,}/g, '\n\n').trim();
 }
 
-const consumedDirectives = new Set<string>();
+const consumedDirectives = new Set<string>(); // 标签级判重（同标签只消费一次）
+// ── 台词格式化层（2026-12-29 用户报障「很多说话重复/语调不完善」根修）────────
+// 大模型流式吐的标签原文不干净：近似重复片段（差一个标点就逃过精确判重）、夹
+// markdown/emoji/链接、4-8 字碎片逐条独立合成=语调碎。格式化层三件事：
+// 净化 → 判重（标签+内容子串覆盖）→ 按停顿并句（攒到自然语段再合成——pocket
+// 真流式首帧 0.1s，并句不牺牲开口速度，只把碎语调拼回自然语段）。
+const spokenKeys: string[] = [];   // 已念 key（滚动 200）
+const spokenCover: string[] = [];  // 近窗念过的内容（子串覆盖判重）
+const speakBuf: string[] = [];     // 并句缓冲
+let speakFlushTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** 净化：markdown/链接/emoji/多余空白，保留标点（TTS 靠它取语调） */
+export function sanitizeSpeech(s: string): string {
+  return String(s || '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/[*_`#>|~]/g, '')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\u{FE0F}]/gu, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[，。、；：！？…,.!?;:\s]+/, '')
+    .trim();
+}
+
+function speechKey(s: string): string {
+  return sanitizeSpeech(s)
+    .replace(/[\s，。、；：！？…,.!?;:～~—\-·「」“”"'()（）]/g, '')
+    .toLowerCase();
+}
+
+function flushSpeak(): void {
+  if (speakFlushTimer) { clearTimeout(speakFlushTimer); speakFlushTimer = null; }
+  const clean = sanitizeSpeech(speakBuf.join(''));
+  speakBuf.length = 0;
+  const key = speechKey(clean);
+  if (!key) return;
+  // 覆盖判重（近窗已念过的内容=重复发言）：≥3 字才做子串判（短字防误吞）
+  if (key.length >= 3 && spokenCover.some((c) => c.includes(key))) return;
+  spokenKeys.push(key);
+  if (spokenKeys.length > 200) spokenKeys.shift();
+  spokenCover.push(key);
+  if (spokenCover.length > 6) spokenCover.shift();
+  broadcastPetEvent({ t: 'command', text: `说：${clean}` });
+}
+
+function queueSpeech(frag: string): void {
+  const clean = sanitizeSpeech(frag);
+  if (!clean) return;
+  const key = speechKey(clean);
+  if (!key) return;
+  if (spokenKeys.includes(key)) return;                              // 同标签重复
+  if (key.length >= 3 && spokenCover.some((c) => c.includes(key))) return; // 近窗覆盖
+  speakBuf.push(clean);
+  const joined = sanitizeSpeech(speakBuf.join(''));
+  // 并句 flush：句末标点=立即成段；攒够 ~18 字=一段；软标点且 ≥2 片=自然断点；
+  // 否则 420ms 静默兜底（流末片不留夜）。
+  if (/[。！？…!?]$/.test(clean) || joined.length >= 18
+      || (/[，、；：,;]$/.test(clean) && speakBuf.length >= 2)) {
+    flushSpeak();
+    return;
+  }
+  if (speakFlushTimer) clearTimeout(speakFlushTimer);
+  speakFlushTimer = setTimeout(flushSpeak, 420);
+}
+
+/** 回合起点清账：判重窗/缓冲跨回合互不相吞（下回合同句=合法重说） */
+export function resetSpeechConsumption(): void {
+  spokenKeys.length = 0;
+  spokenCover.length = 0;
+  speakBuf.length = 0;
+  if (speakFlushTimer) { clearTimeout(speakFlushTimer); speakFlushTimer = null; }
+  consumedDirectives.clear();
+}
+
 /** 流式回合里消费动作标签（同一条只执行一次）：loading 期扫增量文本 */
 export function consumePetDirectives(text: string): void {
   const s = String(text || '');
@@ -52,10 +124,14 @@ export function consumePetDirectives(text: string): void {
     const sayText = (say || '').trim();
     if (kind === 'act') {
       const act = arg.trim();
-      if (act === 'speak') broadcastPetEvent({ t: 'command', text: `说：${sayText}` });
-      else broadcastPetEvent({ t: 'act', act, say: sayText || undefined });
+      if (act === 'speak') queueSpeech(sayText);
+      else {
+        // 动作自带台词也走格式化层（判重+并句），广播体只管动
+        if (sayText) queueSpeech(sayText);
+        broadcastPetEvent({ t: 'act', act });
+      }
     } else {
-      broadcastPetEvent({ t: 'command', text: `说：${arg.trim()}` });
+      queueSpeech(arg);
     }
   }
 }
