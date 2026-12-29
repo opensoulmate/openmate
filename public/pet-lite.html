@@ -529,6 +529,9 @@
             window.PetLife.speak(String(ev.say));
           }, 60);
         }
+      } else if (ev.t === 'stop-speech') {
+        // 换代打断（2026-12-29）：冲队列+停声源，AudioContext 不关（共享复用）
+        if (window.PetLife && window.PetLife.stopSpeech) { try { window.PetLife.stopSpeech(); } catch (e) { /* noop */ } }
       } else if (ev.t === 'command' && ev.text) {
         if (window.PetLife) window.PetLife.command(String(ev.text));
       }

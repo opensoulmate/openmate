@@ -2756,6 +2756,7 @@ export function ChatClient() {
   const lastTransientAtRef = useRef<number>(0);
   const lastAgentTextRef = useRef<string>('');
   const turnStartAgentTextRef = useRef<string>('');
+  const turnActiveRef = useRef<boolean>(false); // 本页内真实开过回合才念（登录加载历史≠回合）
   useEffect(() => {
     if (isHudWindow()) return;
     const target = activeSessionIdFromStore;
@@ -2771,13 +2772,24 @@ export function ChatClient() {
     // 身体指令（桌宠=soulmate 实体）：消费 [[act:…]]/[[say:…]] 标签→广播给桌宠
     // 消费窗口=本回合在流 或 刚收尾那一拍——末包常与 loading=false 同批到达，
     // 只认 loading 会把带标签的末包漏掉（「说了转圈但没转」的根因）
-    if (loading || prevPetLoadingRef.current) {
-      // 回合起点快照=旧消息文本，不许当台词消费（2026-12-29「历史消息又读了一遍」）
-      if (agentText !== turnStartAgentTextRef.current) consumeVisibleSpeech(agentText);
-      consumePetDirectives(agentText);
+    const tailBeat = !loading && prevPetLoadingRef.current; // 收尾那拍=末包可能同批到达
+    if (loading || tailBeat) {
+      // 只念「本页本回合」的新文（2026-12-29 用户两报「历史消息被朗读」根修）：
+      // ①登录/换会话加载历史时 loading 也为真，历史文本会被当流式台词消费——须本页内
+      //   真实开过回合（loading 假→真）或收尾那一拍才消费；②回合起点快照=旧消息也不消费。
+      if ((turnActiveRef.current || tailBeat) && agentText !== turnStartAgentTextRef.current) {
+        consumeVisibleSpeech(agentText);
+        consumePetDirectives(agentText);
+      }
     }
+    if (!loading) turnActiveRef.current = false; // 回合落闸（下回合起点再开）
     // 回合起点快照（loading 假→真那一拍）：收尾时文本没变过=空回合，不算完成
-    if (loading && !prevPetLoadingRef.current) { turnStartAgentTextRef.current = agentText; resetSpeechConsumption(); }
+    if (loading && !prevPetLoadingRef.current) {
+      turnStartAgentTextRef.current = agentText;
+      turnActiveRef.current = true;
+      resetSpeechConsumption();
+    }
+
     const state = derivePetActivity({
       loading,
       prevLoading: prevPetLoadingRef.current,

@@ -20,6 +20,7 @@ export type PetSyncEvent =
   /** 形象渲染产物发布（3D 时代已由 slug 直建接管，事件保留兼容旧窗） */
   | { t: 'sprite-markup'; markup: string }
   // 数字人指令（2026-12-26 用户令「你跟它说干什么，它就干什么」）：动作/意图广播
+  | { t: 'stop-speech' } // 打断=冲桌宠窗播音队列（2026-12-29 历史尾巴照播根修）
   | { t: 'act'; act: string; say?: string; opts?: Record<string, unknown> }
   | { t: 'command'; text: string };
 
@@ -180,6 +181,7 @@ export function cancelSpeech(): void {
   speechGen += 1;
   speakBufEverFlushed = false;
   llmFirstAt = 0;
+  broadcastPetEvent({ t: 'stop-speech' }); // 桌宠窗播音队列同步冲（上一条尾巴不照播）
   speakBuf.length = 0;
   if (speakFlushTimer) { clearTimeout(speakFlushTimer); speakFlushTimer = null; }
   consumedDirectives.clear();
