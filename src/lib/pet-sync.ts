@@ -112,11 +112,30 @@ function queueSpeech(frag: string): void {
   speakFlushTimer = setTimeout(flushSpeak, 700);
 }
 
+// ── 说话源=屏幕可见文本（2026-12-29 用户令「不显示的内容你读什么」根修）────────
+// 此前 [[say:]] 标签内容=独立说话源：与屏幕显示脱节（念了不显示的随机应答/动作自带词/
+// 标签原文），重复与杂音由此而来。改「念屏幕」：可见文本（stripPetDirectives 同一函数）
+// 的增量就是唯一台词源，标签只驱动动作不产声——念的一字一句=你看到的一字一句。
+let spokenVisible = '';
+
+export function consumeVisibleSpeech(rawText: string): void {
+  // 尾部半截标签=还没显示完，不念。注意标签含内层 ']'（[[act:wave|你好呀] 这种
+  // 半截），[^\]]*$ 匹配不到——一律从最后一个未闭合 '[[' 截掉。
+  let visible = stripPetDirectives(rawText);
+  const open = visible.lastIndexOf('[[');
+  if (open >= 0 && !visible.slice(open).includes(']]')) visible = visible.slice(0, open);
+  if (!visible.startsWith(spokenVisible)) spokenVisible = ''; // 回卷/改写=从头补差（罕见）
+  const delta = visible.slice(spokenVisible.length);
+  spokenVisible = visible;
+  if (delta.trim()) queueSpeech(delta);
+}
+
 /** 回合起点清账：判重窗/缓冲跨回合互不相吞（下回合同句=合法重说） */
 export function resetSpeechConsumption(): void {
   spokenKeys.length = 0;
   spokenCover.length = 0;
   speakBuf.length = 0;
+  spokenVisible = '';
   if (speakFlushTimer) { clearTimeout(speakFlushTimer); speakFlushTimer = null; }
   consumedDirectives.clear();
 }
@@ -130,17 +149,10 @@ export function consumePetDirectives(text: string): void {
     const [full, kind, arg, say] = m;
     if (consumedDirectives.has(full)) continue;
     consumedDirectives.add(full);
-    const sayText = (say || '').trim();
+    // 台词已改「念屏幕」（consumeVisibleSpeech）：标签只管动作，不产声——
+    // 标签自带台词会由可见文本增量统一念出来，这里再念=重复的根因。
     if (kind === 'act') {
-      const act = arg.trim();
-      if (act === 'speak') queueSpeech(sayText);
-      else {
-        // 动作自带台词也走格式化层（判重+并句），广播体只管动
-        if (sayText) queueSpeech(sayText);
-        broadcastPetEvent({ t: 'act', act });
-      }
-    } else {
-      queueSpeech(arg);
+      broadcastPetEvent({ t: 'act', act: arg.trim() });
     }
   }
 }
