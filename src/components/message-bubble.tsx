@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAppStore } from '@/stores/app-store';
 import { SOULMATE_LOGO } from '@/lib/agent-brand';
 import { SuperAvatar } from '@/components/ui/super-ellipse';
+import { sanitizeSpeech } from '@/lib/pet-sync';
 
 // Agent 官方 logo 解析（唯一真源）——会话/群组同一函数同一 logo：
 // ①注册表(设置→Agent管理)的 logo 图（hermes=官方头像、soulmate=/soulmate.svg）
@@ -125,6 +126,7 @@ function sysSpeak(text: string, onEnd?: () => void) {
 // 全应用互斥：同一时刻只放一条（新朗读掐旧的；占坑前先掐桌宠的嘴）
 let activeSpeak: { stop: () => void } | null = null;
 function stopSpeak() {
+  readPlayhead = 0; // 打断=游标清零
   const h = activeSpeak;
   activeSpeak = null;
   try {
@@ -150,6 +152,7 @@ function ensureCtx(): AudioContext | null {
     return audioCtx;
   } catch { return null; }
 }
+let readPlayhead = 0; // 跨句无缝排期游标（2026-12-29：逐句异步解码=句间随机空档=一顿一顿）
 function playViaCtx(dataUrl: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const ctx = ensureCtx();
@@ -163,26 +166,32 @@ function playViaCtx(dataUrl: string): Promise<void> {
         src.connect(ctx.destination);
         (window as unknown as { __omReadSrc?: { stop: () => void } }).__omReadSrc = src;
         src.onended = () => resolve();
-        src.start();
+        // 接续共享游标：本句排在上一句末尾（+60ms 气口），解码慢也不产生空档
+        const startAt = Math.max(readPlayhead + 0.06, ctx.currentTime + 0.05);
+        src.start(startAt);
+        readPlayhead = startAt + audioBuf.duration;
       })
       .catch(reject);
   });
 }
 
-// 分句（中英标点+换行）：流式朗读的最小单元
+// 切句=意群 15-30 字（2026-12-29 与桌宠同规格：此前 8 字硬切+逐句独立合成=碎语调
+// 一顿一顿；句号 ≥14 字成段/30 字目标/40 字硬顶）。净化与桌宠同源（去 markdown/链接/
+// emoji、留标点供 TTS 取语调）。
 function splitSentences(text: string): string[] {
-  const parts = text.match(/[^。！？!?;；\n]+[。！？!?;；\n]*/g) || [text];
+  const clean = sanitizeSpeech(text);
+  const parts = clean.match(/[^。！？!?;；\n]+[。！？!?;；\n]*/g) || [clean];
   const out: string[] = [];
   let acc = '';
-  for (const p of parts) {
-    acc += p;
-    if (acc.trim().length >= 8 || /[。！？!?;；\n]$/.test(acc.trim())) {
-      if (acc.trim()) out.push(acc.trim());
-      acc = '';
-    }
+  for (const part of parts) {
+    acc += part;
+    const t = acc.trim();
+    if (/[。！？!?;；\n]$/.test(t) && t.length >= 14) { out.push(t); acc = ''; }
+    else if (t.length >= 30) { out.push(t); acc = ''; }
+    else if (t.length >= 40) { out.push(t); acc = ''; }
   }
   if (acc.trim()) out.push(acc.trim());
-  return out.length ? out : [text];
+  return out.length ? out : [clean];
 }
 
 function startSpeak(text: string, onEnd: () => void) {
