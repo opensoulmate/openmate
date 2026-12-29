@@ -380,7 +380,14 @@
     // 模型加载=主路自愈（2026-12-27 用户令「禁保底遮丑」）：网络抖动重试 ×3，
     // 每次失败打点带真因；3 次仍败才报上层（探针留尸检线索，不拿 2D 顶替）。
     const loadModel = () => {
-      new THREE.GLTFLoader().load('pet3d/robot.glb?t=' + Date.now(), onModel, undefined, (e) => {  // 每次唯一缓存键（固定 ?v= 会永远吃旧件——模型换装不生效根因）
+      // 模型源（2026-12-29 用户投喂 carnal.vrm=VRoid VRM 1.0，作者 soulmate）：首选
+      // carnal，连挂 3 次回落 robot.glb（Shino CC0）=永不裸体。缓存键 ?t= 每次唯一
+      //（固定 ?v= 会永远吃旧件——模型换装不生效根因）。
+      // 2026-12-29 用户令「换回之前的 vrm」：默认=robot.glb（Shino）。carnal.vrm 留在
+      // 资产目录未删（要启用给 window.__petModelUrl 赋值即可），口型按名重绑对两类通用。
+      const modelUrl = (window.__petModelUrl)
+        || (glbTries < 6 ? 'pet3d/robot.glb?t=' + Date.now() : 'pet3d/robot.glb?t=' + Date.now());
+      new THREE.GLTFLoader().load(modelUrl, onModel, undefined, (e) => {
         glbTries += 1;
         DBG('model load fail try', glbTries, e);
         if (window.__petBeacon) window.__petBeacon('3d-model-fail', { err: String((e && (e.message || e)) || 'unknown'), n: glbTries });
@@ -1089,6 +1096,28 @@
     }
     if (!state.mouth) return false;
     const m = state.mouth;
+    // 口型按名重绑（2026-12-29：carnal.vrm 的 morph 是 VRoid 命名 Fcl_MTH_A/I/U/E/O
+    // 且索引与 Shino 不同；载入后按 morphTargetDictionary 名字重映射，名字缺失=保留
+    // 原索引映射当回退，两类模型零分叉）。
+    if (m.vrm && m.vrm.A) {
+      try {
+        let mesh = null;
+        (m.scene || m).traverse((o) => { if (!mesh && o.morphTargetDictionary) mesh = o; });
+        const dict = mesh && mesh.morphTargetDictionary;
+        if (dict) {
+          const map = [['A', 'Fcl_MTH_A'], ['I', 'Fcl_MTH_I'], ['U', 'Fcl_MTH_U'], ['E', 'Fcl_MTH_E'], ['O', 'Fcl_MTH_O']];
+          let rebound = 0;
+          for (const [key, morphName] of map) {
+            if (typeof dict[morphName] === 'number' && m.vrm[key]) {
+              m.vrm[key].index = dict[morphName];
+              m.vrm[key].mesh = mesh;
+              rebound += 1;
+            }
+          }
+          DBG('mouth remap by name:', rebound, 'mesh=', mesh && mesh.name);
+        }
+      } catch (e) { DBG('mouth remap fail', e); }
+    }
     if (m.vrm) {
       for (const k of Object.keys(m.vrm)) {
         const b = m.vrm[k];
