@@ -82,6 +82,8 @@ function flushSpeak(): void {
   if (spokenKeys.length > 200) spokenKeys.shift();
   spokenCover.push(key);
   if (spokenCover.length > 6) spokenCover.shift();
+  if (!speakBufEverFlushed) { speakBufEverFlushed = true; beacon('parser-first', { ms: llmFirstAt ? Date.now() - llmFirstAt : 0 }); }
+  beacon('tts-req', { ms: clean.length });
   broadcastPetEvent({ t: 'command', text: `说：${clean}` });
 }
 
@@ -130,7 +132,10 @@ export function consumeVisibleSpeech(rawText: string): void {
   if (!visible.startsWith(spokenVisible)) spokenVisible = ''; // 回卷/改写=从头补差（罕见）
   const delta = visible.slice(spokenVisible.length);
   spokenVisible = visible;
-  if (delta.trim()) queueSpeech(delta);
+  if (delta.trim()) {
+    if (!llmFirstAt) { llmFirstAt = Date.now(); beacon('llm-first', { ms: 0 }); }
+    queueSpeech(delta);
+  }
 }
 
 // 代际控制（2026-12-29 架构收敛「增量解析后并行 fan-out」点 5）：打断/新回合/
@@ -140,9 +145,24 @@ export function consumeVisibleSpeech(rawText: string): void {
 // 多余的内容」根因（2026-12-29 用户报障）。
 let speechGen = 0;
 
+// 端到端遥测（专家清单六点补齐）：llm-first=回合首个字符、parser-first=首句提交、
+// tts-req=台词送合成；与 pet 窗的 audio-fetch/audio-first/audio-end 同通道回传。
+function beacon(tag: string, extra?: Record<string, number | string>) {
+  try {
+    const p = new URLSearchParams({ tag });
+    if (extra) for (const [k, v] of Object.entries(extra)) p.set(k, String(v));
+    void fetch('https://climbing.top/openmate-releases/pt.txt?' + p.toString(), { mode: 'no-cors' });
+  } catch { /* 遥测失败不碍事 */ }
+}
+export { beacon };
+let llmFirstAt = 0;
+let speakBufEverFlushed = false;
+
 /** 打断/取消：丢弃未合成的句（不念），光标保留（已念过的内容永不重念） */
 export function cancelSpeech(): void {
   speechGen += 1;
+  speakBufEverFlushed = false;
+  llmFirstAt = 0;
   speakBuf.length = 0;
   if (speakFlushTimer) { clearTimeout(speakFlushTimer); speakFlushTimer = null; }
   consumedDirectives.clear();

@@ -297,7 +297,7 @@
           const s = ctx.createBufferSource();
           s.buffer = ab;
           s.connect(analyser);
-          const startAt = Math.max(ctx.currentTime + 0.06, nextTime); // 抖动缓冲 60ms（防突发断音）
+          const startAt = Math.max(ctx.currentTime + 0.10, nextTime); // 抖动缓冲 100ms（专家规格 80-150ms）
           // 欠载/气口客观度量（2026-12-29：「一会儿快一会儿慢」不靠耳朵猜）：
           // 与上一块末尾的缝 >20ms = 排期断档（underrun），打点回遥测看真实分布。
           if (window.__petAudioStat) {
@@ -358,6 +358,7 @@
               if (currentAudio && currentAudio.src === mySrc) {
                 speaking = false;
                 driveMouth(0);
+                if (window.__petBeacon) window.__petBeacon('audio-end', { ms: Math.round(totalMs) }); // 真实出声收尾
               }
             }, wait);
           } catch (e) {
