@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAppStore } from '@/stores/app-store';
 import { SOULMATE_LOGO } from '@/lib/agent-brand';
 import { SuperAvatar } from '@/components/ui/super-ellipse';
-import { sanitizeSpeech } from '@/lib/pet-sync';
+import { sanitizeSpeech, stripPetDirectives } from '@/lib/pet-sync';
 
 // Agent 官方 logo 解析（唯一真源）——会话/群组同一函数同一 logo：
 // ①注册表(设置→Agent管理)的 logo 图（hermes=官方头像、soulmate=/soulmate.svg）
@@ -194,7 +194,10 @@ function splitSentences(text: string): string[] {
   return out.length ? out : [clean];
 }
 
-function startSpeak(text: string, onEnd: () => void) {
+function startSpeak(rawText: string, onEnd: () => void) {
+  // 念屏幕（2026-12-29「首字前杂音=读了代码/标签」根修）：朗读源必须=屏幕显示源
+  // （stripPetDirectives 同一函数），再过净化层（代码/标签残渣不进 TTS）。
+  const text = sanitizeSpeech(stripPetDirectives(rawText));
   stopSpeak();
   try { (window as unknown as { __petStopSpeech?: () => void }).__petStopSpeech?.(); } catch { /* noop */ }
   let audio: HTMLAudioElement | null = null;

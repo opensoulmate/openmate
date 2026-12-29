@@ -1839,7 +1839,9 @@ export function ChatClient() {
 
   // Get plain text from message parts
   const getMessageText = useCallback((msg: Message): string => {
-    return msg.parts.filter(p => p.type === 'text').map(p => p.text).join('\n');
+    // 显示文本口径（2026-12-29）：复制/朗读/重发一律=屏幕所见（指令标签剥离），此前
+    // 朗读拿到原文把 [[say: 标签语法念成「首字前杂音」。
+    return stripPetDirectives(msg.parts.filter(p => p.type === 'text').map(p => p.text).join('\n'));
   }, []);
 
   // Copy message text to clipboard

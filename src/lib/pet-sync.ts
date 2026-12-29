@@ -53,6 +53,9 @@ let speakFlushTimer: ReturnType<typeof setTimeout> | null = null;
 /** 净化：markdown/链接/emoji/多余空白，保留标点（TTS 靠它取语调） */
 export function sanitizeSpeech(s: string): string {
   return String(s || '')
+    .replace(/```[\s\S]*?```/g, ' ')            // 代码块=不念（2026-12-29「把代码也读了」）
+    .replace(/`[^`]*`/g, ' ')                     // 行内代码=不念
+    .replace(/\[\[[\s\S]*?\]\]/g, ' ')      // 指令标签残渣=不念（读了=首字前杂音）
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/[*_`#>|~]/g, '')
