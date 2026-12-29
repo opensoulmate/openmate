@@ -1,4 +1,4 @@
-import { Bot, User, Copy, Check, Square, Volume2, ThumbsUp, ThumbsDown, Share2, RefreshCw, Bookmark, MoreHorizontal, RotateCcw, X } from 'lucide-react';
+import { Bot, User, Copy, Check, Volume2, ThumbsUp, ThumbsDown, Share2, RefreshCw, Bookmark, MoreHorizontal, RotateCcw, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAppStore } from '@/stores/app-store';
 import { SOULMATE_LOGO } from '@/lib/agent-brand';
@@ -94,6 +94,21 @@ export async function sendFeedback(id: string, text: string, type: 'like' | 'dis
 const VOICE_KEY = 'openmate-pet-voice';
 // 默认 pocket（2026-12-28 用户「没觉得快」真凶）：声线键从未写入=一直吃旧默认 melo
 // （MeloTTS ~1s/字，首字节实测 5.7s vs pocket 1.1s）——切主引擎时漏改的客户端默认值。
+/** 朗读播放态=音频波浪（豆包式均衡器）：4 条柱错相伸缩，随按钮当前色 */
+function SpeakWave() {
+  return (
+    <span className="flex items-end gap-[2px] h-3.5" aria-hidden>
+      {[0, 1, 2, 3].map((i) => (
+        <span
+          key={i}
+          className="w-[2px] h-full rounded-full bg-current origin-bottom"
+          style={{ animation: `speak-bar ${480 + i * 140}ms ease-in-out ${i * 110}ms infinite` }}
+        />
+      ))}
+    </span>
+  );
+}
+
 function petVoice(): string {
   try { return localStorage.getItem(VOICE_KEY) || 'pocket'; } catch { return 'pocket'; }
 }
@@ -318,7 +333,7 @@ export function MessageBubble({
               }}
               title={speakState === 'playing' ? '关闭播放' : '朗读'}
               hover={speakState === 'playing' ? 'hover:text-destructive' : undefined}
-            >{speakState === 'playing' ? <Square className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Volume2 className="w-3.5 h-3.5" strokeWidth={1.5} />}</ActionButton>
+            >{speakState === 'playing' ? <SpeakWave /> : <Volume2 className="w-3.5 h-3.5" strokeWidth={1.5} />}</ActionButton>
             <ActionButton onClick={() => id && sendFeedback(id, text, 'like')} title="喜欢" hover="hover:text-success"><ThumbsUp className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
             <ActionButton onClick={() => id && sendFeedback(id, text, 'dislike')} title="不喜欢" hover="hover:text-destructive"><ThumbsDown className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>
             <ActionButton onClick={() => setFwdOpen(true)} title="转发"><Share2 className="w-3.5 h-3.5" strokeWidth={1.5} /></ActionButton>

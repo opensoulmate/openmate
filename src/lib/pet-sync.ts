@@ -70,6 +70,8 @@ function speechKey(s: string): string {
 
 function flushSpeak(): void {
   if (speakFlushTimer) { clearTimeout(speakFlushTimer); speakFlushTimer = null; }
+  const gen = speechGen; // 捕获代际：作废代不发声
+  void gen;
   const clean = sanitizeSpeech(speakBuf.join(''));
   speakBuf.length = 0;
   const key = speechKey(clean);
@@ -109,7 +111,8 @@ function queueSpeech(frag: string): void {
     if (isSoft && joined.length >= 18) { flushSpeak(); return; }   // 逗号意群 ≥18 字
   }
   if (speakFlushTimer) clearTimeout(speakFlushTimer);
-  speakFlushTimer = setTimeout(flushSpeak, 700);
+  const genAtQueue = speechGen;
+  speakFlushTimer = setTimeout(() => { if (genAtQueue === speechGen) flushSpeak(); }, 700);
 }
 
 // ── 说话源=屏幕可见文本（2026-12-29 用户令「不显示的内容你读什么」根修）────────
@@ -130,11 +133,24 @@ export function consumeVisibleSpeech(rawText: string): void {
   if (delta.trim()) queueSpeech(delta);
 }
 
-/** 回合起点清账：只清标签消费账。⚠️「已念光标/缓冲/判重窗」跨回合必须保留——
- *  清了它，下一拍就会把上一条回复的旧文本（loading 起点 agentText 还是旧消息）
- *  当成新台词整段重念=「第一个字前面多余的内容」根因（2026-12-29 用户报障）。 */
-export function resetSpeechConsumption(): void {
+// 代际控制（2026-12-29 架构收敛「增量解析后并行 fan-out」点 5）：打断/新回合/
+// 重新生成=代际 +1，旧代的待合成句与定时器一律作废；声源由 PetLife.stopSpeech 停，
+// 共享 AudioContext 不关。⚠️「已念光标」跨代必须保留——清了它，下一拍会把上一条
+// 回复的旧文本（loading 起点 agentText 还是旧消息）当新台词整段重念=「第一个字前面
+// 多余的内容」根因（2026-12-29 用户报障）。
+let speechGen = 0;
+
+/** 打断/取消：丢弃未合成的句（不念），光标保留（已念过的内容永不重念） */
+export function cancelSpeech(): void {
+  speechGen += 1;
+  speakBuf.length = 0;
+  if (speakFlushTimer) { clearTimeout(speakFlushTimer); speakFlushTimer = null; }
   consumedDirectives.clear();
+}
+
+/** 回合起点清账=换代（用户新指令到达=打断旧朗读尾巴） */
+export function resetSpeechConsumption(): void {
+  cancelSpeech();
 }
 
 /** 流式回合里消费动作标签（同一条只执行一次）：loading 期扫增量文本 */

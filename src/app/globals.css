@@ -203,13 +203,36 @@
   --color-tool-detail-bg: #343746;
   --color-tool-label: #8be9fd;
   --color-tool-result-text: #f8f8f2;
-  --color-code-bg: #282a36;
-  /* v3.6 语法 token（代码块工艺 §13.4）：Dracula 规范语法色（禁 oneDark 第二色板） */
-  --color-syntax-keyword: #ff79c6;
-  --color-syntax-string: #f1fa8c;
-  --color-syntax-number: #bd93f9;
-  --color-syntax-comment: #9aa5c4; /* #6272a4 向前景提亮 55%：注释也过 ≥4.5:1 */
-  --color-syntax-function: #50fa7b;
+  /* ─── 代码块=参考图重制（语言芯片顶栏 + 发丝描边两层底，2026-12-23 用户参考图纠错）───
+     上轮「无框独立式」把语言标签隐藏（lang display:none）被判错——用户参考图
+     （band-food-fine.jpg）真值=有代码类型标识：顶部操作栏左上小写语言芯片（深色圆角
+     签底比代码区略浅 + 右侧向上折叠小箭头）、右侧操作钮行、整容器浅灰发丝描边+圆角、
+     顶栏底稍浅深灰 vs 代码区更深近黑两层背景差、代码区无行号内距规整。逐值按参考图
+     像素实测（2x 截图 ÷2）：容器发丝=底+0x1a、芯片=底+0x0f、圆角≈8px、chip 高 20px/
+     圆角 4px、内距≈12px 16px、行高 13px×1.8。语法色：VS Code Dark+ 规范值不变
+     （--color-syntax-*），降饱和=pre filter saturate(.82) brightness(.92)（Hermes
+     原值，色相保留只作用文字层）。固定深色皮不随主题派生；行内代码=同系小片无描边。
+     token 接口保持不变（--color-code-* / --color-syntax-*），新增 --color-code-chip-bg。 ─── */
+  --color-code-bg: #0a0a0a;             /* 代码区=更深近黑 */
+  --color-code-header-bg: #121212;     /* 顶栏=稍浅深灰（与代码区两层背景差） */
+  --color-code-chip-bg: #1e1e1e;       /* 语言芯片底=比代码区略浅 */
+  --color-code-header-border: #404040; /* 仅编辑模式 footer 发丝线沿用 */
+  --color-code-border: #262626;        /* 浅灰细发丝描边（容器+顶栏下线） */
+  --color-code-accent: #00bfff;        /* 蓝左线不再使用（接口保留） */
+  --color-code-label: #a0a0a0;
+  --color-code-text: #e0e0e0;
+  --radius-code: 0.5rem; /* 参考图实测圆角≈8px（不进圆角阶梯） */
+  --shadow-code: none; /* 参考图无阴影 */
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
+  --color-syntax-type: #4ec9b0;
+  --color-syntax-variable: #9cdcfe;
+  --color-syntax-punctuation: #d4d4d4;
+  --color-syntax-deleted: #c74e39;   /* Dark+ gitDecoration.deleted */
+  --color-syntax-inserted: #81b88b;  /* Dark+ gitDecoration.added */
   /* v3.6 拍板③⑨：此处原有 --radius: 0.625rem（10px 随手值）已删——全局默认圆角唯一真源=§三 阶梯 --radius-lg 12 */
   /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
   --color-state-hover: rgba(255, 255, 255, 0.08);
@@ -322,12 +345,20 @@ html.om-glass [data-sidebar] {
   backdrop-filter: blur(32px) saturate(1.2);
   -webkit-backdrop-filter: blur(32px) saturate(1.2);
 }
-/* 标题栏/顶栏磨砂条 */
+/* 标题栏条=纯主题底色（2026-12-23 用户裁定「颜色跟主题一样」，不再磨砂渐变） */
 html.om-glass .om-chrome {
-  background: color-mix(in srgb, var(--color-background) 88%, transparent) !important;
-  backdrop-filter: blur(32px) saturate(1.2);
-  -webkit-backdrop-filter: blur(32px) saturate(1.2);
+  background: var(--color-background) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
+/* （2026-12-23 用户裁定：TopBar 大 logo/品牌行禁止改动，此前误隐已恢复原样） */
+/* 自绘标题条/拖拽条已删（2026-12-24 用户裁定「用原生的」）：原生标题栏自带拖拽/三钮，
+   .om-drag-strip/.om-nodrag 自绘行与 app-region 兜底全部移除，勿再造自绘行。 */
+
+/* v3.7 面阶分区+微信式会话行：样式唯一实现已收口 openface 真源
+   （token+规格=packages/openface/styles/face-tier.css；2026-12-24 用户架构纠偏
+   「样式改动必须落 openface 真源，禁散在 app 页面 CSS」）——app 侧零样式覆写，
+   只留 @import 消费（文件尾部，scrollbar.css 同款接法）；值禁抄进本文件。 */
 
 /* ─── Light Theme ─────────────────────────────────────────────────────── */
 /* 令牌覆盖只挂 html（applyTheme 只作用于 documentElement）：任何第三方库在
@@ -374,7 +405,7 @@ html.light {
   --color-tool-detail-bg: #f4f4f5;
   --color-tool-label: #2563eb;
   --color-tool-result-text: #18181b;
-  --color-code-bg: #f4f4f5;
+  --color-code-bg: #0a0a0a;
   /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
   --color-state-hover: rgba(0, 0, 0, 0.08);
   --color-state-press: rgba(0, 0, 0, 0.10);
@@ -428,7 +459,7 @@ html.light {
   --color-tool-detail-bg: #1e1230;
   --color-tool-label: #a855f7;
   --color-tool-result-text: #e8e0f0;
-  --color-code-bg: #160d24;
+  --color-code-bg: #0a0a0a;
   /* v3.6 状态层（拍板⑦）：hover 8% / press 10%，叠加色随底明度（暗=白/亮=黑） */
   --color-state-hover: rgba(255, 255, 255, 0.08);
   --color-state-press: rgba(255, 255, 255, 0.10);
@@ -478,11 +509,11 @@ html.light {
   --color-warning: #e0af68;
   --color-error: #f7768e;
   --color-info: #7dcfff;
-  --color-syntax-keyword: #7aa2f7;
-  --color-syntax-string: #9ece6a;
-  --color-syntax-number: #e0af68;
-  --color-syntax-comment: #7d88a8;
-  --color-syntax-function: #bb9af7;
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: #1c2437;
   --color-thinking-border: #7aa2f7;
   --color-thinking-title: #7dcfff;
@@ -534,11 +565,11 @@ html.light {
   --color-warning: #e65100;
   --color-error: #c53b4e;
   --color-info: #0277bd;
-  --color-syntax-keyword: #2b5cb8;
-  --color-syntax-string: #387028;
-  --color-syntax-number: #a1621c;
-  --color-syntax-comment: #7d88a8;
-  --color-syntax-function: #6b3fa0;
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: #e4ebf7;
   --color-thinking-border: #2b5cb8;
   --color-thinking-title: #2b5cb8;
@@ -592,11 +623,11 @@ html.light {
   --color-warning: #e0af68;
   --color-error: #e57373;
   --color-info: #80cbc4;
-  --color-syntax-keyword: #89b4fa;
-  --color-syntax-string: #a6e3a1;
-  --color-syntax-number: #fab387;
-  --color-syntax-comment: #6c7086;
-  --color-syntax-function: #f9e2af;
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: #26273a;
   --color-thinking-border: #89b4fa;
   --color-thinking-title: #89dceb;
@@ -648,11 +679,11 @@ html.light {
   --color-warning: #e65100;
   --color-error: #c62828;
   --color-info: #0277bd;
-  --color-syntax-keyword: #3e7fb6;
-  --color-syntax-string: #40a02b;
-  --color-syntax-number: #df8e1d;
-  --color-syntax-comment: #8c8fa1;
-  --color-syntax-function: #8839ef;
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: #e6e9ef;
   --color-thinking-border: #3e7fb6;
   --color-thinking-title: #3e7fb6;
@@ -706,11 +737,11 @@ html.light {
   --color-warning: #ebcb8b;
   --color-error: #bf616a;
   --color-info: #88c0d0;
-  --color-syntax-keyword: #81a1c1;
-  --color-syntax-string: #a3be8c;
-  --color-syntax-number: #d08770;
-  --color-syntax-comment: #616e88;
-  --color-syntax-function: #ebcb8b;
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: #3b4252;
   --color-thinking-border: #b48ead;
   --color-thinking-title: #88c0d0;
@@ -762,11 +793,11 @@ html.light {
   --color-warning: #c9820a;
   --color-error: #b34040;
   --color-info: #3585b0;
-  --color-syntax-keyword: #5e81ac;
-  --color-syntax-string: #4c7248;
-  --color-syntax-number: #b46948;
-  --color-syntax-comment: #616e88;
-  --color-syntax-function: #9a6b32;
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: #e5e9f0;
   --color-thinking-border: #5e81ac;
   --color-thinking-title: #5e81ac;
@@ -820,11 +851,11 @@ html.light {
   --color-warning: #e0af68;
   --color-error: #ef5350;
   --color-info: #4dd0e1;
-  --color-syntax-keyword: #5ccfe6;
-  --color-syntax-string: #62d2a2;
-  --color-syntax-number: #ffc857;
-  --color-syntax-comment: #7a96a5;
-  --color-syntax-function: #d4b896;
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: #1a2933;
   --color-thinking-border: #5ccfe6;
   --color-thinking-title: #5ccfe6;
@@ -876,11 +907,11 @@ html.light {
   --color-warning: #e65100;
   --color-error: #c62828;
   --color-info: #00838f;
-  --color-syntax-keyword: #0d96b0;
-  --color-syntax-string: #239968;
-  --color-syntax-number: #c48b00;
-  --color-syntax-comment: #547485;
-  --color-syntax-function: #8a6520;
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: #e6f1f5;
   --color-thinking-border: #0d96b0;
   --color-thinking-title: #0d96b0;
@@ -934,11 +965,11 @@ html.light {
   --color-warning: #e0af68;
   --color-error: #ef9a9a;
   --color-info: #b39ddb;
-  --color-syntax-keyword: #c4a7e7;
-  --color-syntax-string: #9ccfd8;
-  --color-syntax-number: #f6c177;
-  --color-syntax-comment: #908caa;
-  --color-syntax-function: #ebbcba;
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: #2f2a48;
   --color-thinking-border: #c4a7e7;
   --color-thinking-title: #9ccfd8;
@@ -990,11 +1021,11 @@ html.light {
   --color-warning: #e65100;
   --color-error: #c62828;
   --color-info: #7e57c2;
-  --color-syntax-keyword: #8c68b8;
-  --color-syntax-string: #3c7c91;
-  --color-syntax-number: #c28120;
-  --color-syntax-comment: #726e8c;
-  --color-syntax-function: #9a4a6a;
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: #e9e2f1;
   --color-thinking-border: #8c68b8;
   --color-thinking-title: #8c68b8;
@@ -1048,11 +1079,11 @@ html.light {
   --color-warning: #ffb74d;
   --color-error: #e57373;
   --color-info: #80cbc4;
-  --color-syntax-keyword: #e69875;
-  --color-syntax-string: #8fb391;
-  --color-syntax-number: #e9c46a;
-  --color-syntax-comment: #a89a8e;
-  --color-syntax-function: #ddb87a;
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: #39322d;
   --color-thinking-border: #e69875;
   --color-thinking-title: #e69875;
@@ -1104,11 +1135,11 @@ html.light {
   --color-warning: #e65100;
   --color-error: #c62828;
   --color-info: #0277bd;
-  --color-syntax-keyword: #c96c43;
-  --color-syntax-string: #4c704e;
-  --color-syntax-number: #b98b0e;
-  --color-syntax-comment: #7c7067;
-  --color-syntax-function: #8a5a20;
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: #ede5df;
   --color-thinking-border: #c96c43;
   --color-thinking-title: #c96c43;
@@ -1166,11 +1197,11 @@ html.light {
   --color-warning: #f9e2af;
   --color-error: #f38ba8;
   --color-info: #89dceb;
-  --color-syntax-keyword: var(--custom-accent, #89b4fa);
-  --color-syntax-string: var(--custom-success, #a6e3a1);
-  --color-syntax-number: var(--custom-warning, #fab387);
-  --color-syntax-comment: var(--custom-fg-muted, #6c7086);
-  --color-syntax-function: var(--custom-func, #f9e2af);
+  --color-syntax-keyword: #569cd6;
+  --color-syntax-string: #ce9178;
+  --color-syntax-number: #b5cea8;
+  --color-syntax-comment: #6a9955;
+  --color-syntax-function: #dcdcaa;
   --color-thinking-bg: var(--custom-card, #26273a);
   --color-thinking-border: var(--custom-accent, #89b4fa);
   --color-thinking-title: var(--custom-accent, #89b4fa);
@@ -1253,14 +1284,16 @@ html.tauri-shell.tauri-maximized body { border-radius: 0; }
   color: var(--color-text-secondary);
 }
 .markdown-content hr { border: none; border-top: 1px solid var(--color-border); margin: 0.8em 0; }
-/* 行内代码：5% 底 + 88% 墨（Hermes 同款配方，对暗底），mono + 4px 阶梯圆角 */
+/* 行内代码（参考图同系：近黑轻微托底小片 + #e0e0e0 墨，无描边——与代码块同一
+   色板家族；4px 小圆角 + Menlo 系 mono） */
 .markdown-content code:not(pre code) {
-  background: color-mix(in srgb, var(--color-foreground) 5%, transparent);
-  color: color-mix(in srgb, var(--color-foreground) 88%, var(--color-background));
+  background: color-mix(in srgb, var(--color-card) 80%, black);
+  color: var(--color-code-text);
+  border: none;
   padding: 0.15em 0.4em;
   border-radius: var(--radius-xs);
   font-size: 0.875em;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: Menlo, Monaco, 'Courier New', 'Source Code Pro', monospace;
   overflow-wrap: break-word;
 }
 /* 表格：表头=状态层 8% 底、分隔=token 发丝、斑马/hover=状态层（拍板⑦） */
@@ -1277,59 +1310,134 @@ html.tauri-shell.tauri-maximized body { border-radius: 0; }
 .markdown-content tbody tr:nth-child(even) { background: color-mix(in srgb, var(--color-foreground) 3%, transparent); }
 .markdown-content tbody tr:hover { background: var(--color-state-hover); }
 
-/* ── 代码块工艺（v3.6 §13.4 / 消息显示解剖表 #6：底=container-low 实色、发丝描边、
-   mono 字阶 12/1.7、语法色走主题 --color-syntax-*（禁 oneDark 外部色板刺眼色）、
-   头部 chrome 11px；纯样式层，组件结构零改动） ── */
+/* ── 代码块工艺（参考图重制：语言芯片顶栏 + 发丝描边两层底，2026-12-23 用户参考图）──
+   结构真源=用户参考图 band-food-fine.jpg（上轮隐藏语言标签被判错）：整容器发丝描边
+   +圆角、顶栏=左语言芯片右操作钮行（稍浅深灰底 + 发丝下线）、代码区=更深近黑（两层
+   背景差）、无行号、内距 12px 16px；语法高亮降饱和=filter saturate(.82) brightness(.92)
+   （Hermes 原值——暗底小字号糖果色回拉、色相保留，只作用于文字层）。
+   纯样式层 + .om-code-* 语义 class 钩子；组件仅最小增量（语言芯片=折叠开关真行为）。 ── */
+.markdown-content .om-code-block {
+  /* 去框合一（2026-12-23 用户「套娃」裁定）：气泡=唯一一层框，代码块=泡内色块
+     （Hermes tinted slab 手法，禁第二层描边），三阶底色从 --color-card 派生，
+     12 主题自动跟随（禁逐主题手调）。 */
+  background: color-mix(in srgb, var(--color-card) 40%, black);
+  border: none;
+  border-radius: var(--radius-code, 0.5rem);
+  box-shadow: none;
+}
+/* 顶栏（参考图②）：左类型芯片、右操作钮（复制必备；运行/分享不加）——静态操作钮行
+   常显（参考图无 hover 显影），顶栏底=稍浅深灰，下缘发丝线与代码区分层 */
+.markdown-content .om-code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: color-mix(in srgb, var(--color-card) 55%, black);
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-foreground) 6%, transparent);
+  padding: 5px 6px;
+  color: var(--color-code-label);
+}
+.markdown-content .om-code-block-header button:not(.om-code-block-lang) {
+  color: var(--color-code-label);
+}
+.markdown-content .om-code-block-header button:not(.om-code-block-lang):hover {
+  color: var(--color-code-text);
+}
+/* 键盘可达=同显 */
+.markdown-content .om-code-block-header button:focus-visible {
+  opacity: 1;
+  outline: 1px solid var(--color-code-border);
+  outline-offset: 1px;
+}
+/* 语言类型芯片（参考图①）：左上深色圆角签=比代码区略浅的底 + 小写语言名纯文字 +
+   右侧向上折叠小箭头（真折叠：点芯片收/放代码区，收起箭头 180° 翻转） */
+.markdown-content .om-code-block-header .om-code-block-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  max-width: 60%;
+  padding: 0 8px;
+  background: color-mix(in srgb, var(--color-card) 72%, black);
+  color: var(--color-code-label);
+  border: none;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: lowercase;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.markdown-content .om-code-block-header .om-code-block-lang:hover {
+  color: var(--color-code-text);
+}
+.markdown-content .om-code-block-lang-arrow {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+.markdown-content .om-code-block-collapsed .om-code-block-lang-arrow {
+  transform: rotate(180deg);
+}
+.markdown-content .om-code-block-footer {
+  background: transparent;
+  color: var(--color-code-label);
+}
 .markdown-content pre {
-  background: var(--surface-container-low) !important;
-  padding: 10px 14px !important;
+  background: transparent !important;
+  padding: 12px 16px !important; /* 参考图实测：内距充足规整（1x≈12px 16px，无行号） */
   margin: 0 !important;
+  border: none;
+  text-shadow: none !important;
+  /* Hermes styles.css `.dark .shiki` 同款降饱和（saturate+brightness 回拉、色相保留） */
+  filter: saturate(0.82) brightness(0.92);
 }
 .markdown-content pre code {
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
-  font-size: 12px;
-  line-height: 1.7;
+  font-family: Menlo, Monaco, 'Courier New', 'Source Code Pro', monospace;
+  font-size: 13px;
+  line-height: 1.8;
   letter-spacing: 0;
-  color: color-mix(in srgb, var(--color-foreground) 92%, var(--color-background));
+  color: var(--color-code-text) !important;
   background: transparent;
+  text-shadow: none !important;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* 语法 token：主题语法角色逐主题联动（--color-syntax-* 各主题自定义；!important=压过
-   react-syntax-highlighter 内联主题色（oneDark 外部色板）） */
+/* 语法 token：VS Code Dark+ 规范色走 --color-syntax-*（token 接口不变、值=公众号
+   配方口径）。真源=markdown-content.tsx SYNTAX_TOKEN_STYLE（react-syntax-highlighter
+   把样式表写成内联 style 并剥掉 token 类型类，故颜色经 var() 落位）；本类选择器层=兜底，
+   供带 token 类的渲染器使用。无高亮语言（text/终端日志）=无 token span，天然单色
+   #e0e0e0（同 skill 处理）。 */
 .markdown-content pre .token.comment,
 .markdown-content pre .token.prolog,
-.markdown-content pre .token.cdata { color: var(--color-syntax-comment) !important; font-style: italic; }
+.markdown-content pre .token.cdata { color: var(--color-syntax-comment) !important; }
 .markdown-content pre .token.keyword,
 .markdown-content pre .token.atrule,
 .markdown-content pre .token.tag,
 .markdown-content pre .token.selector,
+.markdown-content pre .token.boolean,
+.markdown-content pre .token.constant,
+.markdown-content pre .token.symbol,
 .markdown-content pre .token.important { color: var(--color-syntax-keyword) !important; }
 .markdown-content pre .token.string,
 .markdown-content pre .token.char,
 .markdown-content pre .token.attr-value,
 .markdown-content pre .token.regex { color: var(--color-syntax-string) !important; }
-.markdown-content pre .token.number,
-.markdown-content pre .token.constant,
-.markdown-content pre .token.boolean,
-.markdown-content pre .token.symbol { color: var(--color-syntax-number) !important; }
+.markdown-content pre .token.number { color: var(--color-syntax-number) !important; }
 .markdown-content pre .token.function,
-.markdown-content pre .token.class-name,
 .markdown-content pre .token.entity { color: var(--color-syntax-function) !important; }
+.markdown-content pre .token.class-name,
+.markdown-content pre .token.builtin { color: var(--color-syntax-type) !important; }
 .markdown-content pre .token.operator,
-.markdown-content pre .token.punctuation { color: color-mix(in srgb, var(--color-foreground) 62%, var(--color-background)) !important; }
+.markdown-content pre .token.punctuation { color: var(--color-syntax-punctuation) !important; }
 .markdown-content pre .token.variable,
-.markdown-content pre .token.property { color: color-mix(in srgb, var(--color-foreground) 86%, var(--color-background)) !important; }
-.markdown-content pre .token.deleted { color: var(--color-destructive) !important; }
-.markdown-content pre .token.inserted { color: var(--color-success) !important; }
-/* 代码块头部条（语言标签/操作钮行）：chrome=11px、墨阶 72 档 + 发丝下线（Hermes 同款克制） */
-.markdown-content [class*="--color-secondary"] {
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  background: color-mix(in srgb, var(--color-foreground) 5%, var(--surface-container-low)) !important;
-  color: var(--color-muted-foreground);
-  border-bottom: 1px solid color-mix(in srgb, var(--color-foreground) 6%, transparent);
-}
+.markdown-content pre .token.property { color: var(--color-syntax-variable) !important; }
+/* diff token：VS Code Dark+ gitDecoration 规范值（fixed 编辑器皮，不随主题语义色） */
+.markdown-content pre .token.deleted { color: var(--color-syntax-deleted) !important; }
+.markdown-content pre .token.inserted { color: var(--color-syntax-inserted) !important; }
 
 /* ─── 工作流画布（节点卡=wf-node-card 与左栏面板同规格 / 连线；鹰眼图见 workflow-minimap.tsx） ─── */
 /* ─── 工作流节点卡（左栏节点面板与画布节点同规格：普通圆角矩形，一套样式两处用） ─── */
@@ -1707,6 +1815,9 @@ select:focus,
    本文件只 import 不定义；任何页面/组件禁再造滚动条样式（禁局部 ::-webkit-scrollbar / scrollbar-width /
    隐藏类）。.chat-scrollbar 只管布局稳定（scrollbar-gutter），不定义滚动条观感。 */
 @import '@opensoulmate/openface/styles/scrollbar.css';
+/* v3.7 面阶分区+微信式会话行 token/规格——唯一定义处=openface styles/face-tier.css
+   （本行=消费端组合接线，同 scrollbar.css 接法；样式覆写零） */
+@import '@opensoulmate/openface/styles/face-tier.css';
 /* 输入框可视化表格（.om-cm-table，豆包同款真表格）——唯一定义处=openface
    styles/cm-table.css（本行=消费端组合接线，同上接法；样式覆写零） */
 @import '@opensoulmate/openface/styles/cm-table.css';
@@ -1714,4 +1825,10 @@ select:focus,
 /* Chat 消息区保留 scrollbar-gutter 防止布局抖动（布局稳定≠滚动条样式） */
 .chat-scrollbar {
   scrollbar-gutter: stable;
+}
+/* ── 朗读按钮播放态=音频波浪（2026-12-29 用户点名「像豆包的一样」）────────────
+   4 条圆角柱错相伸缩=均衡器意象；scaleY origin-bottom 收缩到柱底不移位。 */
+@keyframes speak-bar {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
 }
