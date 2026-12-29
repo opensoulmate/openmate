@@ -32,6 +32,9 @@ function loadLibs(): Promise<void> {
   return libsP;
 }
 
+// 预览缓存（同 spec+size 终身只渲染一次；菜单反复开=秒开）
+const previewCache = new Map<string, string>();
+
 // 离屏渲染器单例（THREE 进页面后才建）
 interface GlRenderer {
   setSize: (w: number, h: number, flag: boolean) => void;
@@ -98,13 +101,24 @@ export function Pet3DPreview({
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
+    // 预览缓存（2026-12-29 用户报「菜单点击开后经常卡死」根修之一）：开菜单=宠物窗
+    // 加载整个应用页+7 只预览同步建模型+PNG 编码=老 U 上连环卡死。缓存命中=秒开；
+    // 未命中=空闲渲染（首屏先开出来，预览渐进补上），不再阻塞菜单打开。
+    const cacheKey = specKey + '@' + size;
+    const hit = previewCache.get(cacheKey);
+    if (hit) { setUrl(hit); return () => { alive = false; }; }
     setUrl(null);
-    loadLibs()
-      .then(() => {
-        const u = shot(spec, size, window.devicePixelRatio || 1);
-        if (alive) setUrl(u);
-      })
-      .catch(() => { /* 3D 资源缺失=留空位，不假画 */ });
+    const run = () => {
+      loadLibs()
+        .then(() => {
+          const u = shot(spec, size, window.devicePixelRatio || 1);
+          if (u) previewCache.set(cacheKey, u);
+          if (alive) setUrl(u);
+        })
+        .catch(() => { /* 3D 资源缺失=留空位，不假画 */ });
+    };
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: object) => number }).requestIdleCallback;
+    const timer = ric ? ric(run, { timeout: 400 }) : window.setTimeout(run, 120);
     return () => { alive = false; };
     // specKey=结构化依赖（对象字面量每渲染新引用，直接依赖会无限重渲）
     // eslint-disable-next-line react-hooks/exhaustive-deps
