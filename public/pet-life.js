@@ -338,11 +338,15 @@
               if (!fmt && buf.length >= 44) {
                 const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
                 fmt = { channels: dv.getUint16(22, true), sampleRate: dv.getUint32(24, true), bits: dv.getUint16(34, true) };
-                pushPcm(buf.subarray(44), fmt); // 首块带 RIFF 头（长度置未知），后续=裸 PCM 直拼
-                buf = new Uint8Array(0);
-              } else if (fmt && buf.length) {
-                pushPcm(buf, fmt);
-                buf = new Uint8Array(0);
+                buf = buf.subarray(44); // 首块带 RIFF 头（长度置未知），后续=裸 PCM 直拼
+              }
+              if (fmt && buf.length) {
+                // 半样本 carry（2026-12-29 学 Speechify/Luke Oliff 文章实修）：PCM 每样本
+                // 2 字节，网络块可在半样本处断开——直接整块解码=奇数字节后的全部样本错位
+                // 成噪音。只排偶数字节，奇数尾巴留给下一块拼上。
+                const usable = buf.length - (buf.length % (fmt.bits / 8));
+                if (usable > 0) pushPcm(buf.subarray(0, usable), fmt);
+                buf = usable < buf.length ? buf.slice(usable) : new Uint8Array(0);
               }
             }
             // 排期完立即返回：队列下一条马上开始合成（与本条播放重叠）——此前等音频
