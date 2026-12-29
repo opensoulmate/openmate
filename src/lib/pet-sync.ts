@@ -129,10 +129,24 @@ let spokenVisible = '';
 export function consumeVisibleSpeech(rawText: string): void {
   // 尾部半截标签=还没显示完，不念。注意标签含内层 ']'（[[act:wave|你好呀] 这种
   // 半截），[^\]]*$ 匹配不到——一律从最后一个未闭合 '[[' 截掉。
-  let visible = stripPetDirectives(rawText);
+  let visible = stripPetDirectives(rawText).replace(/\s+/g, ' '); // 空白归一：拼接差异不触发重念
   const open = visible.lastIndexOf('[[');
   if (open >= 0 && !visible.slice(open).includes(']]')) visible = visible.slice(0, open);
-  if (!visible.startsWith(spokenVisible)) spokenVisible = ''; // 回卷/改写=从头补差（罕见）
+  const bare = (s: string) => s.replace(/\s+/g, '');
+  if (bare(visible) === bare(spokenVisible)) {
+    // 只是空白差异（parts 重建拼接串变）=零新内容，不念（2026-12-29 回归逮到的残留）
+    spokenVisible = visible;
+    return;
+  }
+  if (!visible.startsWith(spokenVisible)) {
+    // 非前缀变化（2026-12-29「历史消息又读了一遍」根修）：流式结束后 parts 重建
+    // （工具结果插入）让拼接串局部变化=整段重念。改公共前缀续读：只念变化点后的
+    // 新增尾巴；真·新回合（内容全不同）公共前缀≈0=整段念新文，语义自洽。
+    let lcp = 0;
+    const n = Math.min(spokenVisible.length, visible.length);
+    while (lcp < n && spokenVisible[lcp] === visible[lcp]) lcp += 1;
+    spokenVisible = visible.slice(0, lcp);
+  }
   const delta = visible.slice(spokenVisible.length);
   spokenVisible = visible;
   if (delta.trim()) {

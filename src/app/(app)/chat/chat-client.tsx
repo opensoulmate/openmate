@@ -2771,7 +2771,11 @@ export function ChatClient() {
     // 身体指令（桌宠=soulmate 实体）：消费 [[act:…]]/[[say:…]] 标签→广播给桌宠
     // 消费窗口=本回合在流 或 刚收尾那一拍——末包常与 loading=false 同批到达，
     // 只认 loading 会把带标签的末包漏掉（「说了转圈但没转」的根因）
-    if (loading || prevPetLoadingRef.current) { consumePetDirectives(agentText); consumeVisibleSpeech(agentText); }
+    if (loading || prevPetLoadingRef.current) {
+      // 回合起点快照=旧消息文本，不许当台词消费（2026-12-29「历史消息又读了一遍」）
+      if (agentText !== turnStartAgentTextRef.current) consumeVisibleSpeech(agentText);
+      consumePetDirectives(agentText);
+    }
     // 回合起点快照（loading 假→真那一拍）：收尾时文本没变过=空回合，不算完成
     if (loading && !prevPetLoadingRef.current) { turnStartAgentTextRef.current = agentText; resetSpeechConsumption(); }
     const state = derivePetActivity({
