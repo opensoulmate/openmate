@@ -130,13 +130,10 @@ export function consumeVisibleSpeech(rawText: string): void {
   if (delta.trim()) queueSpeech(delta);
 }
 
-/** 回合起点清账：判重窗/缓冲跨回合互不相吞（下回合同句=合法重说） */
+/** 回合起点清账：只清标签消费账。⚠️「已念光标/缓冲/判重窗」跨回合必须保留——
+ *  清了它，下一拍就会把上一条回复的旧文本（loading 起点 agentText 还是旧消息）
+ *  当成新台词整段重念=「第一个字前面多余的内容」根因（2026-12-29 用户报障）。 */
 export function resetSpeechConsumption(): void {
-  spokenKeys.length = 0;
-  spokenCover.length = 0;
-  speakBuf.length = 0;
-  spokenVisible = '';
-  if (speakFlushTimer) { clearTimeout(speakFlushTimer); speakFlushTimer = null; }
   consumedDirectives.clear();
 }
 
