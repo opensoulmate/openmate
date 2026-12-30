@@ -383,10 +383,10 @@
       // 模型源（2026-12-29 用户投喂 carnal.vrm=VRoid VRM 1.0，作者 soulmate）：首选
       // carnal，连挂 3 次回落 robot.glb（Shino CC0）=永不裸体。缓存键 ?t= 每次唯一
       //（固定 ?v= 会永远吃旧件——模型换装不生效根因）。
-      // 2026-12-29 用户令「换回之前的 vrm」：默认=robot.glb（Shino）。carnal.vrm 留在
-      // 资产目录未删（要启用给 window.__petModelUrl 赋值即可），口型按名重绑对两类通用。
+      // 2026-12-30 用户投喂 VRM 1.0 数字人 carnal.vrm（54 骨/14 表情/五元音口型/弹簧骨）
+      // =主力模型；装载失败回落 robot.glb（Shino CC0）=永不裸体。
       const modelUrl = (window.__petModelUrl)
-        || (glbTries < 6 ? 'pet3d/robot.glb?t=' + Date.now() : 'pet3d/robot.glb?t=' + Date.now());
+        || (glbTries < 3 ? 'pet3d/carnal.vrm?t=' + Date.now() : 'pet3d/robot.glb?t=' + Date.now());
       new THREE.GLTFLoader().load(modelUrl, onModel, undefined, (e) => {
         glbTries += 1;
         DBG('model load fail try', glbTries, e);
