@@ -397,8 +397,12 @@
       //（固定 ?v= 会永远吃旧件——模型换装不生效根因）。
       // 2026-12-30 用户投喂 VRM 1.0 数字人 carnal.vrm（54 骨/14 表情/五元音口型/弹簧骨）
       // =主力模型；装载失败回落 robot.glb（Shino CC0）=永不裸体。
+      // 模型缓存键=版本制（2026-12-30「数字人不显示」深层根修）：?t=Date.now() 每次
+      // 唯一会绕过浏览器缓存=21MB 每开窗重下（慢链=长空白）。改版本键：模型不变走缓存
+      // 秒开；换装时改 MODEL_VER 即可失效。开发期 window.__petModelVer 可强制刷新。
+      const MODEL_VER = (window.__petModelVer) || 'carnal-2026-12-30';
       const modelUrl = (window.__petModelUrl)
-        || (glbTries < 1 ? 'pet3d/carnal.vrm?t=' + Date.now() : 'pet3d/robot.glb?t=' + Date.now());
+        || (glbTries < 1 ? 'pet3d/carnal.vrm?v=' + MODEL_VER : 'pet3d/robot.glb?v=' + MODEL_VER);
       new THREE.GLTFLoader().load(modelUrl, onModel, undefined, (e) => {
         glbTries += 1;
         DBG('model load fail try', glbTries, e);
