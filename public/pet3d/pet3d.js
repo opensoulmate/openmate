@@ -298,7 +298,16 @@
     // 必须 updateWorldMatrix(true,true)——这次照做了。）
     state.vrmBones = {};
     state.poseReady = false;
-    const POSE_SEED = { UpperArmL: -1.20, UpperArmR: 1.20, LowerArmL: -0.12, LowerArmR: 0.12, ShoulderL: -0.10, ShoulderR: 0.10 }; // 2026-12-27 实测 +1.20=举手，垂手取负
+    // 姿势种子按模型来源分（2026-12-30 根修「胳膊放不下去/一只方向不对」）：
+    // VRoid VRM 1.0（carnal）静息=T-pose，垂手需更大角度且符号与 Shino 相反；
+    // Shino（robot.glb）沿用 2026-12-27 实测值。禁一套种子套所有模型。
+    // 判据来自模型本身：VRoid 骨名（J_Bip_）= VRM 人形（carnal）；非 J_Bip = Shino/生成款
+    state.modelIsVrm = false;
+    if (state.model) state.model.traverse((o) => { if (o.isBone && /^J_Bip_/.test(o.name || '')) state.modelIsVrm = true; });
+    const isVrmModel = !!state.modelIsVrm;
+    const POSE_SEED = isVrmModel
+      ? { UpperArmL: 1.45, UpperArmR: -1.45, LowerArmL: -0.15, LowerArmR: 0.15, ShoulderL: -0.08, ShoulderR: 0.08 }
+      : { UpperArmL: -1.20, UpperArmR: 1.20, LowerArmL: -0.12, LowerArmR: 0.12, ShoulderL: -0.10, ShoulderR: 0.10 };
     model.traverse((o) => {
       const n = o.name || '';
       if (!o.isBone) return;
