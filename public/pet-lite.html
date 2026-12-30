@@ -392,6 +392,8 @@
       // 开机到标记宿主（data-pet3d div）：规格挂在宿主上（2026-12-27「宠物改了吗」
       // 实锤根修：此前开机到 root 读不到规格 → 款式全放错）
       window.Pet3D.boot(root.querySelector('[data-pet3d]') || root);
+      // 待机=真动捕（neutral1.vrma 循环）；加载失败留程序化微动兜底
+      setTimeout(() => { if (window.Pet3D.setIdleVrma) window.Pet3D.setIdleVrma('pet3d/vrma/neutral1.vrma'); }, 1200);
       window.addEventListener('resize', () => window.Pet3D && window.Pet3D.resize());
       setTimeout(() => sendVis('vis'), 2500); // 开机 2.5s 后自证一张（模型+窗几何）
     };

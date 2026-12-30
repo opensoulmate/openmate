@@ -541,6 +541,17 @@
             ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax] * env * (state.procScale || 1)); });
           });
           if (u >= 1) state.vrmaAct = null;
+        } else if (state.vrmaIdle && window.PetVrma) {
+          // 待机=真动捕循环（2026-12-30：neutral1-3.vrma 轮播）——用户看到最多的
+          // 「晃」不再是我手写正弦，是动捕数据。循环推进+轻微幅度缩放。
+          const va = state.vrmaIdle;
+          const tSec = (performance.now() - va.t0) / 1000;
+          const u = (tSec % va.dur) / va.dur;
+          const frame = window.PetVrma.sample(va.rec, u);
+          Object.keys(frame).forEach((r) => {
+            const v = frame[r];
+            ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax] * 0.85); });
+          });
         } else {
           // 正弦微动（无动作时的"活着"）——幅度乘状态系数（away=0.4）
           amp = amp * ampState;
@@ -1144,6 +1155,17 @@
     },
     act, play, setState, procKeys: () => Object.keys(PROC_ACTS),
     PRIMS, ALIAS, setMouth, getMouth, setFace,
+    setIdleVrma: (url) => {
+      const nameToBone = {};
+      Object.keys(state.vrmBones || {}).forEach((k) => {
+        const b = state.vrmBones[k];
+        if (b && b.bone && b.bone.name) nameToBone[b.bone.name] = k;
+      });
+      return window.PetVrma.load(url, nameToBone).then((rec) => {
+        state.vrmaIdle = { rec, t0: performance.now(), dur: Math.max(0.5, rec.dur || 2) };
+        return true;
+      }).catch(() => false);
+    },
     playVrma: (url) => {
       // 载入并播 .vrma（节点名→骨键映射：场景骨遍历建反查表）
       const nameToBone = {};
