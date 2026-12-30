@@ -309,7 +309,7 @@
     // =基准 0；Shino/robot.glb 沿用 π。一套基准套所有模型=该类全体背对。
     if (isVrmModel) state.faceBase = 0;
     const POSE_SEED = isVrmModel
-      ? { UpperArmL: 1.57, UpperArmR: -1.57, LowerArmL: -0.12, LowerArmR: 0.12, ShoulderL: -0.08, ShoulderR: 0.08 }
+      ? { UpperArmL: -1.57, UpperArmR: 1.57, LowerArmL: 0.12, LowerArmR: -0.12, ShoulderL: 0.08, ShoulderR: -0.08 }
       : { UpperArmL: -1.20, UpperArmR: 1.20, LowerArmL: -0.12, LowerArmR: 0.12, ShoulderL: -0.10, ShoulderR: 0.10 };
     model.traverse((o) => {
       const n = o.name || '';
@@ -1155,6 +1155,24 @@
         state.vrmaAct = { rec, t0: performance.now(), dur: rec.dur || 1.5 };
         return true;
       });
+    },
+    armAngles: () => {
+      // 手臂真值探针（2026-12-30 铁律「rig 数值为准」）：肩→手向量与垂直向下
+      // 的夹角（度）。0=完全垂手，>60=举起。校准姿势种子只认这个数，不认截图。
+      const out = {};
+      ['L', 'R'].forEach((side) => {
+        const up = state.vrmBones && state.vrmBones['UpperArm' + side];
+        const hand = state.vrmBones && state.vrmBones['Hand' + side];
+        if (!up || !hand || !up.bone || !hand.bone) { out[side] = null; return; }
+        state.model.updateWorldMatrix(true, true);
+        const a = up.bone.getWorldPosition(new THREE.Vector3());
+        const b = hand.bone.getWorldPosition(new THREE.Vector3());
+        const v = b.clone().sub(a);
+        const down = new THREE.Vector3(0, -1, 0);
+        const ang = Math.acos(Math.max(-1, Math.min(1, v.clone().normalize().dot(down)))) * 180 / Math.PI;
+        out[side] = Math.round(ang * 10) / 10;
+      });
+      return out;
     },
     getPoseDebug: () => ({ poseReady: !!state.poseReady, keys: Object.keys(state.vrmBones || {}), modelSet: !!state.model, hasUpdate: !!(state.model && state.model.updateWorldMatrix), axes: Object.values(state.vrmBones || {}).map((b) => (b.axis ? [Math.round(b.axis.x*100)/100, Math.round(b.axis.y*100)/100, Math.round(b.axis.z*100)/100] : null)), frames: state.tickFrames || 0,
       fitTopY: state.fitTopY, headTopGap: state.headTopGap, lastAnchor: state.lastAnchor, modelY: state.model ? state.model.position.y : null, modelX: state.model ? state.model.position.x : null,
