@@ -462,8 +462,11 @@
         const sp = state.speak || 0;
         let amp = 0.35 + sp * 0.65;
         const B = state.vrmBones;
-        // 首帧：世界矩阵定型后取轴（世界 Z/X/Y 在骨局部系的像）+基线落手
-        if (!state.poseReady) {
+        // 世界矩阵定型后取轴（世界 Z/X/Y 在骨局部系的像）+基线落手。
+        // 2026-12-29 根修「动作不动/胳膊方向不对」：首帧取轴=模型还在恒等姿态
+        // （fit/朝向未落定）→17 根骨算出同一个轴=[0.27,0,-0.96] 实锤退化。
+        // 改落定 3 帧后再取（fit+朝向+姿势种子都定了），轴才各归各骨。
+        if (!state.poseReady && (state.tickFrames || 0) > 3) {
           state.model.updateWorldMatrix(true, true);
           const WZ = new THREE.Vector3(0, 0, 1);
           const WX = new THREE.Vector3(1, 0, 0);
@@ -499,12 +502,29 @@
         if (pa) {
           const u = Math.min(1, (performance.now() - pa.t0) / pa.dur);
           const pose = samplePose(pa.def, u);
-          const scale = state.procScale || 1; // 语义强度→幅度
+          // 交叉淡化包络（2026-12-30「动作很僵硬」根修之一）：起手 0.15s 渐入、
+          // 收势 0.2s 渐出——动作不再硬进硬出，姿态连续过渡。
+          const fadeIn = Math.min(1, u / 0.12);
+          const fadeOut = u > 0.85 ? Math.max(0, (1 - u) / 0.15) : 1;
+          const env = fadeIn * fadeOut;
+          const scale = (state.procScale || 1) * env; // 语义强度→幅度
           Object.keys(pose).forEach((r) => {
             const v = pose[r];
             ['z', 'x', 'y'].forEach((ax) => add(r, ax, v[ax] * scale));
           });
           if (u >= 1) state.procAct = null;
+        } else if (state.vrmaAct) {
+          // VRMA 动作通道（2026-12-30）：.vrma 动捕轨道采样→同一角度累加器，
+          // 与程序化动作/微动同通道混合。起手渐入/收势渐出同款包络。
+          const va = state.vrmaAct;
+          const u = Math.min(1, (performance.now() - va.t0) / (va.dur * 1000));
+          const env = Math.min(1, u / 0.1) * (u > 0.9 ? Math.max(0, (1 - u) / 0.1) : 1);
+          const frame = window.PetVrma ? window.PetVrma.sample(va.rec, u) : {};
+          Object.keys(frame).forEach((r) => {
+            const v = frame[r];
+            ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax] * env * (state.procScale || 1)); });
+          });
+          if (u >= 1) state.vrmaAct = null;
         } else {
           // 正弦微动（无动作时的"活着"）——幅度乘状态系数（away=0.4）
           amp = amp * ampState;
@@ -1073,6 +1093,18 @@
     },
     act, play, setState, procKeys: () => Object.keys(PROC_ACTS),
     PRIMS, ALIAS, setMouth, getMouth, setFace,
+    playVrma: (url) => {
+      // 载入并播 .vrma（节点名→骨键映射：场景骨遍历建反查表）
+      const nameToBone = {};
+      Object.keys(state.vrmBones || {}).forEach((k) => {
+        const b = state.vrmBones[k];
+        if (b && b.bone && b.bone.name) nameToBone[b.bone.name] = k;
+      });
+      return window.PetVrma.load(url, nameToBone).then((rec) => {
+        state.vrmaAct = { rec, t0: performance.now(), dur: rec.dur || 1.5 };
+        return true;
+      });
+    },
     getPoseDebug: () => ({ poseReady: !!state.poseReady, keys: Object.keys(state.vrmBones || {}), modelSet: !!state.model, hasUpdate: !!(state.model && state.model.updateWorldMatrix), axes: Object.values(state.vrmBones || {}).map((b) => (b.axis ? [Math.round(b.axis.x*100)/100, Math.round(b.axis.y*100)/100, Math.round(b.axis.z*100)/100] : null)), frames: state.tickFrames || 0,
       fitTopY: state.fitTopY, headTopGap: state.headTopGap, lastAnchor: state.lastAnchor, modelY: state.model ? state.model.position.y : null, modelX: state.model ? state.model.position.x : null,
       mouthRig: state.specRig && state.specRig.mouthOpen ? [Math.round((state.specRig.mouthOpen.scale.y || 0) * 100) / 100, Math.round((state.speak || 0) * 100) / 100, !!(state.specRig.mouthOpen)] : null, headBone: state.vrmBones && state.vrmBones.Head && state.vrmBones.Head.bone ? (v => [Math.round(v.x*1000)/1000, Math.round(v.y*1000)/1000, Math.round(v.z*1000)/1000])(state.vrmBones.Head.bone.getWorldPosition(new THREE.Vector3())) : null, ui: state.uiState || null, proc: state.procAct ? Object.keys((state.procAct.def.frames[1] || {}).p || {}) : null, dance: state.dance ? { on: state.dance.on, fade: state.dance.fade } : null, arms: (state.vrmBones && state.vrmBones.UpperArmL && state.vrmBones.UpperArmL.baseQ) ? ['L', state.vrmBones.UpperArmL.seed, Math.round(state.vrmBones.UpperArmL.bone.quaternion.angleTo(state.vrmBones.UpperArmL.baseQ) * 100) / 100, 'R', state.vrmBones.UpperArmR.seed, Math.round(state.vrmBones.UpperArmR.bone.quaternion.angleTo(state.vrmBones.UpperArmR.baseQ) * 100) / 100] : null, vis: (document.visibilityState || '?') + '/' + (document.hidden ? 'hidden' : 'shown') + '/raf' + (window.requestAnimationFrame ? 'Y' : 'N'), errs: (window.__petErrs || []).slice(-5) }),

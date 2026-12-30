@@ -419,6 +419,7 @@
     pet3dScripts = load('pet3d/three.min.js' + PV)
       .then(() => load('pet3d/GLTFLoader.js' + PV))
       .then(() => load('pet3d/pets3d.js' + PV))
+      .then(() => load('pet3d/vrma-player.js' + PV).catch(() => null)) // VRMA 播放器（可选）
       .then(() => load('pet3d/pet3d.js' + PV))
       .then(() => { try { run(); beacon('3d-boot'); } catch (e) { fail(e); } })
       .catch((e) => { pet3dScripts = null; fail(e); }); // 脚本失败=清闸可重试

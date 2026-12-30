@@ -1,0 +1,115 @@
+// vrma-player.js — VRMA 动作播放器（2026-12-30）
+// 解析 .vrma（glTF + VRMC_vrm_animation）：人形骨→节点映射 + 动画四元数轨道，
+// 直接喂 Pet3D 的角度累加器（业务层自研，零 three-vrm 依赖）。
+// 轨道值=相对 VRM 1.0 标准 T-pose 的骨旋转，按欧拉角近似喂 z/x/y（够用且与现有
+// 动作库同通道，天然可混合）。
+(function () {
+  'use strict';
+  const cache = new Map(); // url -> { tracks: {bone: {z:[],x:[],y:[]}}, dur, fps }
+
+  function quatToEulerYXZ(q) {
+    // three 序列：先 y 再 x 后 z（与累加器语义对齐）
+    const x = q.x, y = q.y, z = q.z, w = q.w;
+    const sinX = 2 * (w * x - y * z);
+    const ex = Math.abs(sinX) >= 1 ? Math.sign(sinX) * Math.PI / 2 : Math.asin(sinX);
+    const ey = Math.atan2(2 * (w * y + x * z), 1 - 2 * (x * x + y * y));
+    const ez = Math.atan2(2 * (w * z + x * y), 1 - 2 * (x * x + z * z));
+    return { x: ex, y: ey, z: ez };
+  }
+
+  function buildTracks(gltf) {
+    const json = gltf.parser ? gltf.parser.json : (gltf.json || null);
+    const out = { tracks: {}, dur: 0, fps: 30 };
+    if (!json) return out;
+    const ext = (json.extensions || {})['VRMC_vrm_animation'] || {};
+    const hb = (ext.humanoid && ext.humanoid.humanBones) || {};
+    // 节点索引 → 人形骨名（标准化成 UpperArmL 这类键，与引擎键一致）
+    const nodeToBone = {};
+    const norm = (b) => {
+      const m = String(b || '').match(/^(left|right)(\w+)$/);
+      if (!m) return { hips: 'Hips', spine: 'Spine', chest: 'Chest', head: 'Head', neck: 'Neck' }[b] || null;
+      const side = m[1] === 'left' ? 'L' : 'R';
+      const map = { upperArm: 'UpperArm', lowerArm: 'LowerArm', hand: 'Hand', shoulder: 'Shoulder', upperLeg: 'UpperLeg', lowerLeg: 'LowerLeg', foot: 'Foot' };
+      return (map[m[2]] || m[2]) + side;
+    };
+    Object.keys(hb).forEach((b) => {
+      const e = hb[b];
+      const node = typeof e === 'object' ? e.node : e;
+      const key = norm(b);
+      if (key && node !== undefined) nodeToBone[node] = key;
+    });
+    // 动画轨道（四元数）→ 每骨角度序列
+    const clips = gltf.animations || [];
+    let best = null;
+    clips.forEach((c) => {
+      const chans = c.channels || [];
+      let span = 0;
+      chans.forEach((ch) => {
+        const targetNode = ch.target && ch.target.node;
+        const bone = nodeToBone[targetNode];
+        if (!bone) return;
+        const samp = c.samplers && c.samplers[ch.target ? ch.target : 0] || c.samplers[ch.sampler];
+        const input = gltf.parser ? null : null; // 用下方 accessor 读
+        // 通过 three 的动画对象读（gltf.animations 已是 AnimationClip）
+      });
+    });
+    // AnimationClip 形式更省事：clip.tracks=QuaternionKeyframeTrack，名字如 "节点名.quaternion"
+    (gltf.animations || []).forEach((clip) => {
+      const tr = {};
+      let dur = 0;
+      clip.tracks.forEach((t) => {
+        if (!/quaternion$/.test(t.name)) return;
+        const nodeName = t.name.replace(/\.quaternion$/, '');
+        // 骨映射：按节点名在场景里找对应骨的规范化键（映射表由调用方传入时优先）
+        const bone = out.nameToBone && out.nameToBone[nodeName];
+        if (!bone) return;
+        const seq = { z: [], x: [], y: [], t: [] };
+        for (let i = 0; i < t.values.length; i += 4) {
+          const q = { x: t.values[i], y: t.values[i + 1], z: t.values[i + 2], w: t.values[i + 3] };
+          const e = quatToEulerYXZ(q);
+          seq.z.push(e.z); seq.x.push(e.x); seq.y.push(e.y);
+          seq.t.push(t.times[Math.floor(i / 4)] || 0);
+        }
+        tr[bone] = seq;
+        dur = Math.max(dur, t.times[t.times.length - 1] || 0);
+      });
+      if (Object.keys(tr).length) {
+        out.tracks = tr;
+        out.dur = dur;
+      }
+    });
+    return out;
+  }
+
+  window.PetVrma = {
+    /** 载入 .vrma；nameToBone=轨道节点名→引擎骨键（由 pet3d 场景骨名提供） */
+    load(url, nameToBone) {
+      if (cache.has(url)) return Promise.resolve(cache.get(url));
+      return new Promise((res, rej) => {
+        const loader = new THREE.GLTFLoader();
+        loader.load(url, (g) => {
+          const rec = buildTracks(g);
+          rec.nameToBone = nameToBone;
+          cache.set(url, rec);
+          res(rec);
+        }, undefined, rej);
+      });
+    },
+    /** 在动作时刻 u∈[0,1] 采样一帧 → {bone:{z,x,y}} */
+    sample(rec, u) {
+      const out = {};
+      const t = Math.max(0, Math.min(1, u)) * (rec.dur || 1);
+      Object.keys(rec.tracks).forEach((b) => {
+        const s = rec.tracks[b];
+        const ts = s.t;
+        let i = 0;
+        while (i < ts.length - 1 && ts[i + 1] < t) i += 1;
+        const a = Math.max(0, Math.min(ts.length - 1, i));
+        out[b] = { z: s.z[a], x: s.x[a], y: s.y[a] };
+      });
+      return out;
+    },
+    has(url) { return cache.has(url); },
+    dur(url) { return (cache.get(url) || {}).dur || 0; },
+  };
+})();
