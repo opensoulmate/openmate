@@ -887,6 +887,41 @@
     grateful: 'pet3d/vrma/gratitude.vrma',
     disappointed: 'pet3d/vrma/disappointment.vrma',
   };
+  // 语义动作→VRMA 动捕映射（2026-12-30 用户令「动作库也换动捕」）：动捕优先、
+  // 程序化兜底。包内 3 舞先行；手势类（wave/nod/clap…）接 Quaternius/Mixamo 源。
+  const VRMA_ACT = {
+    dance: 'pet3d/vrma/quaternius/Dance_Loop.vrma',
+    walk: 'pet3d/vrma/quaternius/Walk_Loop.vrma',
+    run: 'pet3d/vrma/quaternius/Sprint_Loop.vrma',
+    jog: 'pet3d/vrma/quaternius/Jog_Fwd_Loop.vrma',
+    nod: 'pet3d/vrma/quaternius/Yes.vrma',
+    yes: 'pet3d/vrma/quaternius/Yes.vrma',
+    sit: 'pet3d/vrma/quaternius/Sitting_Idle_Loop.vrma',
+    talk: 'pet3d/vrma/quaternius/Idle_Talking_Loop.vrma',
+    think: 'pet3d/vrma/quaternius/Idle_FoldArms_Loop.vrma',
+    cheer: 'pet3d/vrma/kaykit/Cheering.vrma',
+    punch: 'pet3d/vrma/quaternius/Punch_Jab.vrma',
+    angry: 'pet3d/vrma/quaternius/Punch_Cross.vrma',
+    jump: 'pet3d/vrma/quaternius/Jump_Start.vrma',
+    hit: 'pet3d/vrma/quaternius/Hit_Chest.vrma',
+    eat: 'pet3d/vrma/quaternius/Consume.vrma',
+    interact: 'pet3d/vrma/quaternius/Interact.vrma',
+    wave: 'pet3d/vrma/quaternius/Idle_Rail_Call.vrma',
+  };
+  function tryVrmaAct(key) {
+    const url = VRMA_ACT[String(key || '').toLowerCase()];
+    if (!url || !window.PetVrma || !state.vrmBones) return false;
+    const nameToBone = {};
+    Object.keys(state.vrmBones).forEach((k) => {
+      const b = state.vrmBones[k];
+      if (b && b.bone && b.bone.name) nameToBone[b.bone.name] = k;
+    });
+    window.PetVrma.load(url, nameToBone).then((rec) => {
+      if (state.vrmaIdle) state.vrmaIdle = null; // 动作期间挂起待机动捕
+      state.vrmaAct = { rec, t0: performance.now(), dur: rec.dur || 2 };
+    }).catch(() => { /* 缺=程序化兜底 */ });
+    return true;
+  }
   function tryVrmaEmotion(key) {
     const url = VRMA_EMOTION[String(key || '').toLowerCase()];
     if (!url || !window.PetVrma || !state.vrmBones) return false;
@@ -942,6 +977,7 @@
 
   function playProc(prim, opts) {
     opts = opts || {};
+    if (tryVrmaAct(prim)) return true; // 动捕优先，缺则程序化
     const name = PROC_ACTS[prim] ? prim : (ALIAS[prim] && PROC_ACTS[ALIAS[prim]] ? ALIAS[prim] : null);
     if (prim === 'dance' || name === 'dance') {
       const d = state.dance;
