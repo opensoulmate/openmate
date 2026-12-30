@@ -305,8 +305,11 @@
     state.modelIsVrm = false;
     if (state.model) state.model.traverse((o) => { if (o.isBone && /^J_Bip_/.test(o.name || '')) state.modelIsVrm = true; });
     const isVrmModel = !!state.modelIsVrm;
+    // 朝向基准按模型来源（2026-12-30「数字人背对屏幕」）：VRM(carnal) 静息脸朝 +Z
+    // =基准 0；Shino/robot.glb 沿用 π。一套基准套所有模型=该类全体背对。
+    if (isVrmModel) state.faceBase = 0;
     const POSE_SEED = isVrmModel
-      ? { UpperArmL: 1.45, UpperArmR: -1.45, LowerArmL: -0.15, LowerArmR: 0.15, ShoulderL: -0.08, ShoulderR: 0.08 }
+      ? { UpperArmL: 1.45, UpperArmR: 1.45, LowerArmL: -0.15, LowerArmR: -0.15, ShoulderL: -0.08, ShoulderR: -0.08 }
       : { UpperArmL: -1.20, UpperArmR: 1.20, LowerArmL: -0.12, LowerArmR: 0.12, ShoulderL: -0.10, ShoulderR: 0.10 };
     model.traverse((o) => {
       const n = o.name || '';
@@ -395,7 +398,7 @@
       // 2026-12-30 用户投喂 VRM 1.0 数字人 carnal.vrm（54 骨/14 表情/五元音口型/弹簧骨）
       // =主力模型；装载失败回落 robot.glb（Shino CC0）=永不裸体。
       const modelUrl = (window.__petModelUrl)
-        || (glbTries < 3 ? 'pet3d/carnal.vrm?t=' + Date.now() : 'pet3d/robot.glb?t=' + Date.now());
+        || (glbTries < 1 ? 'pet3d/carnal.vrm?t=' + Date.now() : 'pet3d/robot.glb?t=' + Date.now());
       new THREE.GLTFLoader().load(modelUrl, onModel, undefined, (e) => {
         glbTries += 1;
         DBG('model load fail try', glbTries, e);
