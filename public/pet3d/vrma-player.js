@@ -53,15 +53,19 @@
         // 通过 three 的动画对象读（gltf.animations 已是 AnimationClip）
       });
     });
-    // AnimationClip 形式更省事：clip.tracks=QuaternionKeyframeTrack，名字如 "节点名.quaternion"
+    // AnimationClip 形式更省事：clip.tracks=QuaternionKeyframeTrack，名字如 "节点名.quaternion"。
+    // 骨映射三级查表（2026-12-30 根修「看着和没用 VRMA 一样」）：轨道名=节点名→节点索引
+    // →VRMC_vrm_animation 人形骨语义→引擎骨键。此前只按名字匹配=轨道全丢、动画从没上身。
+    const nodeNameToIdx = {};
+    (json.nodes || []).forEach((n, i) => { if (n.name) nodeNameToIdx[n.name] = i; });
     (gltf.animations || []).forEach((clip) => {
       const tr = {};
       let dur = 0;
       clip.tracks.forEach((t) => {
         if (!/quaternion$/.test(t.name)) return;
         const nodeName = t.name.replace(/\.quaternion$/, '');
-        // 骨映射：按节点名在场景里找对应骨的规范化键（映射表由调用方传入时优先）
-        const bone = out.nameToBone && out.nameToBone[nodeName];
+        const nodeIdx = nodeNameToIdx[nodeName];
+        const bone = nodeToBone[nodeIdx] || (out.nameToBone && out.nameToBone[nodeName]) || null;
         if (!bone) return;
         const seq = { z: [], x: [], y: [], t: [] };
         for (let i = 0; i < t.values.length; i += 4) {
