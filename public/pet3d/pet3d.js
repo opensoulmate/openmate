@@ -849,6 +849,39 @@
     away: { face: null, loop: { Head: { y: 0.25, x: -0.05 } }, amp: 0.4 },                 // 走神=视线移开幅度小
     happy: { act: 'happy', face: 'Joy', loop: null, amp: 1 },
   };
+  // 情绪→VRMA 动捕映射（2026-12-30 CC0 情绪包 36 条落仓）：动捕优先、程序化兜底。
+  const VRMA_EMOTION = {
+    happy: 'pet3d/vrma/amusement.vrma',
+    excited: 'pet3d/vrma/excitement.vrma',
+    sad: 'pet3d/vrma/sadness.vrma',
+    angry: 'pet3d/vrma/anger.vrma',
+    surprised: 'pet3d/vrma/surprise.vrma',
+    annoyed: 'pet3d/vrma/annoyance.vrma',
+    calm: 'pet3d/vrma/approval.vrma',
+    thinking: 'pet3d/vrma/curiosity.vrma',
+    love: 'pet3d/vrma/love.vrma',
+    fear: 'pet3d/vrma/fear.vrma',
+    disgust: 'pet3d/vrma/disgust.vrma',
+    confused: 'pet3d/vrma/confusion.vrma',
+    embarrassed: 'pet3d/vrma/embarrassment.vrma',
+    nervous: 'pet3d/vrma/nervousness.vrma',
+    proud: 'pet3d/vrma/pride.vrma',
+    grateful: 'pet3d/vrma/gratitude.vrma',
+    disappointed: 'pet3d/vrma/disappointment.vrma',
+  };
+  function tryVrmaEmotion(key) {
+    const url = VRMA_EMOTION[String(key || '').toLowerCase()];
+    if (!url || !window.PetVrma || !state.vrmBones) return false;
+    const nameToBone = {};
+    Object.keys(state.vrmBones).forEach((k) => {
+      const b = state.vrmBones[k];
+      if (b && b.bone && b.bone.name) nameToBone[b.bone.name] = k;
+    });
+    window.PetVrma.load(url, nameToBone).then((rec) => {
+      if (!state.procAct) state.vrmaAct = { rec, t0: performance.now(), dur: rec.dur || 1.5 };
+    }).catch(() => { /* 缺动作=走程序化兜底 */ });
+    return true;
+  }
   function play(name, opts) {
     opts = opts || {};
     // JSON 调用协议（v1.0）：{action, emotion, intensity, duration, interruptible}
@@ -859,6 +892,7 @@
     }
     if (opts.interruptible !== false && state.procAct) state.procAct = null; // 可打断=立即切换
     const intensity = Math.max(0, Math.min(1, opts.intensity == null ? 0.7 : opts.intensity));
+    if (opts.emotion) tryVrmaEmotion(opts.emotion); // 动捕情绪优先（程序化仍作兜底）
     const emo = opts.emotion ? EMOTION_FACE[String(opts.emotion).toLowerCase()] : undefined;
     if (state.face && emo !== undefined) {
       const w = {};
@@ -875,6 +909,7 @@
   }
   function setState(s) {
     state.uiState = s;
+    tryVrmaEmotion(s); // 状态（happy/thinking/…）→动捕情绪
     const fx = STATE_FX[s];
     if (!fx) return false;
     if (state.face) {
