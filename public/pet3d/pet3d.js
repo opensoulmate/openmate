@@ -309,7 +309,7 @@
     // =基准 0；Shino/robot.glb 沿用 π。一套基准套所有模型=该类全体背对。
     if (isVrmModel) state.faceBase = 0;
     const POSE_SEED = isVrmModel
-      ? { UpperArmL: 1.45, UpperArmR: 1.45, LowerArmL: -0.15, LowerArmR: -0.15, ShoulderL: -0.08, ShoulderR: -0.08 }
+      ? { UpperArmL: 1.57, UpperArmR: -1.57, LowerArmL: -0.12, LowerArmR: 0.12, ShoulderL: -0.08, ShoulderR: 0.08 }
       : { UpperArmL: -1.20, UpperArmR: 1.20, LowerArmL: -0.12, LowerArmR: 0.12, ShoulderL: -0.10, ShoulderR: 0.10 };
     model.traverse((o) => {
       const n = o.name || '';
