@@ -41,7 +41,7 @@
         "from": "../public",
         "to": "public",
         "filter": [
-         "pet-lite.html",
+         "pet-lite.html", "pet-panel.html",
          "pet-life.js",
          "pet-beat.js",
          "fonts",
@@ -80,7 +80,7 @@
         "from": "../public",
         "to": "public",
         "filter": [
-         "pet-lite.html",
+         "pet-lite.html", "pet-panel.html",
          "pet-life.js",
          "pet-beat.js",
          "fonts",

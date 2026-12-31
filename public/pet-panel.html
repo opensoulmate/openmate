@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>桌宠菜单</title>
+<style>
+  /* 菜单铁律：面板类禁边框禁分割线（2026-12-27）；圆角 28px；面积小 350x440 */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden;
+    font: 13px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e8e8ec; background: rgba(20, 21, 26, .92);
+    -webkit-app-region: drag; user-select: none; }
+  .wrap { padding: 18px 16px 12px; height: 100%; display: flex; flex-direction: column; gap: 12px; }
+  .title { font-size: 14px; font-weight: 600; opacity: .92; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card { -webkit-app-region: no-drag; border: none; border-radius: 16px; overflow: hidden;
+    cursor: pointer; background: #23242c; padding: 0; transition: transform .15s ease, opacity .15s; }
+  .card:hover { transform: translateY(-2px); opacity: .92; }
+  .card.on { outline: 2px solid #7dd3fc; }
+  .card img { width: 100%; display: block; background: #1a1b21; }
+  .card .nm { padding: 5px 7px 7px; font-size: 11px; text-align: center; opacity: .85; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; -webkit-app-region: no-drag; }
+  .btn { border: none; border-radius: 12px; padding: 7px 13px; background: #2b2d36;
+    color: #e8e8ec; cursor: pointer; font-size: 12px; transition: background .15s; }
+  .btn:hover { background: #3a3d48; }
+  .btn.pri { background: #3b82f6; }
+  .btn.pri:hover { background: #2563eb; }
+  .slider { -webkit-app-region: no-drag; display: flex; align-items: center; gap: 9px; }
+  .slider input { flex: 1; accent-color: #7dd3fc; }
+  .lbl { opacity: .6; font-size: 11px; }
+  .close { -webkit-app-region: no-drag; margin-top: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title">桌宠菜单</div>
+  <div class="grid" id="pets"></div>
+  <div class="slider"><span class="lbl">体型</span><input type="range" id="size" min="120" max="560" step="10" value="210"><span class="lbl" id="sizeVal">210</span></div>
+  <div class="slider"><span class="lbl">语速</span><input type="range" id="rate" min="75" max="180" step="5" value="100"><span class="lbl" id="rateVal">1.0x</span></div>
+  <div class="row">
+    <button class="btn pri" id="test">说一句听听</button>
+    <button class="btn" id="act">挥个手</button>
+    <button class="btn" id="dance">跳个舞</button>
+    <button class="btn" id="stop">停</button>
+  </div>
+  <div class="row close"><button class="btn" id="close">关闭菜单</button></div>
+</div>
+<script>
+  // 轻量菜单（2026-12-31 治「菜单打开卡死」）：本地页零应用加载，只发协议事件。
+  // 与桌宠窗同一 BroadcastChannel，事件即 [[DRIVE_PROTOCOL]] 定义的 say/act/config。
+  const ch = new BroadcastChannel('openmate-pet-sync-v1');
+  const send = (ev) => ch.postMessage(ev);
+
+  // 宠物清单：优先吃 pets.json（生成款），失败给固定两款
+  fetch('pet3d/pets.json?t=' + Date.now()).then(r => r.json()).then(render).catch(() => render([]));
+  function render(pets) {
+    const box = document.getElementById('pets');
+    const list = (pets && pets.length ? pets : [{ id: 'robot3d', name: 'Shino' }, { id: 'carnal', name: 'Carnal' }]).slice(0, 6);
+    list.forEach((p) => {
+      const b = document.createElement('button');
+      b.className = 'card';
+      b.innerHTML = '<div class="nm">' + (p.name || p.id) + '</div>';
+      b.onclick = () => {
+        document.querySelectorAll('.card').forEach(c => c.classList.remove('on'));
+        b.classList.add('on');
+        const markup = p.spec
+          ? '<div data-pet3d="spec" data-spec="' + encodeURIComponent(JSON.stringify(p.spec)) + '"></div>'
+          : '<div data-pet3d="' + (p.id || 'robot') + '"></div>';
+        send({ t: 'sprite-markup', markup });
+      };
+      box.appendChild(b);
+    });
+  }
+
+  const size = document.getElementById('size');
+  size.oninput = () => {
+    document.getElementById('sizeVal').textContent = size.value;
+    send({ t: 'config', size: +size.value });
+  };
+  const rate = document.getElementById('rate');
+  rate.oninput = () => {
+    document.getElementById('rateVal').textContent = (rate.value / 100).toFixed(1) + 'x';
+    send({ t: 'config', rate: rate.value / 100 });
+  };
+  document.getElementById('test').onclick = () => send({ t: 'say', text: '你好呀，我是你的桌面小伙伴。' });
+  document.getElementById('act').onclick = () => send({ t: 'act', act: 'wave' });
+  document.getElementById('dance').onclick = () => send({ t: 'act', act: 'dance' });
+  document.getElementById('stop').onclick = () => send({ t: 'stop-speech' });
+  document.getElementById('close').onclick = () => {
+    // 关菜单=回宠物本体（与主进程约定：postMessage 请它切页）
+    try { window.close(); } catch (e) { /* Electron 内由壳接管 */ }
+    send({ t: 'command', text: '关闭菜单' });
+  };
+</script>
+</body>
+</html>

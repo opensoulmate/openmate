@@ -321,6 +321,12 @@ function createPetWindow() {
   };
   const loadPanelPage = () => {
     if (!petWin || petWin.isDestroyed()) return;
+    // 轻量本地菜单（2026-12-31 治「菜单打开卡死」）：本地 pet-panel.html（5KB）替代
+    // 整应用页（1.3MB JS+水合+预览）。零网络零水合=秒开。打包/开发两态路径同 pet-lite。
+    const panelFile = app.isPackaged
+      ? path.join(process.resourcesPath, 'public', 'pet-panel.html')
+      : path.join(__dirname, '..', 'public', 'pet-panel.html');
+    if (fs.existsSync(panelFile)) { petWin.loadFile(panelFile); return; }
     let idx = 0;
     const next = () => {
       if (!petWin || petWin.isDestroyed()) return;
