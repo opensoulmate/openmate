@@ -1530,7 +1530,8 @@
       if (!v) return { vrm: false, bare: !!state.vrmBare };
       const em = v.expressionManager;
       const sb = v.springBoneManager;
-      const joints = (sb && sb.joints) || [];
+      // springBoneManager.joints 是 Set（three-vrm 绑定态）——Array.from 后计数
+      const joints = sb ? Array.from(sb.joints || []) : [];
       const presets = (em && em.presetExpressionMap) || {};
       const all = (em && em.expressionMap) || {};
       const b0 = joints.length ? joints[0].bone : null;
