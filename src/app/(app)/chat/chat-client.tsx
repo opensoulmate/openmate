@@ -1889,8 +1889,16 @@ export function ChatClient() {
   }, [getMessageText]);
 
 
-  // Delete message
+  // Delete message（2027-01-01 根修：原只做内存过滤不删库=重登复活；现在真删库再藏）
   const handleDeleteMessage = useCallback((msgId: string) => {
+    const sessionId = selectedSessionRef.current?.id || useAppStore.getState().activeSessionId;
+    const numericId = Number(msgId);
+    if (sessionId && Number.isFinite(numericId)) {
+      fetch(`${getApiBaseUrl()}/api/sessions/${sessionId}/messages/${numericId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${localStorage.getItem('openmate-token') || ''}` },
+      }).catch(() => { /* 离线也要先藏 */ });
+    }
     updateCurrentSessionMessages(prev => prev.filter(m => m.id !== msgId));
   }, []);
 
