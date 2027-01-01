@@ -48,17 +48,19 @@ PROFILES = {
 # 跑分（2026-12-28 本机）：合成 3.09s 音频=2.17s（RTF 0.70）；音色状态编码 1.13s
 # 一次缓存复用；模型加载 4.5s（daemon 生命周期内摊销）。
 _POCKET = {'demo': None, 'model': None, 'state': None}
-_POCKET_LOCK = __import__('threading').Lock()
+_POCKET_LOCK = __import__('threading').Lock()       # 生成互斥（pocket 模型非线程安全，整段串行）
+_POCKET_INIT_LOCK = __import__('threading').Lock()  # 初始化双检锁（P2-2：模型只构造一次）
 
 
-def _pocket_synth(text: str) -> bytes:
-    global _POCKET
-    import io
+def _pocket_init():
+    """PocketTTS 初始化单点（2027-01-01 审查 P2-2 双实现收敛）：_pocket_synth 与
+    _pocket_stream 原各拷一份初始化=改一处漏一处。抽单点+双检锁——快路径免锁命中，
+    慢路径二次确认后构造，模型/音色状态整个进程只建一次。"""
+    if _POCKET['demo'] is not None:  # 快路径：已构造=免锁直取
+        return _POCKET['demo'], _POCKET['model']
     import importlib.util
-    import numpy as np
-    import soundfile as sf
-    with _POCKET_LOCK:
-        if _POCKET['demo'] is None:
+    with _POCKET_INIT_LOCK:
+        if _POCKET['demo'] is None:  # 慢路径二次确认（双检锁）：并发只构造一次
             demo_path = os.path.join(MODELS, 'pocket-zh', 'demo.py')
             spec = importlib.util.spec_from_file_location('pocket_demo', demo_path)
             demo = importlib.util.module_from_spec(spec)
@@ -68,14 +70,36 @@ def _pocket_synth(text: str) -> bytes:
             prompt = os.path.join(MODELS, 'pocket-zh', 'pocket_prompt.wav')
             trimmed = demo._trim_prompt(prompt)
             _POCKET['state'] = _POCKET['model'].get_state_for_audio_prompt(trimmed)
-        demo = _POCKET['demo']
-        model = _POCKET['model']
-        t = text
-        if demo.normalize_tn is not None:
-            t = demo.normalize_tn(t)
-            t = t.replace('\n', '').replace('\r', '').replace('\t', '')
-        if demo.normalize_punct_width is not None:
-            t = demo.normalize_punct_width(t)
+    return _POCKET['demo'], _POCKET['model']
+
+
+def _pocket_norm(demo, text: str) -> str:
+    """TN/标点宽度归一（P2-2 收敛：两实现共用同一份，不再各拷）。"""
+    t = text
+    if demo.normalize_tn is not None:
+        t = demo.normalize_tn(t)
+        t = t.replace('\n', '').replace('\r', '').replace('\t', '')
+    if demo.normalize_punct_width is not None:
+        t = demo.normalize_punct_width(t)
+    return t
+
+
+def _pcm_rms_ok(pcm: bytes) -> bool:
+    """整段 PCM16 判哑音（0.01 阈值与 _pocket_synth 逐段口径一致，P2-2 对齐）。"""
+    import numpy as np
+    if not pcm:
+        return False
+    a = np.frombuffer(pcm, dtype='<i2').astype(np.float32) / 32768.0
+    return float(np.sqrt(np.mean(np.square(a)))) > 0.01
+
+
+def _pocket_synth(text: str) -> bytes:
+    import io
+    import numpy as np
+    import soundfile as sf
+    demo, model = _pocket_init()  # 初始化单点（P2-2 双检锁，模型只构造一次）
+    with _POCKET_LOCK:
+        t = _pocket_norm(demo, text)
         outs = []
         for piece in demo._split_for_generation(model, t):
             for attempt in range(2):
@@ -237,16 +261,74 @@ def _cache_write(cache_file: str, wav: bytes) -> None:
         pass
 
 
+# ── 缓存单点（2027-01-01 审查 P2-1 缓存治理）───────────────────────────────
+# 此前 synthesize_stream/synthesize/main 三处各写一份「hash→读→写」=改一处漏两处。
+# 收敛为 _cache_get/_cache_put 唯一出入口；缓存键并入 normalize(text)（NFKC 全半角+
+# 空白归一）+引擎名+模型版本：同句不同全半角/空白写法命中同一份，换引擎/换模型
+# （改 MODEL_VERSION）旧件全体失效=不串旧音。
+MODEL_VERSION = '2027-01-01.p2'  # 换模型/换合成口径时改这里=旧缓存整体作废不串旧音
+CACHE_MAX_BYTES = 500 * 1024 * 1024  # 缓存总量上限 500MB（写后超额=按 mtime LRU 删最旧）
+
+
+def _cache_id(voice_name: str, text: str) -> str:
+    """缓存键：normalize(text)（全半角/空白归一）+声线+引擎名+模型版本 → sha1 前 24 位。"""
+    import hashlib
+    import unicodedata
+    norm = ' '.join(unicodedata.normalize('NFKC', text).split())
+    engine = PROFILES.get(voice_name, PROFILES['pocket']).get('engine', 'melo')
+    return hashlib.sha1(
+        '\u0000'.join((norm, voice_name, engine, MODEL_VERSION)).encode('utf-8')
+    ).hexdigest()[:24]
+
+
+def _cache_get(voice_name: str, text: str):
+    """缓存读单点（P2-1）：坏件/半截件由 _cache_read 当未命中处理（P1-12）。"""
+    return _cache_read(os.path.join(MODELS, 'cache', _cache_id(voice_name, text) + '.wav'))
+
+
+def _cache_put(voice_name: str, text: str, wav: bytes) -> None:
+    """缓存写单点（P2-1）：原子落盘（P1-12）+ 写后 LRU 治量（500MB 上限）。"""
+    _cache_write(os.path.join(MODELS, 'cache', _cache_id(voice_name, text) + '.wav'), wav)
+    _cache_evict()
+
+
+def _cache_evict() -> None:
+    """总量上限 500MB（P2-1）：写入后超额=按 mtime 删最旧（LRU）直到回到限额内。"""
+    cache_dir = os.path.join(MODELS, 'cache')
+    try:
+        entries = []
+        total = 0
+        for name in os.listdir(cache_dir):
+            if not name.endswith('.wav'):  # .tmp.* 半截件不参战
+                continue
+            p = os.path.join(cache_dir, name)
+            try:
+                st = os.stat(p)
+            except OSError:
+                continue
+            entries.append((st.st_mtime, st.st_size, p))
+            total += st.st_size
+        if total <= CACHE_MAX_BYTES:
+            return
+        for _mtime, size, p in sorted(entries):  # mtime 最旧在前=LRU 先出
+            if total <= CACHE_MAX_BYTES:
+                break
+            try:
+                os.remove(p)
+                total -= size
+            except OSError:
+                pass
+    except OSError:
+        pass
+
+
 def synthesize_stream(text: str, voice_name: str):
     """流式合成（2026-12-29 首声提速主刀）：yield (pcm_bytes, sample_rate)。
     pocket=generate_audio_stream 真逐块（首帧实测 0.105s，整段 0.53s）；其余引擎
     整段合成后切块 yield（行为兼容，路由/客户端无需感知引擎差异）。"""
-    # 缓存先查（命中=零延迟整段回放；未命中=流式合成并回填）
-    import hashlib
-    cache_dir = os.path.join(MODELS, 'cache')
-    cache_key = hashlib.sha1((voice_name + '\u0000' + text).encode('utf-8')).hexdigest()[:24]
-    cache_file = os.path.join(cache_dir, cache_key + '.wav')
-    raw = _cache_read(cache_file)  # 读侧验 RIFF 魔数（P1-12）：坏缓存=当未命中重算
+    # 缓存先查（命中=零延迟整段回放；未命中=流式合成并回填）——读写走 _cache_get/
+    # _cache_put 单点（P2-1）：键含 normalize(text)+引擎名+模型版本。
+    raw = _cache_get(voice_name, text)  # 读侧验 RIFF 魔数（P1-12）：坏缓存=当未命中重算
     if raw:
         # 2027-01-01 审查 P0 根修：回放采样率读缓存文件真值（原硬编码 24000——非 24k
         # 声线命中即变速变调 ~9%）。RIFF 头偏移 24=采样率（uint32 LE）。
@@ -266,8 +348,9 @@ def synthesize_stream(text: str, voice_name: str):
         parts = []
         sr0 = 24000
         done = False
+        stat: dict = {}  # P2-2：_pocket_stream 哑音重试标记（重试拼接件不回填缓存）
         try:
-            for pcm, sr in _pocket_stream(text):
+            for pcm, sr in _pocket_stream(text, stat):
                 parts.append(pcm)
                 sr0 = sr
                 yield pcm, sr
@@ -275,13 +358,14 @@ def synthesize_stream(text: str, voice_name: str):
         finally:
             # 回填缓存放 try/finally（2027-01-01 审查 P1-12）：原写在 yield 循环之后=
             # 消费方中途弃单（GeneratorExit，如客户端断开）时同句永不回填、每次重算。
-            # 仅合成完整才落缓存（半截音频落盘=坏缓存毒化），落盘走 tmp+os.replace 原子写。
-            if done and parts:
+            # 仅合成完整才落缓存（半截音频落盘=坏缓存毒化），落盘走 tmp+os.replace 原子写；
+            # 出过哑音重试的拼接件（静音+补正）不落盘（P2-2），下次重算干净件。
+            if done and parts and not stat.get('retried'):
                 try:
                     amp = np.frombuffer(b''.join(parts), dtype='<i2').astype(np.float32) / 32768.0
                     buf = io.BytesIO()
                     sf.write(buf, amp, sr0, format='WAV', subtype='PCM_16')
-                    _cache_write(cache_file, buf.getvalue())
+                    _cache_put(voice_name, text, buf.getvalue())  # 单点写+LRU 治量（P2-1）
                 except Exception:  # noqa: BLE001 —— 缓存写失败不影响出声
                     pass
         return
@@ -299,46 +383,36 @@ def synthesize_stream(text: str, voice_name: str):
         yield body[i:i + 32768], sr
 
 
-def _pocket_stream(text: str):
-    """pocket 真流式：首帧即 yield（~0.105s）。与 _pocket_synth 共享常驻状态+锁。"""
-    global _POCKET
-    import importlib.util
+def _pocket_stream(text: str, stat: dict | None = None):
+    """pocket 真流式：首帧即 yield（~0.105s）。初始化收敛 _pocket_init（P2-2 双检锁，
+    模型只构造一次）；生成互斥沿用 _POCKET_LOCK（pocket 模型非线程安全）。
+    整段 RMS 过低=哑音退化（对齐 _pocket_synth 逐段 RMS 重试的产出保障，P2-2）：
+    整段重试一次——退化遍≈静音，听感=短顿后补正声，好过整段哑巴；重试置 stat['retried']，
+    调用方据此不把「静音+补正」拼接件回填缓存。"""
+    demo, model = _pocket_init()  # 初始化单点（P2-2 双检锁，模型只构造一次）
     with _POCKET_LOCK:
-        if _POCKET['demo'] is None:
-            demo_path = os.path.join(MODELS, 'pocket-zh', 'demo.py')
-            spec = importlib.util.spec_from_file_location('pocket_demo', demo_path)
-            demo = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(demo)
-            _POCKET['demo'] = demo
-            _POCKET['model'] = demo.load()
-            prompt = os.path.join(MODELS, 'pocket-zh', 'pocket_prompt.wav')
-            trimmed = demo._trim_prompt(prompt)
-            _POCKET['state'] = _POCKET['model'].get_state_for_audio_prompt(trimmed)
-        demo = _POCKET['demo']
-        model = _POCKET['model']
-        t = text
-        if demo.normalize_tn is not None:
-            t = demo.normalize_tn(t)
-            t = t.replace('\n', '').replace('\r', '').replace('\t', '')
-        if demo.normalize_punct_width is not None:
-            t = demo.normalize_punct_width(t)
+        t = _pocket_norm(demo, text)
         sr = model.sample_rate
         sr = int(sr() if callable(sr) else sr)
-        for chunk in model.generate_audio_stream(_POCKET['state'], t):
-            pcm = _pcm16(chunk)
-            if pcm:
-                yield pcm, sr
+        for attempt in range(2):
+            out = []
+            for chunk in model.generate_audio_stream(_POCKET['state'], t):
+                pcm = _pcm16(chunk)
+                if pcm:
+                    out.append(pcm)
+                    yield pcm, sr
+            if out and _pcm_rms_ok(b''.join(out)):
+                break  # 整段有声=收工
+            if attempt == 0 and stat is not None:
+                stat['retried'] = True  # 整段哑音=重试一次（0.01 阈值与非流式同口径）
 
 
 def synthesize(text: str, voice_name: str) -> bytes:
     """唯一合成入口：声线档(theresa) → melo → kokoro → espeak-ng 四级。返回 wav 字节。"""
     # 台词缓存进合成入口（2026-12-27）：此前缓存只在 CLI main()，ttsd 直调本函数=缓存
     # 白建、重复台词每次 5-10s 重算。常见台词（问候/应答/固定句）命中即 0ms。
-    import hashlib
-    cache_dir = os.path.join(MODELS, 'cache')
-    cache_key = hashlib.sha1((voice_name + '\u0000' + text).encode('utf-8')).hexdigest()[:24]
-    cache_file = os.path.join(cache_dir, cache_key + '.wav')
-    raw = _cache_read(cache_file)  # 读侧验 RIFF（P1-12）：坏缓存=当未命中重算
+    # 读写走 _cache_get/_cache_put 单点（P2-1）：键含 normalize(text)+引擎名+模型版本。
+    raw = _cache_get(voice_name, text)  # 读侧验 RIFF（P1-12）：坏缓存=当未命中重算
     if raw:
         return raw
     prof = PROFILES.get(voice_name, PROFILES['pocket'])  # 默认=Pocket 低延迟（2026-12-28）
@@ -374,7 +448,7 @@ def synthesize(text: str, voice_name: str) -> bytes:
                 print('kokoro 失败降级: ' + str(e)[:120], file=sys.stderr)
     if wav is None:
         wav, _ = _espeak(text)
-    _cache_write(cache_file, wav)  # 原子落盘（P1-12）
+    _cache_put(voice_name, text, wav)  # 原子落盘（P1-12）+LRU 治量（P2-1 单点）
     return wav
 
 
@@ -390,19 +464,15 @@ def main() -> int:
         print('空文本', file=sys.stderr)
         return 2
 
-    # ② 台词缓存（2026-12-27 架构清单）：固定台词预合成，重复(声线,文本)零延迟回放
-    import hashlib
-    cache_dir = os.path.join(MODELS, 'cache')
-    cache_key = hashlib.sha1((voice_name + '\u0000' + text).encode('utf-8')).hexdigest()[:24]
-    cache_file = os.path.join(cache_dir, cache_key + '.wav')
-    raw = _cache_read(cache_file)  # 读侧验 RIFF（P1-12）：坏缓存=当未命中重算
+    # ② 台词缓存（2026-12-27 架构清单）：固定台词预合成，重复(声线,文本)零延迟回放。
+    # 读写收进 _cache_get/_cache_put 单点（P2-1）：此处只查命中，回填由 synthesize 内部
+    # 单点完成（原 main 又查又写=与 synthesize/synthesize_stream 三处重复）。
+    raw = _cache_get(voice_name, text)
     if raw:
         print('data:audio/wav;base64,' + base64.b64encode(raw).decode('ascii'))
         return 0
 
-    wav = synthesize(text, voice_name)
-
-    _cache_write(cache_file, wav)  # 原子落盘（P1-12）
+    wav = synthesize(text, voice_name)  # 内部同走缓存单点（命中/回填都在里面）
     print('data:audio/wav;base64,' + base64.b64encode(wav).decode('ascii'))
     return 0
 

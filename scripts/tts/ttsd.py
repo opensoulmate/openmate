@@ -122,7 +122,14 @@ def main() -> int:
     finally:
         probe.close()
 
-    srv = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+    # bind 也可能撞车（2027-01-01 审查 P2-3 单实例守卫）：上面的探测-启动窗口存在竞态，
+    # 两个实例同时过探测后一个 bind 先赢——输的这个捕 OSError 静默退（不裸栈刷日志），
+    # 由 route.ts 兜底一次性合成，链路不因它退掉而哑。
+    try:
+        srv = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+    except OSError as e:
+        print(f'ttsd bind 127.0.0.1:{PORT} 失败，本实例退出: {e}', file=sys.stderr)
+        return 0
     # 开机预热（2026-12-27 实测冷启动 26.8s：首句=模型加载惩罚）——把加载挪到服务
     # 启动时，用户第一句就是热的（常驻后亚秒）。失败不拦服务（降级链自己会走）。
     try:

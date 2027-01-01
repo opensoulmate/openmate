@@ -103,6 +103,32 @@ function speechKey(s: string): string {
     .toLowerCase();
 }
 
+/** 判重距离（2027-01-01 审查 P2-4 判重不吞新台词）：只认「整句相同或编辑距离 ≤2」，
+ * 有界 DP（>2 即止）。原 .includes 子串判把新台词当旧句尾巴吞掉——「谢谢。」是新话
+ * 不是「不客气，谢谢你的耐心」的重复。 */
+function nearDupKey(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 2) return false;
+  let prev: number[] = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const cur: number[] = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      cur.push(v);
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > 2) return false; // 整行已超 2=不可能回到 ≤2
+    prev = cur;
+  }
+  return prev[b.length] <= 2;
+}
+
+/** 近窗覆盖判重（P2-4）：只对 ≥8 字长句生效（短句不吞新台词），只认整句相同/编辑距离 ≤2 */
+function coveredByRecent(key: string): boolean {
+  return key.length >= 8 && spokenCover.some((c) => nearDupKey(c, key));
+}
+
 function flushSpeak(): void {
   if (speakFlushTimer) { clearTimeout(speakFlushTimer); speakFlushTimer = null; }
   const gen = speechGen; // 捕获代际：作废代不发声
@@ -112,8 +138,9 @@ function flushSpeak(): void {
   speakBufStartAt = 0; // 新缓冲重新起算兜底死线（P1-13）
   const key = speechKey(clean);
   if (!key) return;
-  // 覆盖判重（近窗已念过的内容=重复发言）：≥3 字才做子串判（短字防误吞）
-  if (key.length >= 3 && spokenCover.some((c) => c.includes(key))) return;
+  // 覆盖判重（P2-4 判重不吞新台词）：≥8 字长句只认整句相同/编辑距离 ≤2——原 ≥3 字
+  // .includes 子串判把新短句当旧句尾巴吞掉；短句只走上面 spokenKeys 的精确判重。
+  if (coveredByRecent(key)) return;
   spokenKeys.push(key);
   if (spokenKeys.length > 200) spokenKeys.shift();
   spokenCover.push(key);
@@ -129,7 +156,7 @@ function queueSpeech(frag: string): void {
   const key = speechKey(clean);
   if (!key) return;
   if (spokenKeys.includes(key)) return;                              // 同标签重复
-  if (key.length >= 3 && spokenCover.some((c) => c.includes(key))) return; // 近窗覆盖
+  if (coveredByRecent(key)) return; // 近窗覆盖（P2-4：≥8 字且整句相同/编辑距离 ≤2）
   speakBuf.push(clean);
   const joined = sanitizeSpeech(speakBuf.join(''));
   // 切句策略（2026-12-29 语速忽快忽慢根修，按外部专家分析落；2027-01-01 审查 P1-13
@@ -228,6 +255,9 @@ export function cancelSpeech(): void {
   speakBufStartAt = 0; // 兜底死线一并清（P1-13）
   if (speakFlushTimer) { clearTimeout(speakFlushTimer); speakFlushTimer = null; }
   consumedDirectives.clear();
+  // P2-4 判重不吞新台词：覆盖账只在回合内有效，打断即清——跨回合留着会把新回合里
+  // 「与上回合相近」的新台词当重复吞掉。⚠️ spokenVisible 光标必须保留（清了=整段重念）。
+  spokenCover.length = 0;
 }
 
 /** 回合起点清账=换代（用户新指令到达=打断旧朗读尾巴） */

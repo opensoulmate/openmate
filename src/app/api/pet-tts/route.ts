@@ -9,6 +9,9 @@ export const dynamic = 'force-dynamic';
 // 模型加载一次常驻内存（此前每句冷启动 325MB 模型=大延迟根因）。
 // 首访自动拉起 ttsd.py；不在时落回一次性合成，链路永不因它挂掉。
 const TTSD = 'http://127.0.0.1:61850/synthesize';
+// in-flight 去重（2027-01-01 审查 P2-3）：并发请求撞上同一次「不在→拉起」时共用同一个
+// promise，不再一拥而上各 spawn 一个 ttsd（幽灵进程各付一次 torch import 抢核）。
+let ttsdSpawnInFlight: Promise<void> | null = null;
 async function ensureTtsd(root: string) {
   // 查活再生（2026-12-28 根修）：此前每请求无脑 spawn 一个 ttsd.py——幽灵进程各付一次
   // torch import（~1s CPU）再退，合成被抢核=越跑越慢。活着就一个字不干。
@@ -16,12 +19,17 @@ async function ensureTtsd(root: string) {
     const probe = await fetch('http://127.0.0.1:61850/health', { signal: AbortSignal.timeout(400) });
     if (probe.ok) return;
   } catch { /* 不在=下面拉起 */ }
-  try {
-    const py = path.join(root, 'scripts', 'tts', '.venv', 'bin', 'python');
-    const daemon = path.join(root, 'scripts', 'tts', 'ttsd.py');
-    const child = spawn(py, [daemon], { detached: true, stdio: 'ignore' });
-    child.unref();
-  } catch { /* 拉不起来=下面的一次性合成兜底 */ }
+  if (!ttsdSpawnInFlight) {
+    ttsdSpawnInFlight = (async () => {
+      try {
+        const py = path.join(root, 'scripts', 'tts', '.venv', 'bin', 'python');
+        const daemon = path.join(root, 'scripts', 'tts', 'ttsd.py');
+        const child = spawn(py, [daemon], { detached: true, stdio: 'ignore' });
+        child.unref();
+      } catch { /* 拉不起来=下面的一次性合成兜底 */ }
+    })().finally(() => { ttsdSpawnInFlight = null; }); // 收摊后下一波才允许再拉
+  }
+  await ttsdSpawnInFlight;
 }
 async function viaDaemon(text: string, voice: string, root: string) {
   await ensureTtsd(root);
