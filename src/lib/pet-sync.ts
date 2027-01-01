@@ -50,6 +50,15 @@ const spokenKeys: string[] = [];   // 已念 key（滚动 200）
 const spokenCover: string[] = [];  // 近窗念过的内容（子串覆盖判重）
 const speakBuf: string[] = [];     // 并句缓冲
 let speakFlushTimer: ReturnType<typeof setTimeout> | null = null;
+let speakBufStartAt = 0;           // 并句缓冲首片时间（P1-13：兜底死线起算点，不随碎片顺延）
+
+// ── 切句参数（2027-01-01 审查 P1-13 抽具名：改参数只动这里，注释与行为同步）────
+const SPEAK_END_MIN = 8;      // 硬标点（。！？…!?）成段下限：≥8 字即发车（原 ≥14=短句干等兜底）
+const SPEAK_SOFT_MIN = 18;    // 软标点（，、；：）意群下限：≥18 字成段
+const SPEAK_TARGET_LEN = 30;  // 无标点目标段长：≥30 字即发
+const SPEAK_FIRST_MIN = 8;    // 回合首段快走：带标点 ≥8 字即发（压首音延迟）
+const SPEAK_FIRST_LEN = 12;   // 回合首段快走：无标点 ≥12 字即发
+const SPEAK_FLUSH_WAIT = 700; // 兜底总等待上限 ms：首片起算、不随碎片流入顺延（原每片重置=永不发车）
 
 /** 净化：markdown/链接/emoji/多余空白，保留标点（TTS 靠它取语调） */
 export function sanitizeSpeech(s: string): string {
@@ -78,6 +87,7 @@ function flushSpeak(): void {
   void gen;
   const clean = sanitizeSpeech(speakBuf.join(''));
   speakBuf.length = 0;
+  speakBufStartAt = 0; // 新缓冲重新起算兜底死线（P1-13）
   const key = speechKey(clean);
   if (!key) return;
   // 覆盖判重（近窗已念过的内容=重复发言）：≥3 字才做子串判（短字防误吞）
@@ -100,11 +110,12 @@ function queueSpeech(frag: string): void {
   if (key.length >= 3 && spokenCover.some((c) => c.includes(key))) return; // 近窗覆盖
   speakBuf.push(clean);
   const joined = sanitizeSpeech(speakBuf.join(''));
-  // 切句策略（2026-12-29 语速忽快忽慢根修，按外部专家分析落）：碎片合成=每段
-  // 各自起调（实测每字 204-313ms 波动 1.5 倍）。改意群级长段：
+  // 切句策略（2026-12-29 语速忽快忽慢根修，按外部专家分析落；2027-01-01 审查 P1-13
+  // 参数根修+抽具名）：碎片合成=每段各自起调（实测每字 204-313ms 波动 1.5 倍）。改意群级长段：
   // · 首段：≥8 字且带标点（或 ≥12 字）就走=压首音延迟；
-  // · 后续：句号/叹问=成段；软标点须 ≥16 字意群；22 字成段、32 字硬顶；
-  // · 700ms 静默=流末兜底（等下一片攒大段，但不无限等）。
+  // · 后续：硬标点 ≥8 字即发（原 ≥14=「好。」这类短句干等 700ms）；软标点须 ≥18 字意群；
+  //   30 字目标即发；
+  // · 700ms=兜底总等待上限（首片起算不顺延，见 SPEAK_FLUSH_WAIT）。
   const isEnd = /[。！？…!?]$/.test(clean);
   const isSoft = /[，、；：,;]$/.test(clean);
   // 2027-01-01 审查 P0 根修：原判据 spokenKeys/spokenCover 只增不减=只有全页第一段
@@ -112,16 +123,20 @@ function queueSpeech(frag: string): void {
   const firstOfTurn = turnFirstSegment;
   if (firstOfTurn) {
     turnFirstSegment = false;
-    if ((isEnd || isSoft) && joined.length >= 8) { flushSpeak(); return; }
-    if (joined.length >= 12) { flushSpeak(); return; }
+    if ((isEnd || isSoft) && joined.length >= SPEAK_FIRST_MIN) { flushSpeak(); return; }
+    if (joined.length >= SPEAK_FIRST_LEN) { flushSpeak(); return; }
   } else {
-    if (isEnd && joined.length >= 14) { flushSpeak(); return; }   // 句号且已成意群
-    if (joined.length >= 30) { flushSpeak(); return; }            // 30 目标即发
-    if (isSoft && joined.length >= 18) { flushSpeak(); return; }   // 逗号意群 ≥18 字
+    if (isEnd && joined.length >= SPEAK_END_MIN) { flushSpeak(); return; }   // 硬标点 ≥8 字即发（P1-13）
+    if (joined.length >= SPEAK_TARGET_LEN) { flushSpeak(); return; }          // 目标段长即发
+    if (isSoft && joined.length >= SPEAK_SOFT_MIN) { flushSpeak(); return; }  // 软标点意群成段
   }
-  if (speakFlushTimer) clearTimeout(speakFlushTimer);
+  // 700ms 兜底=总等待上限（P1-13 根修）：原每来一片就重置定时器=碎片持续流入时兜底
+  // 被无限重置、尾巴永远不发车。改首片起算的死线，定时器只排剩余时间。
+  if (!speakBufStartAt) speakBufStartAt = Date.now();
+  const waitLeft = Math.max(0, speakBufStartAt + SPEAK_FLUSH_WAIT - Date.now());
   const genAtQueue = speechGen;
-  speakFlushTimer = setTimeout(() => { if (genAtQueue === speechGen) flushSpeak(); }, 700);
+  if (speakFlushTimer) clearTimeout(speakFlushTimer);
+  speakFlushTimer = setTimeout(() => { if (genAtQueue === speechGen) flushSpeak(); }, waitLeft);
 }
 
 // ── 说话源=屏幕可见文本（2026-12-29 用户令「不显示的内容你读什么」根修）────────
@@ -188,6 +203,7 @@ export function cancelSpeech(): void {
   llmFirstAt = 0;
   broadcastPetEvent({ t: 'stop-speech' }); // 桌宠窗播音队列同步冲（上一条尾巴不照播）
   speakBuf.length = 0;
+  speakBufStartAt = 0; // 兜底死线一并清（P1-13）
   if (speakFlushTimer) { clearTimeout(speakFlushTimer); speakFlushTimer = null; }
   consumedDirectives.clear();
 }

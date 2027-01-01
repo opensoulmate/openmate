@@ -17,6 +17,10 @@
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
+  // 画布/显示层顶部留白统一常量（2027-01-01 审查 P1-11 根修）：此前三处不一致
+  // （host top:88 / 画布高 innerHeight-56 / resize 取 host.clientHeight≈innerHeight-88）
+  // =resize 后画布被压扁。单源常量，凡顶边/高度计算一律引用它。
+  const PET_VIEW_TOP = 88;
 
   // ── ① 动作原语 → 机器人 clip（词表一处定义，扩表=改这里/动作库，不动代码）──
   const PRIMS = {
@@ -42,6 +46,7 @@
     active: false, ready: false, busy: false,
     scene: null, camera: null, renderer: null, mixer: null,
     model: null, actions: {}, current: null, currentName: '',
+    clipLive: false, clipBones: null, // P1-1：clip 播放态 + clip 轨道驱动骨集
     host: null, raf: 0, clock: null,
     queue: Promise.resolve(), entered: false,
     idleTimer: 0, spinTween: null,
@@ -113,11 +118,31 @@
   function teardown() {
     try {
       if (state.raf) cancelAnimationFrame(state.raf);
+      // 资源全清（2027-01-01 审查 P1-6 根修）：原不 dispose 几何/材质/贴图、显示层
+      // <img> 也不摘=换款泄漏显存/DOM。traverse 逐件 dispose + 摘显示层 + 回收帧 URL。
+      if (state.model) {
+        state.model.traverse((o) => {
+          if (o.geometry) o.geometry.dispose();
+          const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+          mats.forEach((m) => {
+            Object.keys(m).forEach((k) => {
+              const v = m[k];
+              if (v && v.isTexture) v.dispose();
+            });
+            if (m.dispose) m.dispose();
+          });
+        });
+      }
+      if (state.view && state.view.parentNode) state.view.parentNode.removeChild(state.view);
+      if (state.disposeBlit) { try { state.disposeBlit(); } catch { /* noop */ } state.disposeBlit = null; }
       if (state.renderer) state.renderer.dispose();
     } catch { /* 拆场失败不阻断重建 */ }
     state.renderer = null; state.scene = null; state.model = null;
     state.mixer = null; state.actions = {}; state.current = null;
     state.ready = false; state.entered = false; state.specRig = null; state.eyes = null;
+    state.tickFn = null; // 旧帧循环交还（看门狗只推当前世代的 tick）
+    state.clipLive = false; state.clipBones = null;
+    state.bootGen = (state.bootGen || 0) + 1; // P1-5：拆场=旧世代闭包全部作废
     if (state.dance) { state.dance.on = false; state.dance.fade = 0; }
     state.spinTween = null;
   }
@@ -194,15 +219,18 @@
     }
     state.modelKey = modelKey;
     state.host = host;
+    // boot 世代号（2027-01-01 审查 P1-5 根修）：换款 teardown 后，旧闭包的 onModel/
+    // 重试回调仍会执行=把旧模型灌进新场景（竞态窗口 4.5s）。回调一律校验世代号。
+    const bootGen = (state.bootGen = (state.bootGen || 0) + 1);
     const THREE = window.THREE;
     // 画布铺满窗体（2026-12-27 用户报「机器人太大窗口没显示下」根因①：此前画布
     // 挤在 2D 精灵的 120×132 小格子里）；气泡区由页层 CSS 留出，此处只管填满。
     host.style.position = 'absolute';
     host.style.left = '0';
     host.style.right = '0';
-    host.style.top = '88px';
+    host.style.top = PET_VIEW_TOP + 'px'; // P1-11：与画布高/显示层同源常量
     host.style.bottom = '0';
-    const w = window.innerWidth || 210, h = Math.max(1, (window.innerHeight || 345) - 56);
+    const w = window.innerWidth || 210, h = Math.max(1, (window.innerHeight || 345) - PET_VIEW_TOP);
     // 展示层=<img> DOM 图片通道（2026-12-27 用户机终审：气泡(DOM)可见、一切画布
     // (WebGL/2D)都不进透明窗合成层——显示面彻底弃画布，走与气泡同一条光栅管线）。
     // 3D 仍渲离屏 WebGL → toDataURL(WebP 带 alpha) → 双缓冲 img 换帧防闪烁。
@@ -214,25 +242,71 @@
     const view = document.createElement('div');
     // 显示层=视口固定 (0,88)→窗底（2026-12-27 根因链：#stage 底右锚定+流式布局，
     // 气泡一显示吃 341px 把宠物挤出窗底——显示层脱离 DOM 流直接钉视口，谁也挤不走）。
-    view.style.cssText = 'position:fixed;left:0;top:56px;overflow:visible;z-index:1';
+    view.style.cssText = 'position:fixed;left:0;top:' + PET_VIEW_TOP + 'px;overflow:visible;z-index:1';
     const imgs = [new Image(), new Image()];
     imgs.forEach((im) => { im.alt = ''; im.style.cssText = 'position:absolute;left:0;top:0;display:none'; view.appendChild(im); });
     let front = imgs[0];
-    const blit = () => {
-      const vw = (window.innerWidth || 210), vh = Math.max(1, (window.innerHeight || 345) - 56);
-      view.style.width = vw + 'px'; view.style.height = vh + 'px';
-      const back = (front === imgs[0]) ? imgs[1] : imgs[0];
-      back.onload = () => {
-        back.style.width = vw + 'px'; back.style.height = vh + 'px';
-        back.style.display = 'block';
-        front.style.display = 'none';
-        front = back;
+    let blitUrl = null;   // 当前帧 blob URL（换帧成功即回收上一帧）
+    let blitSeq = 0;      // 换帧代际（乱序回帧=过期帧直接丢弃）
+    let blitAt = 0;       // 30fps 节流
+    const blit = (force) => {
+      // 2027-01-01 审查 P1-3 根修：原每帧 glCanvas.toDataURL('image/webp')=主线程同步
+      // 编码+大字符串=最大 GC 热点，双 img onload 还可能乱序回帧。改：限 30fps、
+      // toBlob 异步编码（离主线程）、blob URL 换帧+createImageBitmap 预解码、
+      // 代际防乱序、revokeObjectURL 回收旧帧。
+      const now = performance.now();
+      if (!force && now - blitAt < 33) return;
+      blitAt = now;
+      const vw = (window.innerWidth || 210), vh = Math.max(1, (window.innerHeight || 345) - PET_VIEW_TOP);
+      const vws = vw + 'px', vhs = vh + 'px';
+      if (view.style.width !== vws) view.style.width = vws;
+      if (view.style.height !== vhs) view.style.height = vhs;
+      const seq = ++blitSeq;
+      const swap = (url) => {
+        if (seq !== blitSeq) { URL.revokeObjectURL(url); return; } // 已有新帧=本帧作废
+        const back = (front === imgs[0]) ? imgs[1] : imgs[0];
+        back.onload = () => {
+          if (seq !== blitSeq) { URL.revokeObjectURL(url); return; } // 乱序回帧=丢
+          back.style.width = vws; back.style.height = vhs;
+          back.style.display = 'block';
+          front.style.display = 'none';
+          front = back;
+          if (blitUrl) URL.revokeObjectURL(blitUrl); // 旧帧 URL 回收（GC 根修）
+          blitUrl = url;
+        };
+        back.onerror = () => { URL.revokeObjectURL(url); };
+        back.src = url;
       };
-      back.src = glCanvas.toDataURL('image/webp', 0.92);
+      if (glCanvas.toBlob) {
+        glCanvas.toBlob((blob) => {
+          if (!blob || seq !== blitSeq) return;
+          const url = URL.createObjectURL(blob);
+          if (typeof createImageBitmap === 'function') {
+            createImageBitmap(blob).then((bmp) => { // 预解码（异步离主线程），成功才换帧
+              if (bmp && bmp.close) bmp.close();
+              swap(url);
+            }).catch(() => swap(url));
+          } else {
+            swap(url);
+          }
+        }, 'image/webp', 0.92);
+      } else {
+        // 老内核无 toBlob=退化同步路径（仍保代际防乱序）
+        const back = (front === imgs[0]) ? imgs[1] : imgs[0];
+        back.onload = () => {
+          if (seq !== blitSeq) return;
+          back.style.width = vws; back.style.height = vhs;
+          back.style.display = 'block';
+          front.style.display = 'none';
+          front = back;
+        };
+        back.src = glCanvas.toDataURL('image/webp', 0.92);
+      }
     };
     host.innerHTML = ''; // 3D 上场=单一形象，不叠影
     document.body.appendChild(view);
     state.view = view; state.glCanvas = glCanvas; state.blit = blit;
+    state.disposeBlit = () => { if (blitUrl) { URL.revokeObjectURL(blitUrl); blitUrl = null; } }; // P1-6：拆场回收帧 URL
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
     // 竖窗构图：全身居中、稍俯视
@@ -250,17 +324,28 @@
     state.capture = () => {
       try {
         renderer.render(scene, camera);
-        blit();
+        blit(true); // 取证=强制换帧（不等 30fps 节流）
         return glCanvas.toDataURL('image/png'); // 读渲染源（展示层=img 无法回读）
       } catch (e) { return ''; }
     };
 
     let glbTries = 0;
     const onModel = (g) => {
+      if (bootGen !== state.bootGen) return; // P1-5：旧世代闭包=弃（防换款竞态污染新场景）
       const model = g.scene;
       model.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(model);
       state.model = model;
+      // 发片盖脸急救（2027-01-01）：裸加载 VRM 无 MToon 透明排序，发片 alpha 半透
+      // 被画在脸上。alphaTest+depthWrite=发片有深度、不糊脸。根治=three-vrm MToon。
+      model.traverse((o) => {
+        const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+        mats.forEach((m) => {
+          if (!m) return;
+          if (m.transparent && m.map && m.alphaTest === 0) { m.alphaTest = 0.5; m.depthWrite = true; }
+          if (m.side === undefined) m.side = 2;
+        });
+      });
       // 自动取景（2026-12-27 用户报「机器人太大窗口没显示下」根修②）：按模型包围盒
       // 自适配镜头距离与注视点——竖窗留 8% 边距、宽度不够时以宽为准，任何模型都不切边。
       // 只量真实网格（2026-12-27 实测：setFromObject 连骨骼辅助节点一起算=sizeX 虚高
@@ -392,6 +477,7 @@
     // 模型加载=主路自愈（2026-12-27 用户令「禁保底遮丑」）：网络抖动重试 ×3，
     // 每次失败打点带真因；3 次仍败才报上层（探针留尸检线索，不拿 2D 顶替）。
     const loadModel = () => {
+      if (bootGen !== state.bootGen) return; // P1-5：换款后旧重试链终止
       // 模型源（2026-12-29 用户投喂 carnal.vrm=VRoid VRM 1.0，作者 soulmate）：首选
       // carnal，连挂 3 次回落 robot.glb（Shino CC0）=永不裸体。缓存键 ?t= 每次唯一
       //（固定 ?v= 会永远吃旧件——模型换装不生效根因）。
@@ -404,6 +490,7 @@
       const modelUrl = (window.__petModelUrl)
         || (glbTries < 1 ? 'pet3d/carnal.vrm?v=' + MODEL_VER : 'pet3d/robot.glb?v=' + MODEL_VER);
       new THREE.GLTFLoader().load(modelUrl, onModel, undefined, (e) => {
+        if (bootGen !== state.bootGen) return; // P1-5：旧世代失败回调=静默弃
         glbTries += 1;
         DBG('model load fail try', glbTries, e);
         if (window.__petBeacon) window.__petBeacon('3d-model-fail', { err: String((e && (e.message || e)) || 'unknown'), n: glbTries });
@@ -428,9 +515,14 @@
     };
     // RAF 看门狗（2026-12-27 实证 frames=1）：隐形窗/老显卡合成器会掐死 requestAnimationFrame
     // （定时器不受影响=心跳照跑、动画全瞎）。250ms 没来帧就手推一帧——动画永续。
-    setInterval(() => {
-      if (performance.now() - (state.__lastFrame || 0) > 250) tick();
-    }, 120);
+    // 模块级只挂一次（2027-01-01 审查 P1-6 根修）：原每次 boot 新建 setInterval 永不
+    // clear=定时器与旧闭包持续累积；看门狗只推当前世代的 tick（state.tickFn）。
+    state.tickFn = tick;
+    if (!state.watchdog) {
+      state.watchdog = setInterval(() => {
+        if (state.tickFn && performance.now() - (state.__lastFrame || 0) > 250) state.tickFn();
+      }, 120);
+    }
     const tickBody = () => {
       const dt = state.clock.getDelta();
       if (state.mixer) state.mixer.update(dt * (state.timeScale || 1));
@@ -501,6 +593,14 @@
           state.poseReady = true;
         }
         const ang = {};
+        // add 定义必须先于使用（2027-01-01 审查 P1-10 根修）：原 const add 定义在
+        // STATE_FX loop 调用之后=TDZ ReferenceError，loop 非空（listening/thinking/away）
+        // 即每帧炸。定义上移。
+        const add = (role, ax, v) => {
+          if (!v || !B[role]) return;
+          ang[role] = ang[role] || {};
+          ang[role][ax] = (ang[role][ax] || 0) + v;
+        };
         const fx = STATE_FX[state.uiState] || null;
         const ampState = fx && fx.amp != null ? fx.amp : 1;
         if (fx && fx.loop) {
@@ -509,11 +609,6 @@
             ['z', 'x', 'y'].forEach((ax) => add(r, ax, v[ax]));
           });
         }
-        const add = (role, ax, v) => {
-          if (!v || !B[role]) return;
-          ang[role] = ang[role] || {};
-          ang[role][ax] = (ang[role][ax] || 0) + v;
-        };
         const pa = state.procAct;
         if (pa) {
           const u = Math.min(1, (performance.now() - pa.t0) / pa.dur);
@@ -541,9 +636,11 @@
             ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax] * env * (state.procScale || 1)); });
           });
           if (u >= 1) state.vrmaAct = null;
-        } else if (state.vrmaIdle && window.PetVrma) {
+        } else if (state.vrmaIdle && window.PetVrma && !state.clipLive) {
           // 待机=真动捕循环（2026-12-30：neutral1-3.vrma 轮播）——用户看到最多的
           // 「晃」不再是我手写正弦，是动捕数据。循环推进+轻微幅度缩放。
+          // clip 播放期间挂起（2027-01-01 审查 P1-1，对齐 playProc「动作期间挂起待机
+          // 动捕」的做法）：待机动捕不与 mixer clip 抢骨骼。
           const va = state.vrmaIdle;
           const tSec = (performance.now() - va.t0) / 1000;
           const u = (tSec % va.dur) / va.dur;
@@ -600,7 +697,12 @@
           if (v.y) q.multiply(new THREE.Quaternion().setFromAxisAngle(b.axisY, v.y));
           if (v.x) q.multiply(new THREE.Quaternion().setFromAxisAngle(b.axisX, v.x));
           if (v.z) q.multiply(new THREE.Quaternion().setFromAxisAngle(b.axisZ || b.axis, v.z));
-          b.bone.quaternion.copy(b.baseQ).multiply(q);
+          // P1-1（clip 与骨骼覆盖层互斥根修）：clip 在播且本骨被 clip 轨道驱动=mixer
+          // 本帧刚写过——覆盖层只在 clip 结果上右乘增量（clip 姿态保留、微动/动捕/舞步
+          // 叠加可见）；其余骨照旧整帧覆盖（baseQ·ang 逐帧写全值=不累积漂移）。
+          const mixerOwns = !!(state.clipLive && state.clipBones && state.clipBones.has(b.bone.name));
+          if (mixerOwns) b.bone.quaternion.multiply(q);
+          else b.bone.quaternion.copy(b.baseQ).multiply(q);
         });
       }
       // 眼球（蒙皮眼骨）：视线跟鼠标+随机眨眼（2026-12-27 用户方案：「跟随鼠标视线
@@ -660,9 +762,16 @@
         // 整体错位——NDC→屏幕必须落在 renderer 画布的真实位置上）。
         // 画布是离屏的（getBoundingClientRect=全零）——显示真身=<img> 展示层（state.view），
         // 投影必须挂它的矩形（2026-12-28 像素探针实锤）。
-        const vw = state.view ? state.view.getBoundingClientRect() : null;
-        const cv = state.renderer && state.renderer.domElement ? state.renderer.domElement.getBoundingClientRect() : null;
-        const R = (vw && vw.width) ? vw : ((cv && cv.width) ? cv : { left: 0, top: 0, width: window.innerWidth || 210, height: window.innerHeight || 345 });
+        // rect 缓存（2027-01-01 审查 P1-4 根修）：原每帧 getBoundingClientRect×2=每帧强制
+        // 布局热点；改仅 resize/尺寸变化时重测缓存，帧内只做无布局的尺寸比对。
+        const winW = window.innerWidth || 210, winH = Math.max(1, (window.innerHeight || 345) - PET_VIEW_TOP);
+        let R = state.headRect;
+        if (!R || R.width !== winW || R.height !== winH) {
+          const vw = state.view ? state.view.getBoundingClientRect() : null;
+          R = state.headRect = (vw && vw.width)
+            ? { left: vw.left, top: vw.top, width: vw.width, height: vw.height }
+            : { left: 0, top: PET_VIEW_TOP, width: winW, height: winH };
+        }
         const anchorX = R.left + (hv.x * 0.5 + 0.5) * R.width;
         const anchorY = R.top + (-hv.y * 0.5 + 0.5) * R.height;
         state.lastAnchor = [Math.round(anchorX), Math.round(anchorY), hv.x, hv.y, R.left, R.top, R.width, R.height];
@@ -676,10 +785,13 @@
 
   function resize() {
     if (!state.renderer || !state.host) return;
-    const w = state.host.clientWidth || 210, h = state.host.clientHeight || 345;
+    // 尺寸单源（2027-01-01 审查 P1-11）：与 boot 同一常量/同一算法——原取
+    // host.clientHeight（≈innerHeight-88）而画布按 innerHeight-56 建=resize 后压扁。
+    const w = window.innerWidth || 210, h = Math.max(1, (window.innerHeight || 345) - PET_VIEW_TOP);
     state.renderer.setSize(w, h);
     state.camera.aspect = w / h;
-    state.camera.updateProjectionMatrix();
+    state.camera.updateProjectionMatrix(); // resize 必同步投影矩阵（否则纵横比失真）
+    state.headRect = null; // P1-4：rect 缓存失效，下次回传重测
   }
 
 
@@ -963,18 +1075,27 @@
     return act(name, { speed, durMs: opts.durMs, say: opts.say });
   }
   function setState(s) {
+    // 单一 setState（2027-01-01 审查 P1-9 根修）：原 IIFE 同作用域两份 setState=后一份
+    // （STATE_ACTS）整体覆盖前一份——uiState 从不写入=STATE_FX loop/脸成死代码。合并：
+    // 状态特效（STATE_FX 脸/姿态/动作）+ 活动态基座动作（STATE_ACTS）都走，并写 uiState。
     state.uiState = s;
     tryVrmaEmotion(s); // 状态（happy/thinking/…）→动捕情绪
-    const fx = STATE_FX[s];
-    if (!fx) return false;
-    if (state.face) {
-      const w = {};
-      Object.keys(state.face).forEach((k) => { w[k] = 0; });
-      if (fx.face) w[fx.face] = 0.35;
-      setFace(w);
+    const fx = STATE_FX[s] || null;
+    if (fx) {
+      if (state.face) {
+        const w = {};
+        Object.keys(state.face).forEach((k) => { w[k] = 0; });
+        if (fx.face) w[fx.face] = 0.35;
+        setFace(w);
+      }
+      if (fx.act && !state.procAct) play(fx.act, { intensity: 0.5 });
     }
-    if (fx.act && !state.procAct) play(fx.act, { intensity: 0.5 });
-    return true;
+    // 活动态→基座动作（旧 STATE_ACTS 版语义并入）：fx.act 已接管的不抢播、忙碌不打断
+    const a = STATE_ACTS[s] || null;
+    if (a && !state.busy && !(fx && fx.act)) {
+      playPrim(a, { speed: 1, loop: a === 'idle' || a === 'stand' });
+    }
+    return !!(fx || a);
   }
 
   function playProc(prim, opts) {
@@ -1016,17 +1137,46 @@
     if (!action || !state.mixer) return playProc(prim, opts); // VRM 零剪辑=程序化动作库
     const speed = (opts.speed || 1) * (opts.primSpeed || 1);
     const loop = !!opts.loop;
-    if (state.current && state.current !== action) state.current.fadeOut(0.18);
+    if (state.current && state.current !== action) {
+      // 取消结算（2027-01-01 审查 P1-8 根修）：被打断的 clip 不再触发 finished=其
+      // Promise 永挂=runSeq 链停摆、state.busy 卡 true=待机小动作永久冻结。
+      // cancel 时 resolve(false)。
+      const d = state.current.__petDone;
+      if (d) d(false);
+      state.current.fadeOut(0.18);
+    }
     action.reset();
     action.timeScale = speed;
     action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
     action.clampWhenFinished = !loop;
     action.fadeIn(0.18).play();
     state.current = action; state.currentName = prim;
+    // P1-1：clip 在播=待机动捕挂起、覆盖层对 clip 驱动的骨走右乘增量。clipBones=
+    // 本 clip 轨道驱动的骨名集（track 名="骨名.quaternion"）——归属判据，不猜四元数。
+    const clipBones = new Set();
+    try {
+      (action.getClip().tracks || []).forEach((t) => {
+        clipBones.add(String(t.name || '').replace(/\.(quaternion|position|scale|rotation)$/, ''));
+      });
+    } catch { /* 读不到轨道=全部按未驱动处理（退回旧行为） */ }
+    state.clipBones = clipBones;
+    state.clipLive = true;
     if (loop) return Promise.resolve(true);
     return new Promise((resolve) => {
-      const done = () => { state.mixer.removeEventListener('finished', done); resolve(true); };
-      state.mixer.addEventListener('finished', done);
+      const done = (ok) => {
+        state.mixer.removeEventListener('finished', finish);
+        if (action.__petDone === finish) action.__petDone = null;
+        // 播放结束=覆盖层复位/待机动捕恢复；state.current 保留（clamp 收势骨的
+        // fadeOut 交接靠它，删了=僵尸 clip 永远压着骨骼）。
+        state.clipLive = false;
+        resolve(ok);
+      };
+      const finish = (e) => {
+        if (e && e.action && e.action !== action) return; // 别的 clip 收势不替本 clip 结算
+        done(true);
+      };
+      action.__petDone = (ok) => done(!!ok); // P1-8：cancel 时对外结算
+      state.mixer.addEventListener('finished', finish);
     });
   }
 
@@ -1135,10 +1285,7 @@
       { prim: 'idle', times: 1, deg: 0, speed: 1, loop: true },
     ]);
   }
-  function setState(s) {
-    const a = STATE_ACTS[s] || 'idle';
-    if (!state.busy) playPrim(a, { speed: 1, loop: a === 'idle' || a === 'stand' });
-  }
+  // （原第二份 setState 已并入上方唯一定义——2027-01-01 审查 P1-9）
 
   const api = {
     boot, remount, resize, act, enter, sleep, wake, setState,
@@ -1184,14 +1331,9 @@
       if (bpm) d.bpm = Math.max(70, Math.min(180, bpm));
       return true;
     },
-    danceOff() {
-      const d = state.dance;
-      if (!d) return false;
-      d.on = false;
-      d.fade = 1;
-      return true;
-    },
-    act, play, setState, procKeys: () => Object.keys(PROC_ACTS),
+    // （原 stub danceOff 已删——2027-01-01 审查 P1-9：api 字面量重复键后写覆盖前写，
+    //  完整版 danceOff（journal+回 idle）被 stub 顶掉；键合并只留完整版。）
+    play, procKeys: () => Object.keys(PROC_ACTS),
     PRIMS, ALIAS, setMouth, getMouth, setFace,
     setIdleVrma: (url) => {
       const nameToBone = {};

@@ -140,11 +140,27 @@
   const dbg = (msg) => { showBubble(String(msg)); };
   // ── ☁️ 说话云朵=纯 CSS 现成配方（见样式区 CodeFronts 云朵配方注释），零 JS 画形 ──
   let cloudHideTimer = 0;
+  // 气泡尺寸缓存（2027-01-01 审查 P1-4 根修）：__petHead 每帧读 offsetWidth/Height=
+  // 每帧强制布局热点。只在内容变化（showBubble）与 resize 时重测，帧内零布局读。
+  let bubbleW = 0, bubbleH = 0;
+  function measureBubble() {
+    const b = document.getElementById('bubble');
+    if (!b) return;
+    bubbleW = b.offsetWidth || 160;
+    bubbleH = b.offsetHeight || 80;
+  }
+  // resize 监听只挂一次（2027-01-01 审查 P1-6 根修）：原在 bootPet3D.run() 每次开机再挂
+  // =监听器持续泄漏。顺带重测气泡尺寸缓存（P1-4）+ 同步 3D resize（P1-11 投影矩阵）。
+  window.addEventListener('resize', () => {
+    measureBubble();
+    if (window.Pet3D && window.Pet3D.resize) window.Pet3D.resize();
+  });
   function showBubble(text) {
     const b = document.getElementById('bubble');
     clearTimeout(cloudHideTimer);
     b.textContent = String(text || '');
     b.style.display = 'block';
+    measureBubble(); // 内容变了=尺寸缓存重测（P1-4）
   }
   function hideBubbleSoon(ms) {
     clearTimeout(cloudHideTimer);
@@ -199,7 +215,7 @@
       // bottom 残留拽住底边=位置双偏。改 absolute 定位即清。
       bubble.style.bottom = 'auto';
       bubble.style.transformOrigin = '50% 100%';
-      const w = bubble.offsetWidth || 160, h = bubble.offsetHeight || 80;
+      const w = bubbleW || 160, h = bubbleH || 80; // P1-4：尺寸走缓存（showBubble/resize 时重测）
       const vw = window.innerWidth || 210;
       const TAIL = 22; // 尾巴小圆可视最低点在云盒底下的距离（::after 压扁后）
       // 「只能在上方+压根不能重叠」终版（2026-12-28 用户令）：尾巴尖=头顶，云朵整体悬在头上方；
@@ -394,7 +410,6 @@
       window.Pet3D.boot(root.querySelector('[data-pet3d]') || root);
       // 待机=真动捕（neutral1.vrma 循环）；加载失败留程序化微动兜底
       setTimeout(() => { if (window.Pet3D.setIdleVrma) window.Pet3D.setIdleVrma('pet3d/vrma/quaternius/Idle_Loop.vrma'); }, 1200);
-      window.addEventListener('resize', () => window.Pet3D && window.Pet3D.resize());
       setTimeout(() => sendVis('vis'), 2500); // 开机 2.5s 后自证一张（模型+窗几何）
     };
     const fail = (e) => {

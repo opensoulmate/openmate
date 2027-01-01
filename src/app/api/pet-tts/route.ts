@@ -31,7 +31,8 @@ async function viaDaemon(text: string, voice: string, root: string) {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ text, voice }),
-        signal: AbortSignal.timeout(30000),
+        // 长句不掐断（P1-14/P1-15 配套）：30s 会杀掉整段长句合成（melo ~1s/字），放宽到 90s
+        signal: AbortSignal.timeout(90000),
       });
       const j = (await res.json()) as { ok: boolean; dataUrl?: string; error?: string };
       if (j && j.ok && j.dataUrl) return j;
@@ -63,7 +64,7 @@ async function oneShotSynth(text: string, voice: string, root: string): Promise<
   return new Promise((resolve) => {
     let stdout = ''; let child;
     try { child = spawn(py, args, { stdio: ['pipe', 'pipe', 'pipe'] }); } catch { resolve(null); return; }
-    const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* 已退 */ } resolve(null); }, 30000);
+    const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* 已退 */ } resolve(null); }, 90000); // 长句不掐断（P1-15 配套）
     child.stdout.on('data', (d: Buffer) => { stdout += d; });
     child.on('error', () => { clearTimeout(timer); resolve(null); });
     child.on('close', (code) => {
@@ -102,64 +103,92 @@ export async function GET(req: Request) {
     // 边合成边推，前端 WebAudio 逐块即播——「分段合成排队+播放器攒流」两层延迟全免。
     await ensureTtsd(root);
     try {
-      const upstream = await fetch('http://127.0.0.1:61850/synthesize/stream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, voice: voice || 'pocket' }),
-        signal: AbortSignal.timeout(30000),
-      });
-      if (upstream.ok && upstream.body) {
-        return new Response(upstream.body, {
+      // 超时只约束首字节（2027-01-01 审查 P1-14 根修）：原 AbortSignal.timeout(30s) 连
+      // body 一起掐——长句合成超 30s 整段断流。改：首字节限时（15s 覆盖冷启/排队），
+      // body 转发逐块空闲超时（30s 无新块才判死）——合成多久就传多久，长句不再被掐。
+      const headAbort = new AbortController();
+      const headTimer = setTimeout(() => headAbort.abort(), 15000);
+      let upstream: Response | null = null;
+      try {
+        upstream = await fetch('http://127.0.0.1:61850/synthesize/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, voice: voice || 'pocket' }),
+          signal: headAbort.signal,
+        });
+      } finally {
+        clearTimeout(headTimer);
+      }
+      if (upstream && upstream.ok && upstream.body) {
+        const src = upstream.body;
+        const IDLE_MS = 30000; // body 逐块空闲超时（无新块=上游卡死才断）
+        const stream = new ReadableStream<Uint8Array>({
+          async start(controller) {
+            const reader = src.getReader();
+            try {
+              for (;;) {
+                let timer: ReturnType<typeof setTimeout> | null = null;
+                const idleKill = new Promise<never>((_res, rej) => {
+                  timer = setTimeout(() => rej(new Error('tts body idle timeout')), IDLE_MS);
+                });
+                let r;
+                try {
+                  r = await Promise.race([reader.read(), idleKill]);
+                } finally {
+                  if (timer) clearTimeout(timer);
+                }
+                if (r.done) break;
+                controller.enqueue(r.value);
+              }
+              controller.close();
+            } catch (e) {
+              try { reader.cancel(); } catch { /* noop */ }
+              try { controller.error(e); } catch { /* 已断开 */ }
+            }
+          },
+          cancel(reason) { try { src.cancel(reason); } catch { /* noop */ } },
+        });
+        return new Response(stream, {
           headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store', 'X-Tts-Stream': '1' },
         });
       }
     } catch { /* 流式端点不可用=走下方分段兜底（禁哑巴） */ }
     // ── 分段兜底（流式失败时的老路）──────────────────────────────────────
-    // 方案二「分句流式改造」（2026-12-27 用户拍板）：句→短语级切分（标点+16 字双界），
-    // 首块越短首音越快（melo ~1s/字）；全块并发开火按序回灌=无空档。
-    const sentences = text.split(/(?<=[。！？!?；;\n])/).map((s) => s.trim()).filter(Boolean);
-    const parts: string[] = [];
-    for (const s of (sentences.length ? sentences : [text])) {
-      const pieces = s.split(/(?<=[，,、：:…—])/).map((x) => x.trim()).filter(Boolean);
-      let buf = '';
-      for (const piece of pieces) {
-        // 粒度 16→8 字（2026-12-28 实测「没感觉快」根修）：16 字会把两个自然短语
-        // 并成一块=首字节等整句合成 2.3s；8 字=首块合成 ~1.1s 首字节直接减半。
-        if (buf && (buf + piece).length > 8) { parts.push(buf); buf = piece; }
-        else buf += piece;
-      }
-      if (buf) parts.push(buf);
-    }
-    while (parts.length > 1 && parts[0].length < 3) { parts[1] = parts[0] + parts[1]; parts.shift(); }
+    // 2027-01-01 审查 P1-15 三连根修：①原每块 spawn/调 daemon=块块冷启动（一次性路径
+    // 每块 325MB 模型加载）——改整段一次合成再切块回灌，只跑一次；②Content-Type 原标
+    // audio/mpeg 实为 WAV=播放器按 MP3 解析——改 audio/wav；③jobs 原不随断开取消——
+    // 监听 req.signal，断开即丢弃合成结果、不再回灌。
+    const v = voice || 'pocket';
+    const abort = req.signal;
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
-        // 全块统一 pocket（2026-12-28 切主）：方案1「首块 kokoro 快档先行」残留作废——
-        // kokoro 每调用重载模型 ~5s=首字节反被拖到 6s；pocket 热态 1.2-2s/句+状态常驻缓存。
-        // 首块 80ms 抢跑（2026-12-28 实测并发块在 daemon 合成锁上乱序=首块排队垫底=首字节
-        // 3.6s）——抢跑保证首块先拿锁=首字节即首块合成时长；其余块按 80ms 级联开火按序回灌。
-        type SynthResult = { ok: boolean; dataUrl?: string } | null;
-        const jobs: Promise<SynthResult>[] = parts.map((s, i) => {
-          const v = voice || 'pocket';
-          const run = (): Promise<SynthResult> => viaDaemon(s, v, root).catch(() => null).then((j) => (j && j.ok) ? j : oneShotSynth(s, v, root).catch(() => null));
-          return i === 0 ? run() : new Promise<SynthResult>((res) => setTimeout(() => run().then(res), 80 * i));
-        });
-        for (let i = 0; i < parts.length; i += 1) {
-          try {
-            const j = await jobs[i];
-            if (j && j.ok && j.dataUrl) {
-              const b64 = String(j.dataUrl).split(',')[1] || '';
-              controller.enqueue(wavChunk(Buffer.from(b64, 'base64'), i === 0));
-            } else {
-              // 单句失败=跳过继续（禁整段哑巴）
+        let dropped = false;
+        const onAbort = () => { dropped = true; };
+        try { abort.addEventListener('abort', onAbort); } catch { /* 无 signal 支持=不拦 */ }
+        try {
+          const j = await viaDaemon(text, v, root)
+            .catch(() => null)
+            .then((x) => (x && x.ok) ? x : oneShotSynth(text, v, root).catch(() => null));
+          if (dropped || abort.aborted) { controller.close(); return; } // 断开=丢弃 jobs 结果
+          if (j && j.ok && j.dataUrl) {
+            const raw = Buffer.from(String(j.dataUrl).split(',')[1] || '', 'base64');
+            const full = wavChunk(raw, true); // 首块带头（长度置未知），整段 WAV 切块回灌
+            for (let o = 0; o < full.length; o += 32768) {
+              if (dropped || abort.aborted) break; // 断开=剩余丢弃
+              controller.enqueue(new Uint8Array(full.subarray(o, o + 32768)));
             }
-          } catch { /* 单句异常=继续后句 */ }
+          }
+          controller.close();
+        } catch (e) {
+          try { controller.error(e); } catch { /* 已断开 */ }
+        } finally {
+          try { abort.removeEventListener('abort', onAbort); } catch { /* noop */ }
         }
-        controller.close();
       },
     });
     return new Response(stream, {
       headers: {
-        'Content-Type': 'audio/mpeg',
+        'Content-Type': 'audio/wav',
         'Cache-Control': 'no-store',
         'X-Accel-Buffering': 'no',
       },
@@ -193,8 +222,8 @@ export async function POST(req: Request) {
       }
       const timer = setTimeout(() => {
         try { child.kill('SIGKILL'); } catch { /* 已退 */ }
-        resolve({ ok: false, error: 'TTS 超时（30s）' });
-      }, 30000);
+        resolve({ ok: false, error: 'TTS 超时（90s）' }); // 长句不掐断（P1-15 配套）
+      }, 90000);
       child.stdout.on('data', (d: Buffer) => { stdout += d; });
       child.stderr.on('data', (d: Buffer) => { stderr += d; });
       child.on('error', (e) => {

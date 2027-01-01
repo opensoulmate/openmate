@@ -56,6 +56,7 @@ class Handler(BaseHTTPRequestHandler):
             if not text:
                 self._json({'ok': False, 'error': '空文本'}, 400)
                 return
+            gen = None
             try:
                 gen = synth.synthesize_stream(text, voice)
                 first = next(gen, None)
@@ -76,6 +77,14 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.flush()
             except Exception as e:  # noqa: BLE001 —— 已上头无法改状态码，记账兜底
                 print('ttsd 流式中断: ' + repr(e)[:160], file=sys.stderr)
+            finally:
+                # 断开即收摊（2027-01-01 审查 P1-12 配套）：显式 close 生成器=立刻触发
+                # synth 的 try/finally 回填/释放，不等 GC 才收。
+                try:
+                    if gen is not None:
+                        gen.close()
+                except Exception:  # noqa: BLE001
+                    pass
             return
         if not self.path.startswith('/synthesize'):
             self._json({'ok': False, 'error': 'not found'}, 404)

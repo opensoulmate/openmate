@@ -99,17 +99,32 @@
         }, undefined, rej);
       });
     },
-    /** 在动作时刻 u∈[0,1] 采样一帧 → {bone:{z,x,y}} */
+    /** 在动作时刻 u∈[0,1] 采样一帧 → {bone:{z,x,y}}（帧对象按 rec 复用） */
     sample(rec, u) {
-      const out = {};
+      // 2027-01-01 审查 P1-2 根修四连：①原每帧每骨 new 对象=GC 热点→rec 级预分配复用；
+      // ②原从 0 线性扫键=O(键数)/帧→二分 O(log n)；③原纯阶跃无插值=动作抖→相邻键线性
+      // 插值；④原 u=1 永远取不到末键（while 用 ts[i+1] < t 停在倒数第二键）→端点取满末帧。
+      const out = rec.__frame || (rec.__frame = {});
       const t = Math.max(0, Math.min(1, u)) * (rec.dur || 1);
       Object.keys(rec.tracks).forEach((b) => {
         const s = rec.tracks[b];
         const ts = s.t;
-        let i = 0;
-        while (i < ts.length - 1 && ts[i + 1] < t) i += 1;
-        const a = Math.max(0, Math.min(ts.length - 1, i));
-        out[b] = { z: s.z[a], x: s.x[a], y: s.y[a] };
+        const n = ts.length;
+        if (!n) return;
+        let lo = 0, hi = n - 1;
+        while (lo < hi) {          // 二分：找最后一个 ts[i] <= t 的键
+          const mid = (lo + hi + 1) >> 1;
+          if (ts[mid] <= t) lo = mid; else hi = mid - 1;
+        }
+        const i0 = lo;
+        const i1 = Math.min(n - 1, i0 + 1);
+        const span = ts[i1] - ts[i0];
+        const k = span > 1e-6 ? Math.max(0, Math.min(1, (t - ts[i0]) / span)) : 0;
+        let f = out[b];
+        if (!f) f = out[b] = { z: 0, x: 0, y: 0 };
+        f.z = s.z[i0] + (s.z[i1] - s.z[i0]) * k;
+        f.x = s.x[i0] + (s.x[i1] - s.x[i0]) * k;
+        f.y = s.y[i0] + (s.y[i1] - s.y[i0]) * k;
       });
       return out;
     },

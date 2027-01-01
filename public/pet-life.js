@@ -135,6 +135,7 @@
   };
 
   let actAnims = [];
+  let actToken = null; // act 状态所有权（P1-8）：被取消的 act 只结算自己的 Promise
 
   function act(name, opts) {
     const svg = svgOf(root);
@@ -146,14 +147,22 @@
     actAnims = cancelAll(actAnims);
     if (name === 'wave') squint(true);
     return new Promise((resolve) => {
+      const my = {};
+      actToken = my;
       const a = move(svg, def.kf, { duration: def.dur, easing: 'linear' });
-      if (!a) { busy = false; resolve(false); return; }
+      if (!a) { if (actToken === my) { busy = false; actToken = null; } resolve(false); return; }
       actAnims.push(a);
-      a.onfinish = () => {
-        squint(false);
-        busy = false;
-        resolve(true);
+      let settled = false;
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        if (actToken === my) { squint(false); busy = false; actToken = null; }
+        resolve(ok);
       };
+      a.onfinish = () => finish(true);
+      // 取消也结算（2027-01-01 审查 P1-8 根修）：cancel 后 Promise 永挂=busy 卡 true=
+      // 眨眼/微动永久冻结。cancel 时 resolve(false)；被新动作接管的不抢状态权。
+      a.oncancel = () => finish(false);
       if (opts.say !== false && def.say) later(() => speak(def.say, { state: 'working' }), Math.round(def.dur * 0.3));
     });
   }
@@ -163,6 +172,7 @@
     if (!svg) return;
     busy = true;
     actAnims = cancelAll(actAnims);
+    actToken = null; // P1-8：入睡接管状态权——被取消 act 的 oncancel 不许再动 busy
     squint(true);
     driveMouth(0.12);
     // 慢呼吸=睡着了（替代快节奏 idle）
@@ -217,7 +227,9 @@
           speaking = true;
           let running = true;
           const tick = () => {
-            if (!running) return;
+            // 口型 tick 绑定所有权（2027-01-01 审查 P1-7）：只有仍占着话筒的声源能写
+            // 口型——多段并存时僵尸 RAF 循环会累积、双 RMS 抢写口型。交接即退场。
+            if (!running || !currentAudio || currentAudio.src !== src) { running = false; return; }
             analyser.getByteTimeDomainData(data);
             let sum = 0;
             for (let i = 0; i < data.length; i += 1) { const v = (data[i] - 128) / 128; sum += v * v; }
@@ -278,7 +290,10 @@
         currentAudio = { src };
         speaking = true;
         const tick = () => {
-          if (stopped || !speaking) return;
+          // 口型 tick 绑定所有权（2027-01-01 审查 P1-7 根修）：原只看 stopped/speaking
+          // ——speaking 是全局共享态，下一段开口后旧循环仍活着=僵尸 RAF 逐段累积、双 RMS
+          // 抢写口型。改认话筒所有权：currentAudio.src 已易主=本循环立即退场。
+          if (stopped || !currentAudio || currentAudio.src !== src) return;
           analyser.getByteTimeDomainData(data);
           let sum = 0;
           for (let i = 0; i < data.length; i += 1) { const v = (data[i] - 128) / 128; sum += v * v; }

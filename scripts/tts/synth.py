@@ -203,6 +203,40 @@ def _pcm16(samples) -> bytes:
     return a.tobytes()
 
 
+def _cache_read(cache_file: str):
+    """读缓存：先验 RIFF 魔数（2027-01-01 审查 P1-12：坏/半截缓存毒化=直接回放坏音频），
+    不合格=当未命中并删坏件；合格返回 wav 字节。"""
+    try:
+        if not os.path.exists(cache_file) or os.path.getsize(cache_file) <= 44:
+            return None
+        with open(cache_file, 'rb') as f:
+            raw = f.read()
+        if raw[:4] != b'RIFF' or raw[8:12] != b'WAVE':
+            try:
+                os.remove(cache_file)
+            except OSError:
+                pass
+            return None
+        return raw
+    except OSError:
+        return None
+
+
+def _cache_write(cache_file: str, wav: bytes) -> None:
+    """原子落盘（2027-01-01 审查 P1-12）：tmp+os.replace——原地 open('wb') 直写，写一半
+    被打断（进程被杀/断电/并发读）=坏缓存毒化后续所有同句请求。"""
+    try:
+        os.makedirs(os.path.dirname(cache_file), exist_ok=True)
+        tmp = cache_file + '.tmp.%d' % os.getpid()
+        with open(tmp, 'wb') as f:
+            f.write(wav)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, cache_file)
+    except OSError:
+        pass
+
+
 def synthesize_stream(text: str, voice_name: str):
     """流式合成（2026-12-29 首声提速主刀）：yield (pcm_bytes, sample_rate)。
     pocket=generate_audio_stream 真逐块（首帧实测 0.105s，整段 0.53s）；其余引擎
@@ -212,9 +246,8 @@ def synthesize_stream(text: str, voice_name: str):
     cache_dir = os.path.join(MODELS, 'cache')
     cache_key = hashlib.sha1((voice_name + '\u0000' + text).encode('utf-8')).hexdigest()[:24]
     cache_file = os.path.join(cache_dir, cache_key + '.wav')
-    if os.path.exists(cache_file) and os.path.getsize(cache_file) > 44:
-        with open(cache_file, 'rb') as f:
-            raw = f.read()
+    raw = _cache_read(cache_file)  # 读侧验 RIFF 魔数（P1-12）：坏缓存=当未命中重算
+    if raw:
         # 2027-01-01 审查 P0 根修：回放采样率读缓存文件真值（原硬编码 24000——非 24k
         # 声线命中即变速变调 ~9%）。RIFF 头偏移 24=采样率（uint32 LE）。
         try:
@@ -232,19 +265,25 @@ def synthesize_stream(text: str, voice_name: str):
         import soundfile as sf
         parts = []
         sr0 = 24000
-        for pcm, sr in _pocket_stream(text):
-            parts.append(pcm)
-            sr0 = sr
-            yield pcm, sr
-        # 回填缓存（整段 wav，供下条同句命中）
+        done = False
         try:
-            raw = np.frombuffer(b''.join(parts), dtype='<i2').astype(np.float32) / 32768.0
-            buf = io.BytesIO()
-            sf.write(buf, raw, sr0, format='WAV', subtype='PCM_16')
-            with open(cache_file, 'wb') as f:
-                f.write(buf.getvalue())
-        except Exception:  # noqa: BLE001 —— 缓存写失败不影响出声
-            pass
+            for pcm, sr in _pocket_stream(text):
+                parts.append(pcm)
+                sr0 = sr
+                yield pcm, sr
+            done = True
+        finally:
+            # 回填缓存放 try/finally（2027-01-01 审查 P1-12）：原写在 yield 循环之后=
+            # 消费方中途弃单（GeneratorExit，如客户端断开）时同句永不回填、每次重算。
+            # 仅合成完整才落缓存（半截音频落盘=坏缓存毒化），落盘走 tmp+os.replace 原子写。
+            if done and parts:
+                try:
+                    amp = np.frombuffer(b''.join(parts), dtype='<i2').astype(np.float32) / 32768.0
+                    buf = io.BytesIO()
+                    sf.write(buf, amp, sr0, format='WAV', subtype='PCM_16')
+                    _cache_write(cache_file, buf.getvalue())
+                except Exception:  # noqa: BLE001 —— 缓存写失败不影响出声
+                    pass
         return
     wav = synthesize(text, voice_name)
     body = wav[44:] if len(wav) > 44 else wav
@@ -299,9 +338,9 @@ def synthesize(text: str, voice_name: str) -> bytes:
     cache_dir = os.path.join(MODELS, 'cache')
     cache_key = hashlib.sha1((voice_name + '\u0000' + text).encode('utf-8')).hexdigest()[:24]
     cache_file = os.path.join(cache_dir, cache_key + '.wav')
-    if os.path.exists(cache_file) and os.path.getsize(cache_file) > 44:
-        with open(cache_file, 'rb') as f:
-            return f.read()
+    raw = _cache_read(cache_file)  # 读侧验 RIFF（P1-12）：坏缓存=当未命中重算
+    if raw:
+        return raw
     prof = PROFILES.get(voice_name, PROFILES['pocket'])  # 默认=Pocket 低延迟（2026-12-28）
     wav = None
     if _has_cjk(text):
@@ -335,12 +374,7 @@ def synthesize(text: str, voice_name: str) -> bytes:
                 print('kokoro 失败降级: ' + str(e)[:120], file=sys.stderr)
     if wav is None:
         wav, _ = _espeak(text)
-    try:
-        os.makedirs(cache_dir, exist_ok=True)
-        with open(cache_file, 'wb') as f:
-            f.write(wav)
-    except Exception:  # noqa: BLE001 —— 缓存写失败不碍出声
-        pass
+    _cache_write(cache_file, wav)  # 原子落盘（P1-12）
     return wav
 
 
@@ -361,19 +395,14 @@ def main() -> int:
     cache_dir = os.path.join(MODELS, 'cache')
     cache_key = hashlib.sha1((voice_name + '\u0000' + text).encode('utf-8')).hexdigest()[:24]
     cache_file = os.path.join(cache_dir, cache_key + '.wav')
-    if os.path.exists(cache_file) and os.path.getsize(cache_file) > 44:
-        with open(cache_file, 'rb') as f:
-            print('data:audio/wav;base64,' + base64.b64encode(f.read()).decode('ascii'))
+    raw = _cache_read(cache_file)  # 读侧验 RIFF（P1-12）：坏缓存=当未命中重算
+    if raw:
+        print('data:audio/wav;base64,' + base64.b64encode(raw).decode('ascii'))
         return 0
 
     wav = synthesize(text, voice_name)
 
-    try:
-        os.makedirs(cache_dir, exist_ok=True)
-        with open(cache_file, 'wb') as f:
-            f.write(wav)
-    except Exception:  # noqa: BLE001 —— 缓存写不进=不影响出声
-        pass
+    _cache_write(cache_file, wav)  # 原子落盘（P1-12）
     print('data:audio/wav;base64,' + base64.b64encode(wav).decode('ascii'))
     return 0
 
