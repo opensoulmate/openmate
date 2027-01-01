@@ -214,9 +214,16 @@ def synthesize_stream(text: str, voice_name: str):
     cache_file = os.path.join(cache_dir, cache_key + '.wav')
     if os.path.exists(cache_file) and os.path.getsize(cache_file) > 44:
         with open(cache_file, 'rb') as f:
-            body = f.read()[44:]
+            raw = f.read()
+        # 2027-01-01 审查 P0 根修：回放采样率读缓存文件真值（原硬编码 24000——非 24k
+        # 声线命中即变速变调 ~9%）。RIFF 头偏移 24=采样率（uint32 LE）。
+        try:
+            sr = int.from_bytes(raw[24:28], 'little') or 24000
+        except Exception:  # noqa: BLE001
+            sr = 24000
+        body = raw[44:]
         for i in range(0, max(1, len(body)), 32768):
-            yield body[i:i + 32768], 24000
+            yield body[i:i + 32768], sr
         return
     prof = PROFILES.get(voice_name, PROFILES['pocket'])
     if prof.get('engine') == 'pocket':

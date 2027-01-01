@@ -107,13 +107,16 @@ function queueSpeech(frag: string): void {
   // · 700ms 静默=流末兜底（等下一片攒大段，但不无限等）。
   const isEnd = /[。！？…!?]$/.test(clean);
   const isSoft = /[，、；：,;]$/.test(clean);
-  const firstOfTurn = spokenKeys.length === 0 && spokenCover.length === 0;
+  // 2027-01-01 审查 P0 根修：原判据 spokenKeys/spokenCover 只增不减=只有全页第一段
+  // 能走快分支，此后每回合首段永久慢。改回合级布尔（换代/清账时复位）。
+  const firstOfTurn = turnFirstSegment;
   if (firstOfTurn) {
+    turnFirstSegment = false;
     if ((isEnd || isSoft) && joined.length >= 8) { flushSpeak(); return; }
     if (joined.length >= 12) { flushSpeak(); return; }
   } else {
     if (isEnd && joined.length >= 14) { flushSpeak(); return; }   // 句号且已成意群
-    if (joined.length >= 30 || joined.length >= 40) { flushSpeak(); return; } // 30 目标/40 硬顶
+    if (joined.length >= 30) { flushSpeak(); return; }            // 30 目标即发
     if (isSoft && joined.length >= 18) { flushSpeak(); return; }   // 逗号意群 ≥18 字
   }
   if (speakFlushTimer) clearTimeout(speakFlushTimer);
@@ -162,6 +165,7 @@ export function consumeVisibleSpeech(rawText: string): void {
 // 回复的旧文本（loading 起点 agentText 还是旧消息）当新台词整段重念=「第一个字前面
 // 多余的内容」根因（2026-12-29 用户报障）。
 let speechGen = 0;
+let turnFirstSegment = true; // 回合首段快走闸（2027-01-01 P0：换代/清账复位）
 
 // 端到端遥测（专家清单六点补齐）：llm-first=回合首个字符、parser-first=首句提交、
 // tts-req=台词送合成；与 pet 窗的 audio-fetch/audio-first/audio-end 同通道回传。
@@ -179,6 +183,7 @@ let speakBufEverFlushed = false;
 /** 打断/取消：丢弃未合成的句（不念），光标保留（已念过的内容永不重念） */
 export function cancelSpeech(): void {
   speechGen += 1;
+  turnFirstSegment = true; // 新回合首段恢复快走（2027-01-01 P0）
   speakBufEverFlushed = false;
   llmFirstAt = 0;
   broadcastPetEvent({ t: 'stop-speech' }); // 桌宠窗播音队列同步冲（上一条尾巴不照播）

@@ -595,9 +595,11 @@
           if (!b || !b.baseQ) return;
           const v = ang[role];
           const q = new THREE.Quaternion();
-          if (v.z) q.multiply(new THREE.Quaternion().setFromAxisAngle(b.axis, v.z));
-          if (v.x) q.multiply(new THREE.Quaternion().setFromAxisAngle(b.axisX, v.x));
+          // 乘法序=Y,X,Z（2027-01-01 审查 P0 根修）：动捕分解是 YXZ 序，累加器原为
+          // ZXY=转序扭曲（回归误差可达 180°，舞蹈/大臂幅动捕走样）。与 quatToEulerYXZ 同序。
           if (v.y) q.multiply(new THREE.Quaternion().setFromAxisAngle(b.axisY, v.y));
+          if (v.x) q.multiply(new THREE.Quaternion().setFromAxisAngle(b.axisX, v.x));
+          if (v.z) q.multiply(new THREE.Quaternion().setFromAxisAngle(b.axisZ || b.axis, v.z));
           b.bone.quaternion.copy(b.baseQ).multiply(q);
         });
       }
@@ -1260,8 +1262,13 @@
     // 原索引映射当回退，两类模型零分叉）。
     if (m.vrm && m.vrm.A) {
       try {
-        let mesh = null;
-        (m.scene || m).traverse((o) => { if (!mesh && o.morphTargetDictionary) mesh = o; });
+        // 2027-01-01 审查 P0 根修：原写法 (m.scene||m).traverse——state.mouth 是纯对象
+        // 无 traverse，必抛被吞=重绑永不生效（carnal 口型写进 Shino 索引 29-33）。
+        // 改走已持有的 mesh.morphTargetDictionary（即建表时选的那张脸）。
+        let mesh = m.vrm.A.mesh || null;
+        if (!mesh) {
+          for (const k of Object.keys(m.vrm)) { const b = m.vrm[k]; if (b && b.mesh && b.mesh.morphTargetDictionary) { mesh = b.mesh; break; } }
+        }
         const dict = mesh && mesh.morphTargetDictionary;
         if (dict) {
           const map = [['A', 'Fcl_MTH_A'], ['I', 'Fcl_MTH_I'], ['U', 'Fcl_MTH_U'], ['E', 'Fcl_MTH_E'], ['O', 'Fcl_MTH_O']];

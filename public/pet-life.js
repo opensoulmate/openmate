@@ -184,12 +184,18 @@
   // ── 说话（数字人嘴型）：TTS 合成→包络驱动嘴；speechSynthesis 兜底 ──
   // 打断控制（2026-12-27 架构清单）：新台词进来立刻掐掉上一句+清队列，不叠音
   let currentAudio = null;
+  let activeAbort = null;   // 2027-01-01 审查 P0：打断须取消合成流（否则服务端继续烧 CPU、
+  let activeReader = null;  // reader.read() 卡住则 speakBusy 永不归还=整只桌宠哑掉）
   function stopSpeech() {
     speechNextTime = 0; // 打断=时间轴清零（下一条重新起头）
     speakQueue.length = 0; // 显式打断=队列一并清（2026-12-28）
     // 朗读按钮等外部播放器可经 window.__petStopSpeech 互斥（2026-12-27）
     try { if (currentAudio && currentAudio.src) currentAudio.src.stop(); } catch { /* 已停 */ }
     currentAudio = null;
+    try { if (activeReader) activeReader.cancel(); } catch { /* noop */ }
+    activeReader = null;
+    try { if (activeAbort) activeAbort.abort(); } catch { /* noop */ }
+    activeAbort = null;
     try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch { /* noop */ }
   }
   function playAudioDataUrl(dataUrl) {
@@ -319,9 +325,12 @@
         };
         (async () => {
           try {
-            const resp = await fetch(url);
+            const myAbort = new AbortController(); // 2027-01-01 P0：可被打断取消
+            activeAbort = myAbort;
+            const resp = await fetch(url, { signal: myAbort.signal });
             if (!resp.ok || !resp.body) throw new Error('stream ' + resp.status);
             const reader = resp.body.getReader();
+            activeReader = reader;
             let buf = new Uint8Array(0);
             let fmt = null;
             for (;;) {
