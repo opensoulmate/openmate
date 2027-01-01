@@ -16,13 +16,35 @@ export type PetSyncEvent =
   /** 宠物窗上线：主窗回当前活动状态（晚开的宠物窗不丢态） */
   | { t: 'hello'; from: 'pet' }
   /** 活动状态广播（主窗→宠物窗，唯一上行方向） */
-  | { t: 'activity'; state: PetActivityState; from: 'main' }
+  | { t: 'activity'; state: PetActivityState; from: 'main'; id?: string }
   /** 形象渲染产物发布（3D 时代已由 slug 直建接管，事件保留兼容旧窗） */
-  | { t: 'sprite-markup'; markup: string }
+  | { t: 'sprite-markup'; markup: string; id?: string }
   // 数字人指令（2026-12-26 用户令「你跟它说干什么，它就干什么」）：动作/意图广播
-  | { t: 'stop-speech' } // 打断=冲桌宠窗播音队列（2026-12-29 历史尾巴照播根修）
-  | { t: 'act'; act: string; say?: string; opts?: Record<string, unknown> }
-  | { t: 'command'; text: string };
+  | { t: 'stop-speech'; id?: string } // 打断=冲桌宠窗播音队列（2026-12-29 历史尾巴照播根修）
+  | { t: 'act'; act: string; say?: string; opts?: Record<string, unknown>; id?: string }
+  | { t: 'command'; text: string; id?: string }
+  // ── 鲸伴差距四件套（2027-01-01）：命令带 id 关联回执，宠物端处理完回 receipt ──
+  /** 说话（直接念文本；播完回 receipt completed） */
+  | { t: 'say'; text: string; id?: string }
+  /** 运行配置（声线/语速/窗口尺寸…；生效回 receipt） */
+  | { t: 'config'; id?: string; [k: string]: unknown }
+  /** 换形象（spec=生成款词表；url=GLB/VRM；零参数=回默认；换完回 receipt） */
+  | { t: 'model'; id?: string; spec?: unknown; url?: string }
+  /** 查询（capabilities|familiarity → 宠物端回广播对应声明） */
+  | { t: 'query'; what: string; id?: string }
+  /** 键盘信号（→宠物端击键微动；纯信号无回执） */
+  | { t: 'keystroke'; id?: string }
+  /** 命令回执闭环（宠物端→驱动方：received/completed/failed，id 关联原命令） */
+  | { t: 'receipt'; id: string; state: 'received' | 'completed' | 'failed'; detail?: unknown }
+  /** 能力声明（宠物端→驱动方：动作范围随当前模型能力） */
+  | { t: 'capabilities'; version: string; acts: string[]; model: 'vrm' | 'glb' | 'spec'; voice: { rate: number; streams: string[] }; features: string[] }
+  /** 0-100 了解度（宠物端→驱动方） */
+  | { t: 'familiarity'; level: number; breakdown: Record<string, { count: number; pts: number; cap: number }>; text?: string };
+
+/** 命令关联键：驱动事件带 id（宠物端缺省自生成），receipt 按 id 闭环 */
+export function petCmdId(): string {
+  return 'cmd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+}
 
 // ── 身体指令（2026-12-26 用户令「桌宠就是 soulmate 的实体表现」）──────────────
 // SoulMate 回复里的动作标签：[[act:动作|台词]] 驱动桌宠身体动起来+说话；
@@ -98,7 +120,7 @@ function flushSpeak(): void {
   if (spokenCover.length > 6) spokenCover.shift();
   if (!speakBufEverFlushed) { speakBufEverFlushed = true; beacon('parser-first', { ms: llmFirstAt ? Date.now() - llmFirstAt : 0 }); }
   beacon('tts-req', { ms: clean.length });
-  broadcastPetEvent({ t: 'command', text: `说：${clean}` });
+  broadcastPetEvent({ t: 'command', text: `说：${clean}`, id: petCmdId() });
 }
 
 function queueSpeech(frag: string): void {
@@ -201,7 +223,7 @@ export function cancelSpeech(): void {
   turnFirstSegment = true; // 新回合首段恢复快走（2027-01-01 P0）
   speakBufEverFlushed = false;
   llmFirstAt = 0;
-  broadcastPetEvent({ t: 'stop-speech' }); // 桌宠窗播音队列同步冲（上一条尾巴不照播）
+  broadcastPetEvent({ t: 'stop-speech', id: petCmdId() }); // 桌宠窗播音队列同步冲（上一条尾巴不照播）
   speakBuf.length = 0;
   speakBufStartAt = 0; // 兜底死线一并清（P1-13）
   if (speakFlushTimer) { clearTimeout(speakFlushTimer); speakFlushTimer = null; }
@@ -225,7 +247,7 @@ export function consumePetDirectives(text: string): void {
     // 台词已改「念屏幕」（consumeVisibleSpeech）：标签只管动作，不产声——
     // 标签自带台词会由可见文本增量统一念出来，这里再念=重复的根因。
     if (kind === 'act') {
-      broadcastPetEvent({ t: 'act', act: arg.trim() });
+      broadcastPetEvent({ t: 'act', act: arg.trim(), id: petCmdId() });
     }
   }
 }

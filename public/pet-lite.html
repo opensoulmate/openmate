@@ -134,6 +134,7 @@
 
 <script src="pet-life.js"></script>
 <script src="pet-beat.js"></script>
+<script src="pet-drive.js?v=20270101a"></script>
 <script>
 (async () => {
   const bubble = document.getElementById('bubble');
@@ -501,60 +502,294 @@
     dbg('cfg err: ' + (e && (e.message || e) || 'unknown'));
   }
 
+  // ── 鲸伴差距四件套（2027-01-01，原生实现不照搬）：命令回执闭环 / capabilities 能力声明 /
+  // 0-100 了解度 / 键盘互动（BongoCat 精髓）。内核=pet-drive.js（浏览器与 node 冒烟同源：
+  // scripts/pet-drive-smoke.cjs），本段只接线——引擎回调/气泡/通道，公式与协议形状在内核。
+  let syncCh = null;
+  const PD = window.PetDrive;
+  function petSend(ev) {
+    try { if (syncCh) syncCh.postMessage({ ev: ev, origin: 'pet-lite' }); } catch { /* 回传失败不扰主路 */ }
+  }
+  // ── ① 换款完成结算：pet3d onModel 钩 __onPet3DModelOk → model receipt + capabilities 重播 ──
+  let modelOkWaiters = [];
+  window.__onPet3DModelOk = () => {
+    broadcastCapabilities();
+    const ws = modelOkWaiters;
+    modelOkWaiters = [];
+    ws.forEach((w) => { try { w(); } catch { /* noop */ } });
+  };
+  function whenModelReady(ms) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (r) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(to);
+        clearInterval(iv);
+        resolve(r);
+      };
+      const to = setTimeout(() => finish({ ok: false, error: 'model-timeout' }), ms || 12000);
+      // 同款 remount 不再走 onModel（钩子不响）：ready 轮询兜底——换款期 teardown 会先置
+      // ready=false，不存在旧模型 ready 冒充新模型的误判窗口
+      const iv = setInterval(() => {
+        if (window.Pet3D && window.Pet3D.ready) finish({ ok: true, polled: true });
+      }, 250);
+      modelOkWaiters.push(() => finish({ ok: true }));
+    });
+  }
+  // ── ② capabilities 能力声明：动作范围随当前模型实际能力（VRM 有表情/弹簧骨，生成款没有）──
+  function currentCapabilities() {
+    const p3 = window.Pet3D;
+    const kind = (p3 && p3.modelKind) || 'spec';
+    const sources = {
+      proc: (p3 && p3.procKeys && p3.procKeys()) || ['happy', 'dance', 'jump', 'spin', 'wave', 'walk', 'nod', 'shake', 'think', 'giggle'],
+      lib: (p3 && p3.libKeys && p3.libKeys()) || [],
+      prims: (p3 && p3.PRIMS) || {},
+      alias: (p3 && p3.ALIAS) || {},
+      vrma: (p3 && p3.vrmaActKeys && p3.vrmaActKeys()) || [],
+      emotions: (p3 && p3.emotionKeys && p3.emotionKeys()) || [],
+    };
+    let rate = 1;
+    try { rate = parseFloat(localStorage.getItem('openmate-pet-rate') || '1') || 1; } catch { /* noop */ }
+    const streams = [];
+    try {
+      if (window.speechSynthesis) streams.push('local');
+      if (window.fetch) streams.push('stream', 'server');
+      streams.push('system');
+    } catch { /* noop */ }
+    return PD.buildCapabilities({
+      modelKind: kind,
+      sources: sources,
+      hasFace: !!(p3 && p3.hasFace && p3.hasFace()),
+      voice: { rate: rate, streams: streams },
+    });
+  }
+  function broadcastCapabilities() { if (PD) petSend(currentCapabilities()); }
+  // ── ③ 0-100 了解度（localStorage 五元组+日限，公式/上限见 pet-drive.js FAM_RULES）──
+  const fam = PD ? PD.createFamiliarity(window.localStorage) : null;
+  function famBump(kind, key) {
+    if (!fam) return null;
+    const snap = fam.bump(kind, key);
+    if (snap && snap.changed) {
+      petSend({ t: 'familiarity', level: snap.level, breakdown: snap.breakdown, text: snap.text });
+    }
+    return snap;
+  }
+  function showFamiliarityLine() {
+    if (!fam) return;
+    const b = document.getElementById('bubble');
+    if (b && b.style.display === 'block') return; // 说话/状态气泡占着=不抢
+    showBubble(fam.snapshot().text);
+    hideBubbleSoon(2800);
+  }
+  // ── ④ 键盘互动（击键点头/眼神跟一下；打字频繁=idle-talk 微动）──────────────
+  // 专用微动而非 Pet3D.act('nod')：整段动捕点头太重、且每次 act 都进动作日记/遥测=
+  // 击键刷屏。微动只动显示层/口型 200ms 级，不进引擎账本。
+  const keyTap = PD ? PD.createKeystrokeTracker() : null;
+  let nodFlip = 0;
+  function microNod() {
+    const el = displayImg() || root;
+    if (!el || typeof el.animate !== 'function') return;
+    nodFlip = 1 - nodFlip;
+    try {
+      el.animate([
+        { transform: 'translateY(0) rotate(0deg)' },
+        { transform: 'translateY(-2px) rotate(' + (nodFlip ? 1.2 : -1.2) + 'deg)', offset: 0.45 },
+        { transform: 'translateY(0) rotate(0deg)' },
+      ], { duration: 240, easing: 'ease-out' });
+    } catch { /* 微动失败不扰主路 */ }
+  }
+  function microTalk() {
+    if (window.PetLife && window.PetLife.isBusy && window.PetLife.isBusy()) return; // 忙时不抢
+    const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const t0 = nowMs();
+    const step = () => {
+      const u = (nowMs() - t0) / 1600;
+      if (u >= 1) { if (window.PetLife && window.PetLife.driveMouth) window.PetLife.driveMouth(0); return; }
+      if (window.PetLife && window.PetLife.driveMouth) {
+        window.PetLife.driveMouth(0.16 + 0.28 * Math.abs(Math.sin(u * Math.PI * 5)), 0.04); // 口型轻摆=idle-talk
+      }
+      requestAnimationFrame(step);
+    };
+    try { step(); } catch { /* noop */ }
+  }
+  function onKeyTap() {
+    if (!keyTap) return;
+    const r = keyTap.tap();
+    if (r === 'micro') microNod();
+    else if (r === 'talk') microTalk();
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Escape', 'Tab'].indexOf(e.key) >= 0) return;
+    onKeyTap(); // 宠物窗拿到键=菜单/窗聚焦中（菜单打开时的击键微动）
+  });
+  // ── 说话播完才算（say receipt）：PetLife.speak 返回=排期时长，等它真正落地再回执 ──
+  function sayText(text) {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        if (!window.PetLife) return resolve(0);
+        const nowTs = Date.now();
+        // 回合边界冲队列（2026-12-28 串词根修原逻辑）：距上一条 >2.5s=新回合，先掐旧队列再开口
+        if (nowTs - (window.__petSayAt || 0) > 2500) { try { window.PetLife.stopSpeech(); } catch (e) { /* noop */ } }
+        window.__petSayAt = nowTs;
+        Promise.resolve(window.PetLife.speak(String(text))).then((ms) => {
+          setTimeout(() => resolve(ms || 0), Math.max(0, Math.min(30000, ms || 0)));
+        }, () => resolve(0));
+      }, 60);
+    });
+  }
+  // ── 模型换完（sprite-markup/model 事件）：上形象 + 等 Pet3D 就绪钩结算 receipt ──
+  function applyModelMarkup(markup) {
+    return new Promise((resolve) => {
+      const finish = (m) => {
+        const changed = applyMarkup(m);
+        if (changed) {
+          // 换款才重放入场（2026-12-27「进来又消失」根因原逻辑）；同款重播=不许再入场
+          if (window.PetLife) {
+            window.PetLife.enter();
+            if (bridge && bridge.notifyEnter) bridge.notifyEnter();
+          } else {
+            stage.classList.remove('om-pet-enter');
+            void stage.offsetWidth;
+            stage.classList.add('om-pet-enter');
+          }
+        }
+        if (!changed) return resolve({ detail: { changed: false } });
+        if (m && String(m).indexOf('data-pet3d') >= 0) {
+          // 3D：等模型真就绪（pet3d onModel 钩）才算「model 换完」；超时/失败=failed
+          whenModelReady(12000).then((r) => {
+            if (r.ok) resolve({ detail: { changed: true, model: r.model || undefined } });
+            else resolve({ ok: false, detail: { changed: true, error: r.error || 'model-failed' } });
+          });
+        } else {
+          resolve({ detail: { changed: true, model2d: true } });
+        }
+      };
+      // 全 3D：应用侧 2D 渲染产物不进桌宠——按当前款规格转 3D 再上；GLB 款原样放行
+      if (String(markup).indexOf('data-pet3d') >= 0) finish(markup);
+      else specMarkupFor(curSlug).then((m) => finish(m || markup));
+    });
+  }
+  // ── 命令处理表（回执由 createDrive 统一发：received → completed/failed）────────
+  const drive = PD ? PD.createDrive({
+    send: petSend,
+    handlers: {
+      'sprite-markup': (ev) => (ev.markup
+        ? applyModelMarkup(String(ev.markup))
+        : { ok: false, detail: { error: 'no-markup' } }),
+      'model': (ev) => {
+        // {t:'model', spec?|url?}：url=GLB/VRM 换源；spec=生成款词表；零参数=回默认
+        if (ev.url) {
+          window.__petModelUrl = String(ev.url);
+          root.dataset.markup = ''; // 强制重放：同标记换源也要重载（pet3d dedupe 键带源地址）
+          return applyModelMarkup('<div data-pet3d="robot"></div>');
+        }
+        if (ev.spec) {
+          return applyModelMarkup('<div data-pet3d="spec" data-spec="' + encodeURIComponent(JSON.stringify(ev.spec)) + '"></div>');
+        }
+        window.__petModelUrl = null;
+        return specMarkupFor(curSlug).then((m) => {
+          root.dataset.markup = '';
+          return applyModelMarkup(m || '<div data-pet3d="robot"></div>');
+        });
+      },
+      'act': async (ev) => {
+        if (!ev.act) return { ok: false, detail: { error: 'no-act' } };
+        const jobs = [];
+        if (window.PetLife) {
+          // 说干什么就干什么（数字人）：{t:'act', act:'dance'|…, say:'台词'}
+          jobs.push(Promise.resolve(window.PetLife.act(String(ev.act), ev.opts || { say: !!ev.say })));
+          if (ev.say) jobs.push(sayText(String(ev.say))); // 边做边念：播完一并结算
+        }
+        const rs = await Promise.all(jobs);
+        famBump('action', String(ev.act)); // 了解度：见过的动作种类（重复不涨）
+        return { detail: { act: String(ev.act), done: rs.filter(Boolean).length } };
+      },
+      'say': async (ev) => {
+        if (!ev.text) return { ok: false, detail: { error: 'no-text' } };
+        famBump('conversation');
+        const ms = await sayText(String(ev.text));
+        return { detail: { ms: ms } };
+      },
+      'config': (ev) => {
+        const applied = [];
+        const ignored = [];
+        try {
+          if (ev.voice != null) { localStorage.setItem('openmate-pet-voice', String(ev.voice)); applied.push('voice'); }
+          if (ev.rate != null) { localStorage.setItem('openmate-pet-rate', String(ev.rate)); applied.push('rate'); }
+          if (ev.tts != null) { localStorage.setItem('openmate-pet-tts', String(ev.tts)); applied.push('tts'); }
+        } catch (e) {
+          return { ok: false, detail: { error: String((e && e.message) || e) } };
+        }
+        if (ev.size && bridge && bridge.setSize) {
+          try { bridge.setSize(ev.size); applied.push('size'); } catch (e) { ignored.push('size'); }
+        } else if (ev.size) ignored.push('size');
+        Object.keys(ev).forEach((k) => {
+          if (['t', 'id', 'voice', 'rate', 'tts', 'size'].indexOf(k) < 0) ignored.push(k);
+        });
+        if (applied.indexOf('rate') >= 0 || applied.indexOf('voice') >= 0) broadcastCapabilities(); // 声明随 config 更新
+        return { detail: { applied: applied, ignored: ignored } };
+      },
+      'stop-speech': () => {
+        // 换代打断（2026-12-29）：冲队列+停声源，AudioContext 不关（共享复用）
+        if (window.PetLife && window.PetLife.stopSpeech) { try { window.PetLife.stopSpeech(); } catch (e) { /* noop */ } }
+      },
+      'activity': (ev) => {
+        if (!ev.state) return { ok: false, detail: { error: 'no-state' } };
+        setState(ev.state);
+      },
+      'command': (ev) => {
+        if (!ev.text) return { ok: false, detail: { error: 'no-text' } };
+        famBump('conversation');
+        if (window.PetLife) window.PetLife.command(String(ev.text));
+      },
+      'query': (ev) => {
+        // 驱动方查询：what=capabilities|familiarity → 回广播对应声明
+        const what = String(ev.what || ev.target || 'capabilities');
+        if (what === 'familiarity') {
+          const s = fam ? fam.snapshot() : null;
+          if (s) petSend({ t: 'familiarity', level: s.level, breakdown: s.breakdown, text: s.text });
+          return { detail: { what: 'familiarity' } };
+        }
+        broadcastCapabilities();
+        return { detail: { what: 'capabilities' } };
+      },
+    },
+  }) : null;
+  if (!PD) {
+    // 内核缺失=命令全聋（比哑更糟）：亮提示+自愈换血，与页顶哨兵同思路
+    showBubble('pet-drive 缺失，重载中…');
+    setTimeout(() => location.reload(), 4000);
+  }
   // 形象/状态/指令广播（与 lib/pet-sync 同通道：主窗 PetSprite 自发布 + 活动态 + 动作）
   try {
-    const ch = new BroadcastChannel('openmate-pet-sync-v1');
-    ch.onmessage = (e) => {
+    syncCh = new BroadcastChannel('openmate-pet-sync-v1');
+    syncCh.onmessage = (e) => {
       // 线格式=pet-sync 广播信封 {ev, origin}（origin 防自回环）——旧读法直接取
       // e.data.t 把信封当事件，事件名全对不上：chat 的 act/say/形象广播桌宠一律装聋
       // （2026-12-26 用户报「头顶没有思考气泡，也没有说话」根因；此前探针直发裸事件
       // 正好绕过此坑=「相邻路径测通≠修复」）。裸事件仍收（手测/探针直发）。
       const d = (e && e.data) || {};
       const ev = d.ev || d;
-      if (ev.t === 'sprite-markup' && ev.markup) {
-        // 换款才重放入场（用户要的仪式感）；同款重播=不许再入场
-        // （2026-12-27「进来又消失」根因：此前每次广播都 notifyEnter → 二次入场
-        // 把飞行中途位当终点 → 窗口卡屏缘外）
-        const apply = (m) => {
-          const changed = applyMarkup(m);
-          if (changed) {
-            if (window.PetLife) {
-              window.PetLife.enter();
-              if (bridge && bridge.notifyEnter) bridge.notifyEnter();
-            } else {
-              stage.classList.remove('om-pet-enter');
-              void stage.offsetWidth;
-              stage.classList.add('om-pet-enter');
-            }
-          }
-        };
-        // 全 3D：应用侧 2D 渲染产物不进桌宠——按当前款规格转 3D 再上；GLB 款原样放行
-        if (String(ev.markup).indexOf('data-pet3d') >= 0) apply(ev.markup);
-        else specMarkupFor(curSlug).then((m) => apply(m || ev.markup));
-      } else if (ev.t === 'activity' && ev.state) {
-        setState(ev.state);
-      } else if (ev.t === 'act' && ev.act) {
-        // 说干什么就干什么（数字人）：{t:'act', act:'dance'|…, say:'台词'}
-        if (window.PetLife) {
-          window.PetLife.act(String(ev.act), ev.opts || { say: !!ev.say }); // 无台词=只动不念（2026-12-27 根修「多说了」：动作自带词只留本地菜单）
-          // 60ms 起步（原 400ms 空等砍掉）+ 回合边界冲队列（2026-12-28 用户报「说的内容乱七八糟」
-          // 根修：多句排队时旧回合台词会晚播串词——距上一条 >2.5s=新回合，先掐旧队列再开口。
-          if (ev.say) setTimeout(() => {
-            if (!window.PetLife) return;
-            const now = Date.now();
-            if (now - (window.__petSayAt || 0) > 2500) { try { window.PetLife.stopSpeech(); } catch (e) { /* noop */ } }
-            window.__petSayAt = now;
-            window.PetLife.speak(String(ev.say));
-          }, 60);
-        }
-      } else if (ev.t === 'stop-speech') {
-        // 换代打断（2026-12-29）：冲队列+停声源，AudioContext 不关（共享复用）
-        if (window.PetLife && window.PetLife.stopSpeech) { try { window.PetLife.stopSpeech(); } catch (e) { /* noop */ } }
-      } else if (ev.t === 'command' && ev.text) {
-        if (window.PetLife) window.PetLife.command(String(ev.text));
-      }
+      if (!ev || !ev.t) return;
+      if (ev.t === 'keystroke') { onKeyTap(); return; } // 键盘信号=击键微动，不回执
+      // 回传类/自有遥测/主窗握手不进命令口（防把 receipt/capabilities 当命令回 failed）
+      if (['receipt', 'capabilities', 'familiarity', 'beacon', 'event', 'pet-action-journal', 'hello', 'ready'].indexOf(ev.t) >= 0) return;
+      // 命令回执闭环（2027-01-01 鲸伴差距）：收到即回 received，处理完回 completed/failed。
+      // act 动作完成、say 播完、config 生效、model 换完全在 handlers 里结算。
+      if (drive) drive.handle(ev);
     };
   } catch { /* 无 BroadcastChannel=只吃持久化配置 */ }
+
+  // ── 四件套开机初始化：了解度到访 +1、capabilities/了解度广播、气泡一句话展示 ──
+  try {
+    famBump('visit');
+    broadcastCapabilities();
+    setTimeout(() => { showFamiliarityLine(); }, 7000); // 入场+自证后再亮一句话了解度
+  } catch { /* 初始化失败不扰主路 */ }
 
   // 主进程推送（app 侧 setConfig 落盘后转播）
   if (bridge && bridge.onConfigChanged) {
@@ -637,6 +872,7 @@
     flush();
     if (d.moved) { if (bridge) bridge.dragEnd(); return; }
     if (bridge) bridge.setPanel(true); // 点宠物=开/关菜单（旧语义）
+    showFamiliarityLine(); // 开菜单顺带亮一句话了解度（气泡空闲才亮，不抢台词）
   });
 
   // ── 数字人引擎（pet-life.js 单一真源）：动作/表情/说话/指令 ──

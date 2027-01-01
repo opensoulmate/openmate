@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2305X
+// rev 2306a
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -103,6 +103,71 @@
     return { steps: steps.length ? steps : [{ prim: 'idle', times: 1, deg: 0, speed }], missed };
   }
 
+  // ── VRM 标准件装载（three-vrm 系 vendored ESM，零 CDN）────────────────────
+  // 弹簧骨+MToon+表情的资产层真源（2027-01-01「提线木偶感」根治）。动态 import
+  // 失败=null=回落现有 r128 裸装载路（永不裸体）。绝对 URL 引入：pet3d.js 是经典
+  // 脚本，import() 的相对解析基准不牢靠——按 pet3d.js 自身 URL 锚定一次。
+  const SELF_URL = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src)
+    || (typeof location !== 'undefined' ? location.href : '');
+  let V_MODS = null;
+  let V_PROMISE = null;
+  function ensureVrmMods() {
+    if (window.__petVrmOff) return Promise.resolve(null); // 调试钩子：强制裸装载路（回落验证用）
+    if (V_MODS) return Promise.resolve(V_MODS);
+    if (!V_PROMISE) {
+      const u = (f) => new URL('./lib/' + f, SELF_URL || 'pet3d/pet3d.js').href;
+      V_PROMISE = Promise.all([
+        import(u('three-0.170.0.module.js')),
+        import(u('three-vrm-3.7.0.module.js')),
+        import(u('GLTFLoader-0.170.0.module.js')),
+      ]).then(([T, V, G]) => {
+        const mods = {
+          THREE: T.default || T,
+          VRM: V.VRM, VRMUtils: V.VRMUtils, VRMLoaderPlugin: V.VRMLoaderPlugin,
+          GLTFLoader: G.GLTFLoader,
+        };
+        if (!mods.THREE || !mods.VRMLoaderPlugin || !mods.GLTFLoader || !mods.GLTFLoader.prototype.register) {
+          throw new Error('vrm module shape mismatch');
+        }
+        V_MODS = mods;
+        DBG('vrm modules ready, three r' + mods.THREE.REVISION);
+        return V_MODS;
+      }).catch((e) => {
+        DBG('vrm modules fail → bare path', e);
+        V_PROMISE = null; // 允许下次开机重试
+        return null;
+      });
+    }
+    return V_PROMISE;
+  }
+  // VRM 专属装载路：VRMLoaderPlugin 解析 VRMC_vrm（three-vrm 自带 0.x 兼容层）。
+  // autoUpdateHumanBones:false=humanoid.update() 不把 normalized 静息姿态覆写进
+  // raw 骨——姿态真源留在业务层角度累加器（否则每帧姿势被重置回 T-pose）。
+  function loadVrm(mods, url, onOk, onFail) {
+    let loader;
+    try {
+      loader = new mods.GLTFLoader();
+      loader.register((parser) => new mods.VRMLoaderPlugin(parser, { autoUpdateHumanBones: false }));
+    } catch (e) { onFail(e); return; }
+    loader.load(url, (g) => {
+      if (!g || !(g.userData && g.userData.vrm)) { onFail(new Error('no VRMC_vrm in file')); return; }
+      onOk(g);
+    }, undefined, onFail);
+  }
+  // 表情/口型 → VRM1 preset 映射（three-vrm 0.x 兼容层同名归一：a→aa、joy→happy）
+  const VRM_FACE_PRESET = {
+    Joy: 'happy', joy: 'happy', Happy: 'happy', happy: 'happy',
+    Angry: 'angry', angry: 'angry', Sorrow: 'sad', sad: 'sad', sorrow: 'sad',
+    Fun: 'relaxed', fun: 'relaxed', Relaxed: 'relaxed', relaxed: 'relaxed',
+    Surprised: 'surprised', surprised: 'surprised', Surprise: 'surprised',
+    Blink: 'blink', blink: 'blink', Neutral: 'neutral', neutral: 'neutral',
+  };
+  const VRM_MOUTH_PRESET = {
+    A: 'aa', I: 'ih', U: 'ou', E: 'ee', O: 'oh',
+    a: 'aa', i: 'ih', u: 'ou', e: 'ee', o: 'oh',
+    aa: 'aa', ih: 'ih', ou: 'ou', ee: 'ee', oh: 'oh',
+  };
+
   // ── three.js 生命周期 ──
   // 重挂画布：root 被重绘清空后（形象二次注入）复用已有场景，不重载模型
   function remount(host) {
@@ -140,6 +205,7 @@
     state.renderer = null; state.scene = null; state.model = null;
     state.mixer = null; state.actions = {}; state.current = null;
     state.ready = false; state.entered = false; state.specRig = null; state.eyes = null;
+    state.vrm = null; state.vrmBare = false; state.faceBase = null; // VRM 实例/回落标记/朝向基准随拆场清（防跨款残留）
     state.tickFn = null; // 旧帧循环交还（看门狗只推当前世代的 tick）
     state.clipLive = false; state.clipBones = null;
     state.bootGen = (state.bootGen || 0) + 1; // P1-5：拆场=旧世代闭包全部作废
@@ -212,7 +278,8 @@
 
   function boot(host) {
     if (!window.THREE) return false;
-    const modelKey = host.dataset.spec ? 'spec:' + host.dataset.spec : (host.dataset.pet3d || 'robot');
+    const modelKey = (host.dataset.spec ? 'spec:' + host.dataset.spec : (host.dataset.pet3d || 'robot'))
+      + (window.__petModelUrl ? '@' + window.__petModelUrl : ''); // 换 url=换款：dedupe 键带源地址，换源强制重载不走 remount
     if (state.ready && state.renderer) {
       if (modelKey === state.modelKey) return remount(host); // 同款重挂=复用场景
       teardown(); // 换款=拆场重建
@@ -222,7 +289,27 @@
     // boot 世代号（2027-01-01 审查 P1-5 根修）：换款 teardown 后，旧闭包的 onModel/
     // 重试回调仍会执行=把旧模型灌进新场景（竞态窗口 4.5s）。回调一律校验世代号。
     const bootGen = (state.bootGen = (state.bootGen || 0) + 1);
-    const THREE = window.THREE;
+    // ── 装载路决策（2027-01-01 弹簧骨+MToon 根治「提线木偶感」）：three-vrm 标准件
+    // （vendored three 0.170 全栈）优先，import 失败/关闸=回落现有 r128 裸装载路。
+    // stage 构建延后到决策落定；两路都汇合同一 tick/看门狗渲染循环（分支禁早退）。
+    ensureVrmMods().then((mods) => {
+      if (bootGen !== state.bootGen) return; // P1-5：换款后旧决策=弃
+      try {
+        buildStage(host, bootGen, mods);
+      } catch (e) {
+        DBG('stage build fail', e);
+        window.__petErrs = window.__petErrs || [];
+        window.__petErrs.push('stage: ' + String(e && e.message));
+        if (mods) { try { buildStage(host, bootGen, null); return; } catch (e2) { DBG('bare stage fail', e2); } }
+        if (typeof window.__onPet3DLoadFail === 'function') window.__onPet3DLoadFail();
+      }
+    });
+    return true;
+  }
+
+  // stage 构建（原 boot 主体）：mods=three-vrm 装载路（vendored 0.170 全栈）/ null=裸装载路（r128）
+  function buildStage(host, bootGen, mods) {
+    const THREE = mods ? mods.THREE : window.THREE;
     // 画布铺满窗体（2026-12-27 用户报「机器人太大窗口没显示下」根因①：此前画布
     // 挤在 2D 精灵的 120×132 小格子里）；气泡区由页层 CSS 留出，此处只管填满。
     host.style.position = 'absolute';
@@ -333,19 +420,26 @@
     const onModel = (g) => {
       if (bootGen !== state.bootGen) return; // P1-5：旧世代闭包=弃（防换款竞态污染新场景）
       const model = g.scene;
+      // three-vrm 装载路产物（2027-01-01）：VRM 实例=弹簧骨/MToon/表情/lookAt 全套
+      // 真源；非 VRM（GLB/生成款）为 null。VRM 0.x 朝向由 faceBase=π 转正（下方）。
+      const vrm = (g.userData && g.userData.vrm) || null;
+      state.vrm = vrm;
       model.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       scene.add(model);
       state.model = model;
-      // 发片盖脸急救（2027-01-01）：裸加载 VRM 无 MToon 透明排序，发片 alpha 半透
-      // 被画在脸上。alphaTest+depthWrite=发片有深度、不糊脸。根治=three-vrm MToon。
-      model.traverse((o) => {
-        const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
-        mats.forEach((m) => {
-          if (!m) return;
-          if (m.transparent && m.map && m.alphaTest === 0) { m.alphaTest = 0.5; m.depthWrite = true; }
-          if (m.side === undefined) m.side = 2;
+      // 发片盖脸急救——仅裸装载路（robot.glb 兼容，2027-01-01）：裸加载无 MToon 透明
+      // 排序，发片 alpha 半透被画在脸上，alphaTest+depthWrite=发片有深度、不糊脸。
+      // VRM 路已被 three-vrm MToon 替换（自管透明排序），不再硬切。
+      if (!vrm) {
+        model.traverse((o) => {
+          const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+          mats.forEach((m) => {
+            if (!m) return;
+            if (m.transparent && m.map && m.alphaTest === 0) { m.alphaTest = 0.5; m.depthWrite = true; }
+            if (m.side === undefined) m.side = 2;
+          });
         });
-      });
+      }
       // 自动取景（2026-12-27 用户报「机器人太大窗口没显示下」根修②）：按模型包围盒
       // 自适配镜头距离与注视点——竖窗留 8% 边距、宽度不够时以宽为准，任何模型都不切边。
       // 只量真实网格（2026-12-27 实测：setFromObject 连骨骼辅助节点一起算=sizeX 虚高
@@ -392,7 +486,8 @@
     const isVrmModel = !!state.modelIsVrm;
     // 朝向基准按模型来源（2026-12-30「数字人背对屏幕」）：VRM(carnal) 静息脸朝 +Z
     // =基准 0；Shino/robot.glb 沿用 π。一套基准套所有模型=该类全体背对。
-    if (isVrmModel) state.faceBase = 0;
+    // VRM 0.x 静息脸朝 -Z（three-vrm 0.x 兼容层不转模型）=同 robot.glb 走 π。
+    if (isVrmModel) state.faceBase = (vrm && vrm.meta && vrm.meta.metaVersion === '0') ? Math.PI : 0;
     const POSE_SEED = isVrmModel
       ? { UpperArmL: -1.57, UpperArmR: 1.57, LowerArmL: 0.12, LowerArmR: -0.12, ShoulderL: 0.08, ShoulderR: -0.08 }
       : { UpperArmL: -1.20, UpperArmR: 1.20, LowerArmL: -0.12, LowerArmR: 0.12, ShoulderL: -0.10, ShoulderR: 0.10 };
@@ -424,6 +519,13 @@
         if (/mouth/i.test(o.name || '') && o.morphTargetDictionary) state.mouth = { mesh: o, dict: o.morphTargetDictionary };
       });
     }
+    // VRM 路表情/口型真源=expressionManager preset（happy/angry/sad/relaxed/surprised/blink
+    // + aa/ih/ou/ee/oh viseme，2027-01-01 替换 morph 索引方案）；morph 表仅 GLB 路消费。
+    // morph 表缺失时补壳（play/setState 靠 state.face 判表情能力）。
+    if (vrm) {
+      state.mouth = state.mouth || { mgr: true };
+      state.face = state.face || { Joy: 1, Angry: 1, Sorrow: 1, Fun: 1, Surprised: 1, Blink: 1 };
+    }
       state.fitTopY = bbox.max.y; // 头顶世界高（思考气泡贴头顶用）
       // 头顶偏移=盒顶-头骨（头骨投影+此偏移=头顶；盒顶投影本身 XY 双偏，弃用）
       try {
@@ -441,6 +543,8 @@
       state.ready = true;
       DBG('model ready, clips:', g.animations.map((c) => c.name).join(','));
       if (window.__petBeacon) window.__petBeacon('3d-model-ok', { h: size.y.toFixed(2), dist: dist.toFixed(2) });
+      // 换款完成钩（2027-01-01 命令回执闭环）：model 换完的 receipt 由它结算 + capabilities 重播
+      if (typeof window.__onPet3DModelOk === 'function') { try { window.__onPet3DModelOk(); } catch { /* 钩子失败不扰主路 */ } }
       if (!state.entered) {
         state.entered = true;
         enter(); // 首次登场=跟斗云入场（用户要的仪式感，与 2D 同拍）
@@ -489,16 +593,31 @@
       const MODEL_VER = (window.__petModelVer) || 'carnal-2026-12-30';
       const modelUrl = (window.__petModelUrl)
         || (glbTries < 1 ? 'pet3d/carnal.vrm?v=' + MODEL_VER : 'pet3d/robot.glb?v=' + MODEL_VER);
-      new THREE.GLTFLoader().load(modelUrl, onModel, undefined, (e) => {
+      const onFail = (via) => (e) => {
         if (bootGen !== state.bootGen) return; // P1-5：旧世代失败回调=静默弃
+        DBG('model load fail', via, 'try', glbTries, e);
+        if (window.__petBeacon) window.__petBeacon('3d-model-fail', { err: String((e && (e.message || e)) || 'unknown'), n: glbTries, via });
+        if (via === 'vrm') {
+          // three-vrm 路失败→回落现有裸装载路（同 URL 裸 GLTFLoader，永不裸体）
+          state.vrmBare = true;
+          setTimeout(loadModel, 400);
+          return;
+        }
         glbTries += 1;
-        DBG('model load fail try', glbTries, e);
-        if (window.__petBeacon) window.__petBeacon('3d-model-fail', { err: String((e && (e.message || e)) || 'unknown'), n: glbTries });
         if (glbTries < 3) { setTimeout(loadModel, 1500); return; }
         journal({ source: 'system', act: '__model_load_fail' });
         state.ready = false;
         if (typeof window.__onPet3DLoadFail === 'function') window.__onPet3DLoadFail();
-      });
+      };
+      // VRM 专属装载路（three-vrm）：弹簧骨+MToon+表情/lookAt 全套接管；
+      // 发片 alphaTest 急救不适用（MToon 自管透明排序）。失败走 onFail('vrm') 回落。
+      if (mods && !state.vrmBare && /\.vrm(\?|$)/i.test(modelUrl)) {
+        loadVrm(mods, modelUrl, onModel, onFail('vrm'));
+        return;
+      }
+      // 裸装载路（robot.glb/生成款/VRM 回落）：GLTFLoader 按 stage 底座取（r128=原样）
+      const loader = mods ? new mods.GLTFLoader() : new THREE.GLTFLoader();
+      loader.load(modelUrl, onModel, undefined, onFail('bare'));
     };
     if (!specDone) loadModel(); // 生成款已就位=不走 GLB 加载（2026-12-28）
 
@@ -705,10 +824,42 @@
           else b.bone.quaternion.copy(b.baseQ).multiply(q);
         });
       }
-      // 眼球（蒙皮眼骨）：视线跟鼠标+随机眨眼（2026-12-27 用户方案：「跟随鼠标视线
-      // +随机眨眼」；桌宠窗 pointer-events:none 收不到鼠标=光标由主进程推送 __petCursor，
-      // 无数据/超 5s=退化扫视）。转骨=视线、缩骨=眨眼，与皮肤同拍。
-      if (state.eyes) {
+      // 视线+眨眼分路（2027-01-01）：VRM 路=lookAt（单位=度）+expression blink，
+      // 全套走 three-vrm；GLB/生成款路=眼骨直驱（转骨=视线、缩骨=眨眼）。
+      if (state.vrm && state.vrm.expressionManager) {
+        const mgr = state.vrm.expressionManager;
+        const now = performance.now() / 1000;
+        if (state.vrmBlink === undefined) state.vrmBlink = now + 1.2 + Math.random() * 3.5;
+        let blink = 1;
+        if (now >= state.vrmBlink) {
+          const ph = now - state.vrmBlink;
+          if (ph > 0.15) state.vrmBlink = now + 1.2 + Math.random() * 4.2;
+          else blink = Math.max(0.12, Math.abs(Math.cos(ph * Math.PI / 0.15)));
+        }
+        try { mgr.setValue('blink', Math.max(0, Math.min(1, 1 - blink))); } catch { /* 无 blink preset=跳过 */ }
+        const look = state.vrm.lookAt;
+        if (look) {
+          let yaw = 0, pitch = 0;
+          const cur = window.__petCursor;
+          if (cur && now - cur.t < 5) {
+            const nx = ((cur.x - window.screenX) / Math.max(1, window.innerWidth)) * 2 - 1;
+            const ny = ((cur.y - window.screenY) / Math.max(1, window.innerHeight)) * 2 - 1;
+            yaw = Math.max(-0.24, Math.min(0.24, nx * 0.3));
+            pitch = Math.max(-0.18, Math.min(0.18, -ny * 0.2));
+          } else {
+            yaw = Math.sin(now * 0.6) * 0.32 + Math.sin(now * 0.21) * 0.18;
+            pitch = -Math.sin(now * 1.1) * 0.12;
+          }
+          // 平滑跟随（同 GLB 眼骨款 0.12 系数）；VRMLookAt.yaw/pitch 单位=度
+          state.lookYaw = (state.lookYaw || 0) + (yaw - (state.lookYaw || 0)) * 0.12;
+          state.lookPitch = (state.lookPitch || 0) + (pitch - (state.lookPitch || 0)) * 0.12;
+          look.yaw = state.lookYaw * 180 / Math.PI;
+          look.pitch = state.lookPitch * 180 / Math.PI;
+        }
+      } else if (state.eyes) {
+        // 眼球（蒙皮眼骨）：视线跟鼠标+随机眨眼（2026-12-27 用户方案：「跟随鼠标视线
+        // +随机眨眼」；桌宠窗 pointer-events:none 收不到鼠标=光标由主进程推送 __petCursor，
+        // 无数据/超 5s=退化扫视）。转骨=视线、缩骨=眨眼，与皮肤同拍。
         const now = performance.now() / 1000;
         state.eyes.items.forEach((e) => {
           if (e.nextBlink === undefined) e.nextBlink = now + 1.2 + Math.random() * 3.5;
@@ -740,6 +891,15 @@
             e.bone.scale.y += (blink * restY - e.bone.scale.y) * 0.55;
           }
         });
+      }
+      // VRM 物理/表情层（2027-01-01 提线木偶根治）：每帧 VRM.update(dt)=springBone
+      // （头发裙摆随动作飘）+lookAt+expressions+MToon 材质时钟。排在骨骼合成之后：
+      // 弹簧骨吃本帧最终姿态；装载时 autoUpdateHumanBones:false=不会把姿态重置回静息。
+      if (state.vrm) {
+        try { state.vrm.update(dt); } catch (e) {
+          window.__petErrs = window.__petErrs || [];
+          window.__petErrs.push('vrm.update: ' + String(e && e.message));
+        }
       }
       renderer.render(scene, camera);
       blit(); // 3D→2D 展示层（透明窗合成铁稳）——先出帧，几何回传在后（2026-12-28 帧序根修：
@@ -1335,6 +1495,12 @@
     //  完整版 danceOff（journal+回 idle）被 stub 顶掉；键合并只留完整版。）
     play, procKeys: () => Object.keys(PROC_ACTS),
     PRIMS, ALIAS, setMouth, getMouth, setFace,
+    // 能力声明原料（2027-01-01 回执闭环）：动作范围随模型实际能力
+    get modelKind() { return state.specRig ? 'spec' : (state.modelIsVrm ? 'vrm' : 'glb'); },
+    hasFace: () => !!state.face, // 表情 morph（VRM 41 morph 脸）
+    libKeys: () => Object.keys(LIB),
+    vrmaActKeys: () => Object.keys(VRMA_ACT),
+    emotionKeys: () => Object.keys(VRMA_EMOTION),
     setIdleVrma: (url) => {
       const nameToBone = {};
       Object.keys(state.vrmBones || {}).forEach((k) => {
@@ -1357,6 +1523,27 @@
         state.vrmaAct = { rec, t0: performance.now(), dur: rec.dur || 1.5 };
         return true;
       });
+    },
+    // VRM 真值探针（2027-01-01 铁律「rig 数值为准」）：弹簧骨/表情/人形骨运行时计数
+    getVrmDebug: () => {
+      const v = state.vrm;
+      if (!v) return { vrm: false, bare: !!state.vrmBare };
+      const em = v.expressionManager;
+      const sb = v.springBoneManager;
+      const joints = (sb && sb.joints) || [];
+      const presets = (em && em.presetExpressionMap) || {};
+      const all = (em && em.expressionMap) || {};
+      const b0 = joints.length ? joints[0].bone : null;
+      return {
+        vrm: true,
+        metaVersion: (v.meta && v.meta.metaVersion) || '?',
+        humanoid: Object.keys((v.humanoid && v.humanoid.humanBones) || {}).length,
+        springJoints: joints.length,
+        springColliders: (sb && sb.colliders) ? sb.colliders.length : 0,
+        exprPreset: Object.keys(presets).length,
+        exprTotal: Object.keys(all).length,
+        sampleQ: b0 && b0.quaternion ? [Math.round(b0.quaternion.x * 1000) / 1000, Math.round(b0.quaternion.y * 1000) / 1000, Math.round(b0.quaternion.z * 1000) / 1000, Math.round(b0.quaternion.w * 1000) / 1000] : null,
+      };
     },
     armAngles: () => {
       // 手臂真值探针（2026-12-30 铁律「rig 数值为准」）：肩→手向量与垂直向下
@@ -1382,6 +1569,19 @@
   };
   // 口型 API（数字人接 TTS：setMouth({A:0.8,I:0.2,...})，0-1 幅度）
   function setFace(w) {
+    // VRM 路表情=expressionManager preset（happy/angry/sad/relaxed/surprised/blink，
+    // 2027-01-01 替换 morph 索引直写）：权重统一由 expressionManager.update() 每帧上脸
+    const mgr = state.vrm && state.vrm.expressionManager;
+    if (mgr) {
+      let n = 0;
+      Object.keys(w || {}).forEach((k) => {
+        const kl = String(k).toLowerCase();
+        const p = VRM_FACE_PRESET[k] || VRM_FACE_PRESET[kl] || (mgr.getExpression(kl) ? kl : null);
+        if (!p) return;
+        try { mgr.setValue(p, Math.max(0, Math.min(1, w[k] || 0))); n += 1; } catch { /* preset缺=跳过 */ }
+      });
+      return n > 0;
+    }
     if (!state.face) return false;
     for (const k of Object.keys(state.face)) {
       const b = state.face[k];
@@ -1394,8 +1594,19 @@
     // state.mouth 早退之后=生成款永远拿不到说话量）
     if (weights) {
       let s = 0;
-      ['A', 'I', 'U', 'E', 'O'].forEach((k) => { s += Math.max(0, Math.min(1, (weights[k] ?? weights[k.toLowerCase()]) || 0)); });
+      ['A', 'I', 'U', 'E', 'O'].forEach((k) => { s += Math.max(0, Math.min(1, (weights[k] ?? weights[k.toLowerCase()] ?? weights[VRM_MOUTH_PRESET[k]]) || 0)); });
       state.speak = Math.min(1, s);
+    }
+    // VRM 路口型=expressionManager viseme preset（aa/ih/ou/ee/oh，2027-01-01 替换 morph
+    // 索引方案）：A/I/U/E/O 与 aa/ih/ou/ee/oh 两种键形都收
+    const mgr = state.vrm && state.vrm.expressionManager;
+    if (mgr) {
+      let n = 0;
+      ['A', 'I', 'U', 'E', 'O'].forEach((k) => {
+        const v = Math.max(0, Math.min(1, (weights && (weights[k] !== undefined ? weights[k] : (weights[k.toLowerCase()] !== undefined ? weights[k.toLowerCase()] : weights[VRM_MOUTH_PRESET[k]]))) || 0));
+        try { mgr.setValue(VRM_MOUTH_PRESET[k], v); n += 1; } catch { /* viseme缺=跳过 */ }
+      });
+      return n > 0;
     }
     if (!state.mouth) return false;
     const m = state.mouth;
@@ -1440,6 +1651,13 @@
     return true;
   }
   function getMouth() {
+    // VRM 路回读=expressionManager viseme 权重（与 setMouth 同键形 A/I/U/E/O）
+    const mgr = state.vrm && state.vrm.expressionManager;
+    if (mgr) {
+      const out = {};
+      ['A', 'I', 'U', 'E', 'O'].forEach((k) => { out[k] = mgr.getValue(VRM_MOUTH_PRESET[k]) || 0; });
+      return out;
+    }
     if (!state.mouth) return null;
     const m = state.mouth, out = {};
     if (m.vrm) {
