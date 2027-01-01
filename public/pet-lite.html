@@ -169,6 +169,7 @@
       document.getElementById('bubble').style.display = 'none';
     }, Math.max(2200, ms || 2200));
   }
+  window.__petShowBubble = showBubble; // 事件气泡 displayText 兜底通道（PetLife 缺席时）
   // 说话=头顶云朵亮台词（用户口中的「说话的提示框」）：包一层 speak，全部说话路径都亮云
   if (window.PetLife && window.PetLife.speak) {
     const _speak = window.PetLife.speak;
@@ -848,7 +849,7 @@
   window.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
-    drag = { sx: e.clientX, sy: e.clientY, moved: false, ox: e.screenX - e.clientX, oy: e.screenY - e.clientY };
+    drag = { sx: e.clientX, sy: e.clientY, moved: false, ox: e.screenX - e.clientX, oy: e.screenY - e.clientY, vx: 0, vy: 0, px: e.clientX, py: e.clientY };
   });
   const flush = () => {
     raf = 0;
@@ -858,21 +859,35 @@
     if (!drag) return;
     const dx = e.clientX - drag.sx;
     const dy = e.clientY - drag.sy;
+    drag.vx = e.clientX - drag.px; drag.vy = e.clientY - drag.py; // 末速（throw 判据）
+    drag.px = e.clientX; drag.py = e.clientY;
     if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
     if (drag.moved) {
       pending = { x: drag.ox + dx, y: drag.oy + dy };
       if (!raf) raf = requestAnimationFrame(flush);
     }
   });
-  window.addEventListener('mouseup', () => {
+  window.addEventListener('mouseup', (e) => {
     if (!drag) return;
     const d = drag;
     drag = null;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     flush();
-    if (d.moved) { if (bridge) bridge.dragEnd(); return; }
-    if (bridge) bridge.setPanel(true); // 点宠物=开/关菜单（旧语义）
-    showFamiliarityLine(); // 开菜单顺带亮一句话了解度（气泡空闲才亮，不抢台词）
+    if (d.moved) {
+      if (bridge) bridge.dragEnd();
+      // ① 事件气泡：快甩=throw「哇！」、慢拖=drag「哎呀~」「别拖我啦」（displayText 不产声）
+      if (window.Pet3D && window.Pet3D.gesture) {
+        try { window.Pet3D.gesture(Math.abs(d.vx) + Math.abs(d.vy) > 22 ? 'throw' : 'drag'); } catch { /* 气泡失败不扰主路 */ }
+      }
+      return;
+    }
+    // ② 触摸区域：点击命中按 Y 高度+射线分区（头/脸/身体）触发微动+气泡，同区 3 连点=组合反应
+    let hitInfo = null;
+    try { if (window.Pet3D && window.Pet3D.touchAt) hitInfo = window.Pet3D.touchAt(e.clientX, e.clientY); } catch { /* 触摸失败不扰主路 */ }
+    if (!(hitInfo && hitInfo.combo > 1)) {
+      if (bridge) bridge.setPanel(true); // 点宠物=开/关菜单（连点组合时让位给组合反应）
+      showFamiliarityLine(); // 开菜单顺带亮一句话了解度（气泡空闲才亮，不抢台词）
+    }
   });
 
   // ── 数字人引擎（pet-life.js 单一真源）：动作/表情/说话/指令 ──

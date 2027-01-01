@@ -13,7 +13,7 @@
  * 与 2D 层的分工：气泡/语音/台词仍走 pet-life.speak（唯一真源），本引擎只管
  * 动作/入场/待机——pet-life.js 的 act/enter/sleep/wake 在 3D 模式下委托到这里。
  */
-// rev 2306a
+// rev 2307a
 (function () {
   'use strict';
   const DBG = (...a) => { try { console.debug('[pet3d]', ...a); } catch { /* noop */ } };
@@ -210,6 +210,7 @@
     state.clipLive = false; state.clipBones = null;
     state.bootGen = (state.bootGen || 0) + 1; // P1-5：拆场=旧世代闭包全部作废
     if (state.dance) { state.dance.on = false; state.dance.fade = 0; }
+    state.vrmaDance = null; state.spine = null; // 批次B 态随拆场清（防跨款残留）
     state.spinTween = null;
   }
 
@@ -407,6 +408,8 @@
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
     state.scene = scene; state.camera = camera; state.renderer = renderer; state.clock = new THREE.Clock();
+    state.THREE = THREE; // 批次B：触摸射线/质量档按装载路取 three（r128 或 vendored 0.170）
+    applyQuality(readQuality()); // ⑤ 质量档开机恢复（localStorage 持久化）
     // 取证钩子（2026-12-27 构图评审）：同帧回读画布像素——绕开 headless 抓屏丢 WebGL 合成层
     state.capture = () => {
       try {
@@ -497,7 +500,7 @@
       // VRoid 真名是 J_Bip_L_UpperArm（侧别在中段）——归一成 UpperArmL；J_Bip_C_Spine→Spine
       const mm = n.match(/^J_Bip_([LCR])_(\w+)$/);
       const key = mm ? (mm[2] + (mm[1] === 'L' ? 'L' : mm[1] === 'R' ? 'R' : '')) : n.replace(/^J_Bip_C_/, '');
-      if (!/^(UpperArmL|UpperArmR|LowerArmL|LowerArmR|HandL|HandR|Head|Neck|Spine|ShoulderL|ShoulderR|UpperLegL|UpperLegR|LowerLegL|LowerLegR|FootL|FootR)$/.test(key)) return;
+      if (!/^(UpperArmL|UpperArmR|LowerArmL|LowerArmR|HandL|HandR|Head|Neck|Spine|Chest|UpperChest|ShoulderL|ShoulderR|UpperLegL|UpperLegR|LowerLegL|LowerLegR|FootL|FootR)$/.test(key)) return;
       state.vrmBones[key] = { bone: o, seed: POSE_SEED[key] || 0, baseQ: null, axis: null };
     });
     // 面向镜头根修（2026-12-28「不能看屁股」）：不写死 180°——按相机实际方位求朝向角
@@ -541,6 +544,7 @@
         state.actions[clip.name] = a;
       }
       state.ready = true;
+      if (state.chibi) chibi(true); // ⑤ Chibi 随换款重套（拆场不带旧缩放）
       DBG('model ready, clips:', g.animations.map((c) => c.name).join(','));
       if (window.__petBeacon) window.__petBeacon('3d-model-ok', { h: size.y.toFixed(2), dist: dist.toFixed(2) });
       // 换款完成钩（2027-01-01 命令回执闭环）：model 换完的 receipt 由它结算 + capabilities 重播
@@ -755,6 +759,16 @@
             ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax] * env * (state.procScale || 1)); });
           });
           if (u >= 1) state.vrmaAct = null;
+        } else if (state.vrmaDance && window.PetVrma) {
+          // 音频驱动跳舞（批次B③）：舞蹈 VRMA 循环采样，优先于待机动捕（不抢 procAct/vrmaAct）
+          const va = state.vrmaDance;
+          const tSec = (performance.now() - va.t0) / 1000;
+          const u = (tSec % va.dur) / va.dur;
+          const frame = window.PetVrma.sample(va.rec, u);
+          Object.keys(frame).forEach((r) => {
+            const v = frame[r];
+            ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax]); });
+          });
         } else if (state.vrmaIdle && window.PetVrma && !state.clipLive) {
           // 待机=真动捕循环（2026-12-30：neutral1-3.vrma 轮播）——用户看到最多的
           // 「晃」不再是我手写正弦，是动捕数据。循环推进+轻微幅度缩放。
@@ -806,6 +820,8 @@
           add('Head', 'x', Math.sin(ph * 2) * 0.07 * e);
           add('Spine', 'y', Math.sin(ph) * 0.08 * e);
         }
+        // ④ 脊柱跟随（批次B）：与头眼跟随同帧叠加，乘法序 YXZ 由累加器统一
+        spineFollow(dt, add);
         Object.keys(ang).forEach((role) => {
           const b = B[role];
           if (!b || !b.baseQ) return;
@@ -836,7 +852,9 @@
           if (ph > 0.15) state.vrmBlink = now + 1.2 + Math.random() * 4.2;
           else blink = Math.max(0.12, Math.abs(Math.cos(ph * Math.PI / 0.15)));
         }
-        try { mgr.setValue('blink', Math.max(0, Math.min(1, 1 - blink))); } catch { /* 无 blink preset=跳过 */ }
+        // squint（批次B② 摸头开心微动）：自动眨眼与 squint 取更强者
+        const sq = performance.now() < (state.squintUntil || 0) ? (state.squintW || 0) : 0;
+        try { mgr.setValue('blink', Math.max(0, Math.min(1, Math.max(1 - blink, sq)))); } catch { /* 无 blink preset=跳过 */ }
         const look = state.vrm.lookAt;
         if (look) {
           let yaw = 0, pitch = 0;
@@ -883,12 +901,15 @@
           e.bone.rotation.y += (yaw - e.bone.rotation.y) * 0.12;
           e.bone.rotation.x += (pitch - e.bone.rotation.x) * 0.12;
           const restY = e.bone.userData && e.bone.userData.restScaleY ? e.bone.userData.restScaleY : 1;
+          // squint（批次B②）：眨眼值取自动眨眼与 squint 的更强者
+          const sq = performance.now() < (state.squintUntil || 0) ? (state.squintW || 0) : 0;
+          const bl = Math.min(blink, 1 - sq);
           if (state.face && state.face.Blink) {
             const b = state.face.Blink;
             const cur = b.mesh.morphTargetInfluences[b.index];
-            b.mesh.morphTargetInfluences[b.index] = cur + ((1 - blink) - cur) * 0.55;
+            b.mesh.morphTargetInfluences[b.index] = cur + ((1 - bl) - cur) * 0.55;
           } else {
-            e.bone.scale.y += (blink * restY - e.bone.scale.y) * 0.55;
+            e.bone.scale.y += (bl * restY - e.bone.scale.y) * 0.55;
           }
         });
       }
@@ -1285,6 +1306,7 @@
     if (!state.ready) return Promise.resolve(false);
     const THREE = window.THREE;
     opts = opts || {};
+    if (prim === 'sit') gesture('sit'); // ① sit=「歇会儿～」（30s 判重）
     const clipName = PRIMS[prim];
     // 叠加型：spin=根转体（可与任意 clip 同拍）
     if (prim === 'spin') {
@@ -1404,6 +1426,7 @@
     const d = state.dance;
     if (!d.on) return false;
     d.on = false; d.fade = 1; d.energy = 0;
+    gesture('dance_end'); // ① dance 结束=「跳完啦！」
     journal({ source: 'music', act: 'dance_end', seq: 'beats:' + d.beats });
     playPrim('idle', { speed: 0.92, loop: true });
     scheduleIdleFidget();
@@ -1414,7 +1437,7 @@
   function scheduleIdleFidget() {
     clearTimeout(state.idleTimer);
     state.idleTimer = setTimeout(() => {
-      if (state.busy || !state.ready || state.dance.on) { scheduleIdleFidget(); return; }
+      if (state.busy || !state.ready || state.dance.on || state.vrmaDance) { scheduleIdleFidget(); return; }
       const r = Math.random();
       const p = r < 0.55
         ? runSeq([{ prim: 'nod', times: 1, deg: 0, speed: 0.8 }, { prim: 'idle', times: 1, deg: 0, speed: 1 }])
@@ -1447,10 +1470,349 @@
   }
   // （原第二份 setState 已并入上方唯一定义——2027-01-01 审查 P1-9）
 
+  // ══ 批次B·Mate-Engine 五启发（2027-01-01）══════════════════════════════════
+  // ①事件气泡 ②触摸区域 ③音频驱动跳舞 ④脊柱跟随（tickBody 内）⑤渲染质量档/Chibi。
+  // 气泡=displayText 只亮云不产声（[[say:]] 只驱动动作铁律：禁走语音合成）。
+
+  // ── ① 事件气泡：gesture→speech 映射表 ──
+  // drag=「哎呀~」「别拖我啦」、dance 结束=「跳完啦！」、sit=「歇会儿～」、
+  // throw=「哇！」、poke=「怎么啦」；同一句 30 秒内不重复（随机选，全用过取最久未用）。
+  const GESTURE_BUBBLES = {
+    drag: ['哎呀~', '别拖我啦'],
+    dance_end: ['跳完啦！'],
+    sit: ['歇会儿～'],
+    throw: ['哇！'],
+    poke: ['怎么啦'],
+    poke_head: ['怎么啦', '嘿嘿～', '好舒服～'],
+    poke_face: ['怎么啦', '别戳脸啦！'],
+    poke_body: ['怎么啦', '哎哟～'],
+    combo_head: ['开心转圈～', '好高兴！'],
+    combo_face: ['别戳啦～', '呜哇！'],
+    combo_body: ['跳跳！', '再来一次！'],
+  };
+  const bubbleSeen = {}; // 句子 -> 上次亮出时刻（performance.now()，30s 判重）
+  function gestureSay(key) {
+    const list = GESTURE_BUBBLES[key];
+    if (!list || !list.length) return '';
+    const now = performance.now();
+    let fresh = list.filter((s) => now - (bubbleSeen[s] || -1e9) > 30000);
+    if (!fresh.length) {
+      fresh = [list.reduce((a, b) => ((bubbleSeen[a] || 0) <= (bubbleSeen[b] || 0) ? a : b))];
+    }
+    const text = fresh[Math.floor(Math.random() * fresh.length)];
+    bubbleSeen[text] = now;
+    try {
+      (window.__petBubbleLog = window.__petBubbleLog || []).push({ key, text, t: Date.now() });
+      // displayText 通道：silent=只亮头顶云不出声；宿主无 2D 层=丢弃（不产声优先）
+      if (window.PetLife && window.PetLife.speak) window.PetLife.speak(text, { silent: true });
+      else if (window.__petShowBubble) window.__petShowBubble(text);
+    } catch { /* 气泡失败不扰主路 */ }
+    return text;
+  }
+  function gesture(name) {
+    return gestureSay(String(name || ''));
+  }
+
+  // ── ② 触摸区域：射线命中 + Y 高度分区（头/脸/身体）+ 同区连点 3 次组合反应 ──
+  // 分区判据：Y 高度（头骨世界高为界）定头/身体；射线命中法线朝相机=脸、否则=头。
+  // 组合：同区 700ms 内第 3 次（摸头 3 次=开心转圈 happy+spin360）。
+  const TOUCH = { last: { zone: null, n: 0, t: 0, y: 0, ny: 0 } };
+  function touchAt(cx, cy) {
+    const THREE = state.THREE || window.THREE;
+    if (!state.model || !state.camera || !THREE || !THREE.Raycaster) return null;
+    let R = state.headRect;
+    if (!R) {
+      const vw = state.view ? state.view.getBoundingClientRect() : null;
+      R = (vw && vw.width)
+        ? { left: vw.left, top: vw.top, width: vw.width, height: vw.height }
+        : { left: 0, top: PET_VIEW_TOP, width: window.innerWidth || 210, height: Math.max(1, (window.innerHeight || 345) - PET_VIEW_TOP) };
+    }
+    const ndc = new THREE.Vector2(
+      ((cx - R.left) / Math.max(1, R.width)) * 2 - 1,
+      -(((cy - R.top) / Math.max(1, R.height)) * 2 - 1),
+    );
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(ndc, state.camera);
+    let hit = null;
+    try {
+      const hits = ray.intersectObject(state.model, true);
+      hit = hits.find((h) => h.object && h.object.isMesh) || null;
+    } catch { return null; }
+    if (!hit) return null;
+    state.model.updateWorldMatrix(true, true);
+    const sizeY = (state.fit && state.fit.sizeY) || 4.8;
+    const topY = state.fitTopY != null ? state.fitTopY : hit.point.y + sizeY;
+    const hb = state.vrmBones && state.vrmBones.Head && state.vrmBones.Head.bone;
+    const headY = hb ? hb.getWorldPosition(new THREE.Vector3()).y : topY - sizeY * 0.12;
+    const hy = hit.point.y;
+    let ny = 0;
+    if (hit.face) {
+      // 法线转世界：transformDirection(matrixWorld)（normalMatrix 仅渲染期存在，不保靠）
+      const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+      const camDir = state.camera.position.clone().sub(hit.point).normalize();
+      ny = n.dot(camDir);
+    }
+    // 分区（Y 高度为主、射线为命中判定）：头顶/发区 r≥0.6=head；脸区（头骨上 60% 以下
+    // 且面朝相机）=face；头骨下=body。法线只作脸区朝向守卫（背面/侧缘归 head）。
+    const headSpan = Math.max(1e-6, topY - headY);
+    const r = (hy - headY) / headSpan;
+    let zone;
+    if (hy < headY - sizeY * 0.02) zone = 'body';
+    else if (r < 0.6 && ny > 0.1) zone = 'face';
+    else zone = 'head';
+    const now = performance.now();
+    const L = TOUCH.last;
+    L.n = (L.zone === zone && now - L.t < 700) ? L.n + 1 : 1;
+    L.zone = zone; L.t = now; L.y = hy; L.ny = ny;
+    if (L.n >= 3) {
+      L.n = 0;
+      gestureSay('combo_' + zone);
+      if (zone === 'head') act('happy+spin360');      // 摸头 3 次=开心转圈
+      else if (zone === 'face') act('surprised+jump');
+      else act('jump*2+cheer');
+      journal({ source: 'touch', act: 'combo_' + zone, seq: 'y:' + hy.toFixed(2) + '/ny:' + ny.toFixed(2) });
+      return { zone, combo: 3, y: hy, ny };
+    }
+    gestureSay('poke_' + zone); // poke 气泡（映射表含「怎么啦」）
+    if (zone === 'head') {
+      squintPulse(0.55, 900);            // squint 开心微动
+      facePulse({ Joy: 0.5 }, 900);
+      microAct('happy', 0.4);
+    } else if (zone === 'face') {
+      facePulse({ Surprised: 0.55 }, 900); // surprised 微动
+      microAct('surprised', 0.4);
+    } else {
+      microAct('jump', 0.55);              // stomp 跳一下
+    }
+    journal({ source: 'touch', act: 'poke_' + zone, seq: 'y:' + hy.toFixed(2) + '/ny:' + ny.toFixed(2) });
+    return { zone, combo: L.n, y: hy, ny };
+  }
+  // 微动：直挂程序化关键帧（跳过动捕优先挑拣），小幅度短动作
+  function microAct(name, scale) {
+    const def = PROC_ACTS[name];
+    if (!def) return false;
+    state.procScale = scale == null ? 0.5 : scale;
+    state.procAct = { def, t0: performance.now(), dur: def.dur };
+    return true;
+  }
+  function squintPulse(w, ms) {
+    state.squintW = w == null ? 0.55 : w;
+    state.squintUntil = performance.now() + (ms || 800);
+  }
+  function facePulse(w, ms) {
+    if (!setFace(w)) return false;
+    clearTimeout(state.facePulseTimer);
+    state.facePulseTimer = setTimeout(() => {
+      const z = {};
+      Object.keys(w || {}).forEach((k) => { z[k] = 0; });
+      setFace(z);
+    }, ms || 900);
+    return true;
+  }
+
+  // ── ③ 音频驱动跳舞：__petDanceToAudio(on) 接口型 RMS 通道（tapBeat=playStreamUrl
+  //    analyser 的原始 RMS）。RMS>0.3 持续 300ms → 按 BPM 估算挑舞蹈 VRMA 循环；
+  //    低于阈值 2s → 停舞回 idle；无音频（tapBeat 不来值）=不跳。
+  // 三舞=点名清单（sunday-walk/music-box-pen-spinning/spooky-dance）按 BPM 分档；
+  // 库内缺件按档回落本地舞库（Dance_Loop/first-step/run-run-run），缺件记 DBG 不假跳。
+  const DANCE_VRMA = [
+    { key: 'sunday-walk', url: 'pet3d/vrma/sunday-walk.vrma', lo: 0, hi: 112, fb: 'pet3d/vrma/quaternius/Dance_Loop.vrma' },
+    { key: 'music-box-pen-spinning', url: 'pet3d/vrma/music-box-pen-spinning.vrma', lo: 112, hi: 136, fb: 'pet3d/vrma/first-step.vrma' },
+    { key: 'spooky-dance', url: 'pet3d/vrma/spooky-dance.vrma', lo: 136, hi: 999, fb: 'pet3d/vrma/run-run-run.vrma' },
+  ];
+  const danceAudio = { on: false, hi: 0, lo: 0, rms: 0, cache: {} };
+  function danceBpm() {
+    const b = state.beat;
+    if (b && b.iv && b.iv.length >= 3) {
+      const sorted = b.iv.slice().sort((x, y) => x - y);
+      const med = sorted[sorted.length >> 1];
+      return Math.max(70, Math.min(180, 60000 / Math.max(200, med)));
+    }
+    return 120;
+  }
+  function pickDance(bpm) {
+    const b = Math.max(0, Math.min(998, bpm || 120));
+    return DANCE_VRMA.find((d) => b >= d.lo && b < d.hi) || DANCE_VRMA[0];
+  }
+  function loadDanceRec(d, useFb) {
+    const url = useFb ? d.fb : d.url;
+    const c = danceAudio.cache;
+    if (c[url] !== undefined) return Promise.resolve(c[url]);
+    if (!window.PetVrma || !state.vrmBones) return Promise.resolve(null);
+    const nameToBone = {};
+    Object.keys(state.vrmBones).forEach((k) => {
+      const b = state.vrmBones[k];
+      if (b && b.bone && b.bone.name) nameToBone[b.bone.name] = k;
+    });
+    return window.PetVrma.load(url, nameToBone).then((rec) => {
+      rec.__url = url;
+      c[url] = rec;
+      DBG('dance vrma ok:', url, 'dur', rec.dur);
+      return rec;
+    }).catch(() => {
+      c[url] = null;
+      DBG('dance vrma miss:', url, useFb ? '(fallback 也缺)' : '→ fallback ' + d.fb);
+      return useFb ? null : loadDanceRec(d, true);
+    });
+  }
+  function feedAudioRms(rms) {
+    const da = danceAudio;
+    da.rms = rms;
+    if (!da.on || !state.ready || !state.model) return;
+    const now = performance.now();
+    if (rms > 0.3) { da.hi = da.hi || now; da.lo = 0; } else { da.lo = da.lo || now; da.hi = 0; }
+    if (!state.vrmaDance && da.hi && now - da.hi > 300) {
+      da.hi = 0;
+      const bpm = danceBpm();
+      const d = pickDance(bpm);
+      loadDanceRec(d, false).then((rec) => {
+        if (!rec || !danceAudio.on || !state.model) return;
+        state.vrmaDance = { rec, t0: performance.now(), dur: Math.max(0.5, rec.dur || 2), key: d.key };
+        journal({ source: 'audio', act: 'dance_to_audio', seq: d.key + '@' + Math.round(bpm) + 'bpm' });
+      });
+    }
+    if (state.vrmaDance && da.lo && now - da.lo > 2000) {
+      da.lo = 0;
+      state.vrmaDance = null;
+      if (!state.busy) playPrim('idle', { speed: 0.92, loop: true });
+      scheduleIdleFidget();
+      journal({ source: 'audio', act: 'dance_to_audio_end' });
+    }
+  }
+  function danceToAudio(on) {
+    danceAudio.on = !!on;
+    if (!danceAudio.on) {
+      danceAudio.hi = 0; danceAudio.lo = 0;
+      if (state.vrmaDance) {
+        state.vrmaDance = null;
+        if (!state.busy) playPrim('idle', { speed: 0.92, loop: true });
+      }
+    }
+    return { on: danceAudio.on };
+  }
+
+  // ── ④ 脊柱跟随：视线跟随扩展到胸椎（Chest/UpperChest）——目标值在 tickBody 累加器
+  //    里与头眼同帧叠加（乘法序 YXZ 由累加器统一）。鼠标水平偏移→胸椎 Y 轴 ±5°×0.3
+  //    权重、垂直→X 轴 ±3°×0.25（权重=幅度系数）；vrma 动捕在播权重减半不抢戏。
+  function spineFollow(dt, add) {
+    const B = state.vrmBones;
+    if (!B || (!B.Chest && !B.UpperChest)) return;
+    const cur = window.__petCursor;
+    const now = performance.now() / 1000;
+    let nx = 0, ny = 0;
+    if (cur && now - cur.t < 5) {
+      nx = ((cur.x - window.screenX) / Math.max(1, window.innerWidth)) * 2 - 1;
+      ny = ((cur.y - window.screenY) / Math.max(1, window.innerHeight)) * 2 - 1;
+    }
+    const mocap = !!(state.vrmaAct || state.vrmaDance); // 动捕动作在播=权重减半
+    const wY = 0.3 * (mocap ? 0.5 : 1);
+    const wX = 0.25 * (mocap ? 0.5 : 1);
+    const yawT = Math.max(-1, Math.min(1, nx)) * (5 * Math.PI / 180) * wY;
+    const pitT = Math.max(-1, Math.min(1, -ny)) * (3 * Math.PI / 180) * wX;
+    const s = state.spine || (state.spine = { yaw: 0, pitch: 0 });
+    const k = Math.min(1, (dt || 0.016) * 8);
+    s.yaw += (yawT - s.yaw) * k;
+    s.pitch += (pitT - s.pitch) * k;
+    s.wY = wY; s.wX = wX; s.mocap = mocap; s.nx = nx; s.ny = ny;
+    if (B.Chest) { add('Chest', 'y', s.yaw); add('Chest', 'x', s.pitch); }
+    if (B.UpperChest) { add('UpperChest', 'y', s.yaw); add('UpperChest', 'x', s.pitch); }
+  }
+
+  // ── ⑤ 渲染质量档 + Chibi ──
+  // __petQuality('low'|'med'|'high')：low=pixelRatio 0.75+关阴影；med=1.0；high=1.25+阴影
+  // +Bloom 近似（renderer.toneMapping=ACESFilmic+exposure 1.1）。质量档持久化 localStorage。
+  // __petChibi(on)：头部骨骼缩放 1.25× + 整体 0.9×（Q 版比例，换款后自动重套）。
+  const QUALITY_KEY = ['openmate', 'pet', 'quality'].join('-'); // openmate-pet-quality
+  const QUALITY = {
+    low: { pixelRatio: 0.75, shadows: false, aces: 0 },
+    med: { pixelRatio: 1, shadows: true, aces: 0 },
+    high: { pixelRatio: 1.25, shadows: true, aces: 1 },
+  };
+  function applyQuality(q) {
+    const key = QUALITY[q] ? q : 'med';
+    const cfg = QUALITY[key];
+    state.quality = key;
+    try { localStorage.setItem(QUALITY_KEY, key); } catch { /* 私隐模式=不持久 */ }
+    const r = state.renderer;
+    const THREE = state.THREE || window.THREE;
+    if (r) {
+      r.setPixelRatio(cfg.pixelRatio);
+      if (r.shadowMap.enabled !== cfg.shadows) {
+        r.shadowMap.enabled = cfg.shadows;
+        if (state.model) state.model.traverse((o) => {
+          const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+          mats.forEach((m) => { if (m) m.needsUpdate = true; });
+        });
+      }
+      if (THREE) {
+        r.toneMapping = cfg.aces ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+        r.toneMappingExposure = cfg.aces ? 1.1 : 1;
+      }
+    }
+    return key;
+  }
+  function readQuality() {
+    let q = 'med';
+    try { q = localStorage.getItem(QUALITY_KEY) || 'med'; } catch { /* noop */ }
+    return QUALITY[q] ? q : 'med';
+  }
+  function chibi(on) {
+    on = !!on;
+    state.chibi = on;
+    const model = state.model;
+    if (model) {
+      const bs = model.userData.__petScale0 || (model.userData.__petScale0 = model.scale.x || 1);
+      const s = bs * (on ? 0.9 : 1);
+      model.scale.set(s, s, s);
+    }
+    const head = state.vrmBones && state.vrmBones.Head && state.vrmBones.Head.bone;
+    if (head) {
+      const b0 = head.userData.__petScale0 || (head.userData.__petScale0 = { x: head.scale.x || 1, y: head.scale.y || 1, z: head.scale.z || 1 });
+      const k = on ? 1.25 : 1;
+      head.scale.set(b0.x * k, b0.y * k, b0.z * k);
+    }
+    return on;
+  }
+
   const api = {
     boot, remount, resize, act, enter, sleep, wake, setState,
     beat, danceOff,
+    // 批次B 交互升级口：事件气泡/触摸区域/音频跳舞/质量档/Chibi
+    gesture, touchAt, danceToAudio, quality: applyQuality, chibi, microAct,
     getDance: () => ({ on: state.dance.on, bpm: state.dance.bpm, beats: state.dance.beats, energy: state.dance.energy }),
+    // 批次B 真值探针（铁律：体验验收验数值）
+    getQuality: () => {
+      const hb = state.vrmBones && state.vrmBones.Head && state.vrmBones.Head.bone;
+      return {
+        quality: state.quality || 'med', chibi: !!state.chibi,
+        pixelRatio: state.renderer ? state.renderer.getPixelRatio() : null,
+        shadows: state.renderer ? state.renderer.shadowMap.enabled : null,
+        toneMapping: state.renderer ? state.renderer.toneMapping : null,
+        exposure: state.renderer ? state.renderer.toneMappingExposure : null,
+        modelScale: state.model ? Math.round(state.model.scale.x * 1000) / 1000 : null,
+        headScaleY: hb ? Math.round(hb.scale.y * 1000) / 1000 : null,
+        saved: (function () { try { return localStorage.getItem(QUALITY_KEY); } catch { return null; } })(),
+      };
+    },
+    getDanceAudio: () => ({
+      on: danceAudio.on, rms: Math.round(danceAudio.rms * 1000) / 1000,
+      active: state.vrmaDance ? { key: state.vrmaDance.key, url: (state.vrmaDance.rec && state.vrmaDance.rec.__url) || '?', dur: Math.round(state.vrmaDance.dur * 100) / 100 } : null,
+      bpm: Math.round(danceBpm()),
+      hiMs: danceAudio.hi ? Math.round(performance.now() - danceAudio.hi) : 0,
+      loMs: danceAudio.lo ? Math.round(performance.now() - danceAudio.lo) : 0,
+    }),
+    getTouchDebug: () => ({ zone: TOUCH.last.zone, n: TOUCH.last.n, y: Math.round(TOUCH.last.y * 1000) / 1000, ny: Math.round(TOUCH.last.ny * 100) / 100, bubbles: (window.__petBubbleLog || []).slice(-8) }),
+    getSpineDebug: () => {
+      const s = state.spine;
+      return s ? {
+        yawDeg: Math.round(s.yaw * 180 / Math.PI * 100) / 100,
+        pitchDeg: Math.round(s.pitch * 180 / Math.PI * 100) / 100,
+        wY: s.wY, wX: s.wX, mocap: !!s.mocap,
+        nx: Math.round((s.nx || 0) * 100) / 100, ny: Math.round((s.ny || 0) * 100) / 100,
+        hasChest: !!(state.vrmBones && state.vrmBones.Chest),
+        hasUpperChest: !!(state.vrmBones && state.vrmBones.UpperChest),
+      } : null;
+    },
     capture: () => (state.capture ? state.capture() : ''),
     get fit() { return state.fit || null; },
     setBusy: (v) => { state.busy = !!v; },
@@ -1461,6 +1823,7 @@
     set active(v) { state.active = !!v; },
     get ready() { return state.ready; },
     tapBeat(energy) {
+      feedAudioRms(energy); // ③ 音频驱动跳舞：本通道即 playStreamUrl 口型 analyser 的原始 RMS
       const b = state.beat || (state.beat = { ema: 0, last: 0, iv: [] });
       const now = performance.now();
       b.ema = b.ema * 0.92 + energy * 0.08;
@@ -1669,4 +2032,8 @@
     return out;
   }
   window.Pet3D = api;
+  // 批次B 全局钩（任务点名 API）：__petDanceToAudio(on) / __petQuality('low'|'med'|'high') / __petChibi(on)
+  window.__petDanceToAudio = (on) => api.danceToAudio(on);
+  window.__petQuality = (q) => api.quality(q);
+  window.__petChibi = (on) => api.chibi(on);
 })();
