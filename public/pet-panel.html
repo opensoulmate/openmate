@@ -35,7 +35,10 @@
 <body>
 <div class="wrap">
   <div class="title">桌宠菜单</div>
+  <div class="lbl">选择桌宠</div>
   <div class="grid" id="pets"></div>
+  <div class="lbl">选择声音</div>
+  <div class="row" id="voices"><span class="lbl">声源加载中…</span></div>
   <div class="slider"><span class="lbl">体型</span><input type="range" id="size" min="120" max="560" step="10" value="210"><span class="lbl" id="sizeVal">210</span></div>
   <div class="slider"><span class="lbl">语速</span><input type="range" id="rate" min="75" max="180" step="5" value="100"><span class="lbl" id="rateVal">1.0x</span></div>
   <div class="row">
@@ -48,9 +51,25 @@
 </div>
 <script>
   // 轻量菜单（2026-12-31 治「菜单打开卡死」）：本地页零应用加载，只发协议事件。
-  // 与桌宠窗同一 BroadcastChannel，事件即 [[DRIVE_PROTOCOL]] 定义的 say/act/config。
-  const ch = new BroadcastChannel('openmate-pet-sync-v1');
+  // 事件桥优先（2027-01-02）：petlocal:// 换源后本页(file://)与宠物窗跨源=原生 BC
+  // 不通，走 __petBridge（IPC 中继）；纯 web 回落原生 BroadcastChannel。
+  let _bc = null;
+  const _bridge = window.__petBridge;
+  const ch = {
+    postMessage: (data) => _bridge ? _bridge.post('openmate-pet-sync-v1', data) : _bc.postMessage(data),
+    set onmessage(fn) {
+      if (_bridge) _bridge.on('openmate-pet-sync-v1', (data) => fn({ data }));
+      else _bc.onmessage = fn;
+    },
+  };
+  if (!_bridge) _bc = new BroadcastChannel('openmate-pet-sync-v1');
   const send = (ev) => ch.postMessage(ev);
+  // 消息收口（回执/声源清单都从这进）
+  ch.onmessage = (e) => {
+    const d = (e && e.data) || {};
+    const ev = d.ev || d;
+    if (ev && ev.t === 'voices' && Array.isArray(ev.list)) renderVoices(ev.list);
+  };
 
   // 宠物清单：优先吃 pets.json（生成款），失败给固定两款
   fetch('pet3d/pets.json?t=' + Date.now()).then(r => r.json()).then(render).catch(() => render([]));
@@ -71,6 +90,28 @@
       };
       box.appendChild(b);
     });
+  }
+
+  // ── 选择声音（2027-01-02 用户令「应该有选择桌宠、选择声音」）────────────
+  // 声源清单经宠物窗代理取（它知道 TTS API 根址）；点击=切音色，喇叭=试听。
+  const voicesBox = document.getElementById('voices');
+  send({ t: 'query', what: 'voices' });
+  function renderVoices(list) {
+    voicesBox.innerHTML = '';
+    list.slice(0, 10).forEach((v) => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = (v.label || v.id) + ' ▶';
+      b.title = '点击切换音色，右侧播放键试听';
+      b.onclick = () => {
+        document.querySelectorAll('#voices .btn').forEach(x => x.classList.remove('pri'));
+        b.classList.add('pri');
+        send({ t: 'config', voice: v.id });       // 切音色
+        send({ t: 'say', text: '你好，我是' + (v.label || v.id) + '，听听这个声音怎么样。' }); // 试听
+      };
+      voicesBox.appendChild(b);
+    });
+    if (!list.length) voicesBox.innerHTML = '<span class="lbl">声源加载中…</span>';
   }
 
   const size = document.getElementById('size');

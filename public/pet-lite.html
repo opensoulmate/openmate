@@ -205,6 +205,17 @@
     } catch (e) { /* 存储不可用=不拦主路 */ }
   })();
   const stage = document.getElementById('stage');
+  // TTS API 根址探测（2027-01-02 petlocal:// 换源配套）：本页可能在 petlocal:// 或
+  // file:// 下，'/api' 相对寻址会 404——按桌面壳同款回退链探候选根址，谁应答用谁；
+  // http(s) 同源加载时空串=原行为（零开销）。
+  window.__petApiBase = '';
+  if (!/^https?:$/.test(location.protocol)) {
+    (async () => {
+      for (const c of ['http://127.0.0.1:3000', 'http://100.76.2.155:3000']) {
+        try { const r = await fetch(c + '/api/pet-tts/voices', { method: 'GET' }); if (r.ok) { window.__petApiBase = c; break; } } catch { /* 试下一个 */ }
+      }
+    })();
+  }
   const bubble = document.getElementById('bubble');
   // 思考气泡=贴头顶（2026-12-27 用户令）：3D 引擎每帧回传头顶屏幕坐标（含跳舞/跳起
   // 动态位），气泡悬浮其上、水平居中。
@@ -795,6 +806,15 @@
       const ev = d.ev || d;
       if (!ev || !ev.t) return;
       if (ev.t === 'keystroke') { onKeyTap(); return; } // 键盘信号=击键微动，不回执
+      // 菜单声源查询（2027-01-02 选择声音）：菜单窗不知道 TTS API 根址，由本窗代理取。
+      if (ev.t === 'query' && ev.what === 'voices') {
+        const base = window.__petApiBase || '';
+        fetch(base + '/api/pet-tts/voices').then(r => r.json()).then((j) => {
+          const list = (j && (j.voices || j.list)) || [];
+          syncCh.postMessage({ t: 'voices', list: Array.isArray(list) ? list : [] });
+        }).catch(() => syncCh.postMessage({ t: 'voices', list: [] }));
+        return;
+      }
       // 回传类/自有遥测/主窗握手不进命令口（防把 receipt/capabilities 当命令回 failed）
       if (['receipt', 'capabilities', 'familiarity', 'beacon', 'event', 'pet-action-journal', 'hello', 'ready'].indexOf(ev.t) >= 0) return;
       // 命令回执闭环（2027-01-01 鲸伴差距）：收到即回 received，处理完回 completed/failed。

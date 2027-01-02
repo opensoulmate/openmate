@@ -471,7 +471,7 @@
     try {
       let voice = 'pocket';
       try { voice = localStorage.getItem('openmate-pet-voice') || 'pocket'; } catch { /* noop */ }
-      const r = await fetch('/api/pet-tts', {
+      const r = await fetch((window.__petApiBase || '') + '/api/pet-tts', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ text, voice }),
@@ -520,7 +520,7 @@
     // 失败逐级兜底=流式→本地整段 dataUrl→服务端声线→系统声（禁哑巴）。
     if (!ms) {
       try {
-        ms = await playStreamUrl('/api/pet-tts?text=' + encodeURIComponent(t) + '&voice=' + encodeURIComponent(voice));
+        ms = await playStreamUrl((window.__petApiBase || '') + '/api/pet-tts?text=' + encodeURIComponent(t) + '&voice=' + encodeURIComponent(voice));
       } catch { ms = 0; }
     }
     if (!ms) {
