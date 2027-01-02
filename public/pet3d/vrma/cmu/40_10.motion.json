@@ -1,0 +1,654 @@
+{
+ "specVersion": "0.1",
+ "id": "cmu_40_10",
+ "name": "40_10",
+ "description": "wait for bus",
+ "duration": 51.77,
+ "sourceFps": 120,
+ "license": {
+  "spdx": "LicenseRef-CMU-Mocap",
+  "url": "http://mocap.cs.cmu.edu/faqs.php",
+  "attribution": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "authors": [
+   {
+    "name": "Carnegie Mellon University Graphics Lab",
+    "url": "http://mocap.cs.cmu.edu/"
+   },
+   {
+    "name": "Bruce Hahne (BVH conversion, cgspeed)"
+   }
+  ],
+  "source": {
+   "kind": "mocap",
+   "url": "http://mocap.cs.cmu.edu/",
+   "originalId": "40_10",
+   "originalFormat": "bvh",
+   "converter": "open-vrma/cmu2vrma@0.1"
+  }
+ },
+ "tags": {
+  "kind": "idle",
+  "genre": [],
+  "energy": 2,
+  "bodyParts": [
+   "full"
+  ],
+  "locomotion": "stepping",
+  "facing": "turning",
+  "floorWork": false,
+  "airborne": false,
+  "fingers": false,
+  "expressions": false,
+  "lookAt": false,
+  "rootMotion": true,
+  "keywords": [
+   "Navigate from corner to corner, interact with stepstool"
+  ]
+ },
+ "tempo": {
+  "bpm": 100,
+  "beatsPerBar": 4,
+  "firstBeat": 0.233,
+  "confidence": 0.73,
+  "basis": "motion",
+  "alternatives": [
+   200,
+   50
+  ]
+ },
+ "events": [
+  {
+   "t": 5.967,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 6.233,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 6.9,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 7.367,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 7.733,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 8.1,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 8.4,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 8.6,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 9.167,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 9.833,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 10.2,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 10.667,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 12,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 12.467,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 12.933,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 13.367,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 13.933,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 14.267,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 14.667,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 15,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 15.3,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 15.533,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 16.167,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 16.6,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 17.133,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 17.567,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 24.733,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 25.133,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 25.5,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 25.933,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 26.533,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 26.833,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 27.433,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 27.8,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 28.2,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 28.433,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 29.033,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 29.567,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 29.967,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 30.5,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 30.7,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 30.9,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 32.467,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 32.667,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 33.2,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 33.767,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 34.167,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 34.6,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 36.333,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 36.7,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 37.1,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 37.633,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 38.2,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 38.333,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 38.667,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 38.833,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 43.567,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 43.967,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 44.433,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 44.9,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 46.067,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 46.233,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 46.267,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 46.633,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 50.667,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 50.833,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 51.467,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 51.767,
+   "type": "lift",
+   "side": "left"
+  }
+ ],
+ "ranges": [
+  {
+   "from": 0,
+   "to": 6.9,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 7.367,
+   "to": 8.4,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 8.6,
+   "to": 10.2,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 10.667,
+   "to": 12,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 12.467,
+   "to": 13.933,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 14.267,
+   "to": 15.3,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 15.533,
+   "to": 17.133,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 17.567,
+   "to": 24.733,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 25.133,
+   "to": 26.533,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 26.833,
+   "to": 28.2,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 28.433,
+   "to": 29.967,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 30.5,
+   "to": 33.2,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 33.767,
+   "to": 37.1,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 37.633,
+   "to": 43.567,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 43.967,
+   "to": 50.667,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 50.833,
+   "to": 51.767,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 0,
+   "to": 5.967,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 6.233,
+   "to": 7.733,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 8.1,
+   "to": 9.167,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 9.833,
+   "to": 12.933,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 13.367,
+   "to": 14.667,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 15,
+   "to": 16.167,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 16.6,
+   "to": 25.5,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 25.933,
+   "to": 27.433,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 27.8,
+   "to": 29.033,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 29.567,
+   "to": 30.7,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 30.9,
+   "to": 32.467,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 32.667,
+   "to": 34.167,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 34.6,
+   "to": 36.333,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 36.7,
+   "to": 38.2,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 38.333,
+   "to": 38.667,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 38.833,
+   "to": 44.433,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 44.9,
+   "to": 46.067,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 46.633,
+   "to": 51.467,
+   "type": "footLock",
+   "side": "right"
+  }
+ ],
+ "root": {
+  "netTravel": 0.44,
+  "maxTravel": 1.05,
+  "netTurnDeg": -42,
+  "turnRangeDeg": 200,
+  "hipsBounce": 0.02
+ },
+ "poses": {
+  "start": "stand",
+  "end": "stand",
+  "startSupport": "both",
+  "endSupport": "left",
+  "startArms": "down",
+  "endArms": "hips"
+ },
+ "retarget": {
+  "restPose": "T",
+  "sourceHipHeight": 1.04,
+  "floorAligned": true
+ },
+ "provenance": {
+  "tags": "auto",
+  "tempo": "auto",
+  "events": "auto",
+  "ranges": "auto"
+ },
+ "x": {
+  "openVrma": {
+   "pathTravel": 12.25,
+   "angularSpeed": {
+    "legs": 0.57,
+    "arms": 0.51,
+    "torso": 0.3
+   },
+   "bodyShare": {
+    "head": 0.18,
+    "torso": 0.06,
+    "arms": 0.12,
+    "hands": 0.16,
+    "hips": 0.24,
+    "legs": 0.24
+   },
+   "energy": 0.31,
+   "airborne": 0,
+   "lowHips": 0
+  }
+ }
+}

@@ -93,6 +93,19 @@
         out.dur = dur;
       }
     });
+    // 欧拉角 ±π 解缠（2027-01-02 新闻主播级专项⑩）：转身过 ±π 时 YXZ 分解在键间
+    // 跳 2π（实测 cmu/18_08 Hips y 键 -3.13→+3.13）——线性插值会在这 33ms 里把整根
+    // 身体原地拧一整圈（帧差分实测单帧角速度尖峰 167 rad/s）；逐轴解缠（±2π 跳变
+    // 回绕）=插值路径连续、各键姿态四元数不变=不动动作数据本身。
+    ['z', 'x', 'y'].forEach((ax) => {
+      Object.keys(out.tracks).forEach((b) => {
+        const arr = out.tracks[b][ax];
+        for (let i = 1; i < arr.length; i += 1) {
+          while (arr[i] - arr[i - 1] > Math.PI) arr[i] -= 2 * Math.PI;
+          while (arr[i] - arr[i - 1] < -Math.PI) arr[i] += 2 * Math.PI;
+        }
+      });
+    });
     return out;
   }
 
@@ -136,9 +149,22 @@
         const k = span > 1e-6 ? Math.max(0, Math.min(1, (t - ts[i0]) / span)) : 0;
         let f = out[b];
         if (!f) f = out[b] = { z: 0, x: 0, y: 0 };
-        f.z = s.z[i0] + (s.z[i1] - s.z[i0]) * k;
-        f.x = s.x[i0] + (s.x[i1] - s.x[i0]) * k;
-        f.y = s.y[i0] + (s.y[i1] - s.y[i0]) * k;
+        // C¹ 三次 Hermite / Catmull-Rom 有限差分切线（2027-01-02 新闻主播级专项⑨）：
+        // 30fps 量化键线性插值=帧间角速度每键一跳（实测 jerk 被 1/dt² 放大 1-2 个数量
+        // 级——是插值折角，不是动作毛刺）；切线连续=角速度连续，真人动捕数据如实平滑
+        // 呈现（不创造动作、不动原数据）。端点钳位=首尾切线自然收敛。
+        const im = Math.max(0, i0 - 1);
+        const ip = Math.min(n - 1, i1 + 1);
+        ['z', 'x', 'y'].forEach((ax) => {
+          const y0 = s[ax][i0], y1 = s[ax][i1];
+          const d01 = ts[i1] - ts[im] || 1;
+          const d12 = ts[ip] - ts[i0] || 1;
+          const m0 = (s[ax][i1] - s[ax][im]) / d01;
+          const m1 = (s[ax][ip] - s[ax][i0]) / d12;
+          const k2 = k * k, k3 = k2 * k;
+          f[ax] = (2 * k3 - 3 * k2 + 1) * y0 + (k3 - 2 * k2 + k) * span * m0
+            + (-2 * k3 + 3 * k2) * y1 + (k3 - k2) * span * m1;
+        });
       });
       return out;
     },

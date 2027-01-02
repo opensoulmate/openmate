@@ -1,0 +1,31 @@
+id,file,role,description,duration,energy,bodyParts,locomotion,startPose,endPose,loopable
+cmu_79_69,79_69.vrma,emotion,very happy,6.77,3,arms,stepping,stand,stand,True
+cmu_79_71,79_71.vrma,emotion,sad,8.97,2,head,stepping,stand,stand,True
+cmu_80_43,80_43.vrma,emotion,happy,8.13,3,arms,stepping,stand,stand,True
+cmu_141_16,141_16.vrma,gesture,Wave Hello,2.47,3,hands,stepping,stand,stand,True
+cmu_18_01,18_01.vrma,gesture,"walk, shake hands (2 subjects - subject A)",2.5,3,full,stepping,stand,stand,False
+cmu_19_01,19_01.vrma,gesture,"walk, shake hands (2 subjects - subject B)",2.5,3,full,stepping,stand,stand,True
+cmu_111_28,111_28.vrma,idle-chain,Standing still,15.87,1,hands,stepping,stand,stand,False
+cmu_113_21,113_21.vrma,idle-chain,Standing Still,11.37,1,head,stepping,stand,stand,True
+cmu_137_28,137_28.vrma,idle-chain,Normal Wait,31.0,2,hips,stepping,stand,stand,False
+cmu_140_06,140_06.vrma,idle-chain,Idle,29.67,2,full,stepping,stand,stand,False
+cmu_40_10,40_10.vrma,idle-chain,wait for bus,51.77,2,full,stepping,stand,stand,False
+cmu_77_02,77_02.vrma,idle-chain,standing,7.77,1,head,stepping,stand,stand,True
+cmu_13_26,13_26.vrma,talk-large,"direct traffic, wave",25.2,3,arms,stepping,stand,stand,False
+cmu_13_27,13_27.vrma,talk-large,"direct traffic, wave, point",34.7,3,arms;hands,stepping,stand,stand,False
+cmu_13_28,13_28.vrma,talk-large,"direct traffic, wave, point",34.3,3,arms;hands,stepping,stand,stand,False
+cmu_14_24,14_24.vrma,talk-large,"direct traffic, wave, point",30.83,3,arms;hands,stepping,stand,stand,False
+cmu_14_25,14_25.vrma,talk-large,"direct traffic, wave, point",36.93,3,arms;hands,stepping,stand,stand,False
+cmu_14_26,14_26.vrma,talk-large,"direct traffic, wave, point",39.3,3,arms;hands,stepping,stand,stand,False
+cmu_18_11,18_11.vrma,talk-large,quarrel - angry hand gestures (2 subjects - subject A),15.9,3,arms,stepping,stand,stand,False
+cmu_80_48,80_48.vrma,talk-large,arguing,9.57,3,arms;hands,stepping,stand,stand,True
+cmu_143_25,143_25.vrma,talk-mid,Waving,5.47,3,arms;hands,in-place,stand,stand,True
+cmu_18_08,18_08.vrma,talk-mid,conversation - explain with hand gestures (2 subjects - subject A),17.37,2,full,stepping,stand,stand,False
+cmu_19_08,19_08.vrma,talk-mid,conversation - explain with hand gestures (2 subjects - subject B),17.37,2,arms;hands,stepping,stand,stand,False
+cmu_79_36,79_36.vrma,talk-mid,answering the phone,4.3,2,arms;hands,in-place,stand,stand,True
+cmu_80_25,80_25.vrma,talk-mid,answering a phone,9.2,2,hands,stepping,stand,stand,True
+cmu_111_25,111_25.vrma,talk-small,Shrug,2.4,1,arms;hands,in-place,stand,stand,True
+cmu_111_37,111_37.vrma,talk-small,Wave,2.67,1,hands,in-place,stand,stand,False
+cmu_113_16,113_16.vrma,talk-small,Shrug,5.8,1,head;hands,in-place,stand,stand,True
+cmu_113_27,113_27.vrma,talk-small,Wave,2.93,1,hands,in-place,stand,stand,True
+cmu_141_21,141_21.vrma,talk-small,Shrug,2.23,2,hands,in-place,stand,stand,True

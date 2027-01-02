@@ -806,19 +806,12 @@
             const v = frame[r];
             ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax]); });
           });
-        } else if (state.vrmaIdle && window.PetVrma && !state.clipLive) {
-          // 待机=真动捕循环（2026-12-30：neutral1-3.vrma 轮播）——用户看到最多的
-          // 「晃」不再是我手写正弦，是动捕数据。循环推进+轻微幅度缩放。
-          // clip 播放期间挂起（2027-01-01 审查 P1-1，对齐 playProc「动作期间挂起待机
-          // 动捕」的做法）：待机动捕不与 mixer clip 抢骨骼。
-          const va = state.vrmaIdle;
-          const tSec = (performance.now() - va.t0) / 1000;
-          const u = (tSec % va.dur) / va.dur;
-          const frame = window.PetVrma.sample(va.rec, u);
-          Object.keys(frame).forEach((r) => {
-            const v = frame[r];
-            ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax] * 0.85); });
-          });
+        } else if ((state.vrmaIdle || state.idleChain) && window.PetVrma && !state.clipLive) {
+          // 待机=真人动捕链（2027-01-02 新闻主播级专项②）：CMU 真人动捕加权轮换、
+          // 条间交叉淡化 ≥0.5s、待机空窗 ≥8s 自然切下一条；动作结束自愈续播（不再
+          // 挂起后永不恢复）。clip 播放期间挂起（2027-01-01 P1-1 不抢 mixer 骨骼）；
+          // 旧 setIdleVrma 单条路径仍兼容（无链=单条循环）。
+          idleChainLayer(dt, add);
         } else {
           // 正弦微动（无动作时的"活着"）——幅度乘状态系数（away=0.4）
           amp = amp * ampState;
@@ -876,11 +869,15 @@
         }
         // ② 呼吸 + ③ 重心微移：待机层（动作/舞步在播=压暗，呼吸相位照走=生理连续）
         const idleLayer = !state.procAct && !state.vrmaAct && !state.vrmaDance && !d.on;
-        breathLayer(dt, add, idleLayer ? (state.vrmaIdle ? 0.55 : 1) : 0);
+        breathLayer(dt, add, idleLayer ? (state.vrmaIdle || state.idleChain ? 0.55 : 1) : 0);
         comDrift(dt, add, idleLayer ? 1 : 0);
         // ④ 脊柱跟随（批次B）：与头眼跟随同帧叠加，乘法序 YXZ 由累加器统一
         spineFollow(dt, add);
         headFollow(dt, add); // ④ 头部跟随柔化（k=8 时间恒定，眼快头慢）
+        // ── 新闻主播级专项（2027-01-02）：⑥ 体态基线 → ⑦ 说话手势 → ⑧ 点头强调 ──
+        anchorPosture(add); // ⑥ 站姿挺直+肩放松微沉（胸椎上提 1.5°、肩下沉 2°）
+        talkGestureLayer(dt, add); // ⑦ 说话手势语系（句首起手势/强调换手势/句尾收势）
+        headNodLayer(dt, add); // ⑧ 说话点头强调（关键词 ±2°，非机械均匀）
         Object.keys(ang).forEach((role) => {
           const b = B[role];
           if (!b || !b.baseQ) return;
@@ -1321,9 +1318,90 @@
     eat: 'pet3d/vrma/quaternius/Consume.vrma',
     interact: 'pet3d/vrma/quaternius/Interact.vrma',
     wave: 'pet3d/vrma/quaternius/Idle_Rail_Call.vrma',
+    // ── CMU 真人动捕优先（2027-01-02 新闻主播级真实感专项①）：talk/gesture 换
+    // 真人动捕（Sanami/open-vrma·CMU 真人捕捉 30 条落 vrma/cmu/，见 index.json 台账）。
+    // 池=数组带权重，随机加权取一条不连重；旧条目保留在池尾=兜底不删（只新增铁律）。
+    talk: [
+      { url: 'pet3d/vrma/cmu/18_08.vrma', w: 3 },   // conversation - explain with hand gestures A
+      { url: 'pet3d/vrma/cmu/19_08.vrma', w: 3 },   // conversation - explain with hand gestures B
+      { url: 'pet3d/vrma/cmu/143_25.vrma', w: 1 },  // Waving（日常小手势）
+      { url: 'pet3d/vrma/quaternius/Idle_Talking_Loop.vrma', w: 1 }, // 旧条目=兜底
+    ],
+    gesture: [
+      { url: 'pet3d/vrma/cmu/13_27.vrma', w: 2 },   // direct traffic, wave, point（播音指点手势）
+      { url: 'pet3d/vrma/cmu/14_24.vrma', w: 2 },   // direct traffic, wave, point
+      { url: 'pet3d/vrma/cmu/80_48.vrma', w: 2 },   // arguing（强调大手势）
+      { url: 'pet3d/vrma/cmu/141_16.vrma', w: 1 },  // Wave Hello
+      { url: 'pet3d/vrma/cmu/18_01.vrma', w: 1 },   // walk, shake hands
+    ],
   };
+  // ── CMU 真人动捕池（2027-01-02 专项②③）：待机链 + 说话手势语系。动作数据=自然度
+  // 天花板（混合引擎不创造好看动作）——待机/交谈手势一律真人动捕，程序化只兜底。
+  // 来源：Sanami/open-vrma（hf-mirror）CMU Graphics Lab 动捕库（真人捕捉 2503 条筛 30
+  // 条站立/交谈/手势/播音姿态），元数据+许可台账=vrma/cmu/index.json（谢辞条款见其中）。
+  const CMU_DIR = 'pet3d/vrma/cmu/';
+  // 待机链（专项②）：自然站立/轻微重心变换/抱臂感/插袋感 6 条加权轮换，条间交叉
+  // 淡化 ≥0.5s（0.6s），待机空窗 ≥8s 自然切下一条（dwell 8-16s 随机）。
+  const CMU_IDLE = [
+    { url: CMU_DIR + '140_06.vrma', w: 3 },  // Idle 全身自然站（29.7s）
+    { url: CMU_DIR + '137_28.vrma', w: 3 },  // Normal Wait 站立等待（31.0s）
+    { url: CMU_DIR + '113_21.vrma', w: 2 },  // Standing Still 静立微动（11.4s）
+    { url: CMU_DIR + '111_28.vrma', w: 2 },  // Standing still 轻微重心变换（15.9s）
+    { url: CMU_DIR + '40_10.vrma',  w: 2 },  // wait for bus 插袋感站立（51.8s）
+    { url: CMU_DIR + '77_02.vrma',  w: 1 },  // standing 轻微晃（7.8s）
+  ];
+  // 说话手势语系（专项③）：三档幅度按文本情绪选（setTalkMood/play.emotion 上面选档）、
+  // 句子开头/强调重音处起手势、句尾 0.45s 收势；只叠上肢/肩/脊柱（GEST_BONES 白名单）
+  // =不抢口型/呼吸/头眼跟随。
+  const CMU_TALK = {
+    small: [ // 低档=收敛小手势
+      { url: CMU_DIR + '141_21.vrma', w: 2 },  // Shrug 2.2s
+      { url: CMU_DIR + '111_25.vrma', w: 2 },  // Shrug 2.4s
+      { url: CMU_DIR + '113_27.vrma', w: 1 },  // Wave 2.9s
+      { url: CMU_DIR + '111_37.vrma', w: 1 },  // Wave 2.7s
+    ],
+    mid: [ // 中档=日常交谈手势
+      { url: CMU_DIR + '18_08.vrma', w: 3 },   // conversation explain A 17.4s
+      { url: CMU_DIR + '19_08.vrma', w: 3 },   // conversation explain B 17.4s
+      { url: CMU_DIR + '143_25.vrma', w: 1 },  // Waving 5.5s
+      { url: CMU_DIR + '80_25.vrma', w: 1 },   // answering a phone 9.2s
+    ],
+    large: [ // 高档=强调/播音大手势
+      { url: CMU_DIR + '13_27.vrma', w: 2 },   // direct traffic, wave, point 34.7s
+      { url: CMU_DIR + '14_24.vrma', w: 2 },   // direct traffic, wave, point 30.8s
+      { url: CMU_DIR + '80_48.vrma', w: 2 },   // arguing 9.6s
+      { url: CMU_DIR + '18_11.vrma', w: 1 },   // quarrel - angry hand gestures 15.9s
+    ],
+  };
+  // 文本情绪→手势幅度档（0.55/0.8/1.15 三级）；未列出的情绪=mid
+  const TALK_MOOD_TIER = {
+    calm: 'small', neutral: 'small', sad: 'small', serious: 'small', bored: 'small',
+    thinking: 'small', confused: 'small', nervous: 'small', embarrassed: 'small',
+    happy: 'mid', friendly: 'mid', love: 'mid', grateful: 'mid', relieved: 'mid',
+    excited: 'large', angry: 'large', surprised: 'large', emphasis: 'large',
+    proud: 'large', confident: 'large', disappointed: 'mid', fear: 'small', disgust: 'mid',
+  };
+  const TALK_TIER_SCALE = { small: 0.55, mid: 0.8, large: 1.15 };
+  // 手势叠加白名单：上肢/肩/脊柱——头/颈/腿/髋不碰（口型、呼吸、点头、头眼跟随各管各）
+  const GEST_BONES = { UpperArmL: 1, UpperArmR: 1, LowerArmL: 1, LowerArmR: 1, HandL: 1, HandR: 1, ShoulderL: 1, ShoulderR: 1, Spine: 1, Chest: 1 };
+  // 池内加权取一条（不连重：连续两次不取同一条）
+  function pickPool(pool, lastUrl) {
+    if (!pool || !pool.length) return null;
+    const items = pool.filter((it) => it.url !== lastUrl);
+    const use = items.length ? items : pool;
+    let total = 0;
+    use.forEach((it) => { total += it.w || 1; });
+    let r = Math.random() * total;
+    for (let i = 0; i < use.length; i += 1) {
+      r -= use[i].w || 1;
+      if (r <= 0) return use[i].url;
+    }
+    return use[use.length - 1].url;
+  }
   function tryVrmaAct(key) {
-    const url = VRMA_ACT[String(key || '').toLowerCase()];
+    let url = VRMA_ACT[String(key || '').toLowerCase()];
+    if (Array.isArray(url)) url = pickPool(url, state.lastVrmaActUrl); // 动捕池（2027-01-02）：加权取一条
+    if (url && typeof url === 'string') state.lastVrmaActUrl = url;
     if (!url || !window.PetVrma || !state.vrmBones) return false;
     const nameToBone = {};
     Object.keys(state.vrmBones).forEach((k) => {
@@ -1363,7 +1441,12 @@
     }
     if (opts.interruptible !== false && state.procAct) state.procAct = null; // 可打断=立即切换
     const intensity = Math.max(0, Math.min(1, opts.intensity == null ? 0.7 : opts.intensity));
-    if (opts.emotion) tryVrmaEmotion(opts.emotion); // 动捕情绪优先（程序化仍作兜底）
+    if (opts.emotion) {
+      tryVrmaEmotion(opts.emotion); // 动捕情绪优先（程序化仍作兜底）
+      // 文本情绪→说话手势幅度档（2027-01-02 专项③）：三档按情绪选，句首/强调处起手势
+      const tier = TALK_MOOD_TIER[String(opts.emotion).toLowerCase()];
+      if (tier) state.talkTier = tier;
+    }
     const emo = opts.emotion ? EMOTION_FACE[String(opts.emotion).toLowerCase()] : undefined;
     if (state.face && emo !== undefined) {
       const w = {};
@@ -1942,6 +2025,238 @@
     if (B.UpperChest) { add('UpperChest', 'y', s.yaw); add('UpperChest', 'x', s.pitch); }
   }
 
+  // ── ⑤ 待机真人动捕链（2027-01-02 新闻主播级专项②）：idle 不再单一循环——CMU
+  //    真人动捕「自然站立/轻微重心变换/抱臂/插袋」加权轮换（CMU_IDLE 6 条）；条间
+  //    交叉淡化 ≥0.5s（0.6s smootherstep，旧条继续推进原时间轴=无缝）；待机空窗
+  //    ≥8s 自然切下一条（dwell 8-16s 随机=非机械）。动作挂起后自愈续播。
+  function idleChainLayer(dt, add) {
+    const ch = state.idleChain; // 可空：空=旧 setIdleVrma 单条路径（原行为兼容）
+    const now = performance.now();
+    // 自愈续播：动作结束/被 tryVrmaAct 挂起后，回到待机即从链里取下一条
+    if (!state.vrmaIdle && ch && ch.items && ch.items.length) {
+      const i = pickIdleIdx(ch);
+      const it = ch.items[i];
+      state.vrmaIdle = { rec: it.rec, t0: now, dur: Math.max(0.5, it.rec.dur || 2) };
+      ch.curIdx = i; ch.enterAt = now; ch.dwell = 8 + Math.random() * 8; ch.fade = 0;
+    }
+    const va = state.vrmaIdle;
+    if (!va) return;
+    if (ch) ch.fade = Math.min(1, (ch.fade == null ? 1 : ch.fade) + dt / 0.6); // 起播 0.6s 淡入
+    const tSec = (now - va.t0) / 1000;
+    const u = (tSec % va.dur) / va.dur;
+    const frame = seamSample(va.rec, u); // ⑨ 循环接缝平滑（非 loopable 动捕无缝循环）
+    const w = 0.85 * (ch && ch.fade != null ? ch.fade : 1);
+    Object.keys(frame).forEach((r) => {
+      const v = frame[r];
+      ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax] * w); });
+    });
+    // 条间交叉淡化：旧条按原时间轴继续推进（不跳帧），0.6s smootherstep 衰减
+    const prev = state.vrmaIdlePrev;
+    if (prev) {
+      const p = Math.min(1, (now - prev.fadeT0) / 600);
+      if (p >= 1) state.vrmaIdlePrev = null;
+      else {
+        const t2 = (now - prev.t0) / 1000;
+        const f2 = seamSample(prev.rec, ((t2 % prev.dur) / prev.dur));
+        const k = 0.85 * (1 - easeInOut(p));
+        Object.keys(f2).forEach((r) => {
+          const v = f2[r];
+          ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax] * k); });
+        });
+      }
+    }
+    // 轮换：待机空窗 ≥8s（dwell 8-16s 随机）自然切下一条——只在链模式
+    if (ch && ch.items && ch.items.length > 1 && now - (ch.enterAt || 0) > (ch.dwell || 8) * 1000) {
+      state.vrmaIdlePrev = { rec: va.rec, t0: va.t0, dur: va.dur, fadeT0: now };
+      const i = pickIdleIdx(ch);
+      const it = ch.items[i];
+      state.vrmaIdle = { rec: it.rec, t0: now, dur: Math.max(0.5, it.rec.dur || 2) };
+      ch.curIdx = i; ch.enterAt = now; ch.dwell = 8 + Math.random() * 8;
+    }
+  }
+  // 链内加权取下一条（不连重：连续两条不重复）
+  function pickIdleIdx(ch) {
+    const n = ch.items.length;
+    if (!n) return -1;
+    if (n === 1) return 0;
+    let idx = ch.curIdx;
+    for (let tries = 0; tries < 6 && idx === ch.curIdx; tries += 1) {
+      let total = 0;
+      ch.items.forEach((it) => { total += it.w || 1; });
+      let r = Math.random() * total;
+      idx = 0;
+      for (let i = 0; i < n; i += 1) {
+        r -= ch.items[i].w || 1;
+        if (r <= 0) { idx = i; break; }
+      }
+    }
+    return idx;
+  }
+
+  // 循环接缝平滑（2027-01-02 新闻主播级专项⑨）：CMU 真人动捕多为非 loopable
+  // （首尾姿势不齐），直接取模循环=接缝一跳（40s 循环帧差分实测：单帧角速度尖峰
+  // 225 rad/s、jerk_max 2.1e4 rad/s³=「循环回到头抽一下」）；末 0.4s 把接缝差值
+  // smootherstep 渐修回首帧=无缝循环（实测尖峰 225→15 rad/s，15×）。只修接缝、
+  // 不动动作数据（只新增铁律）。
+  const SEAM_S = 0.4;
+  function seamSample(rec, u) {
+    const frame = window.PetVrma.sample(rec, u);
+    const seamU = 1 - SEAM_S / Math.max(0.5, rec.dur || 1);
+    if (u <= seamU) return frame;
+    // sample 复用 rec 级帧对象：先抄当前帧，再采首帧，最后混出
+    const cur = {};
+    Object.keys(frame).forEach((b) => { cur[b] = { z: frame[b].z, x: frame[b].x, y: frame[b].y }; });
+    const f0 = window.PetVrma.sample(rec, 0);
+    const k = easeInOut((u - seamU) / (1 - seamU));
+    Object.keys(cur).forEach((b) => {
+      const t0 = f0[b] || { z: 0, x: 0, y: 0 };
+      const c = cur[b];
+      frame[b] = {
+        z: c.z + (t0.z - c.z) * k,
+        x: c.x + (t0.x - c.x) * k,
+        y: c.y + (t0.y - c.y) * k,
+      };
+    });
+    return frame;
+  }
+
+  // ── ⑥ 主播式体态基线（2027-01-02 新闻主播级专项④）：站姿挺直+肩部放松微沉。
+  //    胸椎上提 1.5°（Chest x- =挺胸，与呼吸层同轴约定）、肩下沉 2°（L z- / R z+，
+  //    与 breathLayer 耸肩（L z+/R z-）同轴反向）。常量基线任何通道都叠=站有站相。
+  const ANCHOR_CHEST = 1.5 * Math.PI / 180;
+  const ANCHOR_SHOULDER = 2 * Math.PI / 180;
+  function anchorPosture(add) {
+    add('Chest', 'x', -ANCHOR_CHEST);
+    add('ShoulderL', 'z', -ANCHOR_SHOULDER);
+    add('ShoulderR', 'z', ANCHOR_SHOULDER);
+  }
+
+  // ── ⑦ 说话手势语系（2027-01-02 新闻主播级专项③）：语音播放时叠加交谈手势动捕。
+  //    句界=语音包络（静音 ≥350ms 后来声=句首起手势；持续静音 ≥500ms=句尾收势
+  //    0.45s smootherstep）；句中强调重音（speak 上冲 0.55、间隔 ≥1.2s）换新手势。
+  //    幅度三档按文本情绪（setTalkMood/play.emotion→TALK_MOOD_TIER→0.55/0.8/1.15）。
+  //    只叠 GEST_BONES 白名单（上肢/肩/脊柱）=与口型/呼吸/头眼同帧叠加不抢戏。
+  function talkGestureLayer(dt, add) {
+    const st = state.talkGestSt || (state.talkGestSt = {
+      inSentence: false, quietMs: 9999, lastVoice: 0, sentAge: 0,
+      gest: null, prevGest: null, pendingAt: 0, lastUrl: null, emphAt: 0,
+    });
+    const now = performance.now();
+    const sp = state.speak || 0;
+    const speaking = sp > 0.12 || state.uiState === 'speaking';
+    if (speaking) {
+      if (!st.inSentence && st.quietMs >= 350) {
+        // 句首起手势：短延迟（0.15-0.5s）=不与第一个音节抢拍
+        st.inSentence = true; st.sentAge = 0;
+        st.pendingAt = now + 150 + Math.random() * 350;
+      }
+      st.quietMs = 0;
+      st.lastVoice = now;
+      // 强调处换手势（非机械：只在重音上冲时、且距上个手势 ≥1.2s）
+      if (st.inSentence && sp > 0.55 && now - st.emphAt > 1200 && st.sentAge > 0.8) {
+        st.emphAt = now;
+        st.pendingAt = now + 250;
+      }
+    } else {
+      st.quietMs += dt * 1000;
+      if (st.inSentence && st.quietMs > 500) {
+        st.inSentence = false; // 句尾收势：交给出相位 0.45s 衰减
+        if (st.gest) { st.gest.phase = 'out'; st.gest.outT = now; }
+      }
+    }
+    if (st.inSentence) st.sentAge += dt;
+    // 待起手势（句首/强调预约）：到点取池（三档、不连重）；旧手势进收势层交叉淡化
+    if (st.pendingAt && now >= st.pendingAt) {
+      st.pendingAt = 0;
+      const tier = state.talkTier || 'mid';
+      const pool = CMU_TALK[tier] || CMU_TALK.mid;
+      const url = pickPool(pool, st.lastUrl);
+      if (url && window.PetVrma) {
+        st.lastUrl = url;
+        const nameToBone = {};
+        Object.keys(state.vrmBones || {}).forEach((k) => {
+          const b = state.vrmBones[k];
+          if (b && b.bone && b.bone.name) nameToBone[b.bone.name] = k;
+        });
+        window.PetVrma.load(url, nameToBone).then((rec) => {
+          if (rec && rec.dur) {
+            if (st.gest) { st.prevGest = st.gest; st.prevGest.phase = 'out'; st.prevGest.outT = performance.now(); }
+            st.gest = { rec, t0: performance.now(), phase: 'in', outT: 0, tier };
+          }
+        }).catch(() => { /* 缺=本句不配手势 */ });
+      }
+    }
+    // 手势采样叠加（只碰白名单骨）：in=0.4s 淡入、hold=满、out=0.45s 收势；换手势时
+    // 旧手势并行收势=真交叉淡化，不硬切。
+    const sampleGest = (g) => {
+      if (!g || !window.PetVrma) return;
+      let env = 1;
+      if (g.phase === 'in') {
+        const age = (now - g.t0) / 400;
+        if (age >= 1) g.phase = 'hold';
+        else env = easeInOut(Math.max(0, age));
+      } else if (g.phase === 'out') {
+        const p = (now - (g.outT || now)) / 450;
+        if (p >= 1) return;
+        env = 1 - easeInOut(Math.max(0, p));
+      }
+      const scale = (TALK_TIER_SCALE[g.tier] || TALK_TIER_SCALE.mid) * env * 0.85;
+      const u = (((now - g.t0) / 1000) % g.rec.dur) / g.rec.dur;
+      const frame = seamSample(g.rec, u); // ⑨ 循环接缝平滑
+      Object.keys(frame).forEach((r) => {
+        if (!GEST_BONES[r]) return; // 头/颈/腿/髋不碰=口型/点头/呼吸各管各
+        const v = frame[r];
+        ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax] * scale); });
+      });
+    };
+    if (st.prevGest) {
+      if (st.prevGest.phase === 'out' && now - (st.prevGest.outT || now) >= 450) st.prevGest = null;
+      else sampleGest(st.prevGest);
+    }
+    if (st.gest) {
+      if (st.gest.phase === 'out' && now - (st.gest.outT || now) >= 450) st.gest = null;
+      else sampleGest(st.gest);
+    }
+  }
+
+  // ── ⑧ 说话点头强调（2027-01-02 新闻主播级专项④）：关键词处小幅点头 ±2°、非机械
+  //    均匀——触发=语音重音（speak 上冲 0.55）或 Poisson 1.6-3.8s 随机间隔；波形
+  //    下快上慢（0.16s 打下、0.10-0.25s 保持、0.4s 慢回）+±0.5° 侧倾变体防机械。
+  const NOD_AMP_MAX = 2 * Math.PI / 180;
+  function headNodLayer(dt, add) {
+    const st = state.nodSt || (state.nodSt = { t: -1, amp: 0, tilt: 0, hold: 0.15, next: 1.2, lastSp: 0 });
+    const sp = state.speak || 0;
+    const speaking = sp > 0.2 || state.uiState === 'speaking';
+    if (st.t < 0) {
+      // 静默待触发：说话重音上冲 或 随机间隔到点（只在说话时）
+      const emph = speaking && sp > 0.55 && st.lastSp <= 0.55;
+      st.next -= dt;
+      if (speaking && (emph || st.next <= 0)) {
+        st.t = 0;
+        st.amp = NOD_AMP_MAX * (0.6 + Math.random() * 0.4); // 1.2-2.0° 随机=非机械
+        st.tilt = (Math.random() - 0.5) * Math.PI / 180;      // ±0.5° 侧倾变体
+        st.hold = 0.10 + Math.random() * 0.15;
+        st.next = 1.6 + Math.random() * 2.2;
+      }
+    } else {
+      st.t += dt;
+      const down = 0.16, back = 0.4;
+      let k;
+      if (st.t < down) k = easeInOut(st.t / down);            // 下快（smootherstep 去折角）
+      else if (st.t < down + st.hold) k = 1;                  // 保持
+      else {
+        const p = (st.t - down - st.hold) / back;
+        if (p >= 1) { st.t = -1; k = 0; } else k = 1 - easeInOut(p); // 上慢=跟随缓冲
+      }
+      if (st.t >= 0) {
+        add('Head', 'x', st.amp * k);
+        add('Neck', 'x', st.amp * 0.4 * k);
+        add('Head', 'z', st.tilt * Math.sin(Math.PI * Math.min(1, st.t / (down + st.hold + back))));
+      }
+    }
+    st.lastSp = sp;
+  }
+
   // ── ⑤ 渲染质量档 + Chibi ──
   // __petQuality('low'|'med'|'high')：low=pixelRatio 0.75+关阴影；med=1.0；high=1.25+阴影
   // +Bloom 近似（renderer.toneMapping=ACESFilmic+exposure 1.1）。质量档持久化 localStorage。
@@ -2140,6 +2455,33 @@
         return true;
       }).catch(() => false);
     },
+    // 待机真人动捕链（2027-01-02 新闻主播级专项②）：CMU_IDLE 加权轮换、条间交叉
+    // 淡化 ≥0.5s、待机空窗 ≥8s 自然切下一条；预载全链（文件小、一次载入零卡顿）。
+    startIdleChain: () => {
+      if (!window.PetVrma || !state.vrmBones) return Promise.resolve(false);
+      const nameToBone = {};
+      Object.keys(state.vrmBones).forEach((k) => {
+        const b = state.vrmBones[k];
+        if (b && b.bone && b.bone.name) nameToBone[b.bone.name] = k;
+      });
+      const ch = state.idleChain || (state.idleChain = { items: [], curIdx: -1, enterAt: 0, dwell: 8, fade: 1 });
+      return Promise.all(CMU_IDLE.map((it) => window.PetVrma.load(it.url, nameToBone).then((rec) => {
+        if (rec && !ch.items.some((x) => x.url === it.url)) ch.items.push({ url: it.url, w: it.w, rec });
+        return true;
+      }).catch(() => false))).then((rs) => {
+        if (!ch.items.length) return false; // 全缺=留程序化微动兜底
+        ch.enterAt = performance.now();
+        ch.dwell = 8 + Math.random() * 8;
+        ch.fade = 0; // 起播 0.6s 淡入
+        return rs.some(Boolean);
+      });
+    },
+    // 文本情绪→说话手势幅度档（2027-01-02 专项③）：small 0.55 / mid 0.8 / large 1.15
+    setTalkMood: (mood) => {
+      const t = TALK_MOOD_TIER[String(mood || '').toLowerCase()];
+      state.talkTier = t || 'mid';
+      return state.talkTier;
+    },
     playVrma: (url) => {
       // 载入并播 .vrma（节点名→骨键映射：场景骨遍历建反查表）
       const nameToBone = {};
@@ -2173,6 +2515,38 @@
         exprPreset: Object.keys(presets).length,
         exprTotal: Object.keys(all).length,
         sampleQ: b0 && b0.quaternion ? [Math.round(b0.quaternion.x * 1000) / 1000, Math.round(b0.quaternion.y * 1000) / 1000, Math.round(b0.quaternion.z * 1000) / 1000, Math.round(b0.quaternion.w * 1000) / 1000] : null,
+      };
+    },
+    // 真人动捕真值探针（2027-01-02 新闻主播级专项验收铁律：rig 数值为准）：
+    // 待机链条目/当前条/轮换计时、说话手势（档位/相位/句态）、体态基线弧度
+    getMocapDebug: () => {
+      const ch = state.idleChain;
+      const g = state.talkGestSt || {};
+      const cur = state.vrmaIdle;
+      return {
+        idleChain: ch ? {
+          clips: ch.items.map((it) => it.url.split('/').pop()),
+          cur: cur ? cur.rec && cur.rec.dur : null,
+          curFile: ch.items[ch.curIdx] ? ch.items[ch.curIdx].url.split('/').pop() : null,
+          dwellLeftMs: Math.round(((ch.dwell || 8) * 1000) - (performance.now() - (ch.enterAt || 0))),
+          fade: ch.fade, prevBlending: !!state.vrmaIdlePrev,
+        } : null,
+        talk: {
+          tier: state.talkTier || 'mid',
+          scale: TALK_TIER_SCALE[state.talkTier || 'mid'],
+          inSentence: !!g.inSentence,
+          quietMs: Math.round(g.quietMs || 0),
+          gestPhase: g.gest ? g.gest.phase : null,
+          gestFile: g.gest ? g.gest.rec && g.lastUrl && g.lastUrl.split('/').pop() : null,
+          prevGest: !!g.prevGest,
+        },
+        anchor: {
+          chestDeg: Math.round(ANCHOR_CHEST * 180 / Math.PI * 10) / 10,
+          shoulderDeg: Math.round(ANCHOR_SHOULDER * 180 / Math.PI * 10) / 10,
+          nodAmpMaxDeg: Math.round(NOD_AMP_MAX * 180 / Math.PI * 10) / 10,
+          nodActive: (state.nodSt && state.nodSt.t >= 0) || false,
+        },
+        voice: Math.round((state.speak || 0) * 100) / 100,
       };
     },
     armAngles: () => {

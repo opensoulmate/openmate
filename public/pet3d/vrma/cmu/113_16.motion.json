@@ -1,0 +1,121 @@
+{
+ "specVersion": "0.1",
+ "id": "cmu_113_16",
+ "name": "113_16",
+ "description": "Shrug",
+ "duration": 5.8,
+ "sourceFps": 120,
+ "license": {
+  "spdx": "LicenseRef-CMU-Mocap",
+  "url": "http://mocap.cs.cmu.edu/faqs.php",
+  "attribution": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "authors": [
+   {
+    "name": "Carnegie Mellon University Graphics Lab",
+    "url": "http://mocap.cs.cmu.edu/"
+   },
+   {
+    "name": "Bruce Hahne (BVH conversion, cgspeed)"
+   }
+  ],
+  "source": {
+   "kind": "mocap",
+   "url": "http://mocap.cs.cmu.edu/",
+   "originalId": "113_16",
+   "originalFormat": "bvh",
+   "converter": "open-vrma/cmu2vrma@0.1"
+  }
+ },
+ "tags": {
+  "kind": "gesture",
+  "genre": [],
+  "energy": 1,
+  "bodyParts": [
+   "head",
+   "hands"
+  ],
+  "locomotion": "in-place",
+  "facing": "side",
+  "floorWork": false,
+  "airborne": false,
+  "fingers": false,
+  "expressions": false,
+  "lookAt": false,
+  "rootMotion": true,
+  "keywords": [
+   "Post pregnant woman"
+  ]
+ },
+ "tempo": {
+  "bpm": null,
+  "confidence": 0.16
+ },
+ "loop": {
+  "in": 0,
+  "out": 5.8,
+  "mode": "cycle",
+  "blend": 0.1,
+  "poseDiffDeg": 5
+ },
+ "ranges": [
+  {
+   "from": 0,
+   "to": 5.8,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 0,
+   "to": 5.8,
+   "type": "footLock",
+   "side": "right"
+  }
+ ],
+ "root": {
+  "netTravel": 0.01,
+  "maxTravel": 0.01,
+  "netTurnDeg": -1,
+  "turnRangeDeg": 3,
+  "hipsBounce": 0.01
+ },
+ "poses": {
+  "start": "stand",
+  "end": "stand",
+  "startSupport": "both",
+  "endSupport": "both",
+  "startArms": "down",
+  "endArms": "down"
+ },
+ "retarget": {
+  "restPose": "T",
+  "sourceHipHeight": 0.92,
+  "floorAligned": true
+ },
+ "provenance": {
+  "tags": "auto",
+  "tempo": "auto",
+  "events": "auto",
+  "ranges": "auto"
+ },
+ "x": {
+  "openVrma": {
+   "pathTravel": 0.1,
+   "angularSpeed": {
+    "legs": 0.11,
+    "arms": 0.48,
+    "torso": 0.25
+   },
+   "bodyShare": {
+    "head": 0.28,
+    "torso": 0.09,
+    "arms": 0.21,
+    "hands": 0.3,
+    "hips": 0.05,
+    "legs": 0.07
+   },
+   "energy": 0.05,
+   "airborne": 0,
+   "lowHips": 0
+  }
+ }
+}

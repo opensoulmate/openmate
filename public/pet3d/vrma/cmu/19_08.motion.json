@@ -1,0 +1,142 @@
+{
+ "specVersion": "0.1",
+ "id": "cmu_19_08",
+ "name": "19_08",
+ "description": "conversation - explain with hand gestures (2 subjects - subject B)",
+ "duration": 17.37,
+ "sourceFps": 120,
+ "license": {
+  "spdx": "LicenseRef-CMU-Mocap",
+  "url": "http://mocap.cs.cmu.edu/faqs.php",
+  "attribution": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "authors": [
+   {
+    "name": "Carnegie Mellon University Graphics Lab",
+    "url": "http://mocap.cs.cmu.edu/"
+   },
+   {
+    "name": "Bruce Hahne (BVH conversion, cgspeed)"
+   }
+  ],
+  "source": {
+   "kind": "mocap",
+   "url": "http://mocap.cs.cmu.edu/",
+   "originalId": "19_08",
+   "originalFormat": "bvh",
+   "converter": "open-vrma/cmu2vrma@0.1"
+  }
+ },
+ "tags": {
+  "kind": "gesture",
+  "genre": [],
+  "energy": 2,
+  "bodyParts": [
+   "arms",
+   "hands"
+  ],
+  "locomotion": "stepping",
+  "facing": "front",
+  "floorWork": false,
+  "airborne": false,
+  "fingers": false,
+  "expressions": false,
+  "lookAt": false,
+  "rootMotion": true,
+  "keywords": [
+   "Human interaction and communication (2 subjects - subject b)"
+  ]
+ },
+ "tempo": {
+  "bpm": null,
+  "confidence": 0.05
+ },
+ "events": [
+  {
+   "t": 14.033,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 14.167,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 17.367,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 17.367,
+   "type": "lift",
+   "side": "right"
+  }
+ ],
+ "ranges": [
+  {
+   "from": 0,
+   "to": 17.367,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 0,
+   "to": 14.033,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 14.167,
+   "to": 17.367,
+   "type": "footLock",
+   "side": "right"
+  }
+ ],
+ "root": {
+  "netTravel": 0.11,
+  "maxTravel": 0.16,
+  "netTurnDeg": -26,
+  "turnRangeDeg": 84,
+  "hipsBounce": 0.01
+ },
+ "poses": {
+  "start": "stand",
+  "end": "stand",
+  "startSupport": "both",
+  "endSupport": "both",
+  "startArms": "down",
+  "endArms": "hips"
+ },
+ "retarget": {
+  "restPose": "T",
+  "sourceHipHeight": 1.02,
+  "floorAligned": true
+ },
+ "provenance": {
+  "tags": "auto",
+  "tempo": "auto",
+  "events": "auto",
+  "ranges": "auto"
+ },
+ "x": {
+  "openVrma": {
+   "pathTravel": 1.34,
+   "angularSpeed": {
+    "legs": 0.39,
+    "arms": 2.07,
+    "torso": 0.48
+   },
+   "bodyShare": {
+    "head": 0.17,
+    "torso": 0.06,
+    "arms": 0.3,
+    "hands": 0.3,
+    "hips": 0.1,
+    "legs": 0.08
+   },
+   "energy": 0.35,
+   "airborne": 0,
+   "lowHips": 0
+  }
+ }
+}

@@ -1,0 +1,180 @@
+{
+ "specVersion": "0.1",
+ "id": "cmu_14_24",
+ "name": "14_24",
+ "description": "direct traffic, wave, point",
+ "duration": 30.83,
+ "sourceFps": 120,
+ "license": {
+  "spdx": "LicenseRef-CMU-Mocap",
+  "url": "http://mocap.cs.cmu.edu/faqs.php",
+  "attribution": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "authors": [
+   {
+    "name": "Carnegie Mellon University Graphics Lab",
+    "url": "http://mocap.cs.cmu.edu/"
+   },
+   {
+    "name": "Bruce Hahne (BVH conversion, cgspeed)"
+   }
+  ],
+  "source": {
+   "kind": "mocap",
+   "url": "http://mocap.cs.cmu.edu/",
+   "originalId": "14_24",
+   "originalFormat": "bvh",
+   "converter": "open-vrma/cmu2vrma@0.1"
+  }
+ },
+ "tags": {
+  "kind": "gesture",
+  "genre": [],
+  "energy": 3,
+  "bodyParts": [
+   "arms",
+   "hands"
+  ],
+  "locomotion": "stepping",
+  "facing": "front",
+  "floorWork": false,
+  "airborne": false,
+  "fingers": false,
+  "expressions": false,
+  "lookAt": false,
+  "rootMotion": true,
+  "keywords": [
+   "Various everyday behaviors"
+  ]
+ },
+ "tempo": {
+  "bpm": null,
+  "confidence": 0.12
+ },
+ "events": [
+  {
+   "t": 23.567,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 23.9,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 24.233,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 24.633,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 26.2,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 26.667,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 28.467,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 28.733,
+   "type": "contact",
+   "side": "right"
+  }
+ ],
+ "ranges": [
+  {
+   "from": 0,
+   "to": 23.567,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 23.9,
+   "to": 30.83,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 0,
+   "to": 24.233,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 24.633,
+   "to": 26.2,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 26.667,
+   "to": 28.467,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 28.733,
+   "to": 30.83,
+   "type": "footLock",
+   "side": "right"
+  }
+ ],
+ "root": {
+  "netTravel": 0.39,
+  "maxTravel": 0.46,
+  "netTurnDeg": -56,
+  "turnRangeDeg": 132,
+  "hipsBounce": 0.02
+ },
+ "poses": {
+  "start": "stand",
+  "end": "stand",
+  "startSupport": "both",
+  "endSupport": "both",
+  "startArms": "down",
+  "endArms": "down"
+ },
+ "retarget": {
+  "restPose": "T",
+  "sourceHipHeight": 0.99,
+  "floorAligned": true
+ },
+ "provenance": {
+  "tags": "auto",
+  "tempo": "auto",
+  "events": "auto",
+  "ranges": "auto"
+ },
+ "x": {
+  "openVrma": {
+   "pathTravel": 5.68,
+   "angularSpeed": {
+    "legs": 0.37,
+    "arms": 2.13,
+    "torso": 0.33
+   },
+   "bodyShare": {
+    "head": 0.11,
+    "torso": 0.05,
+    "arms": 0.34,
+    "hands": 0.29,
+    "hips": 0.11,
+    "legs": 0.1
+   },
+   "energy": 0.43,
+   "airborne": 0,
+   "lowHips": 0
+  }
+ }
+}

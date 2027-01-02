@@ -1,0 +1,132 @@
+{
+ "specVersion": "0.1",
+ "id": "cmu_77_02",
+ "name": "77_02",
+ "description": "standing",
+ "duration": 7.77,
+ "sourceFps": 120,
+ "license": {
+  "spdx": "LicenseRef-CMU-Mocap",
+  "url": "http://mocap.cs.cmu.edu/faqs.php",
+  "attribution": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "authors": [
+   {
+    "name": "Carnegie Mellon University Graphics Lab",
+    "url": "http://mocap.cs.cmu.edu/"
+   },
+   {
+    "name": "Bruce Hahne (BVH conversion, cgspeed)"
+   }
+  ],
+  "source": {
+   "kind": "mocap",
+   "url": "http://mocap.cs.cmu.edu/",
+   "originalId": "77_02",
+   "originalFormat": "bvh",
+   "converter": "open-vrma/cmu2vrma@0.1"
+  }
+ },
+ "tags": {
+  "kind": "idle",
+  "genre": [],
+  "energy": 1,
+  "bodyParts": [
+   "head"
+  ],
+  "locomotion": "stepping",
+  "facing": "side",
+  "floorWork": false,
+  "airborne": false,
+  "fingers": false,
+  "expressions": false,
+  "lookAt": false,
+  "rootMotion": true,
+  "keywords": [
+   "Careful actions"
+  ]
+ },
+ "tempo": {
+  "bpm": null,
+  "confidence": 0.15
+ },
+ "loop": {
+  "in": 0,
+  "out": 7.77,
+  "mode": "cycle",
+  "blend": 0.1,
+  "poseDiffDeg": 5
+ },
+ "events": [
+  {
+   "t": 7.767,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 7.767,
+   "type": "lift",
+   "side": "right"
+  }
+ ],
+ "ranges": [
+  {
+   "from": 0,
+   "to": 7.767,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 0,
+   "to": 7.767,
+   "type": "footLock",
+   "side": "right"
+  }
+ ],
+ "root": {
+  "netTravel": 0.02,
+  "maxTravel": 0.14,
+  "netTurnDeg": -6,
+  "turnRangeDeg": 18,
+  "hipsBounce": 0.01
+ },
+ "poses": {
+  "start": "stand",
+  "end": "stand",
+  "startSupport": "both",
+  "endSupport": "both",
+  "startArms": "down",
+  "endArms": "down"
+ },
+ "retarget": {
+  "restPose": "T",
+  "sourceHipHeight": 0.92,
+  "floorAligned": true
+ },
+ "provenance": {
+  "tags": "auto",
+  "tempo": "auto",
+  "events": "auto",
+  "ranges": "auto"
+ },
+ "x": {
+  "openVrma": {
+   "pathTravel": 1.28,
+   "angularSpeed": {
+    "legs": 0.41,
+    "arms": 0.29,
+    "torso": 0.35
+   },
+   "bodyShare": {
+    "head": 0.26,
+    "torso": 0.11,
+    "arms": 0.1,
+    "hands": 0.17,
+    "hips": 0.17,
+    "legs": 0.19
+   },
+   "energy": 0.13,
+   "airborne": 0,
+   "lowHips": 0
+  }
+ }
+}

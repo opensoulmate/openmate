@@ -1,0 +1,404 @@
+{
+ "specVersion": "0.1",
+ "id": "cmu_14_26",
+ "name": "14_26",
+ "description": "direct traffic, wave, point",
+ "duration": 39.3,
+ "sourceFps": 120,
+ "license": {
+  "spdx": "LicenseRef-CMU-Mocap",
+  "url": "http://mocap.cs.cmu.edu/faqs.php",
+  "attribution": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "authors": [
+   {
+    "name": "Carnegie Mellon University Graphics Lab",
+    "url": "http://mocap.cs.cmu.edu/"
+   },
+   {
+    "name": "Bruce Hahne (BVH conversion, cgspeed)"
+   }
+  ],
+  "source": {
+   "kind": "mocap",
+   "url": "http://mocap.cs.cmu.edu/",
+   "originalId": "14_26",
+   "originalFormat": "bvh",
+   "converter": "open-vrma/cmu2vrma@0.1"
+  }
+ },
+ "tags": {
+  "kind": "gesture",
+  "genre": [],
+  "energy": 3,
+  "bodyParts": [
+   "arms",
+   "hands"
+  ],
+  "locomotion": "stepping",
+  "facing": "turning",
+  "floorWork": false,
+  "airborne": false,
+  "fingers": false,
+  "expressions": false,
+  "lookAt": false,
+  "rootMotion": true,
+  "keywords": [
+   "Various everyday behaviors"
+  ]
+ },
+ "tempo": {
+  "bpm": null,
+  "confidence": 0.16
+ },
+ "events": [
+  {
+   "t": 4.233,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 4.433,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 5,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 5.267,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 5.367,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 5.567,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 6.2,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 6.5,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 7.1,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 7.433,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 13.167,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 13.6,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 15.767,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 16.067,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 19.3,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 19.7,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 21.033,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 21.467,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 23.5,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 23.767,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 24.6,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 24.9,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 25.7,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 26.033,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 31.533,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 31.833,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 33.267,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 33.533,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 34.7,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 34.867,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 35.233,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 35.633,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 36.3,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 36.633,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 38.967,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 39.167,
+   "type": "contact",
+   "side": "left"
+  }
+ ],
+ "ranges": [
+  {
+   "from": 0,
+   "to": 5,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 5.267,
+   "to": 6.2,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 6.5,
+   "to": 13.167,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 13.6,
+   "to": 15.767,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 16.067,
+   "to": 24.6,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 24.9,
+   "to": 34.7,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 34.867,
+   "to": 36.3,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 36.633,
+   "to": 38.967,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 39.167,
+   "to": 39.3,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 0,
+   "to": 4.233,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 4.433,
+   "to": 5.367,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 5.567,
+   "to": 7.1,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 7.433,
+   "to": 19.3,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 19.7,
+   "to": 21.033,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 21.467,
+   "to": 23.5,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 23.767,
+   "to": 25.7,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 26.033,
+   "to": 31.533,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 31.833,
+   "to": 33.267,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 33.533,
+   "to": 35.233,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 35.633,
+   "to": 39.3,
+   "type": "footLock",
+   "side": "right"
+  }
+ ],
+ "root": {
+  "netTravel": 0.3,
+  "maxTravel": 0.69,
+  "netTurnDeg": 0,
+  "turnRangeDeg": 231,
+  "hipsBounce": 0.02
+ },
+ "poses": {
+  "start": "stand",
+  "end": "stand",
+  "startSupport": "both",
+  "endSupport": "both",
+  "startArms": "down",
+  "endArms": "down"
+ },
+ "retarget": {
+  "restPose": "T",
+  "sourceHipHeight": 0.99,
+  "floorAligned": true
+ },
+ "provenance": {
+  "tags": "auto",
+  "tempo": "auto",
+  "events": "auto",
+  "ranges": "auto"
+ },
+ "x": {
+  "openVrma": {
+   "pathTravel": 11.07,
+   "angularSpeed": {
+    "legs": 0.55,
+    "arms": 1.86,
+    "torso": 0.35
+   },
+   "bodyShare": {
+    "head": 0.12,
+    "torso": 0.05,
+    "arms": 0.28,
+    "hands": 0.26,
+    "hips": 0.14,
+    "legs": 0.14
+   },
+   "energy": 0.54,
+   "airborne": 0,
+   "lowHips": 0
+  }
+ }
+}

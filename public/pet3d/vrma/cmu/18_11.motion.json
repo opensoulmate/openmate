@@ -1,0 +1,500 @@
+{
+ "specVersion": "0.1",
+ "id": "cmu_18_11",
+ "name": "18_11",
+ "description": "quarrel - angry hand gestures (2 subjects - subject A)",
+ "duration": 15.9,
+ "sourceFps": 120,
+ "license": {
+  "spdx": "LicenseRef-CMU-Mocap",
+  "url": "http://mocap.cs.cmu.edu/faqs.php",
+  "attribution": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "authors": [
+   {
+    "name": "Carnegie Mellon University Graphics Lab",
+    "url": "http://mocap.cs.cmu.edu/"
+   },
+   {
+    "name": "Bruce Hahne (BVH conversion, cgspeed)"
+   }
+  ],
+  "source": {
+   "kind": "mocap",
+   "url": "http://mocap.cs.cmu.edu/",
+   "originalId": "18_11",
+   "originalFormat": "bvh",
+   "converter": "open-vrma/cmu2vrma@0.1"
+  }
+ },
+ "tags": {
+  "kind": "gesture",
+  "genre": [],
+  "energy": 3,
+  "bodyParts": [
+   "arms"
+  ],
+  "locomotion": "stepping",
+  "facing": "turning",
+  "floorWork": false,
+  "airborne": false,
+  "fingers": false,
+  "expressions": false,
+  "lookAt": false,
+  "rootMotion": true,
+  "keywords": [
+   "Human interaction and communication (2 subjects - subject a)"
+  ]
+ },
+ "tempo": {
+  "bpm": 100,
+  "beatsPerBar": 4,
+  "firstBeat": 0.4,
+  "confidence": 0.33,
+  "basis": "motion",
+  "alternatives": [
+   200,
+   50
+  ]
+ },
+ "events": [
+  {
+   "t": 0.8,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 0.967,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 1.433,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 1.6,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 1.7,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 1.933,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 2.2,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 2.333,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 3.367,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 3.567,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 4.567,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 4.867,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 5.1,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 5.333,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 5.467,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 5.6,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 5.633,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 5.9,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 6.7,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 6.967,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 7.133,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 7.3,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 7.333,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 7.6,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 7.6,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 7.7,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 7.867,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 7.9,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 8.3,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 8.833,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 9.133,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 9.333,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 9.5,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 9.7,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 9.767,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 10.067,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 10.167,
+   "type": "lift",
+   "side": "right"
+  },
+  {
+   "t": 10.433,
+   "type": "contact",
+   "side": "right"
+  },
+  {
+   "t": 10.967,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 11.333,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 11.4,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 11.533,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 12.2,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 12.4,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 12.5,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 12.833,
+   "type": "contact",
+   "side": "left"
+  },
+  {
+   "t": 14,
+   "type": "lift",
+   "side": "left"
+  },
+  {
+   "t": 14.433,
+   "type": "contact",
+   "side": "left"
+  }
+ ],
+ "ranges": [
+  {
+   "from": 0,
+   "to": 0.8,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 0.967,
+   "to": 1.7,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 1.933,
+   "to": 3.367,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 3.567,
+   "to": 4.567,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 4.867,
+   "to": 5.467,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 5.9,
+   "to": 6.7,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 6.967,
+   "to": 7.333,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 7.6,
+   "to": 7.7,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 7.9,
+   "to": 8.3,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 8.833,
+   "to": 9.5,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 9.7,
+   "to": 9.767,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 10.067,
+   "to": 10.967,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 11.333,
+   "to": 11.4,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 11.533,
+   "to": 12.2,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 12.4,
+   "to": 12.5,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 12.833,
+   "to": 14,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 14.433,
+   "to": 15.9,
+   "type": "footLock",
+   "side": "left"
+  },
+  {
+   "from": 0,
+   "to": 1.433,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 1.6,
+   "to": 2.2,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 2.333,
+   "to": 5.1,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 5.333,
+   "to": 7.133,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 7.3,
+   "to": 7.6,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 7.867,
+   "to": 9.133,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 9.333,
+   "to": 10.167,
+   "type": "footLock",
+   "side": "right"
+  },
+  {
+   "from": 10.433,
+   "to": 15.9,
+   "type": "footLock",
+   "side": "right"
+  }
+ ],
+ "root": {
+  "netTravel": 0.97,
+  "maxTravel": 1.79,
+  "netTurnDeg": -142,
+  "turnRangeDeg": 213,
+  "hipsBounce": 0.05
+ },
+ "poses": {
+  "start": "stand",
+  "end": "stand",
+  "startSupport": "both",
+  "endSupport": "both",
+  "startArms": "down",
+  "endArms": "down"
+ },
+ "retarget": {
+  "restPose": "T",
+  "sourceHipHeight": 0.98,
+  "floorAligned": true
+ },
+ "provenance": {
+  "tags": "auto",
+  "tempo": "auto",
+  "events": "auto",
+  "ranges": "auto"
+ },
+ "x": {
+  "openVrma": {
+   "pathTravel": 6.36,
+   "angularSpeed": {
+    "legs": 1.01,
+    "arms": 2.45,
+    "torso": 0.68
+   },
+   "bodyShare": {
+    "head": 0.15,
+    "torso": 0.08,
+    "arms": 0.26,
+    "hands": 0.2,
+    "hips": 0.13,
+    "legs": 0.18
+   },
+   "energy": 0.66,
+   "airborne": 0,
+   "lowHips": 0
+  }
+ }
+}

@@ -1,0 +1,114 @@
+{
+ "specVersion": "0.1",
+ "id": "cmu_113_27",
+ "name": "113_27",
+ "description": "Wave",
+ "duration": 2.93,
+ "sourceFps": 120,
+ "license": {
+  "spdx": "LicenseRef-CMU-Mocap",
+  "url": "http://mocap.cs.cmu.edu/faqs.php",
+  "attribution": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "authors": [
+   {
+    "name": "Carnegie Mellon University Graphics Lab",
+    "url": "http://mocap.cs.cmu.edu/"
+   },
+   {
+    "name": "Bruce Hahne (BVH conversion, cgspeed)"
+   }
+  ],
+  "source": {
+   "kind": "mocap",
+   "url": "http://mocap.cs.cmu.edu/",
+   "originalId": "113_27",
+   "originalFormat": "bvh",
+   "converter": "open-vrma/cmu2vrma@0.1"
+  }
+ },
+ "tags": {
+  "kind": "gesture",
+  "genre": [],
+  "energy": 1,
+  "bodyParts": [
+   "hands"
+  ],
+  "locomotion": "in-place",
+  "facing": "side",
+  "floorWork": false,
+  "airborne": false,
+  "fingers": false,
+  "expressions": false,
+  "lookAt": false,
+  "rootMotion": true,
+  "keywords": [
+   "Post pregnant woman"
+  ]
+ },
+ "tempo": {
+  "bpm": null,
+  "confidence": 0
+ },
+ "loop": {
+  "in": 0,
+  "out": 2.93,
+  "mode": "cycle",
+  "blend": 0.1,
+  "poseDiffDeg": 2
+ },
+ "ranges": [
+  {
+   "from": 0,
+   "to": 2.93,
+   "type": "footLock",
+   "side": "left"
+  }
+ ],
+ "root": {
+  "netTravel": 0.01,
+  "maxTravel": 0.01,
+  "netTurnDeg": 2,
+  "turnRangeDeg": 5,
+  "hipsBounce": 0
+ },
+ "poses": {
+  "start": "stand",
+  "end": "stand",
+  "startSupport": "left",
+  "endSupport": "both",
+  "startArms": "down",
+  "endArms": "down"
+ },
+ "retarget": {
+  "restPose": "T",
+  "sourceHipHeight": 0.92,
+  "floorAligned": true
+ },
+ "provenance": {
+  "tags": "auto",
+  "tempo": "auto",
+  "events": "auto",
+  "ranges": "auto"
+ },
+ "x": {
+  "openVrma": {
+   "pathTravel": 0.06,
+   "angularSpeed": {
+    "legs": 0.04,
+    "arms": 0.97,
+    "torso": 0.2
+   },
+   "bodyShare": {
+    "head": 0.07,
+    "torso": 0.04,
+    "arms": 0.17,
+    "hands": 0.68,
+    "hips": 0.03,
+    "legs": 0.01
+   },
+   "energy": 0.14,
+   "airborne": 0,
+   "lowHips": 0
+  }
+ }
+}
