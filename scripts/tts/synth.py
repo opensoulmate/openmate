@@ -18,6 +18,7 @@ import base64
 import io
 import json
 import os
+import struct
 import sys
 import wave
 
@@ -426,9 +427,28 @@ def _pcm16(samples) -> bytes:
     return a.tobytes()
 
 
+def _fix_wav_header(raw: bytes) -> bytes:
+    """WAV 头长度归真（2027-01-02 啸叫+不读根修）：流式占位头（data_size=巨值）被
+    存进缓存→回放当完整 wav=时长 13.5 小时→播放排期把下句推到 13 小时后（不读）
+    +解码错乱（啸叫）。缓存进出口统一重写 RIFF/data 长度为真值（44 字节规范头），
+    存量坏件读时自愈。"""
+    if len(raw) <= 44 or raw[:4] != b'RIFF' or raw[8:12] != b'WAVE':
+        return raw
+    real = len(raw) - 44
+    try:
+        if struct.unpack('<I', raw[40:44])[0] == real and struct.unpack('<I', raw[4:8])[0] == len(raw) - 8:
+            return raw  # 头本来就真
+    except struct.error:
+        return raw
+    b = bytearray(raw)
+    struct.pack_into('<I', b, 4, len(raw) - 8)
+    struct.pack_into('<I', b, 40, real)
+    return bytes(b)
+
+
 def _cache_read(cache_file: str):
     """读缓存：先验 RIFF 魔数（2027-01-01 审查 P1-12：坏/半截缓存毒化=直接回放坏音频），
-    不合格=当未命中并删坏件；合格返回 wav 字节。"""
+    不合格=当未命中并删坏件；合格返回 wav 字节（头长度归真=自愈流式占位头坏件）。"""
     try:
         if not os.path.exists(cache_file) or os.path.getsize(cache_file) <= 44:
             return None
@@ -440,15 +460,17 @@ def _cache_read(cache_file: str):
             except OSError:
                 pass
             return None
-        return raw
+        return _fix_wav_header(raw)
     except OSError:
         return None
 
 
 def _cache_write(cache_file: str, wav: bytes) -> None:
     """原子落盘（2027-01-01 审查 P1-12）：tmp+os.replace——原地 open('wb') 直写，写一半
-    被打断（进程被杀/断电/并发读）=坏缓存毒化后续所有同句请求。"""
+    被打断（进程被杀/断电/并发读）=坏缓存毒化后续所有同句请求。写前头长度归真
+    （2027-01-02：流式占位头入缓存=回放 13.5 小时假时长）。"""
     try:
+        wav = _fix_wav_header(wav)
         os.makedirs(os.path.dirname(cache_file), exist_ok=True)
         tmp = cache_file + '.tmp.%d' % os.getpid()
         with open(tmp, 'wb') as f:
