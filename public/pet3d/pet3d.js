@@ -984,6 +984,32 @@
           window.__petErrs = window.__petErrs || [];
           window.__petErrs.push('vrm.update: ' + String(e && e.message));
         }
+        // 弹簧骨空间钳制（2027-01-02 红身终修）：NaN 巡检零触发=病根是「有限漂移」——
+        // 弹簧速度积分随时间缓慢发散（姿态逐帧硬写+物理追逐=能量泵入），发丝尾端飘到
+        // 数米外=发片糊满全身看着「满身红」。物理硬约束：尾端离静息位 ≤35cm（头发裙摆
+        // 物理上限）、单帧位移 ≤12cm（速度钳）。约束比祈祷稳：无论上游怎么炸，视觉
+        // 永远收敛。超限即回静息位并记账（可观测）。
+        const sbm = state.vrm.springBoneManager;
+        if (sbm && sbm.joints) {
+          sbm.joints.forEach((j) => {
+            const t = j._currentTail, p = j._prevTail, rest = j._initialLocalChildPosition, bone = j.bone;
+            if (!t || !rest || !bone) return;
+            const RW = j._rw || (j._rw = new (state.THREE || window.THREE).Vector3());
+            RW.copy(rest); bone.localToWorld(RW);
+            const d = t.distanceTo(RW);
+            if (!Number.isFinite(d) || d > 0.35) {
+              t.copy(RW);
+              if (p) p.copy(RW);
+              state.springClamped = (state.springClamped || 0) + 1;
+              if (state.springClamped % 50 === 1) window.__petBeacon && window.__petBeacon('pet-spring-clamp');
+              return;
+            }
+            if (p) {
+              const step = t.distanceTo(p);
+              if (step > 0.12) { p.sub(t).normalize().multiplyScalar(0.12).add(t); } // 速度钳：p=t+dir*0.12
+            }
+          });
+        }
       }
       // NaN 巡检+自愈（2027-01-02 红身根修②）：每 300 帧查一次骨四元数有限性，
       // 发现 NaN=遥测上报+弹簧骨重置+骨四元数归一（不静默烂成红块——可观测性铁律）。
