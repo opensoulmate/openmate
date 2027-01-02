@@ -18,9 +18,15 @@ import base64
 import io
 import json
 import os
+import re
 import struct
 import sys
 import wave
+
+# P0③（2027-01-02 用户报障「啸叫+部分句不读」）：pocket 默认对「达最大长度无 EOS」只打
+# warning 照样交付垃圾音频=啸叫被播出。置 1=无 EOS 直接 raise，本层捕获后整段丢弃并
+# 重试/降级——垃圾音绝不 yield 出去（生成循环内 os.environ 实时读取，运行时置位即生效）。
+os.environ.setdefault('KPOCKET_TTS_ERROR_WITHOUT_EOS', '1')
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -285,6 +291,53 @@ def _pocket_norm(demo, text: str) -> str:
     return t
 
 
+# ── 模型文本门（2027-01-02 P0①②：啸叫+不读根修）────────────────────────────────
+# ① 任何标记/韵律符号绝不漏进模型文本：指令标签/情绪标记/markdown 残渣/emoji/装饰符号
+#    全剥净（emphasis/pause_after/tail 只做参数不进文本）；标点一律降级纯停顿载体（，。）
+#    ——与 pet-sync.sanitizeSpeech 同口径（TN 会把符号念出来=「标点被念」根因）。
+# ② 空文本/纯标点段一律跳过不合成：纯标点段是 pocket 失控生成（无 EOS 啸叫）的温床。
+_MODEL_STRIP_TAGS = [
+    (re.compile(r'```[\s\S]*?```'), ' '),          # 代码块=不念
+    (re.compile(r'`[^`]*`'), ' '),                 # 行内代码=不念
+    (re.compile(r'\[\[[\s\S]*?\]\]'), ' '),        # 指令标签=不念
+    (re.compile(r'\[mood:[^\]]*\]', re.I), ' '),   # 情绪标记=不念（只做参数，P0①）
+    (re.compile(r'\[([^\]]*)\]\([^)]*\)'), r'\1'), # markdown 链接留文字
+    (re.compile(r'https?://\S+'), ''),             # 链接=不念
+    (re.compile(r'[*_`#>|~～]'), ''),              # 装饰符号=不念
+    (re.compile(r'[\[\]()（）【】「」『』〈〉《》{}]'), ' '),  # 括号类=不念
+    (re.compile(r'[—–‐‑‒―-]+'), '，'),             # 破折号=停顿（不念「破折号」）
+    (re.compile(r'[!！]+'), '。'),                 # 感叹=句停顿（语调走 tail/emphasis 参数）
+    (re.compile(r'、'), '，'),                     # 顿号=逗号停顿
+    (re.compile(r'[？?；：]'), '，'),              # 问号/分号/冒号=纯停顿
+    (re.compile(r'[“”‘’"\']'), ' '),               # 引号=不念
+    (re.compile(r'…{1,}|\.{2,}'), '。'),           # 省略号=句停顿
+    (re.compile('[\U0001F000-\U0001FAFF\u2190-\u27BF\uFE0F]'), ''),  # emoji=不念
+]
+
+
+def _model_text(text: str):
+    """模型文本门：返回净化文本，None=跳过不合成（空串/纯标点/纯符号段）。"""
+    t = str(text or '')
+    for rx, rep in _MODEL_STRIP_TAGS:
+        t = rx.sub(rep, t)
+    t = re.sub(r'[^，。]', lambda m: '，' if m.group(0) in ',;:!?~`@#$%^&*+=_|\\<>' else m.group(0), t)  # 残余西文标点=停顿/剥净
+    t = re.sub(r'[，。]{2,}', lambda m: m.group(0)[0], t)  # 连续标点=留一个
+    t = re.sub(r'\s+', ' ', t)
+    t = re.sub(r'^[，。\s]+', '', t).strip()
+    if not t:
+        return None
+    if not re.search(r'[\u4e00-\u9fffA-Za-z0-9]', t):  # ② 纯标点/纯符号段=不合成
+        return None
+    return t
+
+
+def _runaway_limit_s(t: str) -> float:
+    """跑飞判定阈值（P0③「输出时长远超文本预期」）：~0.35s/字实测上限 ×2.2 + 2.0s 容差
+    ——正常句（含慢情绪/停顿）永不触顶；无 EOS 跑飞段（几十秒啸叫）远超即断。"""
+    chars = len(re.sub(r'[\s，。]', '', t))
+    return chars * 0.35 * 2.2 + 2.0
+
+
 def _pcm_rms_ok(pcm: bytes) -> bool:
     """整段 PCM16 判哑音（0.01 阈值与 _pocket_synth 逐段口径一致，P2-2 对齐）。"""
     import numpy as np
@@ -304,12 +357,27 @@ def _pocket_synth(text: str, voice_name: str) -> bytes:
         t = _pocket_norm(demo, text)
         outs = []
         for piece in demo._split_for_generation(model, t):
-            for attempt in range(2):
-                audio = model.generate_audio(state, piece)
+            limit_s = _runaway_limit_s(piece)  # P0③ 跑飞判定=按段预期
+            a_out = None
+            last_err = None
+            for _attempt in range(2):  # 段内跑飞/哑音=丢弃重试一遍（粒度=段，好段不陪葬）
+                try:
+                    audio = model.generate_audio(state, piece)  # 无 EOS=KPOCKET 置位下 raise（P0③）
+                except Exception as e:  # noqa: BLE001 —— 非 EOS/生成错误=跑飞段
+                    last_err = e
+                    continue  # 跑飞段整段丢弃（垃圾音绝不外传），重试
                 a = audio.detach().cpu().numpy() if hasattr(audio, 'detach') else np.asarray(audio)
+                dur = a.size / float(model.sample_rate or 24000)
+                if dur > limit_s:  # 时长远超文本预期=跑飞（兜底判据）
+                    last_err = RuntimeError('pocket 跑飞: 段 %.1fs > %.1fs 预期' % (dur, limit_s))
+                    continue
                 if a.size and float(np.sqrt(np.mean(np.square(a)))) > 0.01:
-                    outs.append(a.astype('float32'))
+                    a_out = a.astype('float32')
                     break
+                last_err = RuntimeError('pocket 哑音段')
+            if a_out is None:
+                raise RuntimeError('pocket 跑飞/哑音两遍未恢复: ' + repr(last_err)[:120])
+            outs.append(a_out)
         if not outs:
             raise RuntimeError('pocket: 空合成')
         full = np.concatenate(outs)
@@ -617,6 +685,10 @@ def synthesize_stream(text: str, voice_name: str, params: dict | None = None, us
     use_cache=False=跳过缓存读写（A/B 实测用，防命中把数字测成 0ms）。"""
     p = _prosody_for(params)
     sig = _prosody_sig(p)
+    gated = _model_text(text)  # P0①②：标记/符号剥净+空文本/纯标点段跳过
+    if gated is None:
+        return  # ② 纯标点段=不合成（pocket 失控温床，跳过=静音不啸叫）
+    text = gated
     raw = _cache_get(voice_name, text, sig) if use_cache else None  # 读侧验 RIFF 魔数（P1-12）：坏缓存=当未命中重算
     if raw:
         # 2027-01-01 审查 P0 根修：回放采样率读缓存文件真值（原硬编码 24000——非 24k
@@ -648,6 +720,8 @@ def synthesize_stream(text: str, voice_name: str, params: dict | None = None, us
                 sr0 = sr
                 yield pcm, sr
             done = True
+        except RuntimeError as e:  # noqa: BLE001 —— 跑飞两遍未恢复=整段已丢弃（P0③），走降级链禁哑巴
+            print('pocket 跑飞降级: ' + repr(e)[:120], file=sys.stderr)
         finally:
             # 回填缓存放 try/finally（2027-01-01 审查 P1-12）：原写在 yield 循环之后=
             # 消费方中途弃单（GeneratorExit，如客户端断开）时同句永不回填、每次重算。
@@ -661,7 +735,10 @@ def synthesize_stream(text: str, voice_name: str, params: dict | None = None, us
                     _cache_put(voice_name, text, buf.getvalue(), sig)  # 单点写+LRU 治量（P2-1）
                 except Exception:  # noqa: BLE001 —— 缓存写失败不影响出声
                     pass
-        return
+        if done:
+            return
+        # 跑飞降级（P0③）：pocket 两遍都废=落 kokoro/espeak 整段兜底（synthesize 内部
+        # 同口径文本门+降级链；pocket 在里面再试一遍仍废即继续降，最终禁哑巴）。
     wav = synthesize(text, voice_name, params, use_cache)
     body = wav[44:] if len(wav) > 44 else wav
     sr = 22050
@@ -677,29 +754,62 @@ def synthesize_stream(text: str, voice_name: str, params: dict | None = None, us
 
 
 def _pocket_stream(text: str, voice_name: str, stat: dict | None = None):
-    """pocket 真流式：首帧即 yield（~0.105s）。初始化收敛 _pocket_init（P2-2 双检锁，
-    模型只构造一次）；音色状态走 pocket_state 音色库（2027-01-02 多音色）；
-    生成互斥沿用 _POCKET_LOCK（pocket 模型非线程安全）。
-    整段 RMS 过低=哑音退化（对齐 _pocket_synth 逐段 RMS 重试的产出保障，P2-2）：
-    整段重试一次——退化遍≈静音，听感=短顿后补正声，好过整段哑巴；重试置 stat['retried']，
-    调用方据此不把「静音+补正」拼接件回填缓存。"""
+    """pocket 流式：按生成段校验后出声（2027-01-02 P0③ 整段丢弃语义）。
+
+    ⚠️ P0 后改「先校验后 yield」：跑飞判据（无 EOS/时长远超文本预期）到段尾才成立，
+    垃圾音绝不 yield 出去（用户令「绝不把垃圾音 yield 出去」），代价=首音从首帧 ~0.1s
+    退到首段合成完（排队预取吃掉回合中段成本）。
+    校验/丢弃粒度=分段（demo._split_for_generation 的 piece=一次生成）：跑飞段只废
+    自己、只重试自己，好段照常出声——200 字长句不再一段跑飞整句重来。
+    校验口径：无 EOS=KPOCKET_TTS_ERROR_WITHOUT_EOS=1 下 generate 直接 raise；输出时长
+    >_runaway_limit_s(piece)=跑飞兜底判据（stop 事件即时断掉失控生成）；整段 RMS 过低
+    =哑音（P2-2 口径）。段内两遍都废=抛错——上层降级 kokoro/espeak（禁哑巴）。"""
     demo, model = _pocket_init()  # 初始化单点（P2-2 双检锁，模型只构造一次）
     state = pocket_state(voice_name)  # 音色库单点：先取状态（自取锁），再进生成锁
     with _POCKET_LOCK:
         t = _pocket_norm(demo, text)
         sr = model.sample_rate
         sr = int(sr() if callable(sr) else sr)
-        for attempt in range(2):
+        for piece in demo._split_for_generation(model, t):
+            limit_s = _runaway_limit_s(piece)  # 跑飞判定=按段预期（P0③「远超文本预期」）
             out = []
-            for chunk in model.generate_audio_stream(state, t):
-                pcm = _pcm16(chunk)
-                if pcm:
-                    out.append(pcm)
-                    yield pcm, sr
-            if out and _pcm_rms_ok(b''.join(out)):
-                break  # 整段有声=收工
-            if attempt == 0 and stat is not None:
-                stat['retried'] = True  # 整段哑音=重试一次（0.01 阈值与非流式同口径）
+            last_err = None
+            for _attempt in range(2):  # 段内跑飞/哑音=丢弃重试一遍，仍废=整句抛错走降级
+                out = []
+                secs = 0.0
+                bad = None
+                stop_ev = __import__('threading').Event()
+                gen = model.generate_audio_stream(state, piece, stop=stop_ev)
+                try:
+                    for chunk in gen:
+                        pcm = _pcm16(chunk)
+                        if not pcm:
+                            continue
+                        out.append(pcm)
+                        secs += len(pcm) / 2.0 / sr
+                        if secs > limit_s:  # 时长远超文本预期=跑飞（P0③ 兜底判据）
+                            bad = 'runaway'
+                            break
+                except Exception as e:  # noqa: BLE001 —— 无 EOS/生成错误=跑飞段（P0③ 判据一）
+                    last_err = e
+                    bad = 'runaway'
+                finally:
+                    stop_ev.set()  # 断掉失控生成（不等 max_gen_len 烧完 CPU）
+                    try:
+                        gen.close()
+                    except Exception:  # noqa: BLE001
+                        pass
+                if bad is None and not (out and _pcm_rms_ok(b''.join(out))):
+                    bad = 'mute'
+                if bad is None:
+                    break
+                out = []  # 跑飞/哑音段整段丢弃（P0③：垃圾音绝不 yield 出去）
+                if stat is not None:
+                    stat['retried'] = True  # 重试拼接件不回填缓存（P2-2 口径）
+            if not out:
+                raise RuntimeError('pocket 跑飞/哑音两遍未恢复: ' + repr(last_err)[:120])
+            for pcm in out:  # 段校验通过才出声
+                yield pcm, sr
 
 
 def synthesize(text: str, voice_name: str, params: dict | None = None, use_cache: bool = True) -> bytes:
@@ -711,6 +821,10 @@ def synthesize(text: str, voice_name: str, params: dict | None = None, use_cache
     # 读写走 _cache_get/_cache_put 单点（P2-1）：键含 normalize(text)+引擎名+模型版本。
     p = _prosody_for(params)
     sig = _prosody_sig(p)
+    gated = _model_text(text)  # P0①②：标记/符号剥净+空文本/纯标点段跳过
+    if gated is None:
+        return b''  # ② 纯标点段=不合成（pocket 失控温床，跳过=静音不啸叫）
+    text = gated
     raw = _cache_get(voice_name, text, sig) if use_cache else None  # 读侧验 RIFF（P1-12）：坏缓存=当未命中重算
     if raw:
         return raw

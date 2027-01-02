@@ -88,38 +88,22 @@ def _merge_req(req: dict) -> tuple[dict, dict | None]:
                 flat['pause_scale'] = max(float(flat.get('pause_scale') or 1.0), 1.15)
             except (TypeError, ValueError):
                 flat['pause_scale'] = 1.15
+    # P0①（2027-01-02 用户令）：tail 只许 rising/falling/flat/trailing——情绪标记里的
+    # 语气词 tail（如「呀」）不是语调档，剥出 mood 副本（日志/下游不再出现「tail:呀」，
+    # 语气词也绝不进模型文本）。
+    if mood is not None:
+        raw_tail = str(mood.get('tail') or '').strip()
+        if raw_tail and raw_tail not in _TAIL_BIAS:
+            mood = {k: v for k, v in mood.items() if k != 'tail'}
     return flat, mood
 
 
 def _shape_text(text: str, mood: dict | None) -> str:
-    """tail/停顿事件（阈下也保留，用户拍板）：强调词前置短停顿、pause_after 后补停顿、
-    tail 非语调枚举值=句尾语气词追加（rising/falling/flat/trailing 是语调参数，不进文本）。"""
-    if not isinstance(mood, dict):
-        return text
-    t = text
-    for w in [x for x in (mood.get('emphasis_words') or []) if x][:2]:
-        i = t.find(w)
-        if i > 0 and t[i - 1] not in _PAUSE_CHARS:
-            t = t[:i] + '，' + t[i:]
-    for tok in [x for x in (mood.get('pause_after') or []) if x][:3]:
-        idx = 0
-        while True:
-            i = t.find(tok, idx)
-            if i < 0:
-                break
-            j = i + len(tok)
-            if j >= len(t) or t[j] not in _PAUSE_CHARS:
-                t = t[:j] + '，' + t[j:]
-            idx = j + 1
-    tail = str(mood.get('tail') or '').strip()
-    if tail and tail != '-' and tail not in _TAIL_BIAS:
-        core = t.rstrip()
-        m = re.search(r'([。！？…!?]*)$', core)
-        punct = m.group(1) if m else ''
-        head = core[: len(core) - len(punct)] if punct else core
-        if not head.endswith(tail):
-            t = head + tail + punct
-    return t
+    """P0①（2027-01-02 用户令「任何标记/韵律符号绝不能漏进模型文本」）：emphasis/
+    pause_after/tail 一律只做参数不进文本——本函数不再改写文本（原「强调词插停顿/
+    pause_after 补停顿/tail 语气词追加」全部作废：尾词/标记混进模型文本=pocket 失控
+    生成（无 EOS 啸叫）温床）。保留函数=调用点零改动。"""
+    return text
 
 
 class Handler(BaseHTTPRequestHandler):
