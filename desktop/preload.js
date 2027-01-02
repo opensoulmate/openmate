@@ -85,3 +85,16 @@ contextBridge.exposeInMainWorld('openmateDesktop', {
     },
   },
 });
+
+// ── 跨窗事件桥（2027-01-02 petlocal:// 本地化配套）────────────────────────
+// petlocal:// 与 http:// 不同源=BroadcastChannel 跨窗不通。页面侧优先用
+// window.__petBridge（post/on 经 IPC 中继扇出），无桥（纯 web）回落原生 BC。
+// 载荷 { name, data }：name=通道名（openmate-pet-sync-v1），data=事件体。
+contextBridge.exposeInMainWorld('__petBridge', {
+  post: (name, data) => ipcRenderer.send('openmate-pet-bridge', { name, data }),
+  on: (name, cb) => {
+    const h = (_e, msg) => { if (msg && msg.name === name) cb(msg.data); };
+    ipcRenderer.on('openmate-pet-bridge', h);
+    return () => ipcRenderer.removeListener('openmate-pet-bridge', h);
+  },
+});

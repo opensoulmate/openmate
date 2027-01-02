@@ -32,6 +32,22 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // 桌宠大资产（2027-01-02 启动慢根修）：21MB 模型+2.5MB three 库被一刀切
+        // no-cache 每次开机全量重验/重下=冷缓存 2.5 分钟（用户机遥测 page-boot→
+        // 3d-boot 隔 2 分 28 秒实证）。lib/vrma 文件名自带版本号→immutable 一年；
+        // 模型文件名不带版本→1 天（换款走 ?v= 查询键另起缓存条目）。
+        source: "/pet3d/lib/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/pet3d/vrma/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/pet3d/:file([^/]+\\.(vrm|glb|vrmx))",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      },
+      {
         source: "/:path((?!_next/).*)",
         headers: [
           { key: "Cache-Control", value: "no-cache, must-revalidate" },

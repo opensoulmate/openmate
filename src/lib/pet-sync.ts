@@ -285,14 +285,34 @@ export function consumePetDirectives(text: string): void {
 type PetSyncHandler = (ev: PetSyncEvent) => void;
 
 const handlers = new Set<PetSyncHandler>();
-let channel: BroadcastChannel | null = null;
+// 跨窗通道（2027-01-02 petlocal:// 本地化配套）：Electron 下宠物窗走 petlocal:// 本地
+// 源后与本页（http://）不同源，原生 BroadcastChannel 跨窗不通——优先 __petBridge
+// （IPC 中继，preload 桥）；纯 web 回落原生 BC。信封 {ev, origin} 两边格式一致。
+type PetSyncChannel = {
+  postMessage: (d: unknown) => void;
+  onmessage: ((e: { data: unknown }) => void) | null;
+  close: () => void;
+};
+let channel: PetSyncChannel | null = null;
 
-function ensureChannel(): BroadcastChannel | null {
-  if (typeof BroadcastChannel === 'undefined') return null;
+function ensureChannel(): PetSyncChannel | null {
+  const bridge = typeof window !== 'undefined' ? (window as unknown as { __petBridge?: { post: (n: string, d: unknown) => void; on: (n: string, cb: (d: unknown) => void) => unknown } }).__petBridge : undefined;
+  if (!bridge && typeof BroadcastChannel === 'undefined') return null;
   if (!channel) {
-    channel = new BroadcastChannel(PET_SYNC_CHANNEL);
-    channel.onmessage = (e: MessageEvent<{ ev: PetSyncEvent; origin: string }>) => {
-      const data = e.data;
+    if (bridge) {
+      let msgHandler: ((e: { data: unknown }) => void) | null = null;
+      bridge.on(PET_SYNC_CHANNEL, (data) => { if (msgHandler) msgHandler({ data }); });
+      channel = {
+        postMessage: (d) => bridge.post(PET_SYNC_CHANNEL, d),
+        set onmessage(fn: ((e: { data: unknown }) => void) | null) { msgHandler = fn; },
+        get onmessage() { return msgHandler; },
+        close: () => { msgHandler = null; },
+      };
+    } else {
+      channel = new BroadcastChannel(PET_SYNC_CHANNEL) as unknown as PetSyncChannel;
+    }
+    channel.onmessage = (e: { data: unknown }) => {
+      const data = e.data as { ev: PetSyncEvent; origin: string } | undefined;
       if (!data || data.origin === PET_WIN_ID || !data.ev) return;
       for (const h of handlers) {
         try {

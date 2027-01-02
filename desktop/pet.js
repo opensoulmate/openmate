@@ -295,11 +295,22 @@ function createPetWindow() {
   //    （resources/public/ 未打包）→ 全链失败=桌宠从不显示；did-fail-load 再拿
   //    模块级 petWin（窗关后=null）补刀=主进程崩溃弹窗（用户截图即此）。
   let _petLiteTriedStatic = false;
+  let _petLiteTriedFile = false;
   const loadPetLite = () => {
     if (!win || win.isDestroyed()) return;
     let idx = 0;
     const tryNext = () => {
       if (!win || win.isDestroyed()) return;
+      // 本地优先（2027-01-02 用户怒「模型放客户端」根修）：整页+模型+库+动捕先走
+      // petlocal://（安装包 resources/public/），服务端只当兜底——21MB 模型不再跨网。
+      if (!_petLiteTriedStatic) {
+        _petLiteTriedStatic = true;
+        try {
+          win.__loadingPetLite = true;
+          win.loadURL('petlocal://app/pet-lite.html');
+          return;
+        } catch { /* 协议失败=走服务端链 */ }
+      }
       while (idx < loadUrls.length) {
         const base = loadUrls[idx++];
         try {
@@ -308,8 +319,8 @@ function createPetWindow() {
           return;
         } catch { /* URL 构造失败=试下一个 */ }
       }
-      if (!_petLiteTriedStatic) {
-        _petLiteTriedStatic = true;
+      if (!_petLiteTriedFile) {
+        _petLiteTriedFile = true;
         win.__loadingPetLite = true;
         win.loadFile(petFile); // 全链挂=打包内静态层（形象仍在，零应用依赖）
         return;

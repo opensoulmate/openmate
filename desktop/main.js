@@ -1,5 +1,12 @@
 // OpenMate Desktop — Electron 薄壳（对标 Hermes Desktop 架构：壳+同一后端，同步架构自带）
-const { app, BrowserWindow, Tray, Menu, shell, nativeImage, nativeTheme, ipcMain, dialog, webContents, session, desktopCapturer } = require('electron');
+const { app, BrowserWindow, Tray, Menu, shell, nativeImage, nativeTheme, ipcMain, dialog, webContents, session, desktopCapturer, protocol, net } = require('electron');
+const { pathToFileURL } = require('url');
+// ── petlocal:// 宠物资产本地协议（2027-01-02 用户怒「不是说了宠物模型放客户端吗」根修）──
+// 宠物窗整页+模型+three 库+动捕全走安装包本地文件（resources/public/），只有数据走
+// API——彻底告别 21MB 模型跨网重复下载（遥测实证冷缓存 2.5 分钟）。须在 app ready 前注册。
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'petlocal', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
+]);
 // 全透明窗口图标（1x1 RGBA 全透明 PNG）：标题栏小 logo 去掉的可靠途径——1.3.17 实测
 // 标题栏无图标/logo；1.3.18 的 setIcon(空图) 在 Windows 回落 exe 图标导致 logo 复活（实证回退）。
 // 【已告知副作用】任务栏/Alt-Tab 图标同步空白；mac dock 走应用包不受影响。
@@ -594,6 +601,30 @@ app.whenReady().then(async () => {
   // 启动一次性清渲染缓存：HTTP 缓存会粘旧 CSS/HTML（重启 app 不清 session cache），
   // 启动时 clearCache 一次（一次性启动清理，非守卫），保证主窗拿到最新样式
   await session.defaultSession.clearCache().catch(() => {});
+  // petlocal:// 资产协议（2027-01-02 本地化根修）：映射安装包 resources/public/（开发=
+  // 仓库 public/），路径归一化防穿越。宠物窗整页从这里吃=模型/库/动捕全本地。
+  {
+    const petAssetsRoot = app.isPackaged
+      ? path.join(process.resourcesPath, 'public')
+      : path.join(__dirname, '..', 'public');
+    protocol.handle('petlocal', (req) => {
+      try {
+        const u = new URL(req.url);
+        const target = path.normalize(path.join(petAssetsRoot, decodeURIComponent(u.pathname)));
+        if (!target.startsWith(petAssetsRoot)) return new Response('forbidden', { status: 403 });
+        return net.fetch(pathToFileURL(target).href);
+      } catch {
+        return new Response('not found', { status: 404 });
+      }
+    });
+  }
+  // 跨窗事件桥（2027-01-02）：petlocal:// 与 http:// 不同源=BroadcastChannel 不通；
+  // IPC 中继扇出（除发送者外全网广播），preload 桥双向转换。宠物与应用页零同源依赖。
+  ipcMain.on('openmate-pet-bridge', (e, payload) => {
+    for (const wc of webContents.getAllWebContents()) {
+      if (wc !== e.sender && !wc.isDestroyed()) wc.send('openmate-pet-bridge', payload);
+    }
+  });
   // 麦克风/媒体权限显式放行（语音输入）：维持 Electron 原默认（放行全部请求）并显式覆盖
   // media/麦克风。注意：权限放行只解决"权限请求"一层，页面还必须处于安全上下文
   // （localhost/HTTPS）才有 navigator.mediaDevices——config.json 的 url 走

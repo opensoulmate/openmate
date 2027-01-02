@@ -767,7 +767,18 @@
   }
   // 形象/状态/指令广播（与 lib/pet-sync 同通道：主窗 PetSprite 自发布 + 活动态 + 动作）
   try {
-    syncCh = new BroadcastChannel('openmate-pet-sync-v1');
+    // 事件桥优先（2027-01-02 petlocal:// 本地化配套）：本页走 petlocal:// 本地源后与
+    // http:// 应用页不同源=原生 BroadcastChannel 跨窗不通，走 __petBridge（IPC 中继）；
+    // 纯 web 无桥回落原生 BC。信封格式与 BC 完全一致（{ev, origin}）。
+    if (window.__petBridge) {
+      syncCh = {
+        postMessage: (data) => window.__petBridge.post('openmate-pet-sync-v1', data),
+        set onmessage(fn) { window.__petBridge.on('openmate-pet-sync-v1', (data) => fn({ data })); },
+        close: () => { /* IPC 桥无常驻句柄 */ },
+      };
+    } else {
+      syncCh = new BroadcastChannel('openmate-pet-sync-v1');
+    }
     syncCh.onmessage = (e) => {
       // 线格式=pet-sync 广播信封 {ev, origin}（origin 防自回环）——旧读法直接取
       // e.data.t 把信封当事件，事件名全对不上：chat 的 act/say/形象广播桌宠一律装聋
