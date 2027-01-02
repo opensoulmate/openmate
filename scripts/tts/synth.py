@@ -6,6 +6,9 @@
 #   melo    少女音（默认，MeloTTS 中英混合，音质最自然）
 #   shaonv  甜少女   luoli 小萝莉   yujie 御姐   zhengtai 正太
 #   qingnian 青年男  dashu 大叔      （theresa 804 声线档，speaker id 见 models/voice_map.json）
+# Pocket 音色库（2027-01-02）：pocket=默认音色；pocket:<name>=models/pocket-zh/voices/<name>.wav
+#   参考音频（预制 warm_female/energetic_female/young_male/uncle/broadcaster + 自定义
+#   pocket:custom-<id> 录音克隆，见 list_voices/add_custom_voice）。首用编码音色状态缓存。
 # 英文文本自动走 kokoro af_heart（数字人英文声）。
 #
 # 合成优先级（中文）：melo/theresa（声调准，听感自然）→ kokoro zf_xiaobei/cmn
@@ -25,6 +28,10 @@ THERESA_DIR = os.path.join(MODELS, 'vits-zh-hf-theresa')
 KOKORO_MODEL = os.path.join(MODELS, 'kokoro-v1.0.onnx')
 KOKORO_VOICES = os.path.join(MODELS, 'voices-v1.0.bin')
 VOICE_MAP = os.path.join(MODELS, 'voice_map.json')
+# Pocket 音色库（2027-01-02 音色体系）：voices/<name>.wav=参考音频（预制 5 档+自定义 custom-*），
+# voice-states/<key>.safetensors=音色状态磁盘缓存（get_state_for_audio_prompt 编码一次复用）。
+VOICES_DIR = os.path.join(MODELS, 'pocket-zh', 'voices')
+VOICE_STATES_DIR = os.path.join(MODELS, 'pocket-zh', 'voice-states')
 
 # 声线档定义：theresa 的 speaker id 由 probe_voices.py 按基频/亮度甄选后写进
 # models/voice_map.json（探针选声=真值，不拍脑袋）；缺映射时统一落 melo。
@@ -33,6 +40,14 @@ PROFILES = {
     # PocketTTS-ZH-6L（Apache-2.0 可商用）：int8 CPU 实测合成 RTF 0.70（1.4 倍实时），
     # 音色状态编码一次缓存（~1.1s）；melo 实测 ~1s/字=延迟主源（2026-12-28 跑分后切主）
     'pocket': {'engine': 'pocket', 'label': 'Pocket中文（低延迟）'},
+    # Pocket 音色库预制档（2027-01-02）：参考音=自家 kokoro 引擎产物（零版权风险），
+    # 存 models/pocket-zh/voices/<name>.wav，首用编码音色状态缓存（内存+磁盘双缓存）。
+    # 自定义音色（录音克隆）= pocket:custom-<id>，动态入库不进本表（见 list_voices）。
+    'pocket:warm_female': {'engine': 'pocket', 'label': 'Pocket·温柔女'},
+    'pocket:energetic_female': {'engine': 'pocket', 'label': 'Pocket·活力女'},
+    'pocket:young_male': {'engine': 'pocket', 'label': 'Pocket·青年男'},
+    'pocket:uncle': {'engine': 'pocket', 'label': 'Pocket·大叔'},
+    'pocket:broadcaster': {'engine': 'pocket', 'label': 'Pocket·播音腔'},
     # 快声档（2026-12-27 方案1「快引擎先行」）：kokoro 直通=首句先行低延迟，后续句走音质档
     'fast': {'engine': 'kokoro', 'label': '快声（首句先行）'},
     'shaonv': {'engine': 'theresa', 'label': '甜少女'},
@@ -47,7 +62,9 @@ PROFILES = {
 # ── PocketTTS-ZH-6L 引擎（hustfyb/PocketTTS-ZH-6L，Apache-2.0）────────────────
 # 跑分（2026-12-28 本机）：合成 3.09s 音频=2.17s（RTF 0.70）；音色状态编码 1.13s
 # 一次缓存复用；模型加载 4.5s（daemon 生命周期内摊销）。
-_POCKET = {'demo': None, 'model': None, 'state': None}
+# 音色状态库（2027-01-02 音色体系）：states=内存 dict（voice_name→state），磁盘缓存
+# voice-states/<key>.safetensors（export_model_state 官方格式，再启动直装免重编）。
+_POCKET = {'demo': None, 'model': None, 'states': {}}
 _POCKET_LOCK = __import__('threading').Lock()       # 生成互斥（pocket 模型非线程安全，整段串行）
 _POCKET_INIT_LOCK = __import__('threading').Lock()  # 初始化双检锁（P2-2：模型只构造一次）
 
@@ -55,7 +72,8 @@ _POCKET_INIT_LOCK = __import__('threading').Lock()  # 初始化双检锁（P2-2�
 def _pocket_init():
     """PocketTTS 初始化单点（2027-01-01 审查 P2-2 双实现收敛）：_pocket_synth 与
     _pocket_stream 原各拷一份初始化=改一处漏一处。抽单点+双检锁——快路径免锁命中，
-    慢路径二次确认后构造，模型/音色状态整个进程只建一次。"""
+    慢路径二次确认后构造，模型整个进程只建一次。音色状态不在这里编码：
+    2027-01-02 起走 pocket_state 音色库（多音色按需编码+缓存）。"""
     if _POCKET['demo'] is not None:  # 快路径：已构造=免锁直取
         return _POCKET['demo'], _POCKET['model']
     import importlib.util
@@ -67,10 +85,190 @@ def _pocket_init():
             spec.loader.exec_module(demo)
             _POCKET['demo'] = demo
             _POCKET['model'] = demo.load()
-            prompt = os.path.join(MODELS, 'pocket-zh', 'pocket_prompt.wav')
-            trimmed = demo._trim_prompt(prompt)
-            _POCKET['state'] = _POCKET['model'].get_state_for_audio_prompt(trimmed)
     return _POCKET['demo'], _POCKET['model']
+
+
+def _pocket_wav(voice_name: str) -> str:
+    """pocket 参考音解析：无后缀 pocket=默认音色（pocket_prompt.wav），
+    pocket:<name>=音色库 voices/<name>.wav（预制与自定义同目录同链路）。"""
+    if ':' not in voice_name:
+        return os.path.join(MODELS, 'pocket-zh', 'pocket_prompt.wav')
+    return os.path.join(VOICES_DIR, voice_name.split(':', 1)[1] + '.wav')
+
+
+def _voice_engine(voice_name: str) -> str:
+    """声线→引擎（_cache_id 用）：PROFILES 静态档 + pocket:* 动态档（音色库全体）。"""
+    p = PROFILES.get(voice_name)
+    if p is not None:
+        return p.get('engine', 'melo')
+    return 'pocket' if voice_name.startswith('pocket:') else 'melo'
+
+
+def _voice_sig(voice_name: str) -> str:
+    """音色指纹（缓存键分量）：pocket 音色库成员带上参考 wav 的 mtime+size——
+    换/删参考音频=旧台词缓存整体失效，不串旧音。"""
+    if voice_name == 'pocket' or voice_name.startswith('pocket:'):
+        try:
+            st = os.stat(_pocket_wav(voice_name))
+            return '%x-%x' % (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return 'missing'
+    return '-'
+
+
+def _profile(voice_name: str) -> dict:
+    """声线档解析：PROFILES 静态档 + pocket:<name> 动态档（音色库 wav 实存为准）。"""
+    p = PROFILES.get(voice_name)
+    if p is not None:
+        return p
+    if voice_name.startswith('pocket:') and os.path.exists(_pocket_wav(voice_name)):
+        return {'engine': 'pocket', 'label': voice_name.split(':', 1)[1]}
+    return PROFILES['pocket']
+
+
+def pocket_state(voice_name: str):
+    """音色状态库单点（2027-01-02）：内存 dict + 磁盘 safetensors 双缓存。
+    首次使用 get_state_for_audio_prompt 编码（~1.1s）→export_model_state 落盘；
+    再启动/再使用直取缓存。参考 wav 比缓存新=自动重编（换音色不串旧声）。
+    注意：调用方不得持 _POCKET_LOCK 进入（本函数自取锁，先取状态再进生成锁）。"""
+    cached = _POCKET['states'].get(voice_name)
+    if cached is not None:
+        return cached
+    demo, model = _pocket_init()
+    with _POCKET_LOCK:
+        cached = _POCKET['states'].get(voice_name)  # 排队期间可能已被别的线程编好
+        if cached is not None:
+            return cached
+        wav = _pocket_wav(voice_name)
+        key = voice_name.split(':', 1)[1] if ':' in voice_name else 'default'
+        state_file = os.path.join(VOICE_STATES_DIR, key + '.safetensors')
+        st = None
+        try:
+            if (os.path.exists(state_file)
+                    and os.path.getmtime(state_file) >= os.path.getmtime(wav)):
+                st = model.get_state_for_audio_prompt(state_file)  # .safetensors 直装
+        except Exception as e:  # noqa: BLE001 —— 坏缓存=当未命中重编
+            print('pocket 音色状态缓存损坏重编: ' + repr(e)[:120], file=sys.stderr)
+        if st is None:
+            trimmed = demo._trim_prompt(wav)  # 静音尾巴进状态=短句哑音（demo 同款先修）
+            try:
+                st = model.get_state_for_audio_prompt(trimmed)
+            finally:
+                if trimmed != wav:
+                    try:
+                        os.unlink(trimmed)
+                    except OSError:
+                        pass
+            try:  # 落盘缓存（官方 export_model_state safetensors 格式）：失败不拦出声
+                from pocket_tts.models.model_state import export_model_state
+                os.makedirs(VOICE_STATES_DIR, exist_ok=True)
+                tmp = state_file + '.tmp.%d' % os.getpid()
+                export_model_state(st, tmp)
+                os.replace(tmp, state_file)
+            except Exception as e:  # noqa: BLE001
+                print('pocket 音色状态落盘失败（内存缓存兜底）: ' + repr(e)[:120], file=sys.stderr)
+        _POCKET['states'][voice_name] = st
+        return st
+
+
+def encode_pocket_voice(voice_name: str) -> None:
+    """预编码音色状态（自定义音色入库时立即编，坏音色当场暴露不留库）。"""
+    pocket_state(voice_name)
+
+
+PREVIEW_TEXT = '你好，这是我的声音，听听这个声线适不适合你，喜欢就选我吧。'
+
+
+def preview_wav(voice_name: str) -> bytes:
+    """试听：固定试听句合成整段 wav——选音色前先听声，不盲选。"""
+    return synthesize(PREVIEW_TEXT, (voice_name or 'pocket').strip() or 'pocket')
+
+
+def list_voices() -> list:
+    """音色库清单：PROFILES 静态档（pocket:* 以参考 wav 实存为准）+ voices/ 目录扫描
+    （自定义 custom-* 与未注册预制 wav 同库）。返回 [{id,label,custom}]。"""
+    out, seen = [], set()
+    for name, prof in PROFILES.items():
+        if name.startswith('pocket:') and not os.path.exists(_pocket_wav(name)):
+            continue  # 参考 wav 被删=下架，不出坏档
+        out.append({'id': name, 'label': prof.get('label', name),
+                    'custom': name.startswith('pocket:custom-')})
+        seen.add(name)
+    try:
+        for fn in sorted(os.listdir(VOICES_DIR)):
+            if not fn.endswith('.wav'):
+                continue
+            stem = fn[:-4]
+            vid = 'pocket:' + stem
+            if vid in seen:
+                continue
+            out.append({'id': vid,
+                        'label': ('我的音色 ' + stem[7:]) if stem.startswith('custom-') else stem,
+                        'custom': stem.startswith('custom-')})
+    except OSError:
+        pass
+    return out
+
+
+def add_custom_voice(wav_bytes: bytes) -> str:
+    """自定义音色入库（录音/克隆）：校验 wav（5-30s、8k-48k 采样、有声）→存
+    voices/custom-<id>.wav→立即编码音色状态（失败=删档回滚，不留坏音色）。
+    返回 'pocket:custom-<id>'。全线本地离线零外发。"""
+    import io as _io
+    import time as _time
+
+    import numpy as np
+    import soundfile as sf
+    try:
+        info = sf.info(_io.BytesIO(wav_bytes))
+    except Exception as e:  # noqa: BLE001
+        raise ValueError('不是可读的 WAV: ' + repr(e)[:120])
+    if info.format != 'WAV':
+        raise ValueError('仅支持 WAV（当前 %s）' % info.format)
+    if not 1 <= int(info.channels) <= 2:
+        raise ValueError('仅支持单/双声道')
+    sr = int(info.samplerate or 0)
+    if not 8000 <= sr <= 48000:
+        raise ValueError('采样率需 8k-48k（当前 %d）' % sr)
+    dur = info.frames / float(sr or 1)
+    if not 5.0 <= dur <= 30.0:
+        raise ValueError('时长需 5-30 秒（当前 %.1f 秒）' % dur)
+    data, _sr = sf.read(_io.BytesIO(wav_bytes), dtype='float32', always_2d=True)
+    mono = data.mean(axis=1)
+    if float(np.sqrt(np.mean(np.square(mono)))) <= 0.01:  # 与哑音判定同口径（0.01）
+        raise ValueError('录音太小声/全静音')
+    stem = 'custom-%d-%s' % (int(_time.time() * 1000), __import__('os').urandom(2).hex())
+    os.makedirs(VOICES_DIR, exist_ok=True)
+    path = os.path.join(VOICES_DIR, stem + '.wav')
+    sf.write(path, mono, sr, subtype='PCM_16')  # 下混单声道 PCM16（pocket 参考音口径）
+    try:
+        encode_pocket_voice('pocket:' + stem)  # 入库即编状态：坏音色当场报错回滚
+    except Exception:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        raise
+    return 'pocket:' + stem
+
+
+def delete_custom_voice(voice_name: str) -> bool:
+    """删自定义音色（仅 custom-* 可删，预制档禁删）：参考 wav+状态缓存+内存态一起清。"""
+    stem = voice_name.split(':', 1)[1] if ':' in voice_name else voice_name
+    if not stem.startswith('custom-'):
+        return False
+    ok = False
+    try:
+        os.remove(os.path.join(VOICES_DIR, stem + '.wav'))
+        ok = True
+    except OSError:
+        pass
+    try:
+        os.remove(os.path.join(VOICE_STATES_DIR, stem + '.safetensors'))
+    except OSError:
+        pass
+    _POCKET['states'].pop('pocket:' + stem, None)
+    return ok
 
 
 def _pocket_norm(demo, text: str) -> str:
@@ -93,17 +291,18 @@ def _pcm_rms_ok(pcm: bytes) -> bool:
     return float(np.sqrt(np.mean(np.square(a)))) > 0.01
 
 
-def _pocket_synth(text: str) -> bytes:
+def _pocket_synth(text: str, voice_name: str) -> bytes:
     import io
     import numpy as np
     import soundfile as sf
     demo, model = _pocket_init()  # 初始化单点（P2-2 双检锁，模型只构造一次）
+    state = pocket_state(voice_name)  # 音色库单点：先取状态（自取锁），再进生成锁
     with _POCKET_LOCK:
         t = _pocket_norm(demo, text)
         outs = []
         for piece in demo._split_for_generation(model, t):
             for attempt in range(2):
-                audio = model.generate_audio(_POCKET['state'], piece)
+                audio = model.generate_audio(state, piece)
                 a = audio.detach().cpu().numpy() if hasattr(audio, 'detach') else np.asarray(audio)
                 if a.size and float(np.sqrt(np.mean(np.square(a)))) > 0.01:
                     outs.append(a.astype('float32'))
@@ -271,13 +470,14 @@ CACHE_MAX_BYTES = 500 * 1024 * 1024  # 缓存总量上限 500MB（写后超额=�
 
 
 def _cache_id(voice_name: str, text: str) -> str:
-    """缓存键：normalize(text)（全半角/空白归一）+声线+引擎名+模型版本 → sha1 前 24 位。"""
+    """缓存键：normalize(text)（全半角/空白归一）+声线+引擎名+音色指纹+模型版本 → sha1 前 24 位。
+    音色指纹（2027-01-02）：pocket 音色库成员带参考 wav 的 mtime+size，换/删音色=旧缓存失效。"""
     import hashlib
     import unicodedata
     norm = ' '.join(unicodedata.normalize('NFKC', text).split())
-    engine = PROFILES.get(voice_name, PROFILES['pocket']).get('engine', 'melo')
+    engine = _voice_engine(voice_name)
     return hashlib.sha1(
-        '\u0000'.join((norm, voice_name, engine, MODEL_VERSION)).encode('utf-8')
+        '\u0000'.join((norm, voice_name, engine, _voice_sig(voice_name), MODEL_VERSION)).encode('utf-8')
     ).hexdigest()[:24]
 
 
@@ -340,7 +540,7 @@ def synthesize_stream(text: str, voice_name: str):
         for i in range(0, max(1, len(body)), 32768):
             yield body[i:i + 32768], sr
         return
-    prof = PROFILES.get(voice_name, PROFILES['pocket'])
+    prof = _profile(voice_name)  # 声线档解析（2027-01-02：含 pocket:<name> 音色库动态档）
     if prof.get('engine') == 'pocket':
         import io
         import numpy as np
@@ -350,7 +550,7 @@ def synthesize_stream(text: str, voice_name: str):
         done = False
         stat: dict = {}  # P2-2：_pocket_stream 哑音重试标记（重试拼接件不回填缓存）
         try:
-            for pcm, sr in _pocket_stream(text, stat):
+            for pcm, sr in _pocket_stream(text, voice_name, stat):
                 parts.append(pcm)
                 sr0 = sr
                 yield pcm, sr
@@ -383,20 +583,22 @@ def synthesize_stream(text: str, voice_name: str):
         yield body[i:i + 32768], sr
 
 
-def _pocket_stream(text: str, stat: dict | None = None):
+def _pocket_stream(text: str, voice_name: str, stat: dict | None = None):
     """pocket 真流式：首帧即 yield（~0.105s）。初始化收敛 _pocket_init（P2-2 双检锁，
-    模型只构造一次）；生成互斥沿用 _POCKET_LOCK（pocket 模型非线程安全）。
+    模型只构造一次）；音色状态走 pocket_state 音色库（2027-01-02 多音色）；
+    生成互斥沿用 _POCKET_LOCK（pocket 模型非线程安全）。
     整段 RMS 过低=哑音退化（对齐 _pocket_synth 逐段 RMS 重试的产出保障，P2-2）：
     整段重试一次——退化遍≈静音，听感=短顿后补正声，好过整段哑巴；重试置 stat['retried']，
     调用方据此不把「静音+补正」拼接件回填缓存。"""
     demo, model = _pocket_init()  # 初始化单点（P2-2 双检锁，模型只构造一次）
+    state = pocket_state(voice_name)  # 音色库单点：先取状态（自取锁），再进生成锁
     with _POCKET_LOCK:
         t = _pocket_norm(demo, text)
         sr = model.sample_rate
         sr = int(sr() if callable(sr) else sr)
         for attempt in range(2):
             out = []
-            for chunk in model.generate_audio_stream(_POCKET['state'], t):
+            for chunk in model.generate_audio_stream(state, t):
                 pcm = _pcm16(chunk)
                 if pcm:
                     out.append(pcm)
@@ -415,12 +617,12 @@ def synthesize(text: str, voice_name: str) -> bytes:
     raw = _cache_get(voice_name, text)  # 读侧验 RIFF（P1-12）：坏缓存=当未命中重算
     if raw:
         return raw
-    prof = PROFILES.get(voice_name, PROFILES['pocket'])  # 默认=Pocket 低延迟（2026-12-28）
+    prof = _profile(voice_name)  # 默认=Pocket 低延迟（2026-12-28）；pocket:<name>=音色库动态档
     wav = None
     if _has_cjk(text):
         try:
             if prof.get('engine') == 'pocket':
-                wav = _pocket_synth(text)  # 低延迟主引擎（RTF 0.70，音色状态常驻缓存）
+                wav = _pocket_synth(text, voice_name)  # 低延迟主引擎（音色库多音色，状态常驻缓存）
             elif prof.get('engine') == 'kokoro' and os.path.exists(KOKORO_MODEL) and os.path.exists(KOKORO_VOICES):
                 wav, _ = _kokoro(text)  # 快档直通（首句先行）：跳过 sherpa 慢档
             elif prof.get('engine') == 'theresa' and os.path.exists(os.path.join(THERESA_DIR, 'model.onnx')):

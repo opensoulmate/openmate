@@ -5,6 +5,10 @@
 仅监听 127.0.0.1（默认 61850），纯本机服务零外发。
 
   GET  /health            -> {"ok": true, "voices": [...]}
+  GET  /voices            -> {"ok": true, "voices": [{id,label,custom}]}   （音色库：预制+自定义）
+  GET  /preview?voice=x   -> audio/wav（固定试听句，选音色前先听声）
+  POST /voice             -> 裸 wav body 5-30s → {"ok": true, "voice": "pocket:custom-<id>"}
+  DELETE /voice?name=x    -> 删自定义音色（仅 custom-*）{"ok": true}
   POST /synthesize        -> {"text": "...", "voice": "melo"} -> {"ok": true, "dataUrl": "data:audio/wav;base64,..."}
 
 按端口占用单实例：已被占用时直接退出（由 route.ts 按需拉起）。
@@ -16,6 +20,7 @@ import os
 import socket
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import synth  # noqa: E402  —— 复用同一合成实现，模型随首个请求常驻
@@ -38,10 +43,49 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith('/health'):
             self._json({'ok': True, 'voices': list(synth.PROFILES.keys())})
+        elif self.path.startswith('/voices'):
+            # 音色库清单（2027-01-02）：PROFILES 静态档+voices/ 目录（预制/自定义同库）
+            self._json({'ok': True, 'voices': synth.list_voices()})
+        elif self.path.startswith('/preview'):
+            # 试听（2027-01-02）：固定试听句合成整段 wav 直出，选音色前可听
+            q = parse_qs(urlparse(self.path).query)
+            voice = (q.get('voice') or ['pocket'])[0]
+            try:
+                wav = synth.preview_wav(voice)
+                self.send_response(200)
+                self.send_header('Content-Type', 'audio/wav')
+                self.send_header('Cache-Control', 'no-store')
+                self.send_header('content-length', str(len(wav)))
+                self.end_headers()
+                self.wfile.write(wav)
+            except Exception as e:  # noqa: BLE001 —— 单句失败不拖垮服务
+                self._json({'ok': False, 'error': repr(e)[:200]}, 500)
+        else:
+            self._json({'ok': False, 'error': 'not found'}, 404)
+
+    def do_DELETE(self):
+        if self.path.startswith('/voice'):
+            q = parse_qs(urlparse(self.path).query)
+            name = (q.get('name') or [''])[0]
+            if synth.delete_custom_voice(name):
+                self._json({'ok': True})
+            else:
+                self._json({'ok': False, 'error': '只允许删除 custom-* 自定义音色'}, 400)
         else:
             self._json({'ok': False, 'error': 'not found'}, 404)
 
     def do_POST(self):
+        if self.path.startswith('/voice'):
+            # 自定义音色入库（2027-01-02）：裸 wav body →校验（5-30s/8k-48k/有声）→
+            # 存 voices/custom-<id>.wav→即编音色状态→回 {voice:'pocket:custom-<id>'}
+            length = int(self.headers.get('content-length', 0))
+            data = self.rfile.read(length)
+            try:
+                vid = synth.add_custom_voice(data)
+                self._json({'ok': True, 'voice': vid})
+            except Exception as e:  # noqa: BLE001 —— 校验失败=400 明示原因
+                self._json({'ok': False, 'error': str(e)[:200]}, 400)
+            return
         if self.path.startswith('/synthesize/stream'):
             # 流式合成（2026-12-29 首声提速主刀）：首帧即发（~0.1s），close-delimited
             # 无 Content-Length=边合成边推；头 44 字节 RIFF（data 长度置未知）+裸 PCM 直拼。

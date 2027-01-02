@@ -9,7 +9,7 @@ import {
   RefreshCw, Download, Upload, Trash2, ExternalLink, Terminal,
   Wifi, FolderOpen, Gauge, RotateCcw, Zap, ChevronRight,
   CheckCircle2, AlertCircle, LogOut, User, Settings, Menu, Plus,
-  Server, KeyRound,
+  Server, KeyRound, Mic, Play, Square,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/stores/app-store";
@@ -31,7 +31,7 @@ const AgentsManager = dynamic(() => import('@/components/agents-manager').then((
 // 凭据保险柜（Hermes 借鉴清单第 10 件）——ssr:false（IndexedDB/密码输入仅浏览器）
 const CredentialVaultPanel = dynamic(() => import('@/components/credential-vault-panel').then((m) => m.CredentialVaultPanel), { ssr: false });
 
-type SectionId = "general" | "appearance" | "agent" | "agentManage" | "model" | "modelRouter" | "tools" | "storage" | "vault" | "organs" | "account" | "about";
+type SectionId = "general" | "appearance" | "agent" | "agentManage" | "model" | "modelRouter" | "tools" | "storage" | "vault" | "organs" | "voice" | "account" | "about";
 
 // 自定义主题 9 色编辑器=openface 真源（AppearanceSettings 内建 CUSTOM_COLOR_DEFS/
 // loadCustomColors/saveCustomColors/applyCustomColors），此处手搓副本已删（禁双实现）。
@@ -323,6 +323,7 @@ export function SettingsClient() {
     { id: "storage", label: t("settings.storage"), icon: HardDrive },
     { id: "vault", label: t("settings.vault", "凭据保险柜"), icon: KeyRound },
     { id: "organs", label: t("settings.organManagement"), icon: Zap },
+    { id: "voice", label: t("settings.voice", "语音音色"), icon: Mic },
     { id: "account", label: t("settings.account"), icon: User },
     { id: "about", label: t("settings.about"), icon: Info },
   ], [t]);
@@ -338,7 +339,7 @@ export function SettingsClient() {
   const [active, setActive] = useState<SectionId>(() => {
     if (typeof window !== "undefined") {
       const hash = window.location.hash.replace("#", "") as SectionId;
-      if (["general","appearance","agent","agentManage","model","modelRouter","tools","storage","vault","account","about","organs"].includes(hash)) return hash;
+      if (["general","appearance","agent","agentManage","model","modelRouter","tools","storage","vault","account","about","organs","voice"].includes(hash)) return hash;
     }
     return "appearance";
   });
@@ -347,7 +348,7 @@ export function SettingsClient() {
   useEffect(() => {
     const onHash = () => {
       const h = window.location.hash.replace("#", "") as SectionId;
-      if (["general","appearance","agent","agentManage","model","modelRouter","tools","storage","vault","account","about","organs"].includes(h)) setActive(h);
+      if (["general","appearance","agent","agentManage","model","modelRouter","tools","storage","vault","account","about","organs","voice"].includes(h)) setActive(h);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -1596,6 +1597,9 @@ export function SettingsClient() {
               </SettingCard>
             </>
           ),
+    voice: (
+            <VoiceSettings />
+          ),
     about: (
             <>
               <div className="flex items-center gap-2.5 mb-2">
@@ -1789,6 +1793,203 @@ function OrgansSection({ apiBase }: { apiBase: string }) {
           })}
         </div>
       </div>
+    </>
+  );
+}
+
+// ─── Voice Settings（Pocket 音色库：预制/自定义/试听，2027-01-02）────────────
+// 音色真源与朗读同款 localStorage('openmate-pet-voice')（message-bubble petVoice() 同键）。
+// 下拉列表来自 GET /api/pet-tts/voices；试听=GET /api/pet-tts/preview 固定试听句；
+// 录音=MediaRecorder 录 10s→decodeAudioData→重采样 24k 单声道 wav→POST /api/pet-tts/voice 入库
+// （服务端校验 5-30s/采样率/有声并即编音色状态）。纯本地离线零外发。
+
+/** AudioBuffer → 16bit PCM 单声道 WAV（录音入库格式，与服务端校验口径一致）。 */
+function encodeWav(buf: AudioBuffer): ArrayBuffer {
+  const ch = buf.getChannelData(0);
+  const out = new ArrayBuffer(44 + ch.length * 2);
+  const dv = new DataView(out);
+  const wr = (o: number, s: string) => { for (let i = 0; i < s.length; i += 1) dv.setUint8(o + i, s.charCodeAt(i)); };
+  wr(0, 'RIFF'); dv.setUint32(4, 36 + ch.length * 2, true); wr(8, 'WAVE');
+  wr(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, buf.sampleRate, true); dv.setUint32(28, buf.sampleRate * 2, true);
+  dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  wr(36, 'data'); dv.setUint32(40, ch.length * 2, true);
+  for (let i = 0; i < ch.length; i += 1) {
+    const s = Math.max(-1, Math.min(1, ch[i]));
+    dv.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return out;
+}
+
+function VoiceSettings() {
+  const { t } = useTranslation();
+  const [voices, setVoices] = useState<Array<{ id: string; label: string; custom: boolean }>>([]);
+  const [current, setCurrent] = useState('pocket');
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  const [recording, setRecording] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const load = useCallback(() => {
+    fetch('/api/pet-tts/voices').then((r) => r.json()).then((j: { ok?: boolean; voices?: Array<{ id: string; label: string; custom: boolean }> }) => {
+      if (j && j.ok && Array.isArray(j.voices)) setVoices(j.voices);
+    }).catch(() => {});
+  }, []);
+  useEffect(() => {
+    load();
+    try { setCurrent(localStorage.getItem('openmate-pet-voice') || 'pocket'); } catch { /* 隐私模式 */ }
+  }, [load]);
+
+  const select = (v: string) => {
+    setCurrent(v);
+    try { localStorage.setItem('openmate-pet-voice', v); } catch { /* 隐私模式 */ }
+  };
+
+  const preview = async (v: string) => {
+    setBusy('preview:' + v); setMsg('');
+    try {
+      const res = await fetch('/api/pet-tts/preview?voice=' + encodeURIComponent(v));
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      if (audioRef.current) audioRef.current.pause();
+      const a = new Audio(URL.createObjectURL(blob));
+      audioRef.current = a;
+      a.play().catch(() => {});
+    } catch (e) {
+      setMsg(t('settings.voicePreviewFail', '试听失败') + ': ' + String(e));
+    }
+    setBusy('');
+  };
+
+  const startRec = async () => {
+    setMsg('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((tk) => tk.stop());
+        setRecording(false);
+        setBusy('upload');
+        try {
+          const ctx = new AudioContext();
+          const decoded = await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer());
+          ctx.close();
+          // 重采样 24k 单声道（pocket 参考音口径），10s 落在 5-30s 校验窗内
+          const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * 24000)), 24000);
+          const src = off.createBufferSource();
+          src.buffer = decoded;
+          src.connect(off.destination);
+          src.start();
+          const wav = encodeWav(await off.startRendering());
+          const fd = new FormData();
+          fd.append('file', new Blob([wav], { type: 'audio/wav' }), 'rec.wav');
+          const res = await fetch('/api/pet-tts/voice', { method: 'POST', body: fd });
+          const j = await res.json() as { ok?: boolean; voice?: string; error?: string };
+          if (j && j.ok && j.voice) {
+            select(j.voice);
+            load();
+            setMsg(t('settings.voiceUploaded', '音色已入库，已选用'));
+          } else {
+            setMsg(t('settings.voiceUploadFail', '入库失败') + ': ' + ((j && j.error) || String(res.status)));
+          }
+        } catch (e) {
+          setMsg(t('settings.voiceUploadFail', '入库失败') + ': ' + String(e));
+        }
+        setBusy('');
+      };
+      rec.start();
+      setRecording(true);
+      setTimeout(() => { try { rec.stop(); } catch { /* 已停 */ } }, 10000); // 录 10s 自动停
+    } catch (e) {
+      setMsg(t('settings.micDenied', '麦克风不可用') + ': ' + String(e));
+    }
+  };
+
+  const remove = async (v: string) => {
+    setBusy('del:' + v);
+    try {
+      const res = await fetch('/api/pet-tts/voice?name=' + encodeURIComponent(v), { method: 'DELETE' });
+      const j = await res.json() as { ok?: boolean; error?: string };
+      if (j && j.ok) {
+        if (current === v) select('pocket');
+        load();
+        setMsg(t('settings.voiceDeleted', '已删除'));
+      } else {
+        setMsg(t('settings.voiceDeleteFail', '删除失败') + ': ' + ((j && j.error) || String(res.status)));
+      }
+    } catch (e) {
+      setMsg(t('settings.voiceDeleteFail', '删除失败') + ': ' + String(e));
+    }
+    setBusy('');
+  };
+
+  return (
+    <>
+      <div className="flex items-center gap-2.5 mb-2">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10"><Mic size={16} className="text-primary" /></div>
+        <div>
+          <h1 className="text-lg font-semibold">{t('settings.voice', '语音音色')}</h1>
+          <p className="text-xs text-muted-foreground">{t('settings.voiceDesc', 'Pocket 音色库：预制声线可试听可选，也可录一段自己的声音克隆音色（纯本地离线）')}</p>
+        </div>
+      </div>
+
+      <SettingCard title={t('settings.voicePick', '选择音色')}>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={current}
+              onChange={(e) => select(e.target.value)}
+              className="flex-1 min-w-[220px] rounded-lg border border-border bg-background px-3 py-2 text-xs lg:text-sm"
+            >
+              {voices.map((v) => (
+                <option key={v.id} value={v.id}>{v.label}{v.custom ? '（自定义）' : ''}</option>
+              ))}
+              {voices.length === 0 && <option value="pocket">Pocket中文（默认）</option>}
+            </select>
+            <button
+              onClick={() => preview(current)}
+              disabled={!!busy}
+              className="px-3 py-2 rounded-lg border border-border text-xs lg:text-sm flex items-center gap-1.5 hover:bg-muted/50 disabled:opacity-50"
+            >
+              <Play size={14} />{busy === 'preview:' + current ? t('settings.voicePlaying', '试听中…') : t('settings.voicePreview', '试听')}
+            </button>
+            {current.startsWith('pocket:custom-') && (
+              <button
+                onClick={() => remove(current)}
+                disabled={!!busy}
+                className="px-3 py-2 rounded-lg border border-red-500/40 text-red-500 text-xs lg:text-sm flex items-center gap-1.5 hover:bg-red-500/10 disabled:opacity-50"
+              >
+                <Trash2 size={14} />{t('settings.voiceDelete', '删除该自定义音色')}
+              </button>
+            )}
+          </div>
+        </div>
+      </SettingCard>
+
+      <SettingCard title={t('settings.voiceCustom', '录制我的音色（克隆）')}>
+        <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">{t('settings.voiceCustomDesc', '录 10 秒清晰的普通话语音，本地编码成音色（服务端校验 5-30 秒，纯本地离线不外发）')}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={startRec}
+              disabled={recording || !!busy}
+              className={cn('px-3 py-2 rounded-lg text-xs lg:text-sm flex items-center gap-1.5 text-white disabled:opacity-50', recording ? 'bg-red-500' : 'bg-primary hover:bg-primary/90')}
+            >
+              {recording ? <Square size={14} /> : <Mic size={14} />}
+              {recording ? t('settings.voiceRecording', '录音中…（10 秒自动停）') : t('settings.voiceRecord', '录音 10 秒并入库')}
+            </button>
+            <button
+              onClick={load}
+              className="px-3 py-2 rounded-lg border border-border text-xs lg:text-sm flex items-center gap-1.5 hover:bg-muted/50"
+            >
+              <RefreshCw size={14} />{t('settings.voiceReload', '刷新列表')}
+            </button>
+          </div>
+          {msg && <div className="text-xs text-muted-foreground">{msg}</div>}
+        </div>
+      </SettingCard>
     </>
   );
 }
