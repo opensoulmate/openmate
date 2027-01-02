@@ -22,6 +22,26 @@
   // =resize 后画布被压扁。单源常量，凡顶边/高度计算一律引用它。
   const PET_VIEW_TOP = 88;
 
+  // ── 自然度基元（2027-01-02 动作自然度专项）：缓动/时间恒定平滑/呼吸/重心/收势
+  // ——单源定义，tickBody 各层与验证脚本（scripts/pet3d-natural-check.mjs）同参。
+  // smootherstep（Perlin 6t⁵-15t⁴+10t³）：比 smoothstep 端点更平的 ease-in-out，
+  // 所有交叉淡化包络统一走它（线性淡入淡出=角点速度突变=「不够自然」主源之一）。
+  const easeInOut = (t) => {
+    const x = t < 0 ? 0 : (t > 1 ? 1 : t);
+    return x * x * x * (x * (x * 6 - 15) + 10);
+  };
+  // 时间恒定平滑系数（帧率无关）：1-exp(-k·dt)，k=1/τ。固定每帧系数（0.12/0.3）
+  // 在 30fps 与 144fps 下时间常数差 ~5 倍=高刷屏抖、低刷屏黏；此式任何帧率同一 τ。
+  const smoothK = (k, dt) => 1 - Math.exp(-k * (dt > 0 ? dt : 0.016));
+  const K_HEAD = 8;   // 头跟随 τ=125ms（眼快头慢）
+  const K_EYE = 14;   // 眼跟随 τ≈71ms
+  const K_SPINE = 5;  // 脊柱跟随 τ=200ms
+  // 呼吸/重心常量：幅度度→弧度（胸 X ±0.8°、肩 ±0.5°）；重心 ±1.5cm 按 1.6m
+  // 身高折算=0.94%·sizeY（任意模型等比）。
+  const BREATH_CHEST = 0.8 * Math.PI / 180;
+  const BREATH_SHOULDER = 0.5 * Math.PI / 180;
+  const COM_CM = 0.015 / 1.6;
+
   // ── ① 动作原语 → 机器人 clip（词表一处定义，扩表=改这里/动作库，不动代码）──
   const PRIMS = {
     idle: 'Idle', stand: 'Standing', wave: 'Wave', nod: 'Yes', shake: 'No',
@@ -211,6 +231,7 @@
     state.bootGen = (state.bootGen || 0) + 1; // P1-5：拆场=旧世代闭包全部作废
     if (state.dance) { state.dance.on = false; state.dance.fade = 0; }
     state.vrmaDance = null; state.spine = null; // 批次B 态随拆场清（防跨款残留）
+    state.vrmaSettle = null; state.com = null; state.breath = null; state.headFollowSt = null; // 自然度层随拆场清
     state.spinTween = null;
   }
 
@@ -682,8 +703,9 @@
           state.model.rotation.z = d.sway;
           if (!state.spinTween) state.model.rotation.y = (state.faceYaw != null ? state.faceYaw : d.yawBase) + yawT;
         } else {
-          // 舞停：0.6s 把偏移柔回 0（不硬弹回），再交还 idle
-          d.fade = Math.max(0, d.fade - dt * 1.6);
+          // 舞停：0.6s 把偏移柔回 0（专项①：线性衰减→smootherstep 包络，端点不硬弹）
+          d.fadeT = (d.fadeT || 0) + dt;
+          d.fade = 1 - easeInOut(d.fadeT / 0.6);
           state.model.position.y = d.baseY + d.bob * d.fade;
           state.model.rotation.z = d.sway * d.fade;
           if (d.fade <= 0) { d.bob = 0; d.sway = 0; state.model.rotation.z = 0; }
@@ -739,10 +761,10 @@
         if (pa) {
           const u = Math.min(1, (performance.now() - pa.t0) / pa.dur);
           const pose = samplePose(pa.def, u);
-          // 交叉淡化包络（2026-12-30「动作很僵硬」根修之一）：起手 0.15s 渐入、
-          // 收势 0.2s 渐出——动作不再硬进硬出，姿态连续过渡。
-          const fadeIn = Math.min(1, u / 0.12);
-          const fadeOut = u > 0.85 ? Math.max(0, (1 - u) / 0.15) : 1;
+          // 交叉淡化包络（2027-01-02 自然度专项①）：线性淡入淡出→smootherstep
+          // ease-in-out（easeInOut）——起手/收势端点速度归零=预备/跟随缓冲，不硬进硬出。
+          const fadeIn = easeInOut(u / 0.12);
+          const fadeOut = u > 0.85 ? easeInOut((1 - u) / 0.15) : 1;
           const env = fadeIn * fadeOut;
           const scale = (state.procScale || 1) * env; // 语义强度→幅度
           Object.keys(pose).forEach((r) => {
@@ -751,17 +773,29 @@
           });
           if (u >= 1) state.procAct = null;
         } else if (state.vrmaAct) {
-          // VRMA 动作通道（2026-12-30）：.vrma 动捕轨道采样→同一角度累加器，
-          // 与程序化动作/微动同通道混合。起手渐入/收势渐出同款包络。
+          // VRMA 动作通道（2027-01-02 自然度专项①⑤）：.vrma 动捕轨道采样→同一角度
+          // 累加器。起手包络 smootherstep（预备缓冲）+采样时间轴 warpEase 慢入慢出；
+          // 收势不再包络渐出——改由 vrmaSettle 收势层接管末帧（0.4s 慢回静息，不硬切）。
           const va = state.vrmaAct;
           const u = Math.min(1, (performance.now() - va.t0) / (va.dur * 1000));
-          const env = Math.min(1, u / 0.1) * (u > 0.9 ? Math.max(0, (1 - u) / 0.1) : 1);
-          const frame = window.PetVrma ? window.PetVrma.sample(va.rec, u) : {};
+          const env = easeInOut(u / 0.12);
+          const frame = window.PetVrma ? window.PetVrma.sample(va.rec, u, true) : {};
+          const scale = env * (state.procScale || 1);
           Object.keys(frame).forEach((r) => {
             const v = frame[r];
-            ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax] * env * (state.procScale || 1)); });
+            ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax] * scale); });
           });
-          if (u >= 1) state.vrmaAct = null;
+          if (u >= 1) {
+            // 衔接空窗根修⑤：抓末帧姿态副本进收势缓冲——vrmaSettle 层 0.4s
+            // smootherstep 衰减回静息，叠在待机通道上=真交叉淡化，不硬切 idle。
+            const pose = {};
+            Object.keys(frame).forEach((r) => {
+              const v = frame[r];
+              pose[r] = { z: (v.z || 0) * scale, x: (v.x || 0) * scale, y: (v.y || 0) * scale };
+            });
+            state.vrmaSettle = { pose, t0: performance.now(), dur: 400, skip: true };
+            state.vrmaAct = null;
+          }
         } else if (state.vrmaDance && window.PetVrma) {
           // 音频驱动跳舞（批次B③）：舞蹈 VRMA 循环采样，优先于待机动捕（不抢 procAct/vrmaAct）
           const va = state.vrmaDance;
@@ -823,8 +857,30 @@
           add('Head', 'x', Math.sin(ph * 2) * 0.07 * e);
           add('Spine', 'y', Math.sin(ph) * 0.08 * e);
         }
+        // ── 自然度层（2027-01-02 专项②③④⑤）：收势缓冲⑤→呼吸②→重心微移③（+踝补偿）
+        // →脊柱跟随→头部跟随④。全部走 add() 同一累加器，乘法序 YXZ 不变。
+        if (state.vrmaSettle) {
+          // ⑤ VRMA 收势缓冲：末帧姿态以 1-easeInOut(t/0.4s) 衰减回静息，叠在
+          // 待机通道（vrmaIdle/正弦微动）之上=交叉淡化——动作结束不再硬切。
+          const st = state.vrmaSettle;
+          if (st.skip) st.skip = false; // 创建帧已带满姿态（vrmaAct 分支刚叠过），不重复
+          else {
+            const p = Math.min(1, (performance.now() - st.t0) / st.dur);
+            const k = 1 - easeInOut(p);
+            Object.keys(st.pose).forEach((r) => {
+              const v = st.pose[r];
+              ['z', 'x', 'y'].forEach((ax) => { if (v[ax]) add(r, ax, v[ax] * k); });
+            });
+            if (p >= 1) state.vrmaSettle = null;
+          }
+        }
+        // ② 呼吸 + ③ 重心微移：待机层（动作/舞步在播=压暗，呼吸相位照走=生理连续）
+        const idleLayer = !state.procAct && !state.vrmaAct && !state.vrmaDance && !d.on;
+        breathLayer(dt, add, idleLayer ? (state.vrmaIdle ? 0.55 : 1) : 0);
+        comDrift(dt, add, idleLayer ? 1 : 0);
         // ④ 脊柱跟随（批次B）：与头眼跟随同帧叠加，乘法序 YXZ 由累加器统一
         spineFollow(dt, add);
+        headFollow(dt, add); // ④ 头部跟随柔化（k=8 时间恒定，眼快头慢）
         Object.keys(ang).forEach((role) => {
           const b = B[role];
           if (!b || !b.baseQ) return;
@@ -871,9 +927,11 @@
             yaw = Math.sin(now * 0.6) * 0.32 + Math.sin(now * 0.21) * 0.18;
             pitch = -Math.sin(now * 1.1) * 0.12;
           }
-          // 平滑跟随（同 GLB 眼骨款 0.12 系数）；VRMLookAt.yaw/pitch 单位=度
-          state.lookYaw = (state.lookYaw || 0) + (yaw - (state.lookYaw || 0)) * 0.12;
-          state.lookPitch = (state.lookPitch || 0) + (pitch - (state.lookPitch || 0)) * 0.12;
+          // 眼跟随柔化（2027-01-02 专项④）：固定 0.12/帧→时间恒定 1-exp(-14dt)，
+          // 帧率无关不抖；VRMLookAt.yaw/pitch 单位=度
+          const kEye = smoothK(K_EYE, dt);
+          state.lookYaw = (state.lookYaw || 0) + (yaw - (state.lookYaw || 0)) * kEye;
+          state.lookPitch = (state.lookPitch || 0) + (pitch - (state.lookPitch || 0)) * kEye;
           look.yaw = state.lookYaw * 180 / Math.PI;
           look.pitch = state.lookPitch * 180 / Math.PI;
         }
@@ -901,8 +959,10 @@
             yaw = Math.sin(now * 0.6) * 0.32 + Math.sin(now * 0.21) * 0.18;
             pitch = -Math.sin(now * 1.1) * 0.12;
           }
-          e.bone.rotation.y += (yaw - e.bone.rotation.y) * 0.12;
-          e.bone.rotation.x += (pitch - e.bone.rotation.x) * 0.12;
+          // 眼跟随柔化（2027-01-02 专项④）：固定 0.12/帧→时间恒定 1-exp(-14dt)
+          const kEye = smoothK(K_EYE, dt);
+          e.bone.rotation.y += (yaw - e.bone.rotation.y) * kEye;
+          e.bone.rotation.x += (pitch - e.bone.rotation.x) * kEye;
           const restY = e.bone.userData && e.bone.userData.restScaleY ? e.bone.userData.restScaleY : 1;
           // squint（批次B②）：眨眼值取自动眨眼与 squint 的更强者
           const sq = performance.now() < (state.squintUntil || 0) ? (state.squintW || 0) : 0;
@@ -1232,6 +1292,7 @@
     });
     window.PetVrma.load(url, nameToBone).then((rec) => {
       if (state.vrmaIdle) state.vrmaIdle = null; // 动作期间挂起待机动捕
+      state.vrmaSettle = null; // 新动作=旧收势缓冲作废（专项⑤）
       state.vrmaAct = { rec, t0: performance.now(), dur: rec.dur || 2 };
     }).catch(() => { /* 缺=程序化兜底 */ });
     return true;
@@ -1245,7 +1306,10 @@
       if (b && b.bone && b.bone.name) nameToBone[b.bone.name] = k;
     });
     window.PetVrma.load(url, nameToBone).then((rec) => {
-      if (!state.procAct) state.vrmaAct = { rec, t0: performance.now(), dur: rec.dur || 1.5 };
+      if (!state.procAct) {
+        state.vrmaSettle = null; // 新动作=旧收势缓冲作废（专项⑤）
+        state.vrmaAct = { rec, t0: performance.now(), dur: rec.dur || 1.5 };
+      }
     }).catch(() => { /* 缺动作=走程序化兜底 */ });
     return true;
   }
@@ -1310,6 +1374,7 @@
     const def = name && PROC_ACTS[name];
     if (!def) return Promise.resolve(false);
     const speed = opts.speed || 1;
+    state.vrmaSettle = null; // 新动作=旧收势缓冲作废（专项⑤）
     state.procAct = { def, t0: performance.now(), dur: Math.round(def.dur / speed) };
     return new Promise((resolve) => {
       const check = () => {
@@ -1424,7 +1489,7 @@
     if (!state.ready || !state.model) return false;
     const d = state.dance;
     if (!d.on) {
-      d.on = true; d.fade = 1; d.phase = 0;
+      d.on = true; d.fade = 1; d.fadeT = 0; d.phase = 0;
       d.baseY = state.model.position.y || 0;
       d.yawBase = state.model.rotation.y || 0;
       d.beats = 0;
@@ -1444,7 +1509,7 @@
   function danceOff() {
     const d = state.dance;
     if (!d.on) return false;
-    d.on = false; d.fade = 1; d.energy = 0;
+    d.on = false; d.fade = 1; d.fadeT = 0; d.energy = 0;
     gesture('dance_end'); // ① dance 结束=「跳完啦！」
     journal({ source: 'music', act: 'dance_end', seq: 'beats:' + d.beats });
     playPrim('idle', { speed: 0.92, loop: true });
@@ -1611,6 +1676,7 @@
     const def = PROC_ACTS[name];
     if (!def) return false;
     state.procScale = scale == null ? 0.5 : scale;
+    state.vrmaSettle = null; // 新动作=旧收势缓冲作废（专项⑤）
     state.procAct = { def, t0: performance.now(), dur: def.dur };
     return true;
   }
@@ -1710,6 +1776,104 @@
     return { on: danceAudio.on };
   }
 
+  // ── 自然度层函数（2027-01-02 动作自然度专项）────────────────────────────────
+  // ② 呼吸层：待机胸椎/肩部呼吸曲线。周期 3.5-5.5s 随机（每周期重摇）、说话时
+  //    缩短至 ~2.5s；不对称正弦=吸气快/呼气慢（吸气占 40% 周期，波形 |sinφ|^1.5
+  //    尖峰缓谷）。幅度：胸 X ±0.8°、肩 ±0.5°。动作在播压暗但相位照走（生理连续）。
+  function breathLayer(dt, add, weight) {
+    const st = state.breath || (state.breath = {
+      phase: Math.random(), period: 4.5, periodTarget: 4.5, reroll: 3.5 + Math.random() * 2,
+    });
+    const speaking = (state.speak || 0) > 0.12 || state.uiState === 'speaking';
+    if (st.speaking !== speaking) {
+      st.speaking = speaking;
+      st.periodTarget = speaking ? 2.5 : st.reroll;
+    }
+    st.period += (st.periodTarget - st.period) * smoothK(1.2, dt); // 换周期不跳变速
+    st.phase += dt / Math.max(0.5, st.period);
+    if (st.phase >= 1) {
+      st.phase -= Math.floor(st.phase);
+      if (!st.speaking) st.periodTarget = st.reroll = 3.5 + Math.random() * 2; // 周期随机
+    }
+    // 不对称正弦：吸气（0-40% 周期）快、呼气（40-100%）慢；再取 |sinφ|^1.5
+    const p = st.phase;
+    const phi = p < 0.4 ? Math.PI * (p / 0.4) : Math.PI + Math.PI * ((p - 0.4) / 0.6);
+    const s = Math.sin(phi);
+    const w = (s < 0 ? -1 : 1) * Math.pow(Math.abs(s), 1.5);
+    st.lastW = w;
+    const a = weight > 0 ? weight : 0;
+    if (!a) return;
+    add('Chest', 'x', -w * BREATH_CHEST * a);          // 吸气胸廓微仰（x- =后仰）
+    add('UpperChest', 'x', -w * BREATH_CHEST * 0.5 * a);
+    add('ShoulderL', 'z', w * BREATH_SHOULDER * a);     // 吸气肩微耸（L z+ / R z- 同基线向）
+    add('ShoulderR', 'z', -w * BREATH_SHOULDER * a);
+  }
+
+  // ③ 重心微移：待机髋部（根平移近似）X/Z 噪声漂移——值噪声控制点每 8-14s 重摇、
+  //    smootherstep 插值=纯慢漂无抖；幅度 ±1.5cm（按 1.6m 身高折算=0.94%·sizeY）。
+  //    脚踝反向补偿（Foot z/x 反向 1.2°）=重心移而脚不飘，站姿不再像插地木桩。
+  function comDrift(dt, add, weight) {
+    const model = state.model;
+    if (!model) return;
+    const st = state.com || (state.com = {
+      t: 0, T: 8 + Math.random() * 6, x: 0, z: 0, px: 0, pz: 0,
+      nx: Math.random() * 2 - 1, nz: Math.random() * 2 - 1, fade: 0,
+    });
+    st.t += dt;
+    if (st.t >= st.T) { // 控制点重摇（8-14s）
+      st.t -= st.T; st.T = 8 + Math.random() * 6;
+      st.px = st.x; st.pz = st.z;
+      st.nx = Math.random() * 2 - 1; st.nz = Math.random() * 2 - 1;
+    }
+    const k = easeInOut(st.t / st.T); // 值噪声段间 smootherstep=慢漂无折角
+    st.x = st.px + (st.nx - st.px) * k;
+    st.z = st.pz + (st.nz - st.pz) * k;
+    st.fade += ((weight > 0 ? 1 : 0) - st.fade) * smoothK(2, dt); // 动作期渐隐/渐回
+    const amp = ((state.fit && state.fit.sizeY) || 1.6) * COM_CM; // ±1.5cm@1.6m
+    const base = model.userData.__petBaseXZ
+      || (model.userData.__petBaseXZ = { x: model.position.x || 0, z: model.position.z || 0 });
+    model.position.x = base.x + st.x * amp * st.fade;
+    model.position.z = base.z + st.z * amp * st.fade;
+    st.amp = amp;
+    if (st.fade > 0.01) {
+      // 脚踝反向补偿：重心向一侧移，踝向反侧微滚（±1.2°）——脚底不「铲」地
+      const roll = 1.2 * Math.PI / 180 * st.fade;
+      add('FootL', 'z', -st.x * roll);
+      add('FootR', 'z', -st.x * roll);
+      add('FootL', 'x', st.z * roll);
+      add('FootR', 'x', st.z * roll);
+    }
+  }
+
+  // ④ 头部跟随：视线方向小幅度带动头部（yaw ±6°、pitch ±4°），时间恒定平滑
+  //    k=8（1-exp(-8dt)，τ=125ms）——帧率无关不抖、眼快头慢；动捕在播权重减半。
+  function headFollow(dt, add) {
+    const B = state.vrmBones;
+    if (!B || !B.Head) return;
+    const cur = window.__petCursor;
+    const now = performance.now() / 1000;
+    let nx = 0, ny = 0;
+    if (cur && now - cur.t < 5) {
+      nx = ((cur.x - window.screenX) / Math.max(1, window.innerWidth)) * 2 - 1;
+      ny = ((cur.y - window.screenY) / Math.max(1, window.innerHeight)) * 2 - 1;
+    } else {
+      // 无鼠标=慢扫视（与眼动退化策略同思路，幅度更小）
+      nx = Math.sin(now * 0.23) * 0.5;
+      ny = -Math.sin(now * 0.17) * 0.35;
+    }
+    const mocap = !!(state.vrmaAct || state.vrmaDance); // 动捕在播=不抢戏
+    const w = mocap ? 0.5 : 1;
+    const yawT = Math.max(-1, Math.min(1, nx)) * (6 * Math.PI / 180) * w;
+    const pitT = Math.max(-1, Math.min(1, -ny)) * (4 * Math.PI / 180) * w;
+    const s = state.headFollowSt || (state.headFollowSt = { yaw: 0, pitch: 0 });
+    const k = smoothK(K_HEAD, dt);
+    s.yaw += (yawT - s.yaw) * k;
+    s.pitch += (pitT - s.pitch) * k;
+    s.k = k;
+    add('Head', 'y', s.yaw);
+    add('Head', 'x', s.pitch);
+  }
+
   // ── ④ 脊柱跟随：视线跟随扩展到胸椎（Chest/UpperChest）——目标值在 tickBody 累加器
   //    里与头眼同帧叠加（乘法序 YXZ 由累加器统一）。鼠标水平偏移→胸椎 Y 轴 ±5°×0.3
   //    权重、垂直→X 轴 ±3°×0.25（权重=幅度系数）；vrma 动捕在播权重减半不抢戏。
@@ -1729,7 +1893,8 @@
     const yawT = Math.max(-1, Math.min(1, nx)) * (5 * Math.PI / 180) * wY;
     const pitT = Math.max(-1, Math.min(1, -ny)) * (3 * Math.PI / 180) * wX;
     const s = state.spine || (state.spine = { yaw: 0, pitch: 0 });
-    const k = Math.min(1, (dt || 0.016) * 8);
+    // 专项④：dt·8 近似→时间恒定 1-exp(-5dt)（τ=200ms），帧率无关
+    const k = smoothK(K_SPINE, dt || 0.016);
     s.yaw += (yawT - s.yaw) * k;
     s.pitch += (pitT - s.pitch) * k;
     s.wY = wY; s.wX = wX; s.mocap = mocap; s.nx = nx; s.ny = ny;
@@ -1832,6 +1997,47 @@
         hasUpperChest: !!(state.vrmBones && state.vrmBones.UpperChest),
       } : null;
     },
+    // 自然度真值探针（2027-01-02 专项验收铁律：rig 数值为准）：呼吸周期/波形、
+    // 重心轨迹（cm 折算）、平滑系数时间常数、收势缓冲进度
+    getNaturalDebug: () => {
+      const b = state.breath, c = state.com, s = state.spine, h = state.headFollowSt;
+      return {
+        breath: b ? {
+          period: Math.round(b.period * 1000) / 1000,
+          target: Math.round(b.periodTarget * 1000) / 1000,
+          phase: Math.round(b.phase * 1000) / 1000,
+          w: Math.round((b.lastW || 0) * 1000) / 1000,
+          speaking: !!b.speaking,
+          chestDeg: Math.round((b.lastW || 0) * BREATH_CHEST * 180 / Math.PI * 100) / 100,
+        } : null,
+        com: c ? {
+          x: Math.round(c.x * 1000) / 1000, z: Math.round(c.z * 1000) / 1000,
+          xCm: Math.round(c.x * (c.amp || 0) * 100 * 100) / 100,
+          zCm: Math.round(c.z * (c.amp || 0) * 100 * 100) / 100,
+          ampCm: Math.round((c.amp || 0) * 100 * 100) / 100,
+          periodS: Math.round(c.T * 100) / 100,
+          fade: Math.round((c.fade || 0) * 100) / 100,
+        } : null,
+        smooth: {
+          kHead: K_HEAD, kEye: K_EYE, kSpine: K_SPINE,
+          tauHeadMs: Math.round(1000 / K_HEAD), tauEyeMs: Math.round(1000 / K_EYE), tauSpineMs: Math.round(1000 / K_SPINE),
+          kAt60: { head: Math.round(smoothK(K_HEAD, 1 / 60) * 10000) / 10000, eye: Math.round(smoothK(K_EYE, 1 / 60) * 10000) / 10000, spine: Math.round(smoothK(K_SPINE, 1 / 60) * 10000) / 10000 },
+        },
+        spine: s ? { yawDeg: Math.round(s.yaw * 180 / Math.PI * 100) / 100, pitchDeg: Math.round(s.pitch * 180 / Math.PI * 100) / 100 } : null,
+        headFollow: h ? { yawDeg: Math.round(h.yaw * 180 / Math.PI * 100) / 100, pitchDeg: Math.round(h.pitch * 180 / Math.PI * 100) / 100, k: Math.round((h.k || 0) * 10000) / 10000 } : null,
+        settle: state.vrmaSettle ? (() => {
+          // 收势衰减真值：k=1-easeInOut(age/400)，1→0 单调=慢回静息的连续证据
+          const p = Math.min(1, (performance.now() - state.vrmaSettle.t0) / state.vrmaSettle.dur);
+          return {
+            bones: Object.keys(state.vrmaSettle.pose).length,
+            ageMs: Math.round(performance.now() - state.vrmaSettle.t0),
+            durMs: state.vrmaSettle.dur,
+            k: Math.round((1 - easeInOut(p)) * 1000) / 1000,
+          };
+        })() : null,
+        vrmaAct: state.vrmaAct ? { ageMs: Math.round(performance.now() - state.vrmaAct.t0), durMs: Math.round(state.vrmaAct.dur * 1000) } : null,
+      };
+    },
     capture: () => (state.capture ? state.capture() : ''),
     get fit() { return state.fit || null; },
     setBusy: (v) => { state.busy = !!v; },
@@ -1902,6 +2108,7 @@
         if (b && b.bone && b.bone.name) nameToBone[b.bone.name] = k;
       });
       return window.PetVrma.load(url, nameToBone).then((rec) => {
+        state.vrmaSettle = null; // 新动作=旧收势缓冲作废（专项⑤）
         state.vrmaAct = { rec, t0: performance.now(), dur: rec.dur || 1.5 };
         return true;
       });

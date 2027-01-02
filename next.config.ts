@@ -43,8 +43,10 @@ const nextConfig: NextConfig = {
         source: "/pet3d/vrma/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
+      // 构建绿根修（2027-01-02）：Next16 route parser 禁捕获组——原 (vrm|glb|vrmx)
+      // 内层捕获组改非捕获 (?:…) 即合法；负向前瞻 ((?!_next/).*) 本版 parser 原样通过。
       {
-        source: "/pet3d/:file([^/]+\\.(vrm|glb|vrmx))",
+        source: "/pet3d/:file([^/]+\\.(?:vrm|glb|vrmx))",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
       },
       {

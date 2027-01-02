@@ -17,6 +17,17 @@
     return { x: ex, y: ey, z: ez };
   }
 
+  // 动捕采样时间轴慢入慢出（2027-01-02 自然度专项① 预备/跟随缓冲）：首尾各 3%
+  // 时间轴做 Hermite 翘曲（端点速度归零、中段斜率 1、C¹ 连续）——起手有预备、
+  // 收势有跟随，动作不「弹」进弹出。循环通道（待机/舞步）不传 ease：循环接缝
+  // 要匀速，慢入慢出会在接缝处顿一下。
+  function warpEase(u) {
+    const m = 0.03;
+    if (u < m) { const t = u / m; return m * t * t * (2 - t); }
+    if (u > 1 - m) { const t = (1 - u) / m; return 1 - m * t * t * (2 - t); }
+    return u;
+  }
+
   function buildTracks(gltf) {
     const json = gltf.parser ? gltf.parser.json : (gltf.json || null);
     const out = { tracks: {}, dur: 0, fps: 30 };
@@ -99,13 +110,16 @@
         }, undefined, rej);
       });
     },
-    /** 在动作时刻 u∈[0,1] 采样一帧 → {bone:{z,x,y}}（帧对象按 rec 复用） */
-    sample(rec, u) {
+    /** 在动作时刻 u∈[0,1] 采样一帧 → {bone:{z,x,y}}（帧对象按 rec 复用）
+     *  ease=true：采样时间轴首尾 3% 慢入慢出（预备/跟随缓冲，一次性动作用） */
+    sample(rec, u, ease) {
       // 2027-01-01 审查 P1-2 根修四连：①原每帧每骨 new 对象=GC 热点→rec 级预分配复用；
       // ②原从 0 线性扫键=O(键数)/帧→二分 O(log n)；③原纯阶跃无插值=动作抖→相邻键线性
       // 插值；④原 u=1 永远取不到末键（while 用 ts[i+1] < t 停在倒数第二键）→端点取满末帧。
       const out = rec.__frame || (rec.__frame = {});
-      const t = Math.max(0, Math.min(1, u)) * (rec.dur || 1);
+      let uu = Math.max(0, Math.min(1, u));
+      if (ease) uu = warpEase(uu); // 预备/跟随缓冲（2027-01-02 专项①）
+      const t = uu * (rec.dur || 1);
       Object.keys(rec.tracks).forEach((b) => {
         const s = rec.tracks[b];
         const ts = s.t;

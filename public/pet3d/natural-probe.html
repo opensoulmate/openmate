@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<!-- pet3d 自然度取证台（2027-01-02 动作自然度专项）：headless chromium 实跑 carnal.vrm，
+     window.Pet3D.capture() 前后帧差分 + getNaturalDebug() rig 数值轨迹 → window.__probe（JSON）。
+     验收铁律：rig 数值/帧差分为准。软渲染 tick 慢（主线程被 render/blit 占满）：单轮 400ms
+     收势窗只落 1-2 个采样——VRMA→idle 衔接取证跑 5 轮，(ageMs,k) 衰减样本跨轮聚合采满包络。
+     跑法：node scripts/pet3d-natural-probe.mjs -->
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>pet3d natural probe</title>
+  <style>html, body { margin: 0; background: #222; }</style>
+</head>
+<body>
+  <div id="stage"></div>
+  <script src="/pet3d/three.min.js"></script>
+  <script src="/pet3d/GLTFLoader.js"></script>
+  <script src="/pet3d/vrma-player.js"></script>
+  <script src="/pet3d/pet3d.js"></script>
+  <script>
+    window.__probe = 'pending';
+    (async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const out = { ok: false, rig: {}, pixels: {}, asserts: [], errs: [] };
+      const assert = (cond, label) => { out.asserts.push({ ok: !!cond, label }); };
+
+      // ── 像素路：capture() 数据 URL → 解码 → 与前帧逐像素 |Δ| 均值（降采样 200×250）──
+      const dc = document.createElement('canvas');
+      const dctx = dc.getContext('2d', { willReadFrequently: true });
+      let prevPx = null;
+      async function frameDiff() {
+        const url = window.Pet3D.capture();
+        if (!url) return null;
+        const img = new Image();
+        img.src = url;
+        try { await img.decode(); } catch { return null; }
+        dc.width = 200; dc.height = 250;
+        dctx.drawImage(img, 0, 0, dc.width, dc.height);
+        const px = dctx.getImageData(0, 0, dc.width, dc.height).data;
+        if (!prevPx) { prevPx = px; return 0; }
+        let sum = 0;
+        for (let i = 0; i < px.length; i += 4) sum += Math.abs(px[i] - prevPx[i]) + Math.abs(px[i + 1] - prevPx[i + 1]) + Math.abs(px[i + 2] - prevPx[i + 2]);
+        prevPx = px;
+        return Math.round(sum / (px.length / 4) / 3 * 100) / 100; // 0-255 平均通道差
+      }
+      // ── rig 路：50ms 高频 getNaturalDebug（真值轨迹；软渲染下实际 ~250ms）──
+      function startRig() {
+        const arr = [];
+        const iv = setInterval(() => {
+          const nd = window.Pet3D.getNaturalDebug ? window.Pet3D.getNaturalDebug() : null;
+          arr.push({ t: performance.now(), nd });
+        }, 50);
+        return { arr, stop: () => clearInterval(iv) };
+      }
+      async function runPhase(name, ms, captureEveryMs) {
+        const every = captureEveryMs || 350;
+        const rig = startRig();
+        const t0 = performance.now();
+        const diffs = [];
+        let lastCap = -1e9;
+        while (performance.now() - t0 < ms) {
+          const el = performance.now() - t0;
+          if (el - lastCap >= every) {
+            const df = await frameDiff();
+            diffs.push({ t: Math.round(performance.now() - t0), diff: df });
+            lastCap = performance.now() - t0;
+          }
+          await sleep(20); // capture 间隔里 rig 探针跑满
+        }
+        rig.stop();
+        out.rig[name] = rig.arr.map((r) => ({ t: Math.round(r.t - t0), nd: r.nd }));
+        out.pixels[name] = diffs;
+        return { rig: out.rig[name], diffs };
+      }
+      // 呼吸：rig period 真值 + phase 回卷数（sim 覆盖度）+ w 零交点（墙钟参考）
+      function breathInfo(rec) {
+        const ts = rec.filter((r) => r.nd && r.nd.breath).map((r) => ({ t: r.t / 1000, w: r.nd.breath.w, ph: r.nd.breath.phase, per: r.nd.breath.period, tgt: r.nd.breath.target }));
+        const ups = [];
+        let wraps = 0;
+        for (let i = 1; i < ts.length; i++) {
+          if (ts[i - 1].w <= 0 && ts[i].w > 0) ups.push(ts[i].t);
+          if (ts[i].ph < ts[i - 1].ph) wraps += 1;
+        }
+        return {
+          periods: ups.slice(1).map((x, i) => Math.round((x - ups[i]) * 1000) / 1000),
+          wraps,
+          periodsRig: ts.map((x) => x.per),
+          targets: ts.map((x) => x.tgt),
+          lastPer: ts.length ? ts[ts.length - 1].per : null,
+          firstPer: ts.length ? ts[0].per : null,
+        };
+      }
+      function diffStat(rec) {
+        const a = rec.map((r) => r.diff).filter((x) => x != null).sort((x, y) => x - y);
+        if (!a.length) return null;
+        return { n: a.length, min: a[0], median: a[a.length >> 1], p95: a[Math.min(a.length - 1, Math.floor(a.length * 0.95))], max: a[a.length - 1] };
+      }
+      try {
+        window.__petModelUrl = '/pet3d/carnal.vrm?v=natural-2027-01-02';
+        const host = document.getElementById('stage');
+        host.dataset.pet3d = 'robot';
+        window.Pet3D.boot(host);
+        const t0 = performance.now();
+        while (!window.Pet3D.ready && performance.now() - t0 < 90000) await sleep(250);
+        if (!window.Pet3D.ready) throw new Error('pet3d ready timeout');
+        try { window.__petQuality('low'); } catch { /* 质量档失败不阻断 */ } // 软渲染提速
+        window.Pet3D.setBusy(true); // 冻结待机小动作调度（nod/spin/wave 是帧差噪声源，非测量对象）
+        await sleep(2000); // poseReady（落定 3 帧+入场）稳定
+
+        // ── 阶段A 待机 14s：呼吸周期（3.5-5.5s 随机）+ 重心轨迹 + 基线帧差 ──
+        const A = await runPhase('idle', 14000);
+        const idleB = breathInfo(A.rig);
+
+        // ── 阶段B 说话 8s：呼吸目标期 2.5s、周期缩短 ──
+        const talkTimer = setInterval(() => window.Pet3D.setMouth({ A: 0.55 }), 150);
+        const B = await runPhase('speaking', 8000);
+        clearInterval(talkTimer);
+        window.Pet3D.setMouth({});
+        const talkB = breathInfo(B.rig);
+
+        // ── 阶段C VRMA→idle 衔接取证 ×5 轮：收势 (ageMs,k) 衰减样本跨轮聚合 ──
+        const settlePool = [];  // {run, t, ageMs, k, durMs}
+        const runBounds = [];   // 每轮 settle 首末时刻（相对轮起点）
+        const Cdiffs = [];      // 像素帧差（带轮次/轮内时刻）
+        let played = null;
+        for (let run = 0; run < 5; run++) {
+          played = await window.Pet3D.playVrma('/pet3d/vrma/quaternius/Yes.vrma');
+          const r0 = performance.now();
+          let first = null, last = null;
+          let lastCap = -1e9;
+          let capturing = true;
+          let tag = 'action'; // 像素帧标签：action=动作中 / bridge=复拍第一张（跨收势夹逼帧）/ tail=静息连续帧
+          while (performance.now() - r0 < 7500) {
+            const nd = window.Pet3D.getNaturalDebug();
+            const s = nd && nd.settle;
+            const va = nd && nd.vrmaAct;
+            if (s) {
+              const t = Math.round(performance.now() - r0);
+              settlePool.push({ run, t, ageMs: s.ageMs, k: s.k, durMs: s.durMs });
+              if (first == null) first = t;
+              last = t;
+              capturing = false; tag = null; // 收势窗口内禁取证（软渲染 PNG 编码挡探针）——rig 轨迹为准
+            }
+            const el = performance.now() - r0;
+            if (!s && last != null && el > last + 500 && !capturing) { capturing = true; tag = 'bridge'; } // 收势结束恢复取证
+            if (va && va.durMs - va.ageMs < 700) { capturing = false; tag = null; } // 动作尾段起禁取证=收势窗采样全保
+            if (capturing && el - lastCap >= 700) {
+              const df = await frameDiff();
+              Cdiffs.push({ run, t: Math.round(performance.now() - r0), diff: df, tag });
+              if (tag === 'bridge') tag = 'tail'; // 之后=静息连续帧（rest↔rest 差分）
+              lastCap = performance.now() - r0;
+            }
+            await sleep(15);
+            if (last != null && performance.now() - r0 > last + 1900) break; // 收势+2 张静息帧=本轮完
+          }
+          if (first != null) runBounds.push({ run, first, last });
+          await sleep(600);
+        }
+        assert(played === true, 'playVrma(Yes.vrma) 装载并开播');
+
+        // ── rig 数值汇总 ──
+        const idleCom = A.rig.filter((r) => r.nd && r.nd.com).map((r) => r.nd.com);
+        const comX = idleCom.map((c) => c.xCm), comZ = idleCom.map((c) => c.zCm);
+        const ampCm = idleCom.length ? idleCom[idleCom.length - 1].ampCm : null;
+        const smoothRow = A.rig.find((r) => r.nd && r.nd.smooth);
+        const smooth = smoothRow ? smoothRow.nd.smooth : null;
+        const headYaw = A.rig.filter((r) => r.nd && r.nd.headFollow).map((r) => r.nd.headFollow.yawDeg);
+        const idlePer = idleB.periodsRig;
+
+        // 收势衰减包络：k = 1-easeInOut(age/400)（与 pet3d.js 同式）
+        const envK = (age) => { const p = Math.max(0, Math.min(1, age / 400)); return 1 - (p * p * p * (p * (p * 6 - 15) + 10)); };
+        const byAge = settlePool.slice().sort((a, b) => a.ageMs - b.ageMs);
+        const maxEnvErr = byAge.length ? Math.max(...byAge.map((s) => Math.abs(s.k - envK(s.ageMs)))) : null;
+
+        // ── 帧差分汇总（跨轮聚合，按帧标签分类）──
+        const idleStat = diffStat(A.diffs);
+        const actionWin = Cdiffs.filter((d) => d.tag === 'action');
+        const bridgeWin = Cdiffs.filter((d) => d.tag === 'bridge');
+        const tailWin = Cdiffs.filter((d) => d.tag === 'tail');
+        const actionStat = diffStat(actionWin);
+        const bridgeStat = diffStat(bridgeWin);
+        const tailStat = diffStat(tailWin);
+
+        out.summary = {
+          breath: {
+            idlePerMin: idlePer.length ? Math.round(Math.min(...idlePer) * 100) / 100 : null,
+            idlePerMax: idlePer.length ? Math.round(Math.max(...idlePer) * 100) / 100 : null,
+            idleWallPeriodsS: idleB.periods.slice(0, 12), idleWraps: idleB.wraps,
+            talkPerMin: talkB.periodsRig.length ? Math.round(Math.min(...talkB.periodsRig) * 100) / 100 : null,
+            talkPerMax: talkB.periodsRig.length ? Math.round(Math.max(...talkB.periodsRig) * 100) / 100 : null,
+            talkTarget: talkB.targets.length ? talkB.targets[talkB.targets.length - 1] : null,
+            talkLastPer: talkB.lastPer, talkFirstPer: talkB.firstPer,
+          },
+          com: {
+            xCmRange: comX.length ? [Math.min(...comX), Math.max(...comX)] : null,
+            zCmRange: comZ.length ? [Math.min(...comZ), Math.max(...comZ)] : null,
+            ampCm, maxAbsCm: Math.max(0, ...comX.map(Math.abs), ...comZ.map(Math.abs)),
+            periodS: idleCom.length ? idleCom[idleCom.length - 1].periodS : null,
+          },
+          smooth,
+          headFollowYawDegRange: headYaw.length ? [Math.min(...headYaw), Math.max(...headYaw)] : null,
+          frameDiff: { idle: idleStat, action: actionStat, bridgeOverSettle: bridgeStat, tailRest: tailStat, note: '软渲染低帧率：像素取证按渲染节奏，衔接硬切判定以 rig 收势 (ageMs,k) 衰减轨迹为主' },
+          settle: {
+            runs: runBounds.length, samples: settlePool.length,
+            ageRangeMs: byAge.length ? [byAge[0].ageMs, byAge[byAge.length - 1].ageMs] : null,
+            kTraj: byAge.slice(0, 20).map((s) => s.k),
+            maxEnvErr,
+          },
+          rigSamples: { idle: A.rig.length, speaking: B.rig.length, settlePool: settlePool.length },
+        };
+
+        // ── 断言（rig 数值为准、帧差分为辅）──
+        assert(smooth && smooth.tauHeadMs === 125 && smooth.tauEyeMs === 71 && smooth.tauSpineMs === 200,
+          '平滑时间常数 τ=125/71/200ms（头/眼/脊柱，帧率无关）');
+        assert(idlePer.length >= 10 && out.summary.breath.idlePerMin >= 3.3 && out.summary.breath.idlePerMax <= 5.7,
+          `待机呼吸周期在 3.5-5.5s 随机带（实测 ${out.summary.breath.idlePerMin}-${out.summary.breath.idlePerMax}s，n=${idlePer.length}）`);
+        assert(out.summary.breath.talkTarget === 2.5 && out.summary.breath.talkLastPer < 3.4 && out.summary.breath.talkLastPer <= out.summary.breath.talkFirstPer,
+          `说话呼吸目标期=2.5s 且周期缩短（首 ${out.summary.breath.talkFirstPer}s → 末 ${out.summary.breath.talkLastPer}s）`);
+        assert(out.summary.com.maxAbsCm <= 1.55 && ampCm > 1.2 && ampCm < 1.8,
+          `重心轨迹 ≤±1.5cm（实测 ±${out.summary.com.maxAbsCm}cm，幅度基准 ${ampCm}cm）`);
+        assert(ampCm != null && idleCom.some((c) => Math.abs(c.xCm) > 0.05 || Math.abs(c.zCm) > 0.05),
+          '重心确有漂移（非静止木桩，样本内 |偏移| > 0.05cm）');
+        assert(runBounds.length >= 3, `5 轮中 ≥3 轮观测到 VRMA→idle 收势缓冲（实测 ${runBounds.length} 轮）`);
+        assert(byAge.length >= 6 && byAge.every((s) => s.durMs === 400),
+          `收势缓冲 durMs=400、(ageMs,k) 衰减样本聚合 ${byAge.length} ≥ 6`);
+        assert(byAge.length >= 2 && byAge[0].k > 0.55 && byAge[byAge.length - 1].k < 0.4
+          && byAge.every((s, i) => i === 0 || s.k <= byAge[i - 1].k + 0.06),
+          `收势衰减 k 轨迹单调 1→0（age ${out.summary.settle.ageRangeMs ? out.summary.settle.ageRangeMs.join('-') : '?'}ms，k ${out.summary.settle.kTraj.slice(0, 12).join('→')}）`);
+        assert(maxEnvErr != null && maxEnvErr <= 0.1,
+          `k 轨迹吻合 1-easeInOut(age/400) 包络（最大偏差 ${maxEnvErr == null ? '?' : maxEnvErr.toFixed(3)} ≤ 0.1）——末帧慢回静息，不硬切`);
+        if (bridgeStat && actionStat) {
+          assert(bridgeStat.max <= Math.max(actionStat.max * 1.3, 0.5),
+            `跨收势夹逼帧差分 ≤ 动作峰值×1.3（${bridgeStat.max} ≤ ${(actionStat.max * 1.3).toFixed(2)}）——无超动作量级跳变`);
+        }
+        if (tailStat && idleStat) {
+          assert(tailStat.max <= Math.max(idleStat.median * 8, 2),
+            `收势后静息连续帧差分回落待机量级（tail ${tailStat.max} vs 待机中位 ${idleStat.median}）`);
+        }
+        out.errs = (window.__petErrs || []).slice(-8);
+        assert(out.errs.length === 0, 'tick 零异常（__petErrs 空）');
+        out.ok = out.asserts.every((a) => a.ok);
+      } catch (e) {
+        out.err = String((e && e.stack) || e);
+      }
+      // 大数组不外传（CDP 传输瘦身）
+      for (const k of Object.keys(out.rig)) out.rig[k] = { n: out.rig[k].length };
+      for (const k of Object.keys(out.pixels)) out.pixels[k] = { n: out.pixels[k].length };
+      window.__probe = out;
+    })();
+  </script>
+</body>
+</html>
