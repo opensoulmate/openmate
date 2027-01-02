@@ -23,6 +23,8 @@ import sys
 import wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)  # prosody.py 同目录直引（ttsd/CLI/AB 脚本三种宿主同口径）
 MODELS = os.path.join(HERE, 'models')
 MELO_DIR = os.path.join(MODELS, 'vits-melo-tts-zh_en')
 THERESA_DIR = os.path.join(MODELS, 'vits-zh-hf-theresa')
@@ -490,27 +492,86 @@ def _cache_write(cache_file: str, wav: bytes) -> None:
 MODEL_VERSION = '2027-01-01.p2'  # 换模型/换合成口径时改这里=旧缓存整体作废不串旧音
 CACHE_MAX_BYTES = 500 * 1024 * 1024  # 缓存总量上限 500MB（写后超额=按 mtime LRU 删最旧）
 
+# ── 韵律参数面（2027-01-02 情绪参数管线：文本前端+轻量后处理，Pocket 主链路不动）──
+# /synthesize/stream 可选 JSON：{mood,mood_strength,speed,pitch,energy,pause_scale,
+# tail,emphasis}——不传=原行为零开销（首句默认参数不阻塞首音）。
+PROSODY_REQ_KEYS = ('mood', 'mood_strength', 'speed', 'pitch', 'energy', 'pause_scale', 'tail', 'emphasis')
 
-def _cache_id(voice_name: str, text: str) -> str:
+
+def prosody_params_from(req) -> dict | None:
+    """ttsd 请求 JSON → 韵律参数子集（不传/全空=None=原行为）。
+    直传键 + 情绪元数据链路的 mood（名字或 PetMoodParams dict）/prosody（{rate,pitch,
+    volume}）一并透传——resolve_params 两态同锅收敛（显式直传键最高优先）。"""
+    if not isinstance(req, dict):
+        return None
+    p = {k: req[k] for k in PROSODY_REQ_KEYS if req.get(k) not in (None, '')}
+    if isinstance(req.get('prosody'), dict) and req['prosody']:
+        p['prosody'] = req['prosody']
+    return p or None
+
+
+def _prosody_for(params):
+    """参数→规范韵律（None=中性/原行为）；解析失败=原行为兜底不拦出声。"""
+    if not params:
+        return None
+    try:
+        from prosody import resolve_params
+        return resolve_params(params)
+    except Exception as e:  # noqa: BLE001
+        print('韵律参数解析失败（原行为兜底）: ' + repr(e)[:120], file=sys.stderr)
+        return None
+
+
+def _prosody_sig(p) -> str:
+    if not p:
+        return ''
+    try:
+        from prosody import params_sig
+        return params_sig(p)
+    except Exception:  # noqa: BLE001
+        return ''
+
+
+def _apply_prosody_wav(wav: bytes, p: dict) -> bytes:
+    """整段 wav 后处理（非流式路径）：一次解码进 numpy→prosody 链→一次编码回 wav
+    （禁多轮编解码/反复重采样）。"""
+    import io
+    import numpy as np
+    import soundfile as sf
+    from prosody import process_pcm
+    data, sr = sf.read(io.BytesIO(wav), dtype='float32', always_2d=True)
+    mono = data.mean(axis=1)
+    pcm = (np.clip(mono, -1.0, 1.0) * 32767.0).astype('<i2').tobytes()
+    out = process_pcm(pcm, int(sr), p)
+    a = np.frombuffer(out, dtype='<i2').astype(np.float32) / 32768.0
+    buf = io.BytesIO()
+    sf.write(buf, a, int(sr), format='WAV', subtype='PCM_16')
+    return buf.getvalue()
+
+
+def _cache_id(voice_name: str, text: str, params_sig: str = '') -> str:
     """缓存键：normalize(text)（全半角/空白归一）+声线+引擎名+音色指纹+模型版本 → sha1 前 24 位。
-    音色指纹（2027-01-02）：pocket 音色库成员带参考 wav 的 mtime+size，换/删音色=旧缓存失效。"""
+    音色指纹（2027-01-02）：pocket 音色库成员带参考 wav 的 mtime+size，换/删音色=旧缓存失效。
+    参数指纹（2027-01-02 情绪参数管线）：韵律参数并入键——参数句不串普通句缓存；
+    空指纹=与旧键完全一致（零迁移，不作废旧缓存）。"""
     import hashlib
     import unicodedata
     norm = ' '.join(unicodedata.normalize('NFKC', text).split())
     engine = _voice_engine(voice_name)
-    return hashlib.sha1(
-        '\u0000'.join((norm, voice_name, engine, _voice_sig(voice_name), MODEL_VERSION)).encode('utf-8')
-    ).hexdigest()[:24]
+    parts = [norm, voice_name, engine, _voice_sig(voice_name), MODEL_VERSION]
+    if params_sig:
+        parts.append(params_sig)
+    return hashlib.sha1('\u0000'.join(parts).encode('utf-8')).hexdigest()[:24]
 
 
-def _cache_get(voice_name: str, text: str):
+def _cache_get(voice_name: str, text: str, params_sig: str = ''):
     """缓存读单点（P2-1）：坏件/半截件由 _cache_read 当未命中处理（P1-12）。"""
-    return _cache_read(os.path.join(MODELS, 'cache', _cache_id(voice_name, text) + '.wav'))
+    return _cache_read(os.path.join(MODELS, 'cache', _cache_id(voice_name, text, params_sig) + '.wav'))
 
 
-def _cache_put(voice_name: str, text: str, wav: bytes) -> None:
+def _cache_put(voice_name: str, text: str, wav: bytes, params_sig: str = '') -> None:
     """缓存写单点（P2-1）：原子落盘（P1-12）+ 写后 LRU 治量（500MB 上限）。"""
-    _cache_write(os.path.join(MODELS, 'cache', _cache_id(voice_name, text) + '.wav'), wav)
+    _cache_write(os.path.join(MODELS, 'cache', _cache_id(voice_name, text, params_sig) + '.wav'), wav)
     _cache_evict()
 
 
@@ -544,13 +605,19 @@ def _cache_evict() -> None:
         pass
 
 
-def synthesize_stream(text: str, voice_name: str):
+def synthesize_stream(text: str, voice_name: str, params: dict | None = None, use_cache: bool = True):
     """流式合成（2026-12-29 首声提速主刀）：yield (pcm_bytes, sample_rate)。
     pocket=generate_audio_stream 真逐块（首帧实测 0.105s，整段 0.53s）；其余引擎
-    整段合成后切块 yield（行为兼容，路由/客户端无需感知引擎差异）。"""
-    # 缓存先查（命中=零延迟整段回放；未命中=流式合成并回填）——读写走 _cache_get/
-    # _cache_put 单点（P2-1）：键含 normalize(text)+引擎名+模型版本。
-    raw = _cache_get(voice_name, text)  # 读侧验 RIFF 魔数（P1-12）：坏缓存=当未命中重算
+    整段合成后切块 yield（行为兼容，路由/客户端无需感知引擎差异）。
+
+    韵律参数（2027-01-02 情绪参数管线）：params=可选 {mood,mood_strength,speed,pitch,
+    energy,pause_scale,tail,emphasis}，不传/全中性=原行为零开销（首句默认参数不阻塞
+    首音）；参数句挂 prosody.apply_stream 轻量后处理（一桶前瞻+句尾变调+尾帧静音，
+    幅度限幅见 prosody.CAPS）。一句一参数：块间不切参数（一次请求一套）。
+    use_cache=False=跳过缓存读写（A/B 实测用，防命中把数字测成 0ms）。"""
+    p = _prosody_for(params)
+    sig = _prosody_sig(p)
+    raw = _cache_get(voice_name, text, sig) if use_cache else None  # 读侧验 RIFF 魔数（P1-12）：坏缓存=当未命中重算
     if raw:
         # 2027-01-01 审查 P0 根修：回放采样率读缓存文件真值（原硬编码 24000——非 24k
         # 声线命中即变速变调 ~9%）。RIFF 头偏移 24=采样率（uint32 LE）。
@@ -572,7 +639,11 @@ def synthesize_stream(text: str, voice_name: str):
         done = False
         stat: dict = {}  # P2-2：_pocket_stream 哑音重试标记（重试拼接件不回填缓存）
         try:
-            for pcm, sr in _pocket_stream(text, voice_name, stat):
+            src = _pocket_stream(text, voice_name, stat)
+            if p is not None:
+                from prosody import apply_stream  # 延迟导入：无参数路径零开销
+                src = apply_stream(src, p)
+            for pcm, sr in src:
                 parts.append(pcm)
                 sr0 = sr
                 yield pcm, sr
@@ -582,16 +653,16 @@ def synthesize_stream(text: str, voice_name: str):
             # 消费方中途弃单（GeneratorExit，如客户端断开）时同句永不回填、每次重算。
             # 仅合成完整才落缓存（半截音频落盘=坏缓存毒化），落盘走 tmp+os.replace 原子写；
             # 出过哑音重试的拼接件（静音+补正）不落盘（P2-2），下次重算干净件。
-            if done and parts and not stat.get('retried'):
+            if done and parts and not stat.get('retried') and use_cache:
                 try:
                     amp = np.frombuffer(b''.join(parts), dtype='<i2').astype(np.float32) / 32768.0
                     buf = io.BytesIO()
                     sf.write(buf, amp, sr0, format='WAV', subtype='PCM_16')
-                    _cache_put(voice_name, text, buf.getvalue())  # 单点写+LRU 治量（P2-1）
+                    _cache_put(voice_name, text, buf.getvalue(), sig)  # 单点写+LRU 治量（P2-1）
                 except Exception:  # noqa: BLE001 —— 缓存写失败不影响出声
                     pass
         return
-    wav = synthesize(text, voice_name)
+    wav = synthesize(text, voice_name, params, use_cache)
     body = wav[44:] if len(wav) > 44 else wav
     sr = 22050
     try:
@@ -631,12 +702,16 @@ def _pocket_stream(text: str, voice_name: str, stat: dict | None = None):
                 stat['retried'] = True  # 整段哑音=重试一次（0.01 阈值与非流式同口径）
 
 
-def synthesize(text: str, voice_name: str) -> bytes:
-    """唯一合成入口：声线档(theresa) → melo → kokoro → espeak-ng 四级。返回 wav 字节。"""
+def synthesize(text: str, voice_name: str, params: dict | None = None, use_cache: bool = True) -> bytes:
+    """唯一合成入口：声线档(theresa) → melo → kokoro → espeak-ng 四级。返回 wav 字节。
+    params/use_cache（2027-01-02 情绪参数管线）：可选韵律参数走轻量后处理（不传=原行为），
+    参数指纹并入缓存键（参数句不串普通句缓存）。"""
     # 台词缓存进合成入口（2026-12-27）：此前缓存只在 CLI main()，ttsd 直调本函数=缓存
     # 白建、重复台词每次 5-10s 重算。常见台词（问候/应答/固定句）命中即 0ms。
     # 读写走 _cache_get/_cache_put 单点（P2-1）：键含 normalize(text)+引擎名+模型版本。
-    raw = _cache_get(voice_name, text)  # 读侧验 RIFF（P1-12）：坏缓存=当未命中重算
+    p = _prosody_for(params)
+    sig = _prosody_sig(p)
+    raw = _cache_get(voice_name, text, sig) if use_cache else None  # 读侧验 RIFF（P1-12）：坏缓存=当未命中重算
     if raw:
         return raw
     prof = _profile(voice_name)  # 默认=Pocket 低延迟（2026-12-28）；pocket:<name>=音色库动态档
@@ -672,7 +747,13 @@ def synthesize(text: str, voice_name: str) -> bytes:
                 print('kokoro 失败降级: ' + str(e)[:120], file=sys.stderr)
     if wav is None:
         wav, _ = _espeak(text)
-    _cache_put(voice_name, text, wav)  # 原子落盘（P1-12）+LRU 治量（P2-1 单点）
+    if p is not None:
+        try:
+            wav = _apply_prosody_wav(wav, p)  # 轻量后处理（一次解码→numpy→一次编码）
+        except Exception as e:  # noqa: BLE001 —— 后处理失败=原声兜底，不拦出声
+            print('韵律后处理失败（原声兜底）: ' + repr(e)[:120], file=sys.stderr)
+    if use_cache:
+        _cache_put(voice_name, text, wav, sig)  # 原子落盘（P1-12）+LRU 治量（P2-1 单点）
     return wav
 
 

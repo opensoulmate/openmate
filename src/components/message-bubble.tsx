@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAppStore } from '@/stores/app-store';
 import { SOULMATE_LOGO } from '@/lib/agent-brand';
 import { SuperAvatar } from '@/components/ui/super-ellipse';
-import { sanitizeSpeech, stripPetDirectives } from '@/lib/pet-sync';
+import { sanitizeSpeech, stripPetDirectives, parseSpeechMoodEnvelope } from '@/lib/pet-sync';
+import { mergeVoiceParams, ruleMoodFallback, type PetMoodParams } from '@/lib/pet-mood';
 
 // Agent 官方 logo 解析（唯一真源）——会话/群组同一函数同一 logo：
 // ①注册表(设置→Agent管理)的 logo 图（hermes=官方头像、soulmate=/soulmate.svg）
@@ -198,6 +199,23 @@ function startSpeak(rawText: string, onEnd: () => void) {
   // 念屏幕（2026-12-29「首字前杂音=读了代码/标签」根修）：朗读源必须=屏幕显示源
   // （stripPetDirectives 同一函数），再过净化层（代码/标签残渣不进 TTS）。
   const text = sanitizeSpeech(stripPetDirectives(rawText));
+  // 每句独立情绪参数（2027-01-02 情绪进语音链）：显式标记段内参数一致、按句切分；
+  // 无标记段走规则兜底②（语气词/句式/标点）；情绪变化恰好落在分句边界。无情绪标记的
+  // 旧文本=单段走原 splitSentences=行为零漂移。
+  const env = parseSpeechMoodEnvelope(rawText);
+  const sentences: Array<{ line: string; mood: PetMoodParams; prosody: Record<string, number | string | boolean> }> = [];
+  for (const seg of env.segs) {
+    const segText = env.visible.slice(seg.start, seg.end);
+    if (!segText.trim()) continue;
+    const mood = seg.params ?? ruleMoodFallback(segText);
+    for (const line of splitSentences(segText)) {
+      if (line.trim()) sentences.push({ line, mood, prosody: mergeVoiceParams(null, mood) });
+    }
+  }
+  if (!sentences.length && text) {
+    const mood = ruleMoodFallback(text);
+    sentences.push({ line: text, mood, prosody: mergeVoiceParams(null, mood) });
+  }
   stopSpeak();
   try { (window as unknown as { __petStopSpeech?: () => void }).__petStopSpeech?.(); } catch { /* noop */ }
   let audio: HTMLAudioElement | null = null;
@@ -215,17 +233,16 @@ function startSpeak(rawText: string, onEnd: () => void) {
   };
   activeSpeak = handle;
   // 流式：第一句先响（首响≈首句合成时间），后续句队列接续
-  const sentences = splitSentences(text);
   const queue = sentences.slice(1);
   const fallback = () => { if (stopped) return; sysSpeak(text, onEnd); };
   const playNext = (): void => {
     if (stopped) return;
-    const line = queue.shift();
-    if (line == null) { activeSpeak = null; onEnd(); return; }
+    const item = queue.shift();
+    if (item == null) { activeSpeak = null; onEnd(); return; }
     fetch('/api/pet-tts', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text: line, voice: petVoice() }),
+      body: JSON.stringify({ text: item.line, voice: petVoice(), mood: item.mood, prosody: item.prosody }),
     })
       .then((r) => r.json())
       .then((j) => {

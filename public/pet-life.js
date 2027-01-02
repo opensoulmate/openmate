@@ -30,8 +30,19 @@
   }
 
   // ── 嘴型/表情 ──
+  // ── 情绪→口型/眨眼（2027-01-02 播放层消费）：开心口型+10%、思考眨眼-20%（间隔×1.2）；
+  // 幅度限幅（口型增益 0.85-1.15 且开口钳 0..1，眨眼倍率 0.8-1.3）。
+  let moodState = '';
+  const MOOD_MOUTH = { happy: 1.10, playful: 1.08, teasing: 1.05, angry: 1.06, sad: 0.92, thinking: 0.95, serious: 1.0 };
+  const MOOD_BLINK = { thinking: 1.20, sad: 1.15, serious: 1.10, happy: 0.95, playful: 0.92, angry: 0.92, teasing: 0.96 };
+  const moodMouthGain = () => Math.min(1.15, Math.max(0.85, MOOD_MOUTH[moodState] || 1));
+  const moodBlinkScale = () => Math.min(1.3, Math.max(0.8, MOOD_BLINK[moodState] || 1));
+  function setMood(m) {
+    const name = typeof m === 'string' ? m : (m && m.mood) || '';
+    moodState = MOOD_MOUTH[name] ? String(name) : '';
+  }
   function driveMouth(openness, wide) {
-    const o = Math.max(0, Math.min(1, openness || 0));
+    const o = Math.max(0, Math.min(1, (openness || 0) * moodMouthGain()));
     // 3D 口型同步（2026-12-28 用户令「加嘴才能驱动口型」）：同一语音幅度喂 VRM morph/
     // 生成款口型骨架（setMouth 内部按 state.speak 分发）。
     if (window.Pet3D && window.Pet3D.setMouth) {
@@ -198,6 +209,7 @@
   let activeReader = null;  // reader.read() 卡住则 speakBusy 永不归还=整只桌宠哑掉）
   function stopSpeech() {
     speechNextTime = 0; // 打断=时间轴清零（下一条重新起头）
+    setMood(null);      // 打断=情绪复位（口型/眨眼回默认）
     speakQueue.length = 0; // 显式打断=队列一并清（2026-12-28）
     // 朗读按钮等外部播放器可经 window.__petStopSpeech 互斥（2026-12-27）
     try { if (currentAudio && currentAudio.src) currentAudio.src.stop(); } catch { /* 已停 */ }
@@ -256,7 +268,20 @@
   // 嘴型与整段版同款。失败=0 让调用方逐级兜底（dataUrl→远端→系统声），不装哑巴。
   let speechNextTime = 0; // 跨台词连续时间轴（2026-12-29「一会儿快一会儿慢」根修）
   window.__petAudioStat = { underruns: 0, chunks: 0, segs: 0 };
-  function playStreamUrl(url) {
+  function playStreamUrl(url, opts) {
+    // 播放层韵律（2027-01-02 播放层消费）：气口乘 pause_scale（0.8-1.3 限幅）、句尾拖音
+    //（tail=trailing）拉长尾帧静音；pause_scale 取合并参数显式值（prosody.pause_scale），
+    // 无显式值按情绪名映射镜像 moods.yaml（thinking/sad 慢=气口长，happy/angry 快=气口短）。
+    const playOpts = opts || {};
+    const flatProsody = (playOpts.prosody && typeof playOpts.prosody === 'object') ? playOpts.prosody : {};
+    const evList = Array.isArray(playOpts.prosodyEv) ? playOpts.prosodyEv : [];
+    const lastEv = evList.length ? evList[evList.length - 1] : null;
+    const tailKind = String(flatProsody.tail || (lastEv && lastEv.tail) || 'flat');
+    const MOOD_PAUSE = { happy: 0.92, playful: 0.90, serious: 1.10, thinking: 1.20, teasing: 1.05, sad: 1.25, angry: 0.85 };
+    const moodName = typeof playOpts.mood === 'string' ? playOpts.mood : (playOpts.mood && playOpts.mood.mood) || '';
+    const explicitPause = Number(flatProsody.pause_scale);
+    const pauseScale = Math.min(1.3, Math.max(0.8, Number.isFinite(explicitPause) && explicitPause > 0 ? explicitPause : (MOOD_PAUSE[moodName] || 1)));
+    const tailTrailing = tailKind === 'trailing'; // 句尾拖音=段后追加气口拉长尾帧静音
     // WebAudio 分块即到即播（2026-12-28 用户三报「延迟严重」根修）：实测 <audio> 拉 WAV
     // 流（未知长）要攒完整段 3.4s 才 'canplay'=「流式合成」全被播放器缓冲吃掉。改 fetch 流
     // 逐块进 AudioBufferSourceNode 首尾相接排期：首块到=出声（服务端合成多快就多快）。
@@ -277,7 +302,7 @@
         let stopped = false;
         let started = false;
         // 接续共享时间轴：与上一条首尾相接（+90ms 固定气口=自然换气，停顿不再忽长忽短）
-        let nextTime = speechNextTime > 0 ? speechNextTime + 0.09 : 0;
+        let nextTime = speechNextTime > 0 ? speechNextTime + 0.09 * pauseScale : 0; // 气口×pause_scale（2027-01-02 播放层消费）
         let totalMs = 0;
         let firstChunkAt = 0;
         const srcs = [];
@@ -375,6 +400,9 @@
             }
             // 排期完立即返回：队列下一条马上开始合成（与本条播放重叠）——此前等音频
             // 播完+120ms 才返回=台词间空 200-500ms 随机停顿（「一会儿快一会儿慢」根因）。
+            // 句尾拖音（tail=trailing）拉长尾帧静音（2027-01-02 播放层消费）：段后气口
+            // 追加 0.25s（服务端另有 pause_scale 尾帧静音，双层合计仍在保守幅度内）。
+            if (tailTrailing) { nextTime += 0.25; speechNextTime = nextTime; }
             if (window.__petAudioStat) window.__petAudioStat.segs += 1;
             if (window.__petBeacon) window.__petBeacon('audio-seg', { ms: Math.round(totalMs), fetchMs: firstChunkAt });
             resolve(Math.round(totalMs) || 1);
@@ -467,22 +495,37 @@
 
   // 服务端声线（2026-12-27「按对话内容生成语音」）：同来源 /api/pet-tts 走服务端
   // 声线档（melo/御姐/萝莉…，与对话朗读同一声音真源）——远程端没有本地模型也能开口。
-  async function synthRemote(text) {
+  // 情绪参数（2027-01-02 情绪进语音链）：mood=情绪元数据、prosody=合并语音参数，随合成请求
+  // 下行到 ttsd（强度阈值已在 pet-sync 侧裁好：rate/pitch=1=不动参数，tail/停顿事件保留）。
+  function moodBody(opts) {
+    const o = opts || {};
+    return {
+      mood: o.mood || null,
+      prosody: o.prosody || null,
+    };
+  }
+  function moodQuery(opts) {
+    const b = moodBody(opts);
+    if (!b.mood && !b.prosody) return '';
+    return '&mood=' + encodeURIComponent(JSON.stringify(b.mood)) +
+      '&prosody=' + encodeURIComponent(JSON.stringify(b.prosody));
+  }
+  async function synthRemote(text, opts) {
     try {
       let voice = 'pocket';
       try { voice = localStorage.getItem('openmate-pet-voice') || 'pocket'; } catch { /* noop */ }
       const r = await fetch((window.__petApiBase || '') + '/api/pet-tts', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text, voice }),
+        body: JSON.stringify({ text, voice, ...moodBody(opts) }),
       });
       const j = await r.json();
       if (j && j.ok && j.dataUrl) return j.dataUrl;
     } catch { /* 服务不可达=兜底出声 */ }
     return null;
   }
-  async function speakRemoteOrFallback(t) {
-    const url = await synthRemote(t);
+  async function speakRemoteOrFallback(t, opts) {
+    const url = await synthRemote(t, opts);
     return url ? await playAudioDataUrl(url) : await speakFallback(t);
   }
 
@@ -502,6 +545,7 @@
       return 1;
     }
     speakBusy = true;
+    setMood(opts && opts.mood); // 情绪→口型幅度/眨眼频率（2027-01-02 播放层消费，限幅）
     squint(true);
     if (window.Pet3D && window.Pet3D.setState) window.Pet3D.setState('speaking');
     const bridge = window.openmateDesktop && window.openmateDesktop.pet;
@@ -520,7 +564,7 @@
     // 失败逐级兜底=流式→本地整段 dataUrl→服务端声线→系统声（禁哑巴）。
     if (!ms) {
       try {
-        ms = await playStreamUrl((window.__petApiBase || '') + '/api/pet-tts?text=' + encodeURIComponent(t) + '&voice=' + encodeURIComponent(voice));
+        ms = await playStreamUrl((window.__petApiBase || '') + '/api/pet-tts?text=' + encodeURIComponent(t) + '&voice=' + encodeURIComponent(voice) + moodQuery(opts), opts);
       } catch { ms = 0; }
     }
     if (!ms) {
@@ -528,10 +572,10 @@
         try {
           const r = await bridge.synthesize(t, voice);
           if (r && r.ok && r.dataUrl) ms = await playAudioDataUrl(r.dataUrl);
-          else ms = await speakRemoteOrFallback(t); // 本地合成失败=服务端声线→系统声
-        } catch { ms = await speakRemoteOrFallback(t); }
+          else ms = await speakRemoteOrFallback(t, opts); // 本地合成失败=服务端声线→系统声
+        } catch { ms = await speakRemoteOrFallback(t, opts); }
       } else {
-        ms = await speakRemoteOrFallback(t);
+        ms = await speakRemoteOrFallback(t, opts);
       }
     }
     squint(false);
@@ -543,13 +587,14 @@
   }
 
   // ── 「跟它说干什么，它就干什么」：意图→动作+回应 ──
-  function command(text) {
+  function command(text, opts) {
     const t = String(text || '').trim();
     if (!t) return;
     // 台词直念（2026-12-27 根修「多说了 spin」）：[[say:台词]] 走到这里时带「说：」前缀=
     // 纯台词，禁进关键词路由器——否则台词里带"转/舞/跳"字就被劫持成动作+念动作自带词。
+    // 情绪元数据（2027-01-02）：say 队列信封的 mood/prosody 随台词进语音层。
     const sayM = t.match(/^说[：:]\s*([\s\S]+)$/);
-    if (sayM) { speak(sayM[1].trim(), { state: 'working' }); return; }
+    if (sayM) { speak(sayM[1].trim(), { state: 'working', mood: (opts && opts.mood) || null, prosody: (opts && opts.prosody) || null }); return; }
     const has = (re) => re.test(t);
     if (has(/唱|来一?首/)) { const m = t.match(/(?:唱|说|来一?首)[：:，, ]*(.+)/); act('happy', { say: false }); speak(m ? m[1] : '啦啦啦～'); return; }
     if (has(/不跳|别跳|停下|stop.?dance/i)) { if (window.Pet3D && window.Pet3D.danceOff) window.Pet3D.danceOff(); return; }
@@ -585,14 +630,14 @@
       { transform: 'translateY(0) scale(1,1)' },
     ], { duration: 3400, iterations: Infinity, easing: 'ease-in-out' }));
     const blink = () => {
-      if (speaking || busy) { later(blink, rnd(1600, 3200)); return; }
+      if (speaking || busy) { later(blink, rnd(1600, 3200) * moodBlinkScale()); return; }
       const e = eyesOf(root);
       if (e) {
         const old = e.style.transform;
         e.style.transform = 'scaleY(0.08)';
         later(() => { e.style.transform = old || ''; }, 110);
       }
-      later(blink, rnd(2600, 6400));
+      later(blink, rnd(2600, 6400) * moodBlinkScale()); // 眨眼频率随情绪（思考-20%=间隔×1.2）
     };
     later(blink, rnd(1800, 3600));
     const glance = () => {
@@ -661,6 +706,7 @@
     wake: () => (d3() ? d3().wake() : wake()),
     speak,
     speakAudio: playAudioDataUrl,
+    setMood: (m) => { try { setMood(m); } catch (e) { /* noop */ } }, // 情绪→口型/眨眼（限幅）
     command,
     driveMouth: (o, w) => { if (!d3()) driveMouth(o, w); else d3().driveMouth(o, w); },
     setBusy: (v) => { busy = !!v; if (d3()) d3().setBusy(v); },

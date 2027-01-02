@@ -73,6 +73,7 @@ from agent.mcp_resources import (
 )
 from agent import memory_echo
 from agent import memory_marker
+from agent import mood_marker  # 情绪结构化输出（2027-01-02 情绪进语音链：标记①+规则②）
 from agent import report_evidence  # ⚡8.2 短路合成报告治理（执行证据前提）
 from agent import gene_wire
 from agent import session_recall
@@ -4259,6 +4260,13 @@ ACP代理目录: {cwd}/acp-proxy（后端 Python 代码在此）
 例：用户「我今天升职了！」→ [[act:jump|哇！太厉害了吧，恭喜恭喜！]]；
 用户「帮我看看明天天气」→ [[say:好嘞，我看看明天的天气～]]；
 用户「转个圈圈」→ [[act:spin|来啦，转个圈圈～]]。
+
+**情绪标记（语音情感，2027-01-02）**：每句话都要带情绪标注，语音层据此带上真实情感（撒娇/生气/思考各有语调和节奏）。
+写法：隐藏标记 [mood:情绪 s:强度]，可带细项 em:强调词（逗号分隔） pa:其后加停顿的词 tail:句尾语调（rising/falling/flat/trailing）或语气词 breath:换气（light/deep）。
+- 短回复：整条台词末尾放一个标记即可。例：[[say:好呀好呀，人家超想你的～]][mood:playful s:0.6 tail:rising]；
+- 长回复：按情绪分段，每段第一句前放标记，情绪只在句子边界切换。例：[mood:playful s:0.7][[say:好呀好呀～]][mood:thinking s:0.5][[say:嗯…让我想想。]]；
+- 标记和台词同轮输出：情绪必须与台词一致（撒娇=playful、生气=angry、惊讶=happy、思考=thinking、难过=sad、认真=serious、调侃=teasing），强度 s 按情感浓度写 0.3-0.9；
+- 情绪只有八个：happy/playful/serious/thinking/teasing/sad/angry/neutral；标记界面自动隐藏，用户看不到，不要解释。
 
 ## 工具调用策略（分层混合）
 
@@ -9966,6 +9974,15 @@ You can send files to the user natively: to deliver a file, write a brief confir
             if validated:
                 logger.info(f"[media] {len(validated)} file(s) validated for delivery")
 
+        # ── 情绪元数据（2027-01-02 情绪进语音链）：①LLM 同轮标记原样保留（文本与标签
+        #    同轮=不矛盾）；②无标记=规则兜底补尾部隐藏标记（前端 stripPetDirectives 同口径
+        #    剥除=不进显示/朗读文本）；元数据随消息 metadata→前端→pet-sync say 队列。
+        #    收口失败绝不拦回合收尾。──
+        _mood_meta = None
+        try:
+            full_response, _mood_meta = mood_marker.ensure_mood_block(full_response)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"[mood] 情绪收口失败(非致命): {e}")
         session["messages"].append({"role": "assistant", "content": full_response})
         # kilocode #9 记忆marker留痕（marker.ts part()语义）：本回复注入过记忆→
         # assistant消息metadata带kiloMemory标记（synthetic+ignored：不进LLM上下文，
@@ -9973,6 +9990,10 @@ You can send files to the user natively: to deliver a file, write a brief confir
         _marker_json = memory_marker.metadata_json(
             memory_marker.from_recall(sources=recalled_ids, texts=recalled_texts)
         )
+        try:
+            _marker_json = mood_marker.metadata_merge(_marker_json, _mood_meta)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"[mood] metadata 合并失败(非致命): {e}")
         self._save_message_final(session_id, full_response, metadata=_marker_json, turn_key=_turn_key)
         logger.info(f"Response [{session_id}]: {full_response[:100]}")
         logger.info(f"[prompt] done, response_len={len(full_response)}, tools={tool_calls_log}")

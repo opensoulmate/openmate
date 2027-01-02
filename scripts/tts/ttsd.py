@@ -14,6 +14,7 @@
 按端口占用单实例：已被占用时直接退出（由 route.ts 按需拉起）。
 """
 import base64
+import re
 import struct
 import json
 import os
@@ -26,6 +27,99 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import synth  # noqa: E402  —— 复用同一合成实现，模型随首个请求常驻
 
 PORT = int(os.environ.get('OPENPET_TTS_PORT', '61850'))
+
+# ── 情绪/韵律参数（2027-01-02 情绪进语音链，今天清单 2/2：与上一路 prosody 字段合并）──
+# 请求两种形态并存（旧调用零破坏）：
+#   · 平铺（上一路 prosody 字段）：{mood:'happy', mood_strength, speed, pitch, energy,
+#     pause_scale, tail, emphasis} → synth.prosody_params_from 原样解析；
+#   · 结构化（soulmate 情绪元数据，随 say 队列信封 mood 字段）：mood={mood, mood_strength,
+#     emphasis_words[], pause_after[], tail, breath} + prosody=平铺显式键——本层摊平合并
+#     （显式 prosody 覆盖推导，mergeVoiceParams 同口径）后走同一解析。
+# 强度阈值（用户拍板）：<0.3 不调参数（只留 tail/停顿事件——tail 语调与 pause_after/语气词
+# 文本整形照走）；0.3-0.7 保守幅度（偏差×强度）；>0.7 也只到保守上限（mood_strength 截 0.7，
+# 幅度出口由 prosody.CAPS 再钳）。语音参数到达 ttsd 日志=冒烟验收点（_mood_log）。
+MOOD_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ttsd-params.log')
+_TAIL_BIAS = ('rising', 'falling', 'flat', 'trailing')
+_PAUSE_CHARS = '，。！？…、；：,.!?;:'
+_BREATH_PAUSE = {'light': 1.15, '轻': 1.15, 'deep': 1.3, '深': 1.3}
+
+
+def _mood_log(line: str) -> None:
+    """语音参数日志：stdout（进程被 spawn 丢 stdio 时）+ 文件（冒烟/事后核验真源）。"""
+    print('[ttsd] ' + line, flush=True)
+    try:
+        with open(MOOD_LOG, 'a', encoding='utf-8') as f:
+            f.write(line + '\n')
+    except OSError:
+        pass
+
+
+def _merge_req(req: dict) -> tuple[dict, dict | None]:
+    """结构化 mood 元数据摊平合并进请求（prosody 显式键优先）；平铺旧调用原样直通。"""
+    flat = dict(req)
+    mood = req.get('mood') if isinstance(req.get('mood'), dict) else None
+    prosody = req.get('prosody') if isinstance(req.get('prosody'), dict) else None
+    if mood is not None:
+        flat.pop('mood', None)  # 结构化对象不进平铺解析（摊平后以字符串 mood 进）
+        try:
+            s = float(mood.get('mood_strength') or 0.0)
+        except (TypeError, ValueError):
+            s = 0.0
+        if s >= 0.3:  # <0.3 不调参数（只留 tail/停顿事件）
+            flat['mood'] = str(mood.get('mood') or '')
+            flat['mood_strength'] = min(s, 0.7)  # >0.7 也只到保守上限
+            if mood.get('emphasis_words'):
+                flat['emphasis'] = True
+            tail = str(mood.get('tail') or '').strip()
+            if tail in _TAIL_BIAS:
+                flat['tail'] = tail
+            breath = str(mood.get('breath') or '').strip().lower()
+            if breath in _BREATH_PAUSE:
+                flat['pause_scale'] = _BREATH_PAUSE[breath]
+    if prosody:
+        flat.update(prosody)  # 显式 prosody 键=最终值（与上一路字段合并口径）
+        # 韵律事件形态（上一路 ProsodyEvent：标点语调线索）→ 平铺键映射（pet-mood 镜像）：
+        # tail 直取（同枚举）；exclaim→emphasis；ellipsis→pause_scale 上调（拖音）；
+        # pauses=播放层气口不进合成参数（prosody_params_from 只认平铺键，多余键忽略）。
+        if prosody.get('exclaim'):
+            flat['emphasis'] = True
+        if prosody.get('ellipsis'):
+            try:
+                flat['pause_scale'] = max(float(flat.get('pause_scale') or 1.0), 1.15)
+            except (TypeError, ValueError):
+                flat['pause_scale'] = 1.15
+    return flat, mood
+
+
+def _shape_text(text: str, mood: dict | None) -> str:
+    """tail/停顿事件（阈下也保留，用户拍板）：强调词前置短停顿、pause_after 后补停顿、
+    tail 非语调枚举值=句尾语气词追加（rising/falling/flat/trailing 是语调参数，不进文本）。"""
+    if not isinstance(mood, dict):
+        return text
+    t = text
+    for w in [x for x in (mood.get('emphasis_words') or []) if x][:2]:
+        i = t.find(w)
+        if i > 0 and t[i - 1] not in _PAUSE_CHARS:
+            t = t[:i] + '，' + t[i:]
+    for tok in [x for x in (mood.get('pause_after') or []) if x][:3]:
+        idx = 0
+        while True:
+            i = t.find(tok, idx)
+            if i < 0:
+                break
+            j = i + len(tok)
+            if j >= len(t) or t[j] not in _PAUSE_CHARS:
+                t = t[:j] + '，' + t[j:]
+            idx = j + 1
+    tail = str(mood.get('tail') or '').strip()
+    if tail and tail != '-' and tail not in _TAIL_BIAS:
+        core = t.rstrip()
+        m = re.search(r'([。！？…!?]*)$', core)
+        punct = m.group(1) if m else ''
+        head = core[: len(core) - len(punct)] if punct else core
+        if not head.endswith(tail):
+            t = head + tail + punct
+    return t
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -89,6 +183,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith('/synthesize/stream'):
             # 流式合成（2026-12-29 首声提速主刀）：首帧即发（~0.1s），close-delimited
             # 无 Content-Length=边合成边推；头 44 字节 RIFF（data 长度置未知）+裸 PCM 直拼。
+            # 韵律参数面（2027-01-02 情绪参数管线）：body 可选 {mood,mood_strength,speed,
+            # pitch,energy,pause_scale,tail,emphasis}——不传=原行为；一句一参数（一次
+            # 请求一套，块间不切）；幅度限幅在 prosody.CAPS（语速±10%/音高±5%/能量±10%/
+            # 停顿 0.8-1.3）。
             try:
                 length = int(self.headers.get('content-length', 0))
                 req = json.loads(self.rfile.read(length) or b'{}')
@@ -100,9 +198,16 @@ class Handler(BaseHTTPRequestHandler):
             if not text:
                 self._json({'ok': False, 'error': '空文本'}, 400)
                 return
+            req, mood = _merge_req(req)  # 结构化 mood+prosody 摊平合并（平铺旧调用=直通）
+            text = _shape_text(text, mood)  # tail/停顿事件（阈下也保留）
+            params = synth.prosody_params_from(req)  # 不传/全空=None=原行为
+            _mood_log('synth/stream voice=%s mood=%s resolved=%s' % (
+                voice,
+                json.dumps(mood, ensure_ascii=False) if mood else '-',
+                json.dumps(params, ensure_ascii=False) if params else 'neutral'))
             gen = None
             try:
-                gen = synth.synthesize_stream(text, voice)
+                gen = synth.synthesize_stream(text, voice, params)
                 first = next(gen, None)
                 self.send_response(200)
                 self.send_header('Content-Type', 'audio/wav')
@@ -144,8 +249,14 @@ class Handler(BaseHTTPRequestHandler):
         if not text:
             self._json({'ok': False, 'error': '空文本'}, 400)
             return
+        req, mood = _merge_req(req)  # 结构化 mood+prosody 摊平合并（平铺旧调用=直通）
+        text = _shape_text(text, mood)  # tail/停顿事件（阈下也保留）
+        _mood_log('synth voice=%s mood=%s resolved=%s' % (
+            voice,
+            json.dumps(mood, ensure_ascii=False) if mood else '-',
+            json.dumps(synth.prosody_params_from(req), ensure_ascii=False)))
         try:
-            wav = synth.synthesize(text, voice)
+            wav = synth.synthesize(text, voice, synth.prosody_params_from(req))  # 韵律参数面（可选，不传=原行为）
             self._json({
                 'ok': True,
                 'dataUrl': 'data:audio/wav;base64,' + base64.b64encode(wav).decode('ascii'),

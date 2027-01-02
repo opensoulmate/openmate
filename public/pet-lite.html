@@ -646,7 +646,7 @@
     onKeyTap(); // 宠物窗拿到键=菜单/窗聚焦中（菜单打开时的击键微动）
   });
   // ── 说话播完才算（say receipt）：PetLife.speak 返回=排期时长，等它真正落地再回执 ──
-  function sayText(text) {
+  function sayText(text, opts) {
     return new Promise((resolve) => {
       setTimeout(() => {
         if (!window.PetLife) return resolve(0);
@@ -654,7 +654,7 @@
         // 回合边界冲队列（2026-12-28 串词根修原逻辑）：距上一条 >2.5s=新回合，先掐旧队列再开口
         if (nowTs - (window.__petSayAt || 0) > 2500) { try { window.PetLife.stopSpeech(); } catch (e) { /* noop */ } }
         window.__petSayAt = nowTs;
-        Promise.resolve(window.PetLife.speak(String(text))).then((ms) => {
+        Promise.resolve(window.PetLife.speak(String(text), opts || {})).then((ms) => {
           setTimeout(() => resolve(ms || 0), Math.max(0, Math.min(30000, ms || 0)));
         }, () => resolve(0));
       }, 60);
@@ -730,7 +730,9 @@
       'say': async (ev) => {
         if (!ev.text) return { ok: false, detail: { error: 'no-text' } };
         famBump('conversation');
-        const ms = await sayText(String(ev.text));
+        // 情绪元数据随台词过语音层（2027-01-02）：mood/prosody 进 PetLife.speak→TTS 参数；
+        // prosodyEv=标点韵律事件流（播放层气口/拖音消费）
+        const ms = await sayText(String(ev.text), { mood: ev.mood || null, prosody: ev.prosody || null, prosodyEv: ev.prosodyEv || null });
         return { detail: { ms: ms } };
       },
       'config': (ev) => {
@@ -763,7 +765,8 @@
       'command': (ev) => {
         if (!ev.text) return { ok: false, detail: { error: 'no-text' } };
         famBump('conversation');
-        if (window.PetLife) window.PetLife.command(String(ev.text));
+        // 情绪元数据随台词过语音层（2027-01-02）：say 队列信封 mood/prosody/prosodyEv → PetLife
+        if (window.PetLife) window.PetLife.command(String(ev.text), { mood: ev.mood || null, prosody: ev.prosody || null, prosodyEv: ev.prosodyEv || null });
       },
       'query': (ev) => {
         // 驱动方查询：what=capabilities|familiarity → 回广播对应声明

@@ -11,14 +11,23 @@ export const dynamic = 'force-dynamic';
 // 首访自动拉起 ttsd.py；不在时落回一次性合成，链路永不因它挂掉。
 // 查活再生/拉起收敛 ttsd-client.ts 单点（2027-01-02 音色库：voices/voice/preview 同用）。
 const TTSD = TTSD_BASE + '/synthesize';
-async function viaDaemon(text: string, voice: string, root: string) {
+// 情绪/韵律参数透传（2027-01-02 情绪进语音链）：mood=情绪元数据、prosody=合并语音参数
+// （与上一路 prosody 字段合并，pet-mood.mergeVoiceParams 口径）——ttsd 收到即记日志并
+// 按强度阈值裁好的参数应用（<0.3 rate/pitch=1 不动，只留 tail/停顿事件）。
+function moodParams(body: Record<string, unknown> | null): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (body && body.mood) out.mood = body.mood;
+  if (body && body.prosody) out.prosody = body.prosody;
+  return out;
+}
+async function viaDaemon(text: string, voice: string, root: string, extra: Record<string, unknown> = {}) {
   await ensureTtsd(root);
   for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
       const res = await fetch(TTSD, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text, voice }),
+        body: JSON.stringify({ text, voice, ...extra }),
         // 长句不掐断（P1-14/P1-15 配套）：30s 会杀掉整段长句合成（melo ~1s/字），放宽到 90s
         signal: AbortSignal.timeout(90000),
       });
@@ -85,6 +94,14 @@ export async function GET(req: Request) {
     const u = new URL(req.url);
     const text = String(u.searchParams.get('text') || '').trim();
     const voice = String(u.searchParams.get('voice') || '').trim();
+    // 情绪元数据（2027-01-02）：桌宠 say 队列信封 mood/prosody 随合成下行 ttsd
+    const extra: Record<string, unknown> = {};
+    try {
+      const m = u.searchParams.get('mood');
+      const p = u.searchParams.get('prosody');
+      if (m && m !== 'null') extra.mood = JSON.parse(m);
+      if (p && p !== 'null') extra.prosody = JSON.parse(p);
+    } catch { /* 参数坏=照常合成（零破坏） */ }
     if (!text) return new Response('空文本', { status: 400 });
     const root = process.cwd();
     // 流式直通（2026-12-29 首声提速主刀）：ttsd /synthesize/stream 首帧实测 68-118ms
@@ -101,7 +118,7 @@ export async function GET(req: Request) {
         upstream = await fetch('http://127.0.0.1:61850/synthesize/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, voice: voice || 'pocket' }),
+          body: JSON.stringify({ text, voice: voice || 'pocket', ...extra }),
           signal: headAbort.signal,
         });
       } finally {
@@ -154,7 +171,7 @@ export async function GET(req: Request) {
         const onAbort = () => { dropped = true; };
         try { abort.addEventListener('abort', onAbort); } catch { /* 无 signal 支持=不拦 */ }
         try {
-          const j = await viaDaemon(text, v, root)
+          const j = await viaDaemon(text, v, root, extra)
             .catch(() => null)
             .then((x) => (x && x.ok) ? x : oneShotSynth(text, v, root).catch(() => null));
           if (dropped || abort.aborted) { controller.close(); return; } // 断开=丢弃 jobs 结果
@@ -191,9 +208,10 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => null);
     const text = String((body && body.text) || '').trim();
     const voice = String((body && body.voice) || '').trim();
+    const extra = moodParams(body as Record<string, unknown> | null); // mood/prosody 透传 ttsd
     if (!text) return NextResponse.json({ ok: false, error: '空文本' }, { status: 400 });
     const root = process.cwd();
-    const daemonOut = await viaDaemon(text, voice, root);
+    const daemonOut = await viaDaemon(text, voice, root, extra);
     if (daemonOut) return NextResponse.json(daemonOut);
     const py = path.join(root, 'scripts', 'tts', '.venv', 'bin', 'python');
     const script = path.join(root, 'scripts', 'tts', 'synth.py');
