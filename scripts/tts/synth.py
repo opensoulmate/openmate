@@ -360,7 +360,7 @@ def _pocket_synth(text: str, voice_name: str) -> bytes:
             limit_s = _runaway_limit_s(piece)  # P0③ 跑飞判定=按段预期
             a_out = None
             last_err = None
-            for _attempt in range(2):  # 段内跑飞/哑音=丢弃重试一遍（粒度=段，好段不陪葬）
+            for _attempt in range(2):  # 段内跑飞=丢弃重试一遍（粒度=段，好段不陪葬）
                 try:
                     audio = model.generate_audio(state, piece)  # 无 EOS=KPOCKET 置位下 raise（P0③）
                 except Exception as e:  # noqa: BLE001 —— 非 EOS/生成错误=跑飞段
@@ -371,12 +371,17 @@ def _pocket_synth(text: str, voice_name: str) -> bytes:
                 if dur > limit_s:  # 时长远超文本预期=跑飞（兜底判据）
                     last_err = RuntimeError('pocket 跑飞: 段 %.1fs > %.1fs 预期' % (dur, limit_s))
                     continue
-                if a.size and float(np.sqrt(np.mean(np.square(a)))) > 0.01:
+                # 安静≠坏（2027-01-02「有的字丢了」根修）：0.01 阈值把轻声字/短助词
+                # 判哑音→重试→丢段→字丢。只有真空静音（全零）才算哑；轻声段照常收。
+                if a.size and not (float(np.max(np.abs(a))) < 1e-6):
                     a_out = a.astype('float32')
                     break
                 last_err = RuntimeError('pocket 哑音段')
             if a_out is None:
-                raise RuntimeError('pocket 跑飞/哑音两遍未恢复: ' + repr(last_err)[:120])
+                if last_err is not None and '跑飞' in str(last_err):
+                    raise RuntimeError('pocket 跑飞两遍未恢复: ' + repr(last_err)[:120])
+                # 非跑飞的两遍失败（如纯静音）=跳过该段不丢整句（字不丢，宁少一声不删词）
+                continue
             outs.append(a_out)
         if not outs:
             raise RuntimeError('pocket: 空合成')
@@ -774,11 +779,13 @@ def _pocket_stream(text: str, voice_name: str, stat: dict | None = None):
             limit_s = _runaway_limit_s(piece)  # 跑飞判定=按段预期（P0③「远超文本预期」）
             out = []
             last_err = None
+            yielded = False  # 本段是否已实时出过声（出过=禁重试防同段播两遍）
             for _attempt in range(2):  # 段内跑飞/哑音=丢弃重试一遍，仍废=整句抛错走降级
                 out = []
                 secs = 0.0
                 bad = None
-                stop_ev = __import__('threading').Event()
+                hold = None  # 留 1 块后手（2027-01-02 真流式回归）：实时出声仅押后一块，
+                stop_ev = __import__('threading').Event()  # 跑飞丢后手=垃圾最多漏 ~0.05s
                 gen = model.generate_audio_stream(state, piece, stop=stop_ev)
                 try:
                     for chunk in gen:
@@ -787,29 +794,43 @@ def _pocket_stream(text: str, voice_name: str, stat: dict | None = None):
                             continue
                         out.append(pcm)
                         secs += len(pcm) / 2.0 / sr
+                        if hold is not None:
+                            yield hold, sr  # 实时出声（首音=首块生成，不再等整段校验）
+                            yielded = True
+                        hold = pcm
                         if secs > limit_s:  # 时长远超文本预期=跑飞（P0③ 兜底判据）
                             bad = 'runaway'
+                            hold = None  # 后手=垃圾丢弃
                             break
                 except Exception as e:  # noqa: BLE001 —— 无 EOS/生成错误=跑飞段（P0③ 判据一）
                     last_err = e
                     bad = 'runaway'
+                    hold = None
                 finally:
                     stop_ev.set()  # 断掉失控生成（不等 max_gen_len 烧完 CPU）
                     try:
                         gen.close()
                     except Exception:  # noqa: BLE001
                         pass
-                if bad is None and not (out and _pcm_rms_ok(b''.join(out))):
-                    bad = 'mute'
+                if bad is None and out:
+                    # 安静≠坏（2027-01-02「有的字丢了」根修②）：轻声段照收，只有全零才弃。
+                    import numpy as _np
+                    _arr = _np.frombuffer(b''.join(out), dtype='<i2')
+                    if _arr.size and float(_np.max(_np.abs(_arr))) < 1e-6:
+                        bad = 'mute'
                 if bad is None:
+                    if hold is not None:
+                        yield hold, sr  # 尾块 flush（实时路径只剩后手一块未出）
                     break
-                out = []  # 跑飞/哑音段整段丢弃（P0③：垃圾音绝不 yield 出去）
+                out = []  # 跑飞/真静音段整段丢弃（P0③：垃圾音绝不 yield 出去）
                 if stat is not None:
                     stat['retried'] = True  # 重试拼接件不回填缓存（P2-2 口径）
+                if yielded:
+                    break  # 已实时出过声=不重试（重试=同段播两遍）
             if not out:
-                raise RuntimeError('pocket 跑飞/哑音两遍未恢复: ' + repr(last_err)[:120])
-            for pcm in out:  # 段校验通过才出声
-                yield pcm, sr
+                if last_err is not None:
+                    raise RuntimeError('pocket 跑飞两遍未恢复: ' + repr(last_err)[:120])
+                continue  # 真静音段=跳过不丢整句（字不丢）
 
 
 def synthesize(text: str, voice_name: str, params: dict | None = None, use_cache: bool = True) -> bytes:
