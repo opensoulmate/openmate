@@ -647,7 +647,10 @@
       }, 120);
     }
     const tickBody = () => {
-      const dt = state.clock.getDelta();
+      // dt 钳制（2027-01-02 红身根修）：窗口遮挡/后台节流后 getDelta 可返回几十秒，
+      // vrm.update(大 dt)=弹簧骨积分发散→顶点 NaN→显卡渲染成满身红块。上限 100ms
+      // （=最低 10fps 的真实时间步），卡顿帧走慢动作不炸物理。
+      const dt = Math.min(state.clock.getDelta(), 0.1) || 0.016;
       if (state.mixer) state.mixer.update(dt * (state.timeScale || 1));
       // 生成款口型驱动（2026-12-28）：语音幅度 →口腔开合+下唇随动（与 VRM morph 同源 state.speak）
       if (state.specRig && state.specRig.mouthOpen) {
@@ -920,6 +923,22 @@
         try { state.vrm.update(dt); } catch (e) {
           window.__petErrs = window.__petErrs || [];
           window.__petErrs.push('vrm.update: ' + String(e && e.message));
+        }
+      }
+      // NaN 巡检+自愈（2027-01-02 红身根修②）：每 300 帧查一次骨四元数有限性，
+      // 发现 NaN=遥测上报+弹簧骨重置+骨四元数归一（不静默烂成红块——可观测性铁律）。
+      if (state.model && (state.nanScan = (state.nanScan || 0) + 1) % 300 === 0) {
+        const THREE = state.THREE || window.THREE;
+        let bad = false;
+        state.model.traverse((o) => {
+          const q = o.quaternion;
+          if (q && !Number.isFinite(q.x + q.y + q.z + q.w)) { bad = true; q.set(0, 0, 0, 1); }
+        });
+        if (bad) {
+          window.__petBeacon && window.__petBeacon('pet-nan-reset');
+          try {
+            if (state.vrm && state.vrm.springBoneManager && state.vrm.springBoneManager.reset) state.vrm.springBoneManager.reset();
+          } catch (e) { /* noop */ }
         }
       }
       renderer.render(scene, camera);
