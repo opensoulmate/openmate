@@ -994,6 +994,20 @@
           const q = o.quaternion;
           if (q && !Number.isFinite(q.x + q.y + q.z + q.w)) { bad = true; q.set(0, 0, 0, 1); }
         });
+        // 弹簧骨关节状态巡检（2027-01-02 红身复发根修②）：NaN 藏在 _currentTail/
+        // _prevTail（Vector3 位置/速度），只查四元数查不到=发丝把全身糊成红色。
+        const sbm = state.vrm && state.vrm.springBoneManager;
+        if (sbm && sbm.joints) {
+          sbm.joints.forEach((j) => {
+            const t = j._currentTail, p = j._prevTail;
+            if (t && !Number.isFinite(t.x + t.y + t.z)) { bad = true; if (j._initialLocalChildPosition) t.copy(j._initialLocalChildPosition); }
+            if (p && !Number.isFinite(p.x + p.y + p.z)) { bad = true; if (j._initialLocalChildPosition) p.copy(j._initialLocalChildPosition); }
+            const r = j._initialLocalRotation;
+            if (j.bone && j.bone.quaternion && r && !Number.isFinite(j.bone.quaternion.x + j.bone.quaternion.y + j.bone.quaternion.z + j.bone.quaternion.w)) {
+              bad = true; j.bone.quaternion.copy(r);
+            }
+          });
+        }
         if (bad) {
           window.__petBeacon && window.__petBeacon('pet-nan-reset');
           try {
